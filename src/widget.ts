@@ -154,16 +154,6 @@ export const initializeWidget = (
       ];
 
       const sendRecvToDevice = [
-        EventType.CallInvite,
-        EventType.CallCandidates,
-        EventType.CallAnswer,
-        EventType.CallHangup,
-        EventType.CallReject,
-        EventType.CallSelectAnswer,
-        EventType.CallNegotiate,
-        EventType.CallSDPStreamMetadataChanged,
-        EventType.CallSDPStreamMetadataChangedPrefix,
-        EventType.CallReplaces,
         EventType.CallEncryptionKeysPrefix,
         "m.rtc.encryption_key",
       ];

@@ -6,16 +6,11 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { describe, expect, vi, it, beforeEach } from "vitest";
-import {
-  createRoomWidgetClient,
-  EventType,
-  UNSTABLE_ELEMENT_FUNCTIONAL_USERS,
-} from "matrix-js-sdk";
+import { createRoomWidgetClient } from "matrix-js-sdk";
 
 import { getUrlParams } from "./UrlParams";
 import { initializeWidget } from "./widget";
 import { Config } from "./config/Config";
-import { ElementCallReactionEventType } from "./reactions";
 
 vi.mock("matrix-js-sdk", { spy: true });
 const createRoomWidgetClientSpy = vi.mocked(createRoomWidgetClient);
@@ -60,17 +55,17 @@ describe("widget", () => {
     expect(widget).toBeDefined();
     expect(configInitSpy).toHaveBeenCalled();
     const sendEvent = [
-      EventType.CallNotify, // Sent as a deprecated fallback
-      EventType.RTCNotification,
+      "org.matrix.msc4075.call.notify", // Sent as a deprecated fallback
+      "org.matrix.msc4075.rtc.notification",
     ];
     const sendRecvEvent = [
       "org.matrix.rageshake_request",
-      EventType.CallEncryptionKeysPrefix,
-      EventType.Reaction,
-      EventType.RoomRedaction,
-      ElementCallReactionEventType,
-      EventType.RTCDecline,
-      EventType.RTCMembership,
+      "io.element.call.encryption_keys",
+      "m.reaction",
+      "m.room.redaction",
+      "io.element.call.reaction",
+      "org.matrix.msc4310.rtc.decline",
+      "org.matrix.msc4143.rtc.member",
       "m.rtc.member",
     ];
 
@@ -86,26 +81,16 @@ describe("widget", () => {
       }, // The above with no leading underscore, for room versions whose auth rules allow it
     ];
     const receiveState = [
-      { eventType: EventType.RoomCreate },
-      { eventType: EventType.RoomName },
-      { eventType: EventType.RoomMember },
-      { eventType: EventType.RoomEncryption },
-      { eventType: UNSTABLE_ELEMENT_FUNCTIONAL_USERS.name },
-      { eventType: EventType.GroupCallMemberPrefix },
+      { eventType: "m.room.create" },
+      { eventType: "m.room.name" },
+      { eventType: "m.room.member" },
+      { eventType: "m.room.encryption" },
+      { eventType: "io.element.functional_members" },
+      { eventType: "org.matrix.msc3401.call.member" },
     ];
 
     const sendRecvToDevice = [
-      EventType.CallInvite,
-      EventType.CallCandidates,
-      EventType.CallAnswer,
-      EventType.CallHangup,
-      EventType.CallReject,
-      EventType.CallSelectAnswer,
-      EventType.CallNegotiate,
-      EventType.CallSDPStreamMetadataChanged,
-      EventType.CallSDPStreamMetadataChangedPrefix,
-      EventType.CallReplaces,
-      EventType.CallEncryptionKeysPrefix,
+      "io.element.call.encryption_keys",
       "m.rtc.encryption_key",
     ];
 
