@@ -16,8 +16,10 @@ import {
   type Behavior,
   createRTCSlot,
   createSdkMatrixBackend,
+  type DataTrack,
   type DelayedLeaveTimings,
   E2eeType,
+  type LocalDataTrack,
   type LocalRTCMember,
   MatrixRTCMode,
   ObservableScope,
@@ -33,17 +35,21 @@ import {
 } from "matrix-js-sdk/lib/matrix";
 import { MatrixCapabilities, WidgetApi } from "matrix-widget-api";
 import {
+  distinct,
+  distinctUntilChanged,
   EMPTY,
   filter,
   fromEvent,
   map,
+  mergeMap,
   type Observable,
   of,
   switchMap,
   take,
+  takeUntil,
 } from "rxjs";
 
-/** The data channel topic this bundle has always used, so that old and new builds talk. */
+/** The name of our data track: the topic this bundle has always used, so that old and new builds talk. */
 const TOPIC = "matrixRTC";
 
 /** The widget actions of Element Web's that this bundle takes part in. */
@@ -61,9 +67,9 @@ export interface MatrixRTCSdk {
   localMember$: Behavior<LocalRTCMember | null>;
   /** The other members of the slot, with the media the participation carries for them. */
   remoteMembers$: Behavior<RemoteRTCMember[]>;
-  /** What other members sent with `sendData`. */
+  /** What other members sent with `sendData`, on their data track. */
   data$: Observable<{ rtcBackendIdentity: string; data: string }>;
-  /** Sends to every member on our transport. Rejects while not joined. */
+  /** Sends on our data track, published with the first message. Rejects while not joined. */
   sendData: (data: unknown) => Promise<void>;
   sendRoomMessage: (message: string) => Promise<void>;
 }
@@ -230,6 +236,9 @@ export async function createMatrixRTCSdk(
     },
   };
 
+  let dataTrack: Promise<LocalDataTrack> | undefined;
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
   const failed =
     (what: string) =>
     (e: unknown): void =>
@@ -256,6 +265,8 @@ export async function createMatrixRTCSdk(
       leave();
     });
 
+  const remoteMembers$ = over((p) => p.remoteMembers$, []);
+
   return {
     join: (): void => {
       if (slot.participation$.value !== null) return;
@@ -263,6 +274,7 @@ export async function createMatrixRTCSdk(
         api
           .setAlwaysOnScreen(true)
           .catch(failed("Failed to make the widget sticky"));
+      dataTrack = undefined;
       const participation = slot.join(participationOptions);
       // Once the hang-up has gone through, unstick and ask the host to close us
       participation.state$
@@ -291,20 +303,40 @@ export async function createMatrixRTCSdk(
       false,
     ),
     localMember$: over((p) => p.localMember$, null),
-    remoteMembers$: over((p) => p.remoteMembers$, []),
-    // Attested members only: the SDK has matched the sender
-    data$: slot.participation$.pipe(
-      switchMap((p) => p?.data$ ?? EMPTY),
-      filter(({ topic }) => topic === TOPIC),
-      map(({ member, text }) => ({
-        rtcBackendIdentity: member.rtcBackendIdentity,
-        data: text,
-      })),
+    remoteMembers$,
+    data$: remoteMembers$.pipe(
+      // Each member once, for as long as it stays: a data track is only
+      // subscribed while observed, so it is not dropped on every list change
+      mergeMap((members) => members),
+      distinct(),
+      mergeMap((member) =>
+        member.tracks$.pipe(
+          map((tracks) =>
+            tracks?.find(
+              (t): t is DataTrack => t.kind === "data" && t.name === TOPIC,
+            ),
+          ),
+          distinctUntilChanged(),
+          switchMap((track) => track?.data$ ?? EMPTY),
+          map((payload) => ({
+            rtcBackendIdentity: member.rtcBackendIdentity,
+            data: decoder.decode(payload),
+          })),
+          takeUntil(
+            remoteMembers$.pipe(filter((members) => !members.includes(member))),
+          ),
+        ),
+      ),
     ),
     sendData: async (data): Promise<void> => {
       const participation = slot.participation$.value;
       if (participation === null) throw new Error("Not joined");
-      await participation.sendData(TOPIC, JSON.stringify(data));
+      dataTrack ??= participation.publish({ source: "data", name: TOPIC });
+      const track = await dataTrack.catch((e: unknown) => {
+        dataTrack = undefined;
+        throw e;
+      });
+      await track.send(encoder.encode(JSON.stringify(data)));
     },
     sendRoomMessage: async (message): Promise<void> => {
       await client.sendTextMessage(room.roomId, message);
