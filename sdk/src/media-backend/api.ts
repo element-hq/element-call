@@ -160,6 +160,13 @@ export interface MediaBackend {
   setAudioOutputDeviceId(deviceId: string): Promise<void>;
 
   /**
+   * Whether remote video is subscribed. Remembered across connections: every
+   * connection, existing or created later, follows it, including after a
+   * reconnection. Audio is always subscribed. True until first set.
+   */
+  setReceiveVideo(receive: boolean): void;
+
+  /**
    * A text channel beside the media: sent on the local transport, received on every one.
    * This could well be just another track kind. Not needed for element call. just for the sdk target.
    * Keeping it on the top level for visibility. Should be tackled in a future refactor.

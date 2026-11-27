@@ -574,6 +574,7 @@ function mockSlotWithParticipation(
     keyRotationSuppressed$,
     connectedTransports$,
     setAudioOutputDeviceId: vi.fn(async () => Promise.resolve()),
+    setReceiveVideo: vi.fn(),
     sendData: vi.fn(async () => Promise.resolve()),
     data$: NEVER,
   };

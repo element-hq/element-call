@@ -169,6 +169,10 @@ describe("createLivekitBackend", () => {
     state$: BehaviorSubject<ConnectionState>;
   }[];
   let onCsApiMissing: () => void;
+  /** What the backend built the factory with. */
+  let factoryArgs: ConstructorParameters<
+    typeof connectionFactory.LivekitConnectionFactory
+  >;
   const connected: ConnectionState = {
     state: "authenticated",
     livekitState: LivekitConnectionState.Connected,
@@ -177,8 +181,14 @@ describe("createLivekitBackend", () => {
   /** Stands in for the factory: connections whose state and participants the test drives. */
   function stubFactory(initialState: ConnectionState): void {
     vi.spyOn(connectionFactory, "LivekitConnectionFactory").mockImplementation(
-      function (this: unknown, _client, onMissing) {
-        onCsApiMissing = onMissing;
+      function (
+        this: unknown,
+        ...args: ConstructorParameters<
+          typeof connectionFactory.LivekitConnectionFactory
+        >
+      ) {
+        factoryArgs = args;
+        onCsApiMissing = args[1];
         return {
           createConnection: (
             scope: ObservableScope,
@@ -262,6 +272,17 @@ describe("createLivekitBackend", () => {
       expect(connections[0].connection.serverName).toBe("example.org");
     },
   );
+
+  it("hands every connection the factory makes the receive video choice, true until set", () => {
+    const b = backend();
+    const receiveVideo$ = factoryArgs[6];
+    expect(receiveVideo$.value).toBe(true);
+
+    b.setReceiveVideo(false);
+    expect(receiveVideo$.value).toBe(false);
+    b.setReceiveVideo(true);
+    expect(receiveVideo$.value).toBe(true);
+  });
 
   it("prepares a remote SFU's transport on its homeserver, where delegation is not possible", async () => {
     // A token through the homeserver means delegation, unless the SFU is
