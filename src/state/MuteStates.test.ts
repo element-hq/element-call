@@ -461,4 +461,128 @@ describe("MuteStates", () => {
     await flushPromises();
     expect(lastVideoEnabled).toBe(true);
   });
+
+  describe("holding the camera off", () => {
+    test("turns it off and closes every way of turning it on", async () => {
+      const { muteStates, handler, deviceMute$ } = videoOnInCall();
+      await flushPromises();
+      expect(muteStates.video.enabled$.value).toBe(true);
+
+      muteStates.holdVideoOff(true);
+      await flushPromises();
+
+      expect(handler).toHaveBeenLastCalledWith(false);
+      expect(muteStates.video.enabled$.value).toBe(false);
+      expect(muteStates.video.setEnabled$.value).toBeNull();
+      expect(muteStates.video.toggle$.value).toBeNull();
+
+      const reply = vi.fn();
+      deviceMute$.next({ data: { video_enabled: true }, reply });
+      await flushPromises();
+      expect(reply).toHaveBeenCalledExactlyOnceWith({
+        audio_enabled: false,
+        video_enabled: false,
+      });
+      expect(handler).not.toHaveBeenLastCalledWith(true);
+    });
+
+    test("reports the host turning the camera off, and only while held", async () => {
+      const { muteStates, deviceMute$ } = videoOnInCall();
+      const hostVideoOff = vi.fn();
+      muteStates.hostVideoOff$.subscribe(hostVideoOff);
+      await flushPromises();
+
+      deviceMute$.next({ data: { video_enabled: false }, reply: vi.fn() });
+      await flushPromises();
+      expect(hostVideoOff).not.toHaveBeenCalled();
+
+      muteStates.holdVideoOff(true);
+      await flushPromises();
+      const reply = vi.fn();
+      deviceMute$.next({ data: { video_enabled: false }, reply });
+      await flushPromises();
+      expect(hostVideoOff).toHaveBeenCalledOnce();
+      expect(reply).toHaveBeenCalledWith({
+        audio_enabled: false,
+        video_enabled: false,
+      });
+
+      deviceMute$.next({ data: { video_enabled: true }, reply: vi.fn() });
+      await flushPromises();
+      expect(hostVideoOff).toHaveBeenCalledOnce();
+    });
+
+    test("is released only once both it and earpiece mode have let go", async () => {
+      const { muteStates, audioOutput } = videoOnInCall();
+      await flushPromises();
+
+      muteStates.holdVideoOff(true);
+      audioOutput.select("1111");
+      await flushPromises();
+      muteStates.holdVideoOff(false);
+      await flushPromises();
+      expect(muteStates.video.setEnabled$.value).toBeNull();
+
+      audioOutput.select("0000");
+      await flushPromises();
+      expect(muteStates.video.setEnabled$.value).not.toBeNull();
+      // Released, the camera comes back off
+      expect(muteStates.video.enabled$.value).toBe(false);
+    });
+
+    test("keeps the user's choice through a forced mute", async () => {
+      const { muteStates, audioOutput } = videoOnInCall();
+      await flushPromises();
+      expect(muteStates.video.chosen$.value).toBe(true);
+
+      audioOutput.select("1111");
+      muteStates.holdVideoOff(true);
+      await flushPromises();
+      expect(muteStates.video.chosen$.value).toBe(true);
+
+      audioOutput.select("0000");
+      muteStates.holdVideoOff(false);
+      await flushPromises();
+      // Back, but off: that is now the choice
+      expect(muteStates.video.chosen$.value).toBe(false);
+    });
+
+    test("takes the user's request as the choice while the handler is still applying it", () => {
+      const { muteStates, handler } = videoOnInCall();
+      handler.mockImplementation(async () => new Promise(() => {}));
+      muteStates.video.setEnabled$.value!(false);
+      expect(muteStates.video.chosen$.value).toBe(false);
+    });
+
+    /** A call with the camera on, a handler attached and a host to talk to. */
+    function videoOnInCall(): {
+      muteStates: MuteStates;
+      handler: ReturnType<typeof vi.fn<(desired: boolean) => Promise<boolean>>>;
+      deviceMute$: Subject<HostRequest<DeviceMuteRequest, DeviceMuteState>>;
+      audioOutput: MediaDevice<
+        AudioOutputDeviceLabel,
+        SelectedAudioOutputDevice
+      >;
+    } {
+      const deviceMute$ = new Subject<
+        HostRequest<DeviceMuteRequest, DeviceMuteState>
+      >();
+      const audioOutput = aAudioOutputDevices();
+      const muteStates = new MuteStates(
+        testScope,
+        mockMediaDevices({
+          audioInput: aAudioInput(),
+          audioOutput,
+          videoInput: aVideoInput(),
+        }),
+        { audioEnabled: false, videoEnabled: true },
+        { ...nullHostBridge, deviceMute$ },
+      );
+      const handler = vi.fn(async (desired: boolean) =>
+        Promise.resolve(desired),
+      );
+      muteStates.video.setHandler(handler);
+      return { muteStates, handler, deviceMute$, audioOutput };
+    }
+  });
 });
