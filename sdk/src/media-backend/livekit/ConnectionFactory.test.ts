@@ -7,15 +7,19 @@ Please see LICENSE in the repository root for full details.
 
 import {
   ConnectionState as LivekitConnectionState,
+  type RemoteParticipant,
+  type RemoteTrackPublication,
   type RoomOptions,
+  Track,
 } from "livekit-client";
+import { BehaviorSubject } from "rxjs";
 import { logger } from "matrix-js-sdk/lib/logger";
 import { type UnstableLivekitTransport } from "matrix-js-sdk/lib/matrixrtc";
 import { describe, expect, it, vi } from "vitest";
 
 import { type MediaQuality } from "../../config";
 import { type PublishRequest } from "../../media-api";
-import { constant } from "../../reactive/Behavior";
+import { type Behavior, constant } from "../../reactive/Behavior";
 import { ownMemberMock, testScope } from "../../utils/test";
 import { testJWTToken } from "../../utils/test-fixtures";
 import { type ClientGetTokenParts, type ClientOpenIDParts } from "./auth";
@@ -47,6 +51,7 @@ function create(
   mediaQuality?: MediaQuality,
   audioOutputDeviceId?: string,
   transport = exampleTransport,
+  receiveVideo$: Behavior<boolean> = constant(true),
 ): { connection: ResolvedConnection; options: RoomOptions } {
   const factory = new LivekitConnectionFactory(
     client(),
@@ -54,6 +59,7 @@ function create(
     "m.call#ROOM",
     publish,
     constant(audioOutputDeviceId),
+    receiveVideo$,
     undefined,
     mediaQuality,
   );
@@ -69,6 +75,29 @@ function create(
 }
 
 describe("LivekitConnectionFactory", () => {
+  it("gives each connection the receive video choice to follow", () => {
+    const receiveVideo$ = new BehaviorSubject(true);
+    const { connection } = create(
+      [],
+      undefined,
+      undefined,
+      undefined,
+      receiveVideo$,
+    );
+    const camera = {
+      kind: Track.Kind.Video,
+      isDesired: true,
+      setSubscribed: vi.fn(),
+    } as unknown as RemoteTrackPublication;
+    connection.livekitRoom.remoteParticipants.set("@bob:example.org:DEV", {
+      trackPublications: new Map([["camera", camera]]),
+    } as unknown as RemoteParticipant);
+
+    receiveVideo$.next(false);
+
+    expect(camera.setSubscribed).toHaveBeenCalledWith(false);
+  });
+
   it("builds the room on the defaults where nothing is requested", () => {
     const { options } = create([]);
 

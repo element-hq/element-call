@@ -19,13 +19,14 @@ import {
   type RemoteParticipant,
   type RemoteTrackPublication,
   type Room as LivekitRoom,
+  type RoomConnectOptions,
   RoomEvent,
   type SubscriptionError,
-  type Track,
+  Track,
   type TrackPublication,
 } from "livekit-client";
 import { type UnstableLivekitTransport } from "matrix-js-sdk/lib/matrixrtc";
-import { BehaviorSubject } from "rxjs";
+import { BehaviorSubject, distinctUntilChanged, skip } from "rxjs";
 import { type Logger } from "matrix-js-sdk/lib/logger";
 import { type CallMembershipIdentityParts } from "matrix-js-sdk/lib/matrixrtc/EncryptionManager";
 
@@ -64,6 +65,11 @@ export interface ConnectionOpts {
   slotId: string;
   /** The observable scope to use for this connection. */
   scope: ObservableScope;
+  /**
+   * Whether remote video is subscribed. Read at connect and followed for the
+   * connection's lifetime; audio is always subscribed.
+   */
+  receiveVideo$: Behavior<boolean>;
 
   /** Optional factory to create the LiveKit room, mainly for testing purposes. */
   livekitRoomFactory: () => LivekitRoom;
@@ -138,6 +144,7 @@ export class Connection {
   private readonly slotId: string;
   private readonly logger: Logger;
   private readonly ownMembershipIdentity: CallMembershipIdentityParts;
+  private readonly receiveVideo$: Behavior<boolean>;
   /**
    * Creates a new connection to a matrix RTC LiveKit backend.
    *
@@ -161,16 +168,57 @@ export class Connection {
     this.transport = transport;
     this.serverName = serverName;
     this.client = client;
+    this.receiveVideo$ = opts.receiveVideo$;
 
     this.remoteParticipants$ = scope.behavior(
       // Only tracks remote participants
       connectedParticipantsObserver(this.livekitRoom),
     );
     this.logRemoteTrackEvents();
+    this.applyReceivePolicy();
 
     scope.onEnd(() => {
       this.logger.info(`Connection scope ended, stopping connection`);
       void this.stop();
+    });
+  }
+
+  /**
+   * Keeps every remote publication subscribed or not as `receiveVideo$` asks.
+   * A full reconnect recreates the remote participants with the subscriptions
+   * the room first connected with, and events for participants already in the
+   * room are not emitted while it connects, so the whole room is swept again
+   * on `Connected` and `Reconnected`.
+   */
+  private applyReceivePolicy(): void {
+    const room = this.livekitRoom;
+    const reconcile = (publication: RemoteTrackPublication): void => {
+      const wanted =
+        publication.kind !== Track.Kind.Video || this.receiveVideo$.value;
+      // Every call sends a subscription update, wanted or not
+      if (publication.isDesired !== wanted) publication.setSubscribed(wanted);
+    };
+    const reconcileParticipant = (participant: RemoteParticipant): void =>
+      participant.trackPublications.forEach(reconcile);
+    const reconcileAll = (): void =>
+      room.remoteParticipants.forEach(reconcileParticipant);
+    const onTrackPublished = (publication: RemoteTrackPublication): void =>
+      reconcile(publication);
+
+    room
+      .on(RoomEvent.TrackPublished, onTrackPublished)
+      .on(RoomEvent.ParticipantConnected, reconcileParticipant)
+      .on(RoomEvent.Connected, reconcileAll)
+      .on(RoomEvent.Reconnected, reconcileAll);
+    this.receiveVideo$
+      .pipe(distinctUntilChanged(), skip(1), this.scope.bind())
+      .subscribe(reconcileAll);
+    this.scope.onEnd(() => {
+      room
+        .off(RoomEvent.TrackPublished, onTrackPublished)
+        .off(RoomEvent.ParticipantConnected, reconcileParticipant)
+        .off(RoomEvent.Connected, reconcileAll)
+        .off(RoomEvent.Reconnected, reconcileAll);
     });
   }
 
@@ -385,7 +433,7 @@ export class Connection {
 
   private async connectLivekitRoom(url: string, jwt: string): Promise<void> {
     try {
-      await this.livekitRoom.connect(url, jwt);
+      await this.livekitRoom.connect(url, jwt, this.connectOptions());
     } catch (e) {
       // Behind a proxy, Firefox fails the first WebSocket to a host after trying
       // it over HTTP/2, so a join that fails on the WebSocket gets a second try.
@@ -396,8 +444,13 @@ export class Connection {
         e.reason === ConnectionErrorReason.WebSocket;
       if (this.stopped || !failedOnFirefoxWebSocket) throw e;
       this.logger.info(`livekitRoom.connect RETRY ${url}`, e);
-      await this.livekitRoom.connect(url, jwt);
+      await this.livekitRoom.connect(url, jwt, this.connectOptions());
     }
+  }
+
+  /** A connection made while video is not received never asks the SFU for it. */
+  private connectOptions(): RoomConnectOptions {
+    return { autoSubscribe: this.receiveVideo$.value };
   }
 
   protected async getSFUConfig(): Promise<SFUConfig> {

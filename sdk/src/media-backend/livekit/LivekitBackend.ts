@@ -107,12 +107,14 @@ export function createLivekitBackend(
   const audioOutputDeviceId$ = new BehaviorSubject<string | undefined>(
     undefined,
   );
+  const receiveVideo$ = new BehaviorSubject(true);
   const connectionFactory = new LivekitConnectionFactory(
     client,
     roomId,
     slotId,
     publish,
     audioOutputDeviceId$,
+    receiveVideo$,
     keyProvider,
     mediaQuality,
   );
@@ -287,6 +289,7 @@ export function createLivekitBackend(
     mediaFor,
     connections$,
     setAudioOutputDeviceId: localMedia_.setAudioOutputDeviceId,
+    setReceiveVideo: (receive) => receiveVideo$.next(receive),
     sendData,
     data$,
   };

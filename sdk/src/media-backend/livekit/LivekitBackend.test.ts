@@ -169,6 +169,10 @@ describe("createLivekitBackend", () => {
     participants$: BehaviorSubject<RemoteParticipant[]>;
     state$: BehaviorSubject<ConnectionState>;
   }[];
+  /** What the backend built the factory with. */
+  let factoryArgs: ConstructorParameters<
+    typeof connectionFactory.LivekitConnectionFactory
+  >;
   const connected: ConnectionState = {
     state: "authenticated",
     livekitState: LivekitConnectionState.Connected,
@@ -177,7 +181,13 @@ describe("createLivekitBackend", () => {
   /** Stands in for the factory: connections whose state and participants the test drives. */
   function stubFactory(initialState: ConnectionState): void {
     vi.spyOn(connectionFactory, "LivekitConnectionFactory").mockImplementation(
-      function (this: unknown) {
+      function (
+        this: unknown,
+        ...args: ConstructorParameters<
+          typeof connectionFactory.LivekitConnectionFactory
+        >
+      ) {
+        factoryArgs = args;
         return {
           createConnection: (
             scope: ObservableScope,
@@ -257,6 +267,17 @@ describe("createLivekitBackend", () => {
       expect(connections[0].connection.serverName).toBe("example.org");
     },
   );
+
+  it("hands every connection the factory makes the receive video choice, true until set", () => {
+    const b = backend();
+    const receiveVideo$ = factoryArgs[5];
+    expect(receiveVideo$.value).toBe(true);
+
+    b.setReceiveVideo(false);
+    expect(receiveVideo$.value).toBe(false);
+    b.setReceiveVideo(true);
+    expect(receiveVideo$.value).toBe(true);
+  });
 
   it("prepares a remote SFU's transport on its homeserver, where delegation is not possible", async () => {
     // Our own homeserver would delegate, so only the SFU being remote can
