@@ -28,6 +28,7 @@ import {
 } from "livekit-client";
 import fetchMock from "fetch-mock";
 import EventEmitter from "events";
+import { BehaviorSubject } from "rxjs";
 import { MatrixError } from "matrix-js-sdk";
 import { logger, type Logger } from "matrix-js-sdk/lib/logger";
 import {
@@ -56,6 +57,7 @@ let testScope: ObservableScope;
 let client: MockedObject<ClientGetTokenParts & ClientOpenIDParts>;
 
 let fakeLivekitRoom: MockedObject<LivekitRoom>;
+let receiveVideo$: BehaviorSubject<boolean>;
 
 let localParticipantEventEmiter: EventEmitter;
 let fakeLocalParticipant: MockedObject<LocalParticipant>;
@@ -83,12 +85,14 @@ function connectionOpts(): ConnectionOpts {
     serverName: "m.localhost",
     scope: testScope,
     ownMembershipIdentity: ownMemberMock,
+    receiveVideo$,
     livekitRoomFactory: () => fakeLivekitRoom,
   };
 }
 
 function setupTest(): void {
   testScope = new ObservableScope();
+  receiveVideo$ = new BehaviorSubject(true);
   client = vi.mocked<ClientGetTokenParts & ClientOpenIDParts>({
     getOpenIdToken: vi.fn().mockResolvedValue({
       access_token: "rYsmGUEwNjKgJYyeNUkZseJN",
@@ -388,6 +392,7 @@ describe("Start connection states", () => {
     expect(fakeLivekitRoom.connect).toHaveBeenCalledWith(
       "wss://sfu",
       testJWTToken,
+      { autoSubscribe: true },
     );
     expect(connection.livekitAlias).toBe("!example_room_id");
   });
@@ -675,6 +680,169 @@ describe("remote participants", () => {
     expect(observedParticipants.length).toEqual(0);
   });
 });
+
+describe("receiving video", () => {
+  it("connects without subscribing while video is not received", async () => {
+    setupTest();
+    receiveVideo$.next(false);
+    const connection = setupRemoteConnection();
+
+    await connection.start();
+
+    expect(fakeLivekitRoom.connect).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.any(String),
+      { autoSubscribe: false },
+    );
+  });
+
+  it("subscribes audio and not video as tracks are published", () => {
+    setupTest();
+    receiveVideo$.next(false);
+    new Connection(connectionOpts(), logger);
+    const { bob, publications } = remoteParticipantWithTracks(undefined);
+
+    for (const publication of Object.values(publications))
+      fakeLivekitRoom.emit(RoomEvent.TrackPublished, publication, bob);
+
+    expect(subscriptions(publications)).toEqual(VIDEO_OFF);
+  });
+
+  it("unsubscribes the video of a participant who connects while video is not received", () => {
+    setupTest();
+    receiveVideo$.next(false);
+    new Connection(connectionOpts(), logger);
+    // Published under autoSubscribe, as after a full reconnect
+    const { bob, publications } = remoteParticipantWithTracks(undefined);
+
+    fakeLivekitRoom.emit(RoomEvent.ParticipantConnected, bob);
+
+    expect(subscriptions(publications)).toEqual(VIDEO_OFF);
+  });
+
+  it.each([RoomEvent.Connected, RoomEvent.Reconnected])(
+    "sweeps every remote publication on %s",
+    (event) => {
+      setupTest();
+      receiveVideo$.next(false);
+      new Connection(connectionOpts(), logger);
+      const { publications } = remoteParticipantWithTracks(undefined);
+
+      fakeLivekitRoom.emit(event);
+
+      expect(subscriptions(publications)).toEqual(VIDEO_OFF);
+    },
+  );
+
+  it("follows every change of the choice, without resending what is already asked", () => {
+    setupTest();
+    new Connection(connectionOpts(), logger);
+    const { publications } = remoteParticipantWithTracks(undefined);
+
+    receiveVideo$.next(false);
+    expect(subscriptions(publications)).toEqual(VIDEO_OFF);
+    expect(publications.microphone.setSubscribed).not.toHaveBeenCalled();
+
+    receiveVideo$.next(true);
+    expect(subscriptions(publications)).toEqual(VIDEO_ON);
+  });
+
+  it("subscribes video again on a connection made while video was not received", () => {
+    setupTest();
+    receiveVideo$.next(false);
+    new Connection(connectionOpts(), logger);
+    // Published under autoSubscribe: false
+    const { publications } = remoteParticipantWithTracks(false);
+    fakeLivekitRoom.emit(RoomEvent.Connected);
+    expect(subscriptions(publications)).toEqual(VIDEO_OFF);
+
+    receiveVideo$.next(true);
+
+    expect(subscriptions(publications)).toEqual(VIDEO_ON);
+  });
+
+  it("stops following the choice once its scope ends", () => {
+    setupTest();
+    new Connection(connectionOpts(), logger);
+    const { publications } = remoteParticipantWithTracks(undefined);
+    testScope.end();
+
+    receiveVideo$.next(false);
+    fakeLivekitRoom.emit(RoomEvent.Reconnected);
+
+    expect(subscriptions(publications)).toEqual(VIDEO_ON);
+  });
+});
+
+const VIDEO_OFF = {
+  microphone: true,
+  camera: false,
+  screenShare: false,
+  screenShareAudio: true,
+};
+const VIDEO_ON = {
+  microphone: true,
+  camera: true,
+  screenShare: true,
+  screenShareAudio: true,
+};
+
+type MockPublication = RemoteTrackPublication & {
+  setSubscribed: ReturnType<typeof vi.fn>;
+};
+type Publications = Record<keyof typeof VIDEO_ON, MockPublication>;
+
+/**
+ * Bob in the room with a microphone, a camera and a screen share with audio,
+ * each with the subscription LiveKit gave it: undefined under autoSubscribe.
+ */
+function remoteParticipantWithTracks(subscribed: boolean | undefined): {
+  bob: RemoteParticipant;
+  publications: Publications;
+} {
+  const publications: Publications = {
+    microphone: mockPublication(Track.Kind.Audio, subscribed),
+    camera: mockPublication(Track.Kind.Video, subscribed),
+    screenShare: mockPublication(Track.Kind.Video, subscribed),
+    screenShareAudio: mockPublication(Track.Kind.Audio, subscribed),
+  };
+  const bob = mockRemoteParticipant({
+    identity: "@bob:example.org:DEV111",
+    trackPublications: new Map(
+      Object.entries(publications) as [string, RemoteTrackPublication][],
+    ),
+  });
+  fakeLivekitRoom.remoteParticipants.set(bob.identity, bob);
+  return { bob, publications };
+}
+
+function mockPublication(
+  kind: Track.Kind,
+  subscribed: boolean | undefined,
+): MockPublication {
+  const publication = {
+    kind,
+    subscribed,
+    get isDesired(): boolean {
+      return this.subscribed !== false;
+    },
+    setSubscribed: vi.fn((value: boolean) => {
+      publication.subscribed = value;
+    }),
+  };
+  return publication as unknown as MockPublication;
+}
+
+function subscriptions(
+  publications: Publications,
+): Record<keyof Publications, boolean> {
+  return Object.fromEntries(
+    Object.entries(publications).map(([name, publication]) => [
+      name,
+      publication.isDesired,
+    ]),
+  ) as Record<keyof Publications, boolean>;
+}
 
 describe("remote track logging", () => {
   it("logs remote participant and track events on the connection logger", () => {
