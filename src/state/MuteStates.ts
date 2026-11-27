@@ -18,6 +18,7 @@ import {
   of,
   Subject,
   switchMap,
+  tap,
   withLatestFrom,
 } from "rxjs";
 
@@ -54,6 +55,14 @@ export class MuteState<Label, Selected> {
   }
 
   private devicesConnectedBefore = false;
+
+  private readonly chosen = new BehaviorSubject(this.enabledByDefault);
+  /**
+   * The user's last request, kept while the device is forced off or the
+   * handler is still applying it. A device that comes back after being
+   * forced off comes back off, which is then the choice.
+   */
+  public readonly chosen$: Behavior<boolean> = this.chosen;
 
   private readonly canControlDevices$ = combineLatest([
     this.device.available$,
@@ -94,6 +103,7 @@ export class MuteState<Label, Selected> {
           handlerAttached && this.devicesConnectedBefore;
         // Set the flag. A marker, that we reached this code before.
         this.devicesConnectedBefore = true;
+        if (deviceCameBackInCall) this.chosen.next(false);
         const initialWanted = deviceCameBackInCall
           ? false
           : this.enabledByDefault;
@@ -104,7 +114,9 @@ export class MuteState<Label, Selected> {
         const set$ = new Subject<boolean>();
         const toggle$ = new Subject<void>();
         const syncing$ = new BehaviorSubject(false);
-        const desired$ = merge(set$, toggle$.pipe(map(() => !enabled)));
+        const desired$ = merge(set$, toggle$.pipe(map(() => !enabled))).pipe(
+          tap((desired) => this.chosen.next(desired)),
+        );
         const enabled$ = new Observable<boolean>((subscriber) => {
           subscriber.next(enabled);
           let latestDesired = initialWanted;
@@ -210,6 +222,11 @@ export class MuteStates {
     }),
   );
 
+  private readonly videoHeld$ = new BehaviorSubject(false);
+  private readonly hostVideoOff = new Subject<void>();
+  /** The host turned the camera off while it was held off. */
+  public readonly hostVideoOff$: Observable<void> = this.hostVideoOff;
+
   public readonly audio = new MuteState(
     this.scope,
     this.mediaDevices.audioInput,
@@ -220,8 +237,19 @@ export class MuteStates {
     this.scope,
     this.mediaDevices.videoInput,
     this.initialMuteState.videoEnabled,
-    this.isEarpiece$,
+    combineLatest(
+      [this.isEarpiece$, this.videoHeld$],
+      (earpiece, held) => earpiece || held,
+    ),
   );
+
+  /**
+   * Keeps the camera off, and every way of turning it on closed, until
+   * released. Released, the camera comes back off.
+   */
+  public holdVideoOff(held: boolean): void {
+    this.videoHeld$.next(held);
+  }
 
   public constructor(
     private readonly scope: ObservableScope,
@@ -273,6 +301,11 @@ export class MuteStates {
         ) {
           newState.video_enabled = request.data.video_enabled;
           setVideoEnabled(newState.video_enabled);
+        } else if (
+          request.data.video_enabled === false &&
+          this.videoHeld$.value
+        ) {
+          this.hostVideoOff.next();
         }
         request.reply(newState);
       });
