@@ -128,6 +128,11 @@ export interface RTCParticipationOptions {
   /** Limits on what is published; LiveKit's defaults otherwise. */
   mediaQuality?: MediaQuality;
   /**
+   * Whether remote video is received from the first connection on, as
+   * `setReceiveVideo` would set it. True when left out.
+   */
+  receiveVideo?: boolean;
+  /**
    * Use this transport instead of asking the homeserver. Any shape the
    * backend serves: for LiveKit a `url`, a `livekit_service_url` or both.
    */
@@ -215,6 +220,13 @@ export interface RTCParticipation {
    * the browser's choice, never calls it.
    */
   setAudioOutputDeviceId(deviceId: string): Promise<void>;
+
+  /**
+   * Whether remote video is received. While false no remote video track is
+   * subscribed on any transport, including transports connected later and
+   * after a reconnection; audio is unaffected. Defaults to true.
+   */
+  setReceiveVideo(receive: boolean): void;
 
   /**
    * Sends a short text to every member on the local transport, over a

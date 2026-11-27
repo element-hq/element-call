@@ -91,6 +91,7 @@ function idleBackend(): MediaBackend {
     mediaFor: vi.fn(),
     connections$: constant([]),
     setAudioOutputDeviceId: vi.fn(),
+    setReceiveVideo: vi.fn(),
     sendData: vi.fn(),
     data$: EMPTY,
   };
