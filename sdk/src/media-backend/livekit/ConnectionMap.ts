@@ -92,7 +92,7 @@ export class ConnectionMap {
     return Array.from(this.map.values()).map(({ connection }) => connection);
   }
 
-  /** The connection we publish on or `null` if no publishing connecting exists in the map. */
+  /** The connection we publish on or `null` if no publishing connection exists in the map. */
   public getPublisherConnection(): Connection | null {
     return (
       this.getConnections().find(({ role }) => role === "publisher") ?? null
