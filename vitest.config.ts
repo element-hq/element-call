@@ -21,6 +21,9 @@ export default defineConfig((configEnv) =>
               css: { include: /.+/ },
               setupFiles: ["src/vitest.setup.ts"],
               environment: "jsdom",
+              // Node's own localStorage (on by default since Node 25) is
+              // unusable without a file to back it and shadows jsdom's.
+              execArgv: ["--no-experimental-webstorage"],
               include: [
                 "src/**/*.test.ts",
                 "src/**/*.test.tsx",
