@@ -11,6 +11,7 @@ import { Popover as BUIPopover } from "@base-ui/react/popover";
 import styles from "./Popover.module.css";
 import { Heading } from "@vector-im/compound-web";
 import classNames from "classnames";
+import { useRootElement } from "./RootElementContext";
 
 export interface PopoverProps {
   /**
@@ -64,10 +65,11 @@ export const Popover: FC<PopoverProps> = ({
   side,
   align,
 }) => {
+  const rootElement = useRootElement();
   return (
     <BUIPopover.Root open={open} onOpenChange={onOpenChange}>
       <BUIPopover.Trigger render={trigger} />
-      <BUIPopover.Portal>
+      <BUIPopover.Portal container={rootElement}>
         <BUIPopover.Positioner sideOffset={8} side={side} align={align}>
           <BUIPopover.Popup className={classNames(styles.popover, className)}>
             <BUIPopover.Title
