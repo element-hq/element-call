@@ -19,9 +19,9 @@ import { constant } from "../../reactive/Behavior";
 import { ownMemberMock, testScope } from "../../utils/test";
 import { testJWTToken } from "../../utils/test-fixtures";
 import {
-  chooseAuthFlow,
   type ClientGetTokenParts,
   type ClientOpenIDParts,
+  chooseAuthFlow,
 } from "./auth";
 import {
   LivekitConnectionFactory,
@@ -54,6 +54,7 @@ function create(
 ): { connection: ResolvedConnection; options: RoomOptions } {
   const factory = new LivekitConnectionFactory(
     client(),
+    () => {},
     "!room:example.org",
     "m.call#ROOM",
     publish,
@@ -66,7 +67,7 @@ function create(
     "subscriber",
     transport,
     "example.org",
-    chooseAuthFlow(transport),
+    chooseAuthFlow(transport, true),
     ownMemberMock,
     logger,
   ) as ResolvedConnection;

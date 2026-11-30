@@ -44,7 +44,11 @@ import {
 } from "../api";
 import { delegateDelayedLeave, type TransportLocator } from "./auth";
 import { type Connection } from "./Connection";
-import { ConnectionMap, createConnectionMap$ } from "./ConnectionMap";
+import {
+  ConnectionMap,
+  createConnectionMap$,
+  type LocalTransport,
+} from "./ConnectionMap";
 import {
   LivekitConnectionFactory,
   ResolvedConnection,
@@ -95,12 +99,19 @@ export function createLivekitBackend(
     : [requestsOrMedia.requests, requestsOrMedia];
   const keyProvider = createKeyProvider(encryptionSystem, mediaKeys$, logger);
   const transports = createTransportRegistry(scope);
-  const localTransport$ = new BehaviorSubject<TransportLocator | null>(null);
+  const localTransport$ = new BehaviorSubject<LocalTransport | null>(null);
   const audioOutputDeviceId$ = new BehaviorSubject<string | undefined>(
     undefined,
   );
   const connectionFactory = new LivekitConnectionFactory(
     client,
+    // The MSC defines no unstable feature flag. If the transport names a
+    // JWT service too, start over without the CS API.
+    () => {
+      const local = localTransport$.value;
+      if (local?.csApiUsable && "livekit_service_url" in local.transport)
+        localTransport$.next({ ...local, csApiUsable: false });
+    },
     roomId,
     slotId,
     publish,
@@ -110,7 +121,8 @@ export function createLivekitBackend(
   );
 
   // A new map, in a scope of its own, whenever the local transport changes:
-  // the publisher role sits on one connection, and which one is fixed per map
+  // the publisher role sits on one connection, and which one is fixed per map,
+  // as is whether the client-server API is usable
   const connectionMap$ = scope.behavior<Epoch<ConnectionMap>>(
     mapScoped(scope, localTransport$, (mapScope, localTransport) =>
       createConnectionMap$({
@@ -121,7 +133,12 @@ export function createLivekitBackend(
         logger,
         ownMembershipIdentity,
       }),
-    ).pipe(switchMap((map$) => map$ ?? of(new Epoch(new ConnectionMap())))),
+    ).pipe(
+      switchMap(
+        // Nothing is looked up in an empty map, so how it is keyed is moot.
+        (map$) => map$ ?? of(new Epoch(new ConnectionMap(true))),
+      ),
+    ),
   );
 
   const localMedia_ = createLivekitLocalMedia({
@@ -146,7 +163,8 @@ export function createLivekitBackend(
       ownMembershipIdentity.userId,
     );
     const locator: TransportLocator = { transport, serverName };
-    localTransport$.next(locator);
+    // A homeserver with the client-server API advertises a `url`.
+    localTransport$.next({ ...locator, csApiUsable: "url" in transport });
     // The membership is only sent once the publisher connection holds its
     // token, so that the LiveKit room exists before anyone subscribes to it:
     // a subscriber lacks the permission to create it and would fail without

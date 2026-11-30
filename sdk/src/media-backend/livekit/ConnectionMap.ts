@@ -23,29 +23,39 @@ import { type Connection } from "./Connection";
 import { type ConnectionFactory } from "./ConnectionFactory";
 
 // Branded, so that only values returned by `keyFor` can be used as keys
-export type TransportKey = string & { __transportKey: true };
+type TransportKey = string & { __transportKey: true };
 
 /**
  * Converts a {@link TransportLocator} to a key suitable for identifying it in a
  * map of connections.
+ *
+ * @param csApiUsable - Whether the map the key is for uses the client-server API
+ * where a transport leaves the choice.
  */
-export function keyFor({
-  transport,
-  serverName,
-}: TransportLocator): TransportKey {
+function keyFor(
+  { transport, serverName }: TransportLocator,
+  csApiUsable: boolean,
+): TransportKey {
   // Base the key on the auth flow we would use, so that we never create two
   // connections that share the same auth details. (That would be bad, as we
   // might then try to connect to the same SFU twice with the same participant
   // ID, resulting in only one working connection.)
-  // TODO: This strategy will not work once `chooseAuthFlow` begins allowing for
-  // falling back from the CS API flow to the OpenID flow.
-  const flow = chooseAuthFlow(transport);
+  const flow = chooseAuthFlow(transport, csApiUsable);
   // Serialize the fields in a consistent order
   return JSON.stringify([
     flow.kind,
     // With the CS API flow, we additionally need to distinguish server names
     ...(flow.kind === "csApi" ? [flow.url, serverName] : [flow.serviceUrl]),
   ]) as TransportKey;
+}
+
+/** The transport we publish on, with what is fixed for its connection map. */
+export interface LocalTransport extends TransportLocator {
+  /**
+   * Whether a transport naming both a `url` and a `livekit_service_url` is
+   * reached through the client-server API.
+   */
+  csApiUsable: boolean;
 }
 
 /** The connections at one moment, with the remote participants seen on each. */
@@ -55,10 +65,16 @@ export class ConnectionMap {
     { connection: Connection; participants: RemoteParticipant[] }
   >();
 
-  public constructor(private readonly logger?: Logger) {}
+  /**
+   * @param csApiUsable - What the connections were keyed with.
+   */
+  public constructor(
+    private readonly csApiUsable: boolean,
+    private readonly logger?: Logger,
+  ) {}
 
   public add(connection: Connection, participants: RemoteParticipant[]): void {
-    const key = keyFor(connection);
+    const key = keyFor(connection, this.csApiUsable);
     const existing = this.map.get(key);
     if (!existing) {
       this.map.set(key, { connection, participants });
@@ -86,13 +102,15 @@ export class ConnectionMap {
   public getConnectionForTransport(
     transport: TransportLocator,
   ): Connection | null {
-    return this.map.get(keyFor(transport))?.connection ?? null;
+    const key = keyFor(transport, this.csApiUsable);
+    return this.map.get(key)?.connection ?? null;
   }
 
   public getParticipantsForTransport(
     transport: TransportLocator,
   ): RemoteParticipant[] {
-    return this.map.get(keyFor(transport))?.participants ?? [];
+    const key = keyFor(transport, this.csApiUsable);
+    return this.map.get(key)?.participants ?? [];
   }
 }
 
@@ -100,7 +118,7 @@ interface Props {
   scope: ObservableScope;
   connectionFactory: ConnectionFactory;
   /** The transport we publish on; the one connection with the publisher role. */
-  localTransport: TransportLocator;
+  localTransport: LocalTransport;
   /** Every transport some member is on, deduplicated against the local one. */
   remoteTransports$: Behavior<Epoch<TransportLocator[]>>;
   logger: Logger;
@@ -121,6 +139,7 @@ export function createConnectionMap$({
   ownMembershipIdentity,
 }: Props): Behavior<Epoch<ConnectionMap>> {
   const logger = parentLogger.getChild("[ConnectionMap]");
+  const { csApiUsable } = localTransport;
 
   const transportsByKey$ = scope.behavior(
     remoteTransports$.pipe(
@@ -129,7 +148,7 @@ export function createConnectionMap$({
           // The last locator wins a key, so the local one goes last
           new Map(
             [...remote, localTransport].map((transport) => [
-              keyFor(transport),
+              keyFor(transport, csApiUsable),
               transport,
             ]),
           ),
@@ -140,7 +159,7 @@ export function createConnectionMap$({
     ),
   );
 
-  const localTransportKey = keyFor(localTransport);
+  const localTransportKey = keyFor(localTransport, csApiUsable);
   const connections$ = scope.behavior(
     transportsByKey$.pipe(
       generateItemsWithEpoch(
@@ -154,7 +173,7 @@ export function createConnectionMap$({
             key === localTransportKey ? "publisher" : "subscriber",
             transport,
             serverName,
-            chooseAuthFlow(transport),
+            chooseAuthFlow(transport, csApiUsable),
             ownMembershipIdentity,
             logger,
           );
@@ -170,7 +189,7 @@ export function createConnectionMap$({
     connections$.pipe(
       switchMap(({ value: connections, epoch }) => {
         if (connections.length === 0)
-          return of(new Epoch(new ConnectionMap(), epoch));
+          return of(new Epoch(new ConnectionMap(csApiUsable), epoch));
         return combineLatest(
           connections.map((connection) =>
             connection.remoteParticipants$.pipe(
@@ -178,7 +197,7 @@ export function createConnectionMap$({
             ),
           ),
           (...list) => {
-            const map = new ConnectionMap(logger);
+            const map = new ConnectionMap(csApiUsable, logger);
             for (const item of list)
               map.add(item.connection, item.participants);
             return new Epoch(map, epoch);

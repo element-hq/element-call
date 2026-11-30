@@ -104,6 +104,7 @@ function resolvedTransport(config: SFUConfig): ResolvedTransport {
 export class LivekitConnectionFactory implements ConnectionFactory {
   public constructor(
     private readonly client: ClientGetTokenParts & ClientOpenIDParts,
+    private readonly onCsApiMissing: () => void,
     private readonly roomId: string,
     private readonly slotId: string,
     private readonly publish: PublishRequest[],
@@ -130,6 +131,7 @@ export class LivekitConnectionFactory implements ConnectionFactory {
         serverName,
         flow,
         client: this.client,
+        onCsApiMissing: this.onCsApiMissing,
         scope,
         livekitRoomFactory: () =>
           new LivekitRoom(

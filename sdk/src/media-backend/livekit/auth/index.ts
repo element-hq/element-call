@@ -6,10 +6,7 @@ Please see LICENSE in the repository root for full details.
 */
 
 /**
- * Authentication with a LiveKit transport: the MSC4195 client-server API
- * through our homeserver for a transport with an SFU `url`, the OpenID flow
- * against the JWT service for one with a `livekit_service_url`, and the
- * choice between them where a transport carries both.
+ * Authentication with a LiveKit transport.
  */
 
 import { MatrixError } from "matrix-js-sdk";
@@ -135,9 +132,13 @@ export async function getSFUConfig({
       });
     } catch (e) {
       if (isCsApiUnavailable(e)) {
-        logger.error(
+        logger.warn(
           `Homeserver does not support the MSC4195 get_token endpoint, cannot get token for transport ${flow.url}`,
         );
+        // This is our own homeserver's answer. as per MSC4195, only 403 /
+        // M_FORBIDDEN and 400 / M_INVALID_PARAM are forwarded from the remote
+        // server. Any other remote error becomes 502 / M_UNKNOWN on the
+        // client-server API.
         throw new NoMatrix2AuthorizationService(e as Error);
       }
       throw e;
@@ -151,14 +152,27 @@ export type AuthenticateWithTransportParams = Omit<
 > & { transport: UnstableLivekitTransport };
 
 /**
- * Authenticates with a transport once, outside any session, through the flow
- * its shape calls for.
+ * Authenticates with a transport once, outside any session. This automatically
+ * falls back from the client-server API flow to the OpenID flow if needed and
+ * possible.
+ *
+ * @throws {@link NoMatrix2AuthorizationService} if the client-server API is missing
+ * but the transport does not allow falling back to the OpenID flow.
  */
 export async function authenticateWithTransport({
   transport,
   ...params
 }: AuthenticateWithTransportParams): Promise<SFUConfig> {
-  return await getSFUConfig({ ...params, flow: chooseAuthFlow(transport) });
+  try {
+    const flow = chooseAuthFlow(transport, true);
+    return await getSFUConfig({ ...params, flow });
+  } catch (e) {
+    const flow = chooseAuthFlow(transport, false);
+    // Nothing else to try unless the API is missing and there is a JWT service
+    if (!(e instanceof NoMatrix2AuthorizationService) || flow.kind !== "openID")
+      throw e;
+    return await getSFUConfig({ ...params, flow });
+  }
 }
 
 export interface DelegateDelayedLeaveParams {
@@ -229,18 +243,21 @@ export type AuthFlow =
   | { kind: "openID"; serviceUrl: string };
 
 /**
- * Chooses which auth flow to use for a given transport. For now this returns a
- * single auth flow, with no provision for a fallback behavior.
+ * Chooses which auth flow to use for a given transport.
  */
-export function chooseAuthFlow(transport: UnstableLivekitTransport): AuthFlow {
+export function chooseAuthFlow(
+  transport: UnstableLivekitTransport,
+  csApiUsable: boolean,
+): AuthFlow {
+  // If we only have url, we have no choice but to use the CS API.
   if ("url" in transport && !("livekit_service_url" in transport))
     return { kind: "csApi", url: transport.url };
-  // All other transports use the OpenID flow, even if they contain a `url`.
-  // This is necessary since the auth flow determines the participant identity
-  // format, and we still have older clients out in the wild which would not yet
-  // know to look for a hashed participant identity in case `url` is present in
-  // someone else's transport.
-  // TODO: Once users have updated their clients, choose the CS API flow if
-  // available, keeping OpenID as a fallback.
+
+  // If we have both url and livekit_service_url, prefer the CS API if it is usable.
+  if ("url" in transport && csApiUsable)
+    return { kind: "csApi", url: transport.url };
+
+  // If the CS API is not usable or we only have livekit_service_url, fall back
+  // to using the OpenID flow.
   return { kind: "openID", serviceUrl: transport.livekit_service_url };
 }

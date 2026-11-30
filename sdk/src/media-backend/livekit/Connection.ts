@@ -43,6 +43,7 @@ import {
   MatrixRTCError,
   InsufficientCapacityError,
   LivekitConnectionError,
+  NoMatrix2AuthorizationService,
   PeerConnectionTimeoutError,
   SFURoomCreationRestrictedError,
   UnknownRTCError,
@@ -61,6 +62,11 @@ export interface ConnectionOpts {
   client: ClientGetTokenParts & ClientOpenIDParts;
   /** The flow to authenticate with. */
   flow: AuthFlow;
+  /**
+   * Called when the client-server API flow finds the API missing while
+   * authenticating us as a publisher.
+   */
+  onCsApiMissing: () => void;
   /** The Matrix room the session is in. */
   roomId: string;
   /** The MatrixRTC slot the session is in. */
@@ -140,6 +146,7 @@ export class Connection {
   protected stopped = false;
 
   private readonly client: ClientGetTokenParts & ClientOpenIDParts;
+  private readonly onCsApiMissing: () => void;
   private readonly roomId: string;
   private readonly slotId: string;
   private readonly logger: Logger;
@@ -168,6 +175,7 @@ export class Connection {
     this.serverName = serverName;
     this.client = client;
     this.flow = opts.flow;
+    this.onCsApiMissing = opts.onCsApiMissing;
 
     this.remoteParticipants$ = scope.behavior(
       // Only tracks remote participants
@@ -408,16 +416,32 @@ export class Connection {
   }
 
   protected async getSFUConfig(): Promise<SFUConfig> {
-    return await getSFUConfig({
-      client: this.client,
-      membership: this.ownMembershipIdentity,
-      role: this.role,
-      flow: this.flow,
-      serverName: this.serverName,
-      roomId: this.roomId,
-      slotId: this.slotId,
-      logger: this.logger,
-    });
+    try {
+      return await getSFUConfig({
+        client: this.client,
+        membership: this.ownMembershipIdentity,
+        role: this.role,
+        flow: this.flow,
+        serverName: this.serverName,
+        roomId: this.roomId,
+        slotId: this.slotId,
+        logger: this.logger,
+      });
+    } catch (e) {
+      // If authenticating through the CS API failed and we are the publisher
+      // connection, trigger the callback before the error surfaces. If falling
+      // back to the OpenID flow is possible, the connection is stopped and
+      // replaced, so it never shows as failed.
+      //
+      // Subscriber connections are explicitly excluded here because the publishing
+      // connection may already have authenticated and delegated its delayed leave.
+      if (
+        e instanceof NoMatrix2AuthorizationService &&
+        this.role === "publisher"
+      )
+        this.onCsApiMissing();
+      throw e;
+    }
   }
 
   /**

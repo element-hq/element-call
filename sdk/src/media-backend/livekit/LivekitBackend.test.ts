@@ -168,6 +168,7 @@ describe("createLivekitBackend", () => {
     participants$: BehaviorSubject<RemoteParticipant[]>;
     state$: BehaviorSubject<ConnectionState>;
   }[];
+  let onCsApiMissing: () => void;
   const connected: ConnectionState = {
     state: "authenticated",
     livekitState: LivekitConnectionState.Connected,
@@ -176,7 +177,8 @@ describe("createLivekitBackend", () => {
   /** Stands in for the factory: connections whose state and participants the test drives. */
   function stubFactory(initialState: ConnectionState): void {
     vi.spyOn(connectionFactory, "LivekitConnectionFactory").mockImplementation(
-      function (this: unknown) {
+      function (this: unknown, _client, onMissing) {
+        onCsApiMissing = onMissing;
         return {
           createConnection: (
             scope: ObservableScope,
@@ -189,9 +191,9 @@ describe("createLivekitBackend", () => {
             const state$ = new BehaviorSubject<ConnectionState>(initialState);
             const connection = {
               role,
-              flow,
               transport,
               serverName,
+              flow,
               state$,
               remoteParticipants$: scope.behavior(participants$),
               livekitRoom: fakeLivekitRoom(),
@@ -233,12 +235,11 @@ describe("createLivekitBackend", () => {
   }
 
   // Delegation goes through whichever service authenticates us as a
-  // publisher: the JWT service wherever the transport names one, the
-  // homeserver for a `url` alone
+  // publisher.
   it.each([
     ["a JWT service that delegates", exampleTransport, 401, true],
     ["a JWT service that does not delegate", exampleTransport, 404, false],
-    ["the JWT service over the homeserver", bothTransport, 401, true],
+    ["the homeserver over the JWT service", bothTransport, 404, true],
     ["the homeserver", urlTransport, 404, true],
   ])(
     "prepares the local transport for delegation through %s",
@@ -254,7 +255,7 @@ describe("createLivekitBackend", () => {
       // Only the service that issued the publisher's token is asked.
       expect(
         fetchMock.called(`${exampleServiceUrl}/delegate_delayed_leave`),
-      ).toBe("livekit_service_url" in transport);
+      ).toBe(transport === exampleTransport);
       expect(connections).toHaveLength(1);
       expect(connections[0].connection.role).toBe("publisher");
       expect(connections[0].connection.transport).toEqual(transport);
@@ -302,6 +303,59 @@ describe("createLivekitBackend", () => {
     const error = new NoMatrix2AuthorizationService(new Error("404"));
     connections[0].state$.next({ state: "error", error });
     await expect(preparing).rejects.toBe(error);
+  });
+
+  it.each([
+    ["names no JWT service", urlTransport],
+    ["names no url", exampleTransport],
+  ])(
+    "keeps its connections where the CS API is found missing and our transport %s",
+    async (_what, transport) => {
+      fetchMock.post(`${exampleServiceUrl}/delegate_delayed_leave`, 404);
+      await backend().prepareLocalTransport(transport);
+      onCsApiMissing();
+      expect(connections).toHaveLength(1);
+    },
+  );
+
+  it("moves the publisher to the JWT service where the CS API is found missing", async () => {
+    fetchMock.post(`${exampleServiceUrl}/delegate_delayed_leave`, 401);
+    const delegate = vi.spyOn(auth, "delegateDelayedLeave").mockResolvedValue();
+    stubFactory({ state: "authenticating" });
+
+    const b = backend();
+    let prepared = false;
+    const preparing = b.prepareLocalTransport(bothTransport).then((c) => {
+      prepared = true;
+      return c;
+    });
+    await flushPromises();
+    expect(connections).toHaveLength(1);
+    expect(connections[0].connection.flow.kind).toBe("csApi");
+
+    // The publisher's token request finds no API.
+    onCsApiMissing();
+    expect(connections).toHaveLength(2);
+    expect(connections[1].connection.role).toBe("publisher");
+    expect(connections[1].connection.transport).toEqual(bothTransport);
+    expect(connections[1].connection.flow.kind).toBe("openID");
+
+    // The replaced connection winding down is not the preparation failing.
+    connections[0].state$.next({ state: "stopped" });
+    await flushPromises();
+    expect(prepared).toBe(false);
+
+    connections[1].state$.next(connected);
+    expect(await preparing).toEqual({ canDelegateDelayedLeave: true });
+    expect(
+      fetchMock.called(`${exampleServiceUrl}/delegate_delayed_leave`),
+    ).toBe(true);
+
+    await b.delegateDelayedLeave("delay-1");
+    expect(delegate.mock.calls[0][0].flow).toEqual({
+      kind: "openID",
+      serviceUrl: exampleServiceUrl,
+    });
   });
 
   it("delegates the leave through the flow that authenticated the publisher", async () => {
@@ -389,6 +443,30 @@ describe("createLivekitBackend", () => {
         expect(media.tracks$.value).toEqual([]);
       },
     );
+
+    it("reaches a url + livekit_service_url member through the JWT service where our transport names no url", async () => {
+      fetchMock.post(`${exampleServiceUrl}/delegate_delayed_leave`, 404);
+      const b = backend();
+      await b.prepareLocalTransport(exampleTransport);
+      const media = b.mediaFor(
+        testScope(),
+        bob(bothTransport, [hashedId, legacyId]),
+      );
+      await flushPromises();
+      // Bob names our JWT service, so no connection of his own, and none
+      // through a client-server API our homeserver does not have
+      expect(connections).toHaveLength(1);
+      expect(connections[0].connection.flow.kind).toBe("openID");
+
+      connections[0].participants$.next([
+        mockRemoteParticipant({
+          identity: hashedId,
+          trackPublications: new Map(),
+        }),
+      ]);
+      await flushPromises();
+      expect(media.tracks$.value).toEqual([]);
+    });
 
     it("does not match a member with two candidate identities to anyone else", async () => {
       const b = await prepared();

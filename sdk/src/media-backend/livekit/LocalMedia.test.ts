@@ -64,7 +64,7 @@ function fakeConnection(state: ConnectionState = connected): FakeConnection {
 }
 
 function mapOf(...connections: Connection[]): Epoch<ConnectionMap> {
-  const map = new ConnectionMap();
+  const map = new ConnectionMap(true);
   for (const connection of connections) map.add(connection, []);
   return new Epoch(map);
 }
