@@ -236,7 +236,7 @@ export function createLivekitBackend(
             : undefined;
         }),
         distinctUntilChanged(
-          (a, b) => (a && registryKeyFor(a)) === (b && registryKeyFor(b)),
+          (a, b) => (a && transportKey(a)) === (b && transportKey(b)),
         ),
       ),
     );
@@ -352,7 +352,7 @@ function backendConnection$(
  *
  * Note that this is *not* the key used for folding locators into connections.
  */
-function registryKeyFor({ transport, serverName }: TransportLocator): string {
+function transportKey({ transport, serverName }: TransportLocator): string {
   return JSON.stringify([
     "url" in transport ? transport.url : null,
     "livekit_service_url" in transport ? transport.livekit_service_url : null,
@@ -387,7 +387,7 @@ export function createTransportRegistry(
     transports.next([...counts.values()].map(({ locator }) => locator));
 
   const register = (locator: TransportLocator): (() => void) => {
-    const key = registryKeyFor(locator);
+    const key = transportKey(locator);
     const entry = counts.get(key) ?? { locator, count: 0 };
     entry.count++;
     if (entry.count === 1) {
