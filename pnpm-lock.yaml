@@ -190,8 +190,8 @@ importers:
         specifier: ^1.9.1
         version: 1.9.2
       matrix-js-sdk:
-        specifier: github:matrix-org/matrix-js-sdk#6c8b1b418189919bc69fd9df5e57354e7b3c39cb
-        version: https://codeload.github.com/matrix-org/matrix-js-sdk/tar.gz/6c8b1b418189919bc69fd9df5e57354e7b3c39cb
+        specifier: github:matrix-org/matrix-js-sdk#aa1a8db0689465a8549546aea4c6cf1e696d6e44
+        version: https://codeload.github.com/matrix-org/matrix-js-sdk/tar.gz/aa1a8db0689465a8549546aea4c6cf1e696d6e44
       matrix-widget-api:
         specifier: ^1.18.0
         version: 1.20.0
@@ -1160,8 +1160,8 @@ packages:
       '@types/dom-mediacapture-transform': ^0.1.9
       livekit-client: ^1.12.0 || ^2.1.0
 
-  '@matrix-org/matrix-sdk-crypto-wasm@18.9.2':
-    resolution: {integrity: sha512-GHeuSeb5Fj6Wg2+NE/WoLJJs9U3nOzttO+2sj7lOaS5gNBpGIksc48N/Q/kK/Z+Lxh7YMhopB7M8b6HyASXnGQ==}
+  '@matrix-org/matrix-sdk-crypto-wasm@19.0.1':
+    resolution: {integrity: sha512-8KtzFk8xGxUGVVCAK4FWB1poOQoKLzy2Z98iudD7cbaciZ6UIkxivYgMA4/f2z3L0nVSAPiWaBp4mwWv2BBocQ==}
     engines: {node: '>= 18'}
 
   '@mdx-js/react@3.1.1':
@@ -4615,9 +4615,9 @@ packages:
   matrix-events-sdk@0.0.1:
     resolution: {integrity: sha512-1QEOsXO+bhyCroIe2/A5OwaxHvBm7EsSQ46DEDn8RBIfQwN5HWBpFvyWWR4QY0KHPPnnJdI99wgRiAl7Ad5qaA==}
 
-  matrix-js-sdk@https://codeload.github.com/matrix-org/matrix-js-sdk/tar.gz/6c8b1b418189919bc69fd9df5e57354e7b3c39cb:
-    resolution: {gitHosted: true, integrity: sha512-wKP5LDUeHlussA80SizNnzqU2ZspXJlq6TmDbDEUJPcjF9MbydYXqMy5LsquK8XtuNJTKyvGRxkL6GEEYmo+qQ==, tarball: https://codeload.github.com/matrix-org/matrix-js-sdk/tar.gz/6c8b1b418189919bc69fd9df5e57354e7b3c39cb}
-    version: 45.1.0
+  matrix-js-sdk@https://codeload.github.com/matrix-org/matrix-js-sdk/tar.gz/aa1a8db0689465a8549546aea4c6cf1e696d6e44:
+    resolution: {gitHosted: true, integrity: sha512-+KmFg7V9NwrP+fnmbJDVr/iCbulKipj71d4upw2IPH0F/sGWu0ovggBeidn2UHkGq6ziWnAymCgxbBiCWVo+Jw==, tarball: https://codeload.github.com/matrix-org/matrix-js-sdk/tar.gz/aa1a8db0689465a8549546aea4c6cf1e696d6e44}
+    version: 45.2.0
     engines: {node: '>=22.0.0'}
 
   matrix-widget-api@1.20.0:
@@ -6989,7 +6989,7 @@ snapshots:
       '@types/dom-mediacapture-transform': 0.1.11
       livekit-client: 2.23.0(@types/dom-mediacapture-record@1.0.22)
 
-  '@matrix-org/matrix-sdk-crypto-wasm@18.9.2': {}
+  '@matrix-org/matrix-sdk-crypto-wasm@19.0.1': {}
 
   '@mdx-js/react@3.1.1(@types/react@19.3.0)(react@19.3.1)':
     dependencies:
@@ -10132,10 +10132,10 @@ snapshots:
 
   matrix-events-sdk@0.0.1: {}
 
-  matrix-js-sdk@https://codeload.github.com/matrix-org/matrix-js-sdk/tar.gz/6c8b1b418189919bc69fd9df5e57354e7b3c39cb:
+  matrix-js-sdk@https://codeload.github.com/matrix-org/matrix-js-sdk/tar.gz/aa1a8db0689465a8549546aea4c6cf1e696d6e44:
     dependencies:
       '@babel/runtime': 8.0.8
-      '@matrix-org/matrix-sdk-crypto-wasm': 18.9.2
+      '@matrix-org/matrix-sdk-crypto-wasm': 19.0.1
       another-json: 0.2.0
       bs58: 6.0.0
       content-type: 3.1.1
