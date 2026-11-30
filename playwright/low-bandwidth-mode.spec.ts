@@ -22,7 +22,7 @@ test.describe("Low bandwidth mode", () => {
   );
   test.slow();
 
-  test("receives no video, and receives it again when turned off", async ({
+  test("receives and sends no video, and gives the camera back", async ({
     browser,
   }) => {
     const { alice, bob } = await twoInACall(browser);
@@ -36,6 +36,14 @@ test.describe("Low bandwidth mode", () => {
       "false",
     );
     await expectNoInboundVideo(alice);
+    // Alice's camera is off, for her and for Bob
+    await expect(
+      alice.getByRole("switch", { name: "Start video" }),
+    ).toHaveAttribute("aria-disabled", "true");
+    await expect(tileOf(bob, "Alice")).toHaveAttribute(
+      "data-video-enabled",
+      "false",
+    );
 
     // Bob's screen share keeps its place on Alice's stage, blank
     await bob.getByRole("switch", { name: "Share screen" }).click();
@@ -48,6 +56,9 @@ test.describe("Low bandwidth mode", () => {
       type: "video back after turning the mode off",
       description: `${firstFrameMs} ms`,
     });
+    await expect(
+      alice.getByRole("switch", { name: "Stop video" }),
+    ).toBeVisible();
     await expect(tileOf(alice, "Bob")).toHaveAttribute(
       "data-video-enabled",
       "true",

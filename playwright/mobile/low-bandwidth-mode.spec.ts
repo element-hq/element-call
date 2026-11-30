@@ -1,0 +1,30 @@
+/*
+Copyright 2026 Element Creations Ltd.
+
+SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+Please see LICENSE in the repository root for full details.
+*/
+
+import { expect, test } from "@playwright/test";
+
+import { SpaHelpers } from "../spa-helpers.ts";
+import { setLowBandwidthMode } from "../utils/low-bandwidth-mode.ts";
+
+test("@mobile a tap on the camera button in Low bandwidth mode says why it stays off", async ({
+  page,
+}) => {
+  await page.goto("/");
+  await SpaHelpers.createCall(page, "John Doe", "Low bandwidth", true);
+  await expect(page.getByTestId("name_tag")).toContainText("John Doe");
+
+  await setLowBandwidthMode(page, true);
+  const camera = page.getByTestId("incall_videomute");
+  await expect(camera).toHaveAttribute("aria-disabled", "true");
+
+  await camera.tap();
+
+  await expect(page.getByRole("tooltip")).toHaveText(
+    "You can't turn on your camera while Low bandwidth mode is on. Turn it off in Developer options.",
+  );
+  await expect(camera).toHaveAttribute("aria-checked", "false");
+});
