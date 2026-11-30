@@ -7,7 +7,8 @@ Please see LICENSE in the repository root for full details.
 
 import { BehaviorSubject } from "rxjs";
 
-import { type Behavior } from "./Behavior";
+import { type Behavior, constant } from "./Behavior";
+import { type ViewModel } from "./ViewModel";
 
 /**
  * Whether the call has given up video to keep audio flowing on a slow
@@ -15,7 +16,7 @@ import { type Behavior } from "./Behavior";
  */
 export interface LowBandwidthMode {
   enabled$: Behavior<boolean>;
-  /** The one way in and out. Not gated on developer mode: only the switch is. */
+  /** The one way in and out, for the switch and the indicator alike. */
   setEnabled(enabled: boolean): void;
   /** Back to off, for a new call. */
   reset(): void;
@@ -27,5 +28,20 @@ export function createLowBandwidthMode(): LowBandwidthMode {
     enabled$,
     setEnabled: (enabled): void => enabled$.next(enabled),
     reset: (): void => enabled$.next(false),
+  };
+}
+
+/** The switch in the settings of a call. */
+export interface LowBandwidthSwitchSnapshot {
+  enabled: boolean;
+  setEnabled: (enabled: boolean) => void;
+}
+
+export function createLowBandwidthSwitchViewModel(
+  lowBandwidthMode: LowBandwidthMode,
+): ViewModel<LowBandwidthSwitchSnapshot> {
+  return {
+    enabled$: lowBandwidthMode.enabled$,
+    setEnabled$: constant(lowBandwidthMode.setEnabled),
   };
 }
