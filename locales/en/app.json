@@ -173,6 +173,8 @@
   "login_subheading": "To continue to Element",
   "login_title": "Login",
   "low_bandwidth_mode": {
+    "camera_unavailable": "You can't turn on your camera while Low bandwidth mode is on. Turn it off in Developer options.",
+    "screen_share_unavailable": "You can't share your screen while Low bandwidth mode is on. Turn it off in Developer options.",
     "switch_description": "Stop all video for this call, so that audio keeps flowing on a slow network. Lasts until the call ends.",
     "switch_label": "Low bandwidth mode"
   },

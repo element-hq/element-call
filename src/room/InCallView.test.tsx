@@ -21,7 +21,10 @@ import { TooltipProvider } from "@vector-im/compound-web";
 import userEvent from "@testing-library/user-event";
 
 import { ActiveCall, InCallView } from "./InCallView";
-import { createLowBandwidthMode } from "../state/LowBandwidthMode";
+import {
+  createLowBandwidthMode,
+  type LowBandwidthMode,
+} from "../state/LowBandwidthMode";
 import {
   mockMediaDevices,
   mockMuteStates,
@@ -128,16 +131,23 @@ interface CreateInCallViewArgs {
 }
 function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
   vm: CallViewModel;
+  lowBandwidthMode: LowBandwidthMode;
 } {
   const mediaDevices = args.mediaDevices ?? mockMediaDevices({});
   const muteState = mockMuteStates();
-  const { vm, footerVm, developerSettingsVm, matrixRoom, client } =
-    getBasicCallViewModelEnvironment(
-      [local, alice],
-      undefined,
-      mediaDevices,
-      args.callViewModelOptions,
-    );
+  const {
+    vm,
+    footerVm,
+    developerSettingsVm,
+    lowBandwidthMode,
+    matrixRoom,
+    client,
+  } = getBasicCallViewModelEnvironment(
+    [local, alice],
+    undefined,
+    mediaDevices,
+    args.callViewModelOptions,
+  );
 
   const inCallView = (
     <InCallView
@@ -166,6 +176,7 @@ function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
   return {
     ...renderResult,
     vm,
+    lowBandwidthMode,
   };
 }
 
@@ -174,6 +185,25 @@ describe("InCallView", () => {
     it("renders", () => {
       const { container } = createInCallView();
       expect(container).toMatchSnapshot();
+    });
+  });
+
+  describe("the camera shortcut in low bandwidth mode", () => {
+    it("says why the camera stays off, as the camera button does", async () => {
+      const user = userEvent.setup();
+      const { container, lowBandwidthMode } = createInCallView();
+      act(() => lowBandwidthMode.setEnabled(true));
+
+      await user.keyboard("v");
+
+      const explanation =
+        "You can't turn on your camera while Low bandwidth mode is on. Turn it off in Developer options.";
+      const regions = [
+        ...container.querySelectorAll('[aria-live="polite"]'),
+      ].map((region) => region.textContent);
+      expect(regions).toContain(explanation);
+      // Said by the call, not by a tooltip that focus is not on
+      expect(document.querySelector('[role="tooltip"]')).toBeNull();
     });
   });
 

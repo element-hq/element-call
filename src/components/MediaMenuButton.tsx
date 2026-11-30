@@ -29,6 +29,7 @@ export const MediaMenuButton: FC<Props> = ({ vm, kind, size }) => {
   const enabled = useBehavior(vm.enabled$);
   const busy = useBehavior(vm.busy$);
   const toggle = useBehavior(vm.toggle$);
+  const unavailableReason = useBehavior(vm.unavailableReason$);
   const options = useBehavior(vm.options$);
   const selected = useBehavior(vm.selected$);
   const select = useBehavior(vm.select$);
@@ -72,6 +73,11 @@ export const MediaMenuButton: FC<Props> = ({ vm, kind, size }) => {
     }
   }, [refusal, t]);
 
+  const unavailable =
+    unavailableReason === "lowBandwidthMode"
+      ? { description: t("low_bandwidth_mode.camera_unavailable") }
+      : undefined;
+
   if (options.length === 0) {
     const PlainButton = kind === "audio" ? MicButton : VideoButton;
     return (
@@ -81,6 +87,7 @@ export const MediaMenuButton: FC<Props> = ({ vm, kind, size }) => {
         busy={busy}
         onClick={toggle}
         disabled={busy || toggle === undefined}
+        unavailable={unavailable}
         data-testid={testId}
       />
     );
@@ -106,6 +113,7 @@ export const MediaMenuButton: FC<Props> = ({ vm, kind, size }) => {
       enabled={enabled}
       busy={busy}
       onMuteClick={toggle}
+      unavailable={unavailable}
       options={options}
       selectedOption={selected}
       onSelect={select}

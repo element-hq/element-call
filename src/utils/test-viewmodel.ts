@@ -5,7 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { createLowBandwidthMode } from "../state/LowBandwidthMode";
+import {
+  createLowBandwidthMode,
+  type LowBandwidthMode,
+} from "../state/LowBandwidthMode";
 import { type CallMembership } from "matrix-js-sdk/lib/matrixrtc";
 import { BehaviorSubject } from "rxjs";
 import { vitest } from "vitest";
@@ -172,6 +175,7 @@ export function getBasicCallViewModelEnvironment(
   vm: CallViewModel;
   footerVm: ViewModel<FooterSnapshot>;
   developerSettingsVm: ViewModel<DeveloperSettingsSnapshot>;
+  lowBandwidthMode: LowBandwidthMode;
   rtcMemberships$: BehaviorSubject<CallMembership[]>;
   rtcSession: MockRTCSession;
   matrixRoom: Room;
@@ -249,6 +253,7 @@ export function getBasicCallViewModelEnvironment(
     testScope(),
     vm,
     muteStates,
+    lowBandwidthMode.enabled$,
     mediaDevices,
     constant({ supported: false, processor: undefined }),
     "reactionId",
@@ -262,6 +267,7 @@ export function getBasicCallViewModelEnvironment(
       vm,
       lowBandwidthMode,
     ),
+    lowBandwidthMode,
     rtcMemberships$,
     rtcSession,
     matrixRoom,

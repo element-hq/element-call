@@ -57,6 +57,11 @@ export interface MediaMenuSnapshot {
   busy: boolean;
   /** Turns the device on or off. Undefined while it can't be toggled. (disable interaction state) */
   toggle: (() => void) | undefined;
+  /**
+   * Why the device can't be turned on, where the user is to be told. Camera
+   * only.
+   */
+  unavailableReason: "lowBandwidthMode" | undefined;
   options: MenuOptions[];
   selected: string | undefined;
   select: ((id: string) => void) | undefined;
@@ -131,7 +136,10 @@ export function createAudioMenuViewModel(
 ): MediaMenuViewModel {
   const { audio } = muteStates;
   return {
-    ...createStaticViewModel(noBackgroundEffects),
+    ...createStaticViewModel({
+      ...noBackgroundEffects,
+      unavailableReason: undefined,
+    }),
     enabled$: audio.enabled$,
     busy$: audio.syncing$,
     toggle$: scope.behavior(audio.toggle$.pipe(map((t) => t ?? undefined))),
@@ -164,6 +172,8 @@ export function createAudioMenuViewModel(
  * @param backgroundEffectsState$ - The background pipeline's state: whether
  *   effects run here, and the wait for the first.
  * @param camera$ - The camera as the pipeline has it, for the preview.
+ * @param lowBandwidthMode$ - Whether the call's low bandwidth mode is on,
+ *   which holds the camera off.
  */
 export function createCameraMenuViewModel(
   scope: ObservableScope,
@@ -172,6 +182,7 @@ export function createCameraMenuViewModel(
   disableSwitcher$: Behavior<boolean>,
   backgroundEffectsState$: Observable<BackgroundEffectsState>,
   camera$: Observable<LocalVideoMediaTrack | null | undefined>,
+  lowBandwidthMode$: Behavior<boolean>,
 ): MediaMenuViewModel {
   const { video } = muteStates;
   // Also false once the pipeline has failed to build this session.
@@ -205,6 +216,11 @@ export function createCameraMenuViewModel(
     enabled$: video.enabled$,
     busy$: video.syncing$,
     toggle$: scope.behavior(video.toggle$.pipe(map((t) => t ?? undefined))),
+    unavailableReason$: scope.behavior(
+      lowBandwidthMode$.pipe(
+        map((on) => (on ? ("lowBandwidthMode" as const) : undefined)),
+      ),
+    ),
     options$: scope.behavior(
       options$(disableSwitcher$, mediaDevices.videoInput.available$),
     ),
