@@ -5,6 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { createLowBandwidthMode } from "../state/LowBandwidthMode";
 import { type CallMembership } from "matrix-js-sdk/lib/matrixrtc";
 import { BehaviorSubject } from "rxjs";
 import { vitest } from "vitest";
@@ -221,6 +222,7 @@ export function getBasicCallViewModelEnvironment(
       ),
     ),
   });
+  const lowBandwidthMode = createLowBandwidthMode();
   const vm = createCallViewModel$(
     scope,
     {
@@ -229,6 +231,7 @@ export function getBasicCallViewModelEnvironment(
       client,
       mediaDevices,
       muteStates,
+      lowBandwidthMode,
       encryptionSystem: { kind: E2eeType.PER_PARTICIPANT },
       viewSize$: constant({ width: 1000, height: 800 }),
       handsRaisedSubject$: handRaisedSubject$,
