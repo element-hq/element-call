@@ -312,7 +312,9 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
       { showControls: urlParams.showControls, header: urlParams.header },
     );
     setFooterVm(footerVm);
-    setDeveloperSettingsVm(createDeveloperSettingsTabViewModel(scope, vm));
+    setDeveloperSettingsVm(
+      createDeveloperSettingsTabViewModel(scope, vm, props.lowBandwidthMode),
+    );
 
     return (): void => {
       scope.end();
@@ -320,6 +322,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
   }, [
     props.matrixRoom,
     props.muteStates,
+    props.lowBandwidthMode,
     props.e2eeSystem,
     props.onLeft,
     urlParams,

@@ -172,6 +172,10 @@
   "login_auth_links_prompt": "Not registered yet?",
   "login_subheading": "To continue to Element",
   "login_title": "Login",
+  "low_bandwidth_mode": {
+    "switch_description": "Stop all video for this call, so that audio keeps flowing on a slow network. Lasts until the call ends.",
+    "switch_label": "Low bandwidth mode"
+  },
   "microphone_level": {
     "label": "Microphone level",
     "no_device": "No microphone found. Connect one, then try again.",

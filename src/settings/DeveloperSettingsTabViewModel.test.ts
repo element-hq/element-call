@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import { BehaviorSubject } from "rxjs";
 
 import { testScope } from "../utils/test";
+import { createLowBandwidthMode } from "../state/LowBandwidthMode";
 import { type CallViewModel } from "../state/CallViewModel/CallViewModel";
 import {
   createDeveloperSettingsTabViewModel,
@@ -19,10 +20,11 @@ describe("createDeveloperSettingsTabViewModel", () => {
   it("projects the key rotation state of the call", () => {
     const keyRotationSuppressed$ = new BehaviorSubject(false);
     const participantCount$ = new BehaviorSubject(5);
-    const vm = createDeveloperSettingsTabViewModel(testScope(), {
-      keyRotationSuppressed$,
-      participantCount$,
-    } as unknown as CallViewModel);
+    const vm = createDeveloperSettingsTabViewModel(
+      testScope(),
+      { keyRotationSuppressed$, participantCount$ } as unknown as CallViewModel,
+      createLowBandwidthMode(),
+    );
 
     expect(vm.keyRotation$.value).toEqual({
       suppressed: false,
@@ -37,9 +39,35 @@ describe("createDeveloperSettingsTabViewModel", () => {
       participantCount: 50,
     });
   });
+
+  it("has a switch reflecting the call's low bandwidth mode", () => {
+    const mode = createLowBandwidthMode();
+    const vm = createDeveloperSettingsTabViewModel(
+      testScope(),
+      {
+        keyRotationSuppressed$: new BehaviorSubject(false),
+        participantCount$: new BehaviorSubject(1),
+      } as unknown as CallViewModel,
+      mode,
+    );
+    expect(vm.lowBandwidthMode$.value?.enabled).toBe(false);
+
+    vm.lowBandwidthMode$.value!.setEnabled(true);
+    expect(mode.enabled$.value).toBe(true);
+    expect(vm.lowBandwidthMode$.value?.enabled).toBe(true);
+
+    mode.setEnabled(false);
+    expect(vm.lowBandwidthMode$.value?.enabled).toBe(false);
+  });
 });
 
 describe("outOfCallDeveloperSettingsTabViewModel", () => {
+  it("has no low bandwidth mode switch", () => {
+    expect(outOfCallDeveloperSettingsTabViewModel.lowBandwidthMode$.value).toBe(
+      null,
+    );
+  });
+
   it("has no key rotation state", () => {
     expect(outOfCallDeveloperSettingsTabViewModel.keyRotation$.value).toBe(
       null,

@@ -257,7 +257,11 @@ export function getBasicCallViewModelEnvironment(
   return {
     vm,
     footerVm,
-    developerSettingsVm: createDeveloperSettingsTabViewModel(testScope(), vm),
+    developerSettingsVm: createDeveloperSettingsTabViewModel(
+      testScope(),
+      vm,
+      lowBandwidthMode,
+    ),
     rtcMemberships$,
     rtcSession,
     matrixRoom,
