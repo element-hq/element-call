@@ -256,6 +256,7 @@ export function getBasicCallViewModelEnvironment(
     testScope(),
     vm,
     muteStates,
+    lowBandwidthMode.enabled$,
     mediaDevices,
     constant({ supported: false, processor: undefined }),
     "reactionId",

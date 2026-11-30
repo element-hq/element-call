@@ -23,6 +23,7 @@ import { globalScope } from "../state/ObservableScope";
 import { constant } from "../state/Behavior";
 import { type LayoutMode } from "../state/LayoutSwitchViewModel";
 import { type MediaMenuSnapshot } from "./MediaMenuViewModel";
+import { expectExplainsUnavailable } from "../button/expectExplainsUnavailable";
 
 // consts for tests
 const reactionIdentifier = "@user:example.com:DEVICE";
@@ -38,12 +39,15 @@ const mediaDevices = new MediaDevices(globalScope, {
 function menu(
   kind: "audio" | "video",
   withDevices: boolean,
+  lowBandwidthMode = false,
 ): MediaMenuSnapshot {
   const device = kind === "audio" ? "Microphone" : "Camera";
+  const heldOff = kind === "video" && lowBandwidthMode;
   return {
-    enabled: true,
+    enabled: !heldOff,
     busy: false,
     toggle: fn(),
+    unavailableReason: heldOff ? "lowBandwidthMode" : undefined,
     options: withDevices
       ? [
           { id: "1", label: { type: "name", name: `${device} 1` } },
@@ -106,7 +110,9 @@ function CallFooterStoryWrapper({
   withDevices: boolean;
 }): ReactNode {
   const audioMenuVm = useStaticViewModel(menu("audio", withDevices));
-  const cameraMenuVm = useStaticViewModel(menu("video", withDevices));
+  const cameraMenuVm = useStaticViewModel(
+    menu("video", withDevices, vmSnapshot.screenShareUnavailable),
+  );
   const vm = useStaticViewModel({
     ...vmSnapshot,
     layoutSwitchVm: layout && { layout$: constant(layout), setLayout },
@@ -178,6 +184,7 @@ export const Default: Story = {
     asOverlay: false,
     showModals: true,
     sharingScreen: false,
+    screenShareUnavailable: false,
     audioOutputSwitcher: undefined,
     reactionIdentifier: undefined,
     reactionData: undefined,
@@ -345,5 +352,57 @@ export const LobbyRecentButtonMobile: Story = {
   },
   parameters: {
     ...Default.parameters,
+  },
+};
+
+const screenShareExplanation =
+  "You can't share your screen while Low bandwidth mode is on. To turn it off, select Cancel on the Low bandwidth mode banner, or use Video settings.";
+
+/** The camera and screen share both held, each saying why. */
+export const LowBandwidthMode: Story = {
+  ...Default,
+  args: {
+    ...Default.args,
+    screenShareUnavailable: true,
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole("switch", { name: "Start video" }),
+    ).toHaveAttribute("aria-disabled", "true");
+    await expectExplainsUnavailable(
+      canvas.getByRole("switch", { name: "Share screen" }),
+      screenShareExplanation,
+      args.toggleScreenSharing!,
+    );
+  },
+};
+
+export const LowBandwidthModeMobile: Story = {
+  ...LowBandwidthMode,
+  globals: {
+    viewport: { value: "mobile2", isRotated: false },
+  },
+  play: async ({ args, canvasElement }) => {
+    await expectExplainsUnavailable(
+      within(canvasElement).getByRole("switch", { name: "Share screen" }),
+      screenShareExplanation,
+      args.toggleScreenSharing!,
+      { touch: true },
+    );
+  },
+};
+
+/** Where no share can be started there is no button, and nothing to explain. */
+export const LowBandwidthModeWithoutScreenSharing: Story = {
+  ...LowBandwidthMode,
+  args: {
+    ...LowBandwidthMode.args,
+    toggleScreenSharing: undefined,
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).queryByRole("switch", { name: "Share screen" }),
+    ).toBeNull();
   },
 };
