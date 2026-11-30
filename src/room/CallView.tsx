@@ -155,9 +155,15 @@ export const CallView: FC<Props> = ({
   // rebuilt.
   const [joined, setJoined] = useState(false);
   const muteStates = useMuteStates();
-  // Held here too, so that it survives the call failing and being
+  // Held here too, so that it also survives the call failing and being
   // reconnected. The lobby starts every new call with it off
-  const [lowBandwidthMode] = useState(createLowBandwidthMode);
+  const [lowBandwidthMode, setLowBandwidthMode] =
+    useState<LowBandwidthMode | null>(null);
+  useEffect(() => {
+    const scope = new ObservableScope();
+    setLowBandwidthMode(createLowBandwidthMode(scope));
+    return (): void => scope.end();
+  }, []);
   const e2eeSystem = useRoomEncryptionSystem(backend.roomId);
 
   // One slot for every join of this call: leaving and joining again, to
@@ -205,7 +211,12 @@ export const CallView: FC<Props> = ({
     };
   }, [backend]);
 
-  if (muteStates === null || slot === null || stickyEventsSupported === null)
+  if (
+    muteStates === null ||
+    slot === null ||
+    lowBandwidthMode === null ||
+    stickyEventsSupported === null
+  )
     return null;
 
   return (
@@ -356,6 +367,11 @@ const LoadedCallView: FC<LoadedProps> = ({
       muteStates.audio.setEnabled$.value?.(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(
+    () => lowBandwidthMode.bind(muteStates),
+    [lowBandwidthMode, muteStates],
+  );
 
   useEffect(() => {
     logger.info("[Lifecycle] CallView Component mounted");
