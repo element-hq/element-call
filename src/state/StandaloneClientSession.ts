@@ -109,8 +109,13 @@ export function createStandaloneClientSession$(
     ),
   );
 
+  const client$ = scope.behavior(
+    clientData$.pipe(map((clientData) => clientData?.client)),
+  );
+
   return {
     state$,
+    client$,
     login: async (homeserver, username, password): Promise<MatrixClient> => {
       const session: StoredSession = {
         ...(await loginWithPassword(homeserver, username, password)),

@@ -94,6 +94,8 @@ test("restores the stored session once the config is loaded", async () => {
     client,
     passwordlessUser: true,
   });
+  // The SPA's pages get the same client, whole
+  expect(clientSession.client$.value).toBe(client);
 });
 
 test("has no one signed in when there is no session to restore", async () => {
@@ -101,6 +103,7 @@ test("has no one signed in when there is no session to restore", async () => {
   await flushPromises();
   expect(initClient).not.toHaveBeenCalled();
   expect(clientSession.state$.value).toEqual({ state: "signedOut" });
+  expect(clientSession.client$.value).toBeUndefined();
 });
 
 test("drops a session the homeserver no longer knows", async () => {
@@ -234,6 +237,7 @@ test("logs out, clearing the client's stores and the stored session", async () =
   expect(client.clearStores).toHaveBeenCalled();
   expect(storedSession()).toBeNull();
   expect(clientSession.state$.value).toEqual({ state: "signedOut" });
+  expect(clientSession.client$.value).toBeUndefined();
   // Analytics forget the user along with the session
   expect(analyticsLogout).toHaveBeenCalled();
 });

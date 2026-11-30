@@ -9,7 +9,11 @@ import { type FC, useCallback, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { logger } from "matrix-js-sdk/lib/logger";
 
-import { useClient, useClientSessionState } from "./ClientContext";
+import {
+  useClient,
+  useClientSessionState,
+  useLoggedInSpaClient,
+} from "./ClientContext";
 import { type ClientManager } from "./state/ClientSession";
 import { useLeaveToHome } from "./LeaveToHomeContext";
 import { useProfile } from "./profile/useProfile";
@@ -18,17 +22,21 @@ import { UserMenu } from "./UserMenu";
 
 interface Props {
   preventNavigation?: boolean;
-  /** Absent when the session is a host's, which Element Call cannot end. */
-  logout?: ClientManager["logout"];
+  /** Null when the session is a host's, which Element Call cannot end. */
+  clientManager: ClientManager | null;
 }
 
 export const UserMenuContainer: FC<Props> = ({
   preventNavigation = false,
-  logout,
+  clientManager,
 }) => {
   const location = useLocation();
   const navigate = useNavigate();
-  const client = useClient();
+  // Who is signed in is the session's; the profile and settings need the
+  // SPA's whole client
+  const suppliedClient = useClient();
+  const client = useLoggedInSpaClient(clientManager);
+  const logout = clientManager?.logout;
   const session = useClientSessionState();
   const passwordlessUser =
     session.state === "signedIn" && session.passwordlessUser;
@@ -73,11 +81,11 @@ export const UserMenuContainer: FC<Props> = ({
     <>
       <UserMenu
         preventNavigation={preventNavigation}
-        isAuthenticated={client !== undefined}
+        isAuthenticated={suppliedClient !== undefined}
         isPasswordlessUser={passwordlessUser}
         avatarUrl={avatarUrl}
         onAction={onAction}
-        userId={client?.getUserId() ?? ""}
+        userId={suppliedClient?.getUserId() ?? ""}
         displayName={displayName || (userName ? userName.replace("@", "") : "")}
       />
       {client && (

@@ -28,8 +28,6 @@ export type SuppliedClient = Pick<
   | "isGuest"
   | "getAccountDataFromServer"
   | "setAccountData"
-  // The room's encryption system
-  | "getRoom"
   // Avatars
   | "mxcUrlToHttp"
   | "getAccessToken"
@@ -54,16 +52,17 @@ export interface StoredSession {
 }
 
 /**
- * The client session is used for any component
- * using the useClientSession hook and for the SPA
- * pages outside in call view.
+ * The client session is what every target has: the SPA, the widget and a
+ * component host. It is read through `useClient` and `useClientSessionState`.
  *
- * That is why it contains a full MatrixClient.
+ * That is why it only holds a `SuppliedClient`. The SPA's pages outside the
+ * call view take the whole client from the `ClientManager` instead (see
+ * `useLoggedInSpaClient`).
  */
 export type ClientSessionState =
   | { state: "loading" }
   | { state: "signedOut" }
-  | { state: "signedIn"; client: MatrixClient; passwordlessUser: boolean }
+  | { state: "signedIn"; client: SuppliedClient; passwordlessUser: boolean }
   | { state: "error"; error: Error };
 
 /**
@@ -105,6 +104,11 @@ export interface ClientManager {
     passwordlessUser: boolean,
   ) => Promise<Registration>;
   logout: () => Promise<void>;
+  /**
+   * The signed-in client, whole, for the SPA's own pages outside the call
+   * view. Undefined while no one is signed in.
+   */
+  client$: Behavior<MatrixClient | undefined>;
 }
 
 /** No one signed in, and no session to act on. */
@@ -117,9 +121,7 @@ export const signedOutClientSession: ClientSession = {
  * the start, nothing to restore. Used for the component target.
  */
 export function hostClientSession(client: SuppliedClient): ClientSession {
-  // STOP GAP: held as a whole client, as the standalone and widget pages need
-  // one. A component host's client is only read through `SuppliedClient`.
-  return { state$: constant(signedIn(client as MatrixClient)) };
+  return { state$: constant(signedIn(client)) };
 }
 
 /**
@@ -144,6 +146,6 @@ export function pendingHostClientSession(
   };
 }
 
-function signedIn(client: MatrixClient): ClientSessionState {
+function signedIn(client: SuppliedClient): ClientSessionState {
   return { state: "signedIn", client, passwordlessUser: false };
 }

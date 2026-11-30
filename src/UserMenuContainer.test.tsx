@@ -21,6 +21,7 @@ import {
   type ClientSessionState,
   hostClientSession,
 } from "./state/ClientSession";
+import { constant } from "./state/Behavior";
 import { UserMenuContainer } from "./UserMenuContainer";
 import { flushPromises } from "./utils/test";
 
@@ -43,15 +44,21 @@ const mockClient = (): MatrixClient =>
 test("leaves for home after logging out of the session", async () => {
   const logout = vi.fn().mockResolvedValue(undefined);
   const leaveToHome = vi.fn();
+  const client = mockClient();
   renderMenu(
     {
       state$: new BehaviorSubject<ClientSessionState>({
         state: "signedIn",
-        client: mockClient(),
+        client,
         passwordlessUser: false,
       }),
     },
-    { login: vi.fn(), register: vi.fn(), logout },
+    {
+      login: vi.fn(),
+      register: vi.fn(),
+      logout,
+      client$: constant(client),
+    },
     leaveToHome,
   );
 
@@ -85,7 +92,7 @@ function renderMenu(
       <TooltipProvider>
         <LeaveToHomeProvider value={leaveToHome}>
           <ClientProvider session={session}>
-            <UserMenuContainer logout={manager?.logout} />
+            <UserMenuContainer clientManager={manager} />
           </ClientProvider>
         </LeaveToHomeProvider>
       </TooltipProvider>

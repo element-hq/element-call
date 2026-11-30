@@ -84,7 +84,7 @@ async function collectCryptoInfo(
  * Collects information about secret storage and backup.
  */
 async function collectRecoveryInfo(
-  client: MatrixClient,
+  client: Pick<MatrixClient, "secretStorage" | "isKeyBackupKeyStored">,
   cryptoApi: CryptoApi,
   body: FormData,
 ): Promise<void> {

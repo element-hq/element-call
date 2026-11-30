@@ -69,7 +69,7 @@ export const RoomAuthView: FC<Props> = ({ clientManager }) => {
           <RightNav>
             <UserMenuContainer
               preventNavigation
-              logout={clientManager?.logout}
+              clientManager={clientManager}
             />
           </RightNav>
         </Header>

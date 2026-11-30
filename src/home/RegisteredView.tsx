@@ -124,7 +124,7 @@ export const RegisteredView: FC<Props> = ({ client, clientManager }) => {
               <HeaderLogo />
             </LeftNav>
             <RightNav>
-              <UserMenuContainer logout={clientManager?.logout} />
+              <UserMenuContainer clientManager={clientManager} />
             </RightNav>
           </Header>
         )}

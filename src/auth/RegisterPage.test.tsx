@@ -19,6 +19,7 @@ import {
   type ClientManager,
   type ClientSessionState,
 } from "../state/ClientSession";
+import { constant } from "../state/Behavior";
 
 vi.mock("./useRecaptcha", () => ({
   useRecaptcha: () => ({
@@ -109,7 +110,12 @@ async function submit(username: string, password: string): Promise<void> {
 }
 
 function mockManager(): ClientManager {
-  return { login: vi.fn(), register: vi.fn(), logout: vi.fn() };
+  return {
+    login: vi.fn(),
+    register: vi.fn(),
+    logout: vi.fn(),
+    client$: constant(undefined),
+  };
 }
 
 const WhereAmI: FC = () => <span>at {useLocation().pathname}</span>;

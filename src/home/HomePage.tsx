@@ -7,8 +7,9 @@ Please see LICENSE in the repository root for full details.
 
 import { useTranslation } from "react-i18next";
 import { type FC } from "react";
+import { type MatrixClient } from "matrix-js-sdk";
 
-import { useClientSessionState } from "../ClientContext";
+import { useClientSessionState, useLoggedInSpaClient } from "../ClientContext";
 import { ErrorPage, LoadingPage } from "../FullScreenView";
 import { UnauthenticatedView } from "./UnauthenticatedView";
 import { RegisteredView } from "./RegisteredView";
@@ -25,16 +26,26 @@ export const HomePage: FC<Props> = ({ clientManager }) => {
   usePageTitle(t("common.home"));
 
   const session = useClientSessionState();
+  const spaClient = useLoggedInSpaClient(clientManager);
 
   switch (session.state) {
     case "loading":
       return <LoadingPage />;
     case "error":
       return <ErrorPage error={session.error} />;
-    case "signedIn":
-      return (
-        <RegisteredView client={session.client} clientManager={clientManager} />
+    case "signedIn": {
+      // STOP GAP: a widget has no client manager, but its client is a whole
+      // one from our own js-sdk.
+      const client =
+        clientManager !== null
+          ? spaClient
+          : (session.client as MatrixClient | undefined);
+      return client ? (
+        <RegisteredView client={client} clientManager={clientManager} />
+      ) : (
+        <LoadingPage />
       );
+    }
     case "signedOut":
       // A host's session cannot be signed in to from here
       return clientManager === null ? (

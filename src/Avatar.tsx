@@ -44,7 +44,7 @@ export interface Props {
 }
 
 export function getAvatarUrl(
-  client: MatrixClient,
+  client: Pick<MatrixClient, "mxcUrlToHttp">,
   mxcUrl: string | null,
   avatarSize = 96,
 ): string | null {
@@ -145,7 +145,7 @@ export const Avatar: FC<Props> = ({
 };
 
 async function getAvatarFromServer(
-  client: MatrixClient,
+  client: Pick<MatrixClient, "mxcUrlToHttp" | "getAccessToken">,
   src: string,
   sizePx: number,
 ): Promise<Blob> {

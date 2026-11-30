@@ -11,15 +11,18 @@ import { type MatrixClient } from "matrix-js-sdk";
 import { ErrorPage } from "./FullScreenView";
 import { PosthogAnalytics } from "./analytics/PosthogAnalytics";
 import { useBehavior } from "./useBehavior";
+import { constant } from "./state/Behavior";
 import {
+  type ClientManager,
   type ClientSession,
   type ClientSessionState,
   signedOutClientSession,
+  type SuppliedClient,
 } from "./state/ClientSession";
 
 declare global {
   interface Window {
-    matrixclient: MatrixClient;
+    matrixclient: SuppliedClient;
     passwordlessUser: boolean;
   }
 }
@@ -32,9 +35,22 @@ export const ClientContextProvider = ClientContext.Provider;
 export const useClientSessionState = (): ClientSessionState =>
   useBehavior(use(ClientContext).state$);
 
-export function useClient(): MatrixClient | undefined {
+export function useClient(): SuppliedClient | undefined {
   const state = useClientSessionState();
   return state.state === "signedIn" ? state.client : undefined;
+}
+
+const noClient$ = constant(undefined);
+
+/**
+ * The SPA's whole client, for its own pages outside the call view. Undefined
+ * while no one is signed in, and wherever the session is a host's (no client
+ * manager).
+ */
+export function useLoggedInSpaClient(
+  clientManager: ClientManager | null,
+): MatrixClient | undefined {
+  return useBehavior(clientManager?.client$ ?? noClient$);
 }
 
 interface Props {

@@ -13,6 +13,7 @@ import { BehaviorSubject } from "rxjs";
 
 import { HomePage } from "./HomePage";
 import { ClientContextProvider } from "../ClientContext";
+import { constant } from "../state/Behavior";
 import {
   type ClientManager,
   type ClientSessionState,
@@ -47,6 +48,18 @@ test("welcomes a signed-in user", () => {
   expect(screen.getByText("registered as @alice:example.org")).toBeVisible();
 });
 
+test("welcomes a widget's user, who has no client manager", () => {
+  renderHome(
+    {
+      state: "signedIn",
+      client: { getUserId: () => "@bob:example.org" } as MatrixClient,
+      passwordlessUser: false,
+    },
+    null,
+  );
+  expect(screen.getByText("registered as @bob:example.org")).toBeVisible();
+});
+
 test("invites a signed-out user to start a call", () => {
   renderHome({ state: "signedOut" });
   expect(screen.getByText("unauthenticated")).toBeVisible();
@@ -65,6 +78,10 @@ function renderHome(
     login: vi.fn(),
     register: vi.fn(),
     logout: vi.fn(),
+    // The manager's client is the session's, whole
+    client$: constant(
+      state.state === "signedIn" ? (state.client as MatrixClient) : undefined,
+    ),
   },
 ): void {
   render(

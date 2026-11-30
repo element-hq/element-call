@@ -14,6 +14,7 @@ import { type MatrixClient } from "matrix-js-sdk";
 
 import { UnauthenticatedView } from "./UnauthenticatedView";
 import { type ClientManager } from "../state/ClientSession";
+import { constant } from "../state/Behavior";
 import { computeUrlParams, UrlParamsProvider } from "../UrlParams";
 import type * as matrixUtils from "../utils/matrix";
 import { createRoom, getRelativeRoomUrl } from "../utils/matrix";
@@ -113,7 +114,12 @@ async function submit(callName: string, displayName: string): Promise<void> {
 }
 
 function mockManager(): ClientManager {
-  return { login: vi.fn(), register: vi.fn(), logout: vi.fn() };
+  return {
+    login: vi.fn(),
+    register: vi.fn(),
+    logout: vi.fn(),
+    client$: constant(undefined),
+  };
 }
 
 const WhereAmI: FC = () => {

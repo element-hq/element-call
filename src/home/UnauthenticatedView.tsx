@@ -141,7 +141,7 @@ export const UnauthenticatedView: FC<Props> = ({ clientManager }) => {
               <HeaderLogo />
             </LeftNav>
             <RightNav hideMobile>
-              <UserMenuContainer logout={clientManager.logout} />
+              <UserMenuContainer clientManager={clientManager} />
             </RightNav>
           </Header>
         )}

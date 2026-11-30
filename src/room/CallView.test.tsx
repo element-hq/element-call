@@ -168,6 +168,7 @@ function createCallView(
     getMembersWithMembership: () => [carol],
     getMxcAvatarUrl: () => null,
     getJoinRule: () => JoinRule.Invite,
+    hasEncryptionStateEvent: () => false,
   });
   const rtcSession = new MockRTCSession(room, []).withMemberships(
     constant([localRtcMember]),

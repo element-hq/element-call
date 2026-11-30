@@ -14,12 +14,16 @@ import {
   type ReactNode,
   useRef,
 } from "react";
-import { type MatrixError } from "matrix-js-sdk";
+import { type MatrixClient, type MatrixError } from "matrix-js-sdk";
 import { logger } from "matrix-js-sdk/lib/logger";
 import { Trans, useTranslation } from "react-i18next";
 import { UnknownSolidIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 
-import { useClient, useClientSessionState } from "../ClientContext";
+import {
+  useClient,
+  useClientSessionState,
+  useLoggedInSpaClient,
+} from "../ClientContext";
 import { ErrorPage, FullScreenView, LoadingPage } from "../FullScreenView";
 import { RoomAuthView } from "./RoomAuthView";
 import { CallView } from "./CallView";
@@ -57,7 +61,14 @@ export const RoomPage: FC<Props> = ({ clientManager }): ReactNode => {
     useRegisterPasswordlessUser(clientManager);
   const [isRegistering, setIsRegistering] = useState(false);
 
-  const client = useClient();
+  const spaClient = useLoggedInSpaClient(clientManager);
+  const suppliedClient = useClient();
+  // STOP GAP: a widget has no client manager, but its client is a whole one
+  // from our own js-sdk, which the group call loading and the backend need.
+  const client =
+    clientManager !== null
+      ? spaClient
+      : (suppliedClient as MatrixClient | undefined);
   const session = useClientSessionState();
   const loading = session.state === "loading";
   const passwordlessUser =

@@ -38,6 +38,8 @@ type CallRoomPart = Pick<
   | "getJoinRule"
   // Raised hands already in the room
   | "relations"
+  // The encryption system, where no shared key is in use
+  | "hasEncryptionStateEvent"
 >;
 
 /**
@@ -73,5 +75,6 @@ export function createCallMatrixBackend(
     get relations() {
       return room.relations;
     },
+    hasEncryptionStateEvent: room.hasEncryptionStateEvent.bind(room),
   };
 }

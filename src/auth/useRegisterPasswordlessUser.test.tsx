@@ -12,6 +12,7 @@ import { type MatrixClient } from "matrix-js-sdk";
 
 import { useRegisterPasswordlessUser } from "./useRegisterPasswordlessUser";
 import { type ClientManager } from "../state/ClientSession";
+import { constant } from "../state/Behavior";
 import { computeUrlParams, UrlParamsProvider } from "../UrlParams";
 
 vi.mock("./useRecaptcha", () => ({
@@ -99,7 +100,12 @@ test("never registers as a widget", async () => {
 });
 
 function mockManager(): ClientManager {
-  return { login: vi.fn(), register: vi.fn(), logout: vi.fn() };
+  return {
+    login: vi.fn(),
+    register: vi.fn(),
+    logout: vi.fn(),
+    client$: constant(undefined),
+  };
 }
 
 function wrapper(isWidget: boolean): FC<PropsWithChildren> {

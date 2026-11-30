@@ -6,14 +6,19 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { expect, test, vi } from "vitest";
-import { act, render } from "@testing-library/react";
+import { act, render, renderHook } from "@testing-library/react";
 import { BrowserRouter } from "react-router-dom";
 import { type MatrixClient } from "matrix-js-sdk";
 import { type FC } from "react";
 import { BehaviorSubject } from "rxjs";
 
-import { ClientProvider, useClientSessionState } from "./ClientContext";
 import {
+  ClientProvider,
+  useClientSessionState,
+  useLoggedInSpaClient,
+} from "./ClientContext";
+import {
+  type ClientManager,
   type ClientSession,
   type ClientSessionState,
   hostClientSession,
@@ -112,4 +117,25 @@ test("shows the session's error in place of its children", () => {
   // The error page, not the children
   expect(container.textContent).not.toContain("error");
   expect(container.textContent).toContain("Something went wrong");
+});
+
+test("has no SPA client where the session is a host's", () => {
+  const { result } = renderHook(() => useLoggedInSpaClient(null));
+  expect(result.current).toBeUndefined();
+});
+
+test("gives the SPA's pages its client manager's client, whole", () => {
+  const client = mockClient();
+  const client$ = new BehaviorSubject<MatrixClient | undefined>(undefined);
+  const manager: ClientManager = {
+    login: vi.fn(),
+    register: vi.fn(),
+    logout: vi.fn(),
+    client$,
+  };
+  const { result } = renderHook(() => useLoggedInSpaClient(manager));
+  expect(result.current).toBeUndefined();
+
+  act(() => client$.next(client));
+  expect(result.current).toBe(client);
 });

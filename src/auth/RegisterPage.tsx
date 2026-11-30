@@ -22,7 +22,7 @@ import { logger } from "matrix-js-sdk/lib/logger";
 import { Button, Text } from "@vector-im/compound-web";
 
 import { FieldRow, InputField, ErrorMessage } from "../input/Input";
-import { useClient, useClientSessionState } from "../ClientContext";
+import { useClientSessionState, useLoggedInSpaClient } from "../ClientContext";
 import { type ClientManager } from "../state/ClientSession";
 import { useRegistrationTerms } from "./useRegistrationTerms";
 import styles from "./LoginPage.module.css";
@@ -46,7 +46,7 @@ export const RegisterPage: FC<Props> = ({ clientManager }) => {
   const loading = session.state === "loading";
   const passwordlessUser =
     session.state === "signedIn" && session.passwordlessUser;
-  const client = useClient();
+  const client = useLoggedInSpaClient(clientManager);
   const authenticated = client !== undefined;
   const { register } = clientManager;
 

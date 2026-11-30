@@ -47,6 +47,7 @@ beforeEach(() => {
     _unstable_getStickyEvents: vi.fn(),
     getMxcAvatarUrl: vi.fn(),
     getJoinRule: vi.fn(),
+    hasEncryptionStateEvent: vi.fn(),
   });
 });
 
