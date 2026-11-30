@@ -53,7 +53,10 @@ const IS_ROOT = `:where(${ROOT_SELECTOR})`;
  *   selectors and rules nested inside another rule, which are relative to it.
  *
  * CSS modules are scoped by their class names already, so only their selectors
- * that would match by element alone — `pre` rather than `.pre` — are touched.
+ * without a class anywhere — `pre`, but neither `.pre` nor `.modal pre` — are
+ * touched. A module class on an ancestor confines a rule as well as one on the
+ * element it styles, and scoping such a rule would break it wherever Compound
+ * portals that part of Element Call out of the root, as it does menus.
  *
  * The root's custom properties are still inherited by everything inside it,
  * the way they were from `:root`. Compound's own stylesheet — the design
@@ -129,8 +132,10 @@ function scopeSelector(selector: Selector, isModule: boolean): void {
     return;
   }
 
+  if (isModule && compounds.some((c) => c.some((n) => n.type === "class")))
+    return;
+
   const subject = compounds.at(-1)!;
-  if (isModule && subject.some((node) => node.type === "class")) return;
 
   // Pseudo-elements have to come last in a compound selector
   const pseudoElement = subject.find(isPseudoElement);
