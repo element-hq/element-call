@@ -22,7 +22,7 @@ export const Default: StoryObj = {
     const [open, setOpen] = useState(true);
     return (
       <Popover
-        title="Poor network connection"
+        title="Poor connection"
         trigger={<Button>Open popover</Button>}
         open={open}
         onOpenChange={setOpen}

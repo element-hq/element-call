@@ -9,9 +9,11 @@ import { type FC, type ReactElement, type ReactNode } from "react";
 import { Popover as BUIPopover } from "@base-ui/react/popover";
 
 import styles from "./Popover.module.css";
-import { Heading } from "@vector-im/compound-web";
+import { Heading, IconButton } from "@vector-im/compound-web";
+import { CloseIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 import classNames from "classnames";
 import { useRootElement } from "./RootElementContext";
+import { useTranslation } from "react-i18next";
 
 export interface PopoverProps {
   /**
@@ -65,6 +67,7 @@ export const Popover: FC<PopoverProps> = ({
   side,
   align,
 }) => {
+  const { t } = useTranslation();
   const rootElement = useRootElement();
   return (
     <BUIPopover.Root open={open} onOpenChange={onOpenChange}>
@@ -72,14 +75,26 @@ export const Popover: FC<PopoverProps> = ({
       <BUIPopover.Portal container={rootElement}>
         <BUIPopover.Positioner sideOffset={8} side={side} align={align}>
           <BUIPopover.Popup className={classNames(styles.popover, className)}>
-            <BUIPopover.Title
-              className={styles.title}
-              render={
-                <Heading as="h3" type="body" weight="semibold" size="lg">
-                  {title}
-                </Heading>
-              }
-            />
+            <div className={styles.title}>
+              <BUIPopover.Title
+                render={
+                  <Heading as="h3" type="body" weight="semibold" size="lg">
+                    {title}
+                  </Heading>
+                }
+              />
+              <BUIPopover.Close
+                render={
+                  <IconButton
+                    kind="secondary"
+                    size="28px"
+                    aria-label={t("action.close")}
+                  >
+                    <CloseIcon />
+                  </IconButton>
+                }
+              />
+            </div>
             {children}
           </BUIPopover.Popup>
         </BUIPopover.Positioner>

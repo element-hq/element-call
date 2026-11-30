@@ -53,5 +53,16 @@ Please see LICENSE in the repository root for full details.
 }
 
 .title {
-  margin-block-end: var(--cpd-space-2x);
+  width: 100%;
+  display: flex;
+
+  > h3 {
+    margin-block-end: var(--cpd-space-2x);
+    flex-grow: 1;
+  }
+
+  > button {
+    margin-block-start: calc(-1 * var(--cpd-space-1x));
+    margin-inline-end: calc(-1 * var(--cpd-space-1x));
+  }
 }
