@@ -5,10 +5,13 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { describe, test } from "vitest";
+import { describe, expect, test } from "vitest";
 
 import { withTestScheduler } from "../utils/test";
-import { createLowBandwidthMode } from "./LowBandwidthMode";
+import {
+  createLowBandwidthMode,
+  createLowBandwidthSwitchViewModel,
+} from "./LowBandwidthMode";
 
 describe("LowBandwidthMode", () => {
   test("starts off, and is turned on and off and reset without developer mode", () => {
@@ -21,5 +24,18 @@ describe("LowBandwidthMode", () => {
       });
       expectObservable(mode.enabled$).toBe("nyn-yn", { y: true, n: false });
     });
+  });
+
+  test("its switch reflects the mode and turns it on and off", () => {
+    const mode = createLowBandwidthMode();
+    const vm = createLowBandwidthSwitchViewModel(mode);
+    expect(vm.enabled$.value).toBe(false);
+
+    vm.setEnabled$.value(true);
+    expect(mode.enabled$.value).toBe(true);
+    expect(vm.enabled$.value).toBe(true);
+
+    vm.setEnabled$.value(false);
+    expect(mode.enabled$.value).toBe(false);
   });
 });
