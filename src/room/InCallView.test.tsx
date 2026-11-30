@@ -37,6 +37,7 @@ import {
   type CallViewModel,
   type CallViewModelOptions,
 } from "../state/CallViewModel/CallViewModel";
+import { createLowBandwidthMode } from "../state/LowBandwidthMode";
 import { type MediaDevices as ECMediaDevices } from "../state/MediaDevices";
 import {
   BackgroundEffectsProvider,
@@ -249,6 +250,7 @@ function renderActiveCall(slot: RTCSlot): RenderResult {
               sentCallNotification$={NEVER}
               matrixRoom={matrixRoom}
               muteStates={mockMuteStates()}
+              lowBandwidthMode={createLowBandwidthMode()}
               matrixInfo={matrixInfo}
               onShareClick={null}
               e2eeSystem={{ kind: E2eeType.NONE }}
@@ -345,6 +347,7 @@ describe("ActiveCall", () => {
                     sentCallNotification$={NEVER}
                     matrixRoom={matrixRoom}
                     muteStates={mockMuteStates()}
+                    lowBandwidthMode={createLowBandwidthMode()}
                     matrixInfo={matrixInfo}
                     onShareClick={null}
                     e2eeSystem={{ kind: E2eeType.NONE }}

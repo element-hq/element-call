@@ -35,6 +35,7 @@ import {
   createCallViewModel$,
   type CallViewModelOptions,
 } from "../state/CallViewModel/CallViewModel";
+import { createLowBandwidthMode } from "../state/LowBandwidthMode";
 import { type MediaDevices } from "../state/MediaDevices";
 import { type ViewModel } from "../state/ViewModel";
 import { HeaderStyle } from "../UrlParams";
@@ -221,6 +222,7 @@ export function getBasicCallViewModelEnvironment(
       ),
     ),
   });
+  const lowBandwidthMode = createLowBandwidthMode();
   const vm = createCallViewModel$(
     scope,
     {
@@ -229,6 +231,7 @@ export function getBasicCallViewModelEnvironment(
       client,
       mediaDevices,
       muteStates,
+      lowBandwidthMode,
       encryptionSystem: { kind: E2eeType.PER_PARTICIPANT },
       viewSize$: constant({ width: 1000, height: 800 }),
       handsRaisedSubject$: handRaisedSubject$,

@@ -33,11 +33,13 @@ export interface RemoteUserMediaViewModel
 
 export interface RemoteUserMediaInputs extends BaseUserMediaInputs {
   pretendToBeDisconnected$: Behavior<boolean>;
+  /** Whether the call has stopped receiving video, while the sender may still be sending it. */
+  videoPaused$: Behavior<boolean>;
 }
 
 export function createRemoteUserMedia(
   scope: ObservableScope,
-  { pretendToBeDisconnected$, ...inputs }: RemoteUserMediaInputs,
+  { pretendToBeDisconnected$, videoPaused$, ...inputs }: RemoteUserMediaInputs,
 ): RemoteUserMediaViewModel {
   const baseUserMedia = createBaseUserMedia(scope, inputs);
 
@@ -73,9 +75,9 @@ export function createRemoteUserMedia(
       ),
     ),
     videoEnabled$: scope.behavior(
-      pretendToBeDisconnected$.pipe(
-        switchMap((disconnected) =>
-          disconnected ? of(false) : baseUserMedia.videoEnabled$,
+      combineLatest([pretendToBeDisconnected$, videoPaused$]).pipe(
+        switchMap(([disconnected, paused]) =>
+          disconnected || paused ? of(false) : baseUserMedia.videoEnabled$,
         ),
       ),
     ),
