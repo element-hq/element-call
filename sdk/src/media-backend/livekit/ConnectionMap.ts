@@ -31,6 +31,10 @@ type ConnectionKey = string & { __connectionKey: true };
  *
  * @param csApiUsable - Whether the map the key is for uses the client-server API
  * where a transport leaves the choice.
+ *
+ * Note that we deliberately don't use `TransportLocatorWithCsSupport` to infer
+ * `csApiUsable`. That setting would be transport-specific. Instead, `csApiUsable`
+ * is passed in from the connection map's own setting, fixed at creation time.
  */
 function connectionKey(
   { transport, serverName }: TransportLocator,
