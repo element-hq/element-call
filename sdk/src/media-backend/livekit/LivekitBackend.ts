@@ -153,6 +153,14 @@ export function createLivekitBackend(
 
   const ownServerName = serverNameOf(ownMembershipIdentity.userId);
 
+  /**
+   * Sets `localTransport$`, the transport we publish on. As a side effect,
+   * this creates the connection map, which lets subscribing connections start,
+   * too.
+   *
+   * Resolves once the publisher connection holds its token and reports
+   * whether the service that issued it can take over the delayed leave.
+   */
   const prepareLocalTransport = async (
     transport: Transport,
   ): Promise<TransportCapabilities> => {
