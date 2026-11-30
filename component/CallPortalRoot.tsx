@@ -5,8 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type FC, type ReactNode } from "react";
+import { type FC, type ReactNode, useLayoutEffect, useState } from "react";
 import { PortalRoot } from "@vector-im/compound-web";
+
+import { PortalElementProvider } from "../src/RootElementContext";
 
 interface Props {
   root: HTMLElement | null | undefined;
@@ -14,13 +16,39 @@ interface Props {
 }
 
 /**
- * Where Compound floats the call's menus and tooltips. With no `root` the call
- * is not wrapped at all and they go into the host document's body; `null` is
- * Compound's "not available yet", and the floating parts wait for it.
+ * Where Compound floats the call's menus and tooltips: a container of Element
+ * Call's own inside `root`, or inside the host document's body with no `root`.
+ * With `null`, the root is not available yet and the container stays out of
+ * the document until it is, so nothing floated is shown before then.
+ *
+ * The container is marked `data-element-call-portal` and carries the call's
+ * theme and platform (see `useTheme`), so that Element Call's stylesheets reach
+ * what floats out of its root just as they reach what stays inside.
  */
-export const CallPortalRoot: FC<Props> = ({ root, children }): ReactNode =>
-  root === undefined ? (
-    children
-  ) : (
-    <PortalRoot root={root}>{children}</PortalRoot>
+export const CallPortalRoot: FC<Props> = ({ root, children }): ReactNode => {
+  // One container for the call's lifetime, moved to wherever the root is.
+  // What Compound has floated into it moves along, even into another
+  // document such as a Picture-in-Picture window's; Compound itself leaves
+  // what it floated where it was when its root changes.
+  const [container] = useState(() => {
+    const element = document.createElement("div");
+    element.setAttribute("data-element-call-portal", "");
+    return element;
+  });
+
+  useLayoutEffect(() => {
+    const parent = root === undefined ? document.body : root;
+    // Left out of the document until the root is available
+    if (parent === null) return;
+    parent.append(container);
+    return (): void => container.remove();
+  }, [root, container]);
+
+  return (
+    <PortalRoot root={container}>
+      <PortalElementProvider value={container}>
+        {children}
+      </PortalElementProvider>
+    </PortalRoot>
   );
+};

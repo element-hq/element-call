@@ -22,13 +22,24 @@ const LabelledButton = (): ReactNode => (
   </TooltipProvider>
 );
 
+/** The element that the button's tooltip label was floated into. */
+const labelParent = (): HTMLElement | null => {
+  const button = screen.getByRole("button", { name: "Microphone" });
+  return document.getElementById(button.getAttribute("aria-labelledby")!)!
+    .parentElement;
+};
+
+/** The container of Element Call's own that the tooltip floated into. */
+const portalOf = (element: HTMLElement | null): Element | null =>
+  element?.closest("[data-element-call-portal]") ?? null;
+
 test("floats into the host document with no root", () => {
   render(
     <CallPortalRoot root={undefined}>
       <LabelledButton />
     </CallPortalRoot>,
   );
-  expect(screen.getByRole("button", { name: "Microphone" })).toBeTruthy();
+  expect(portalOf(labelParent())?.parentElement).toBe(document.body);
 });
 
 test("floats into the root it is given", () => {
@@ -39,12 +50,31 @@ test("floats into the root it is given", () => {
       <LabelledButton />
     </CallPortalRoot>,
   );
-  const button = screen.getByRole("button", { name: "Microphone" });
-  const label = document.getElementById(
-    button.getAttribute("aria-labelledby")!,
-  );
-  expect(root.contains(label)).toBe(true);
+  // Into a container of Element Call's own, for its stylesheets to find
+  expect(portalOf(labelParent())?.parentElement).toBe(root);
   root.remove();
+});
+
+test("moves what floated along when the root changes", () => {
+  const first = document.createElement("div");
+  const second = document.createElement("div");
+  document.body.append(first, second);
+  const { rerender, unmount } = render(
+    <CallPortalRoot root={first}>
+      <LabelledButton />
+    </CallPortalRoot>,
+  );
+  rerender(
+    <CallPortalRoot root={second}>
+      <LabelledButton />
+    </CallPortalRoot>,
+  );
+  expect(first.querySelector("[data-element-call-portal]")).toBeNull();
+  expect(portalOf(labelParent())?.parentElement).toBe(second);
+  unmount();
+  expect(second.querySelector("[data-element-call-portal]")).toBeNull();
+  first.remove();
+  second.remove();
 });
 
 test("waits for a root that is not available yet", () => {
