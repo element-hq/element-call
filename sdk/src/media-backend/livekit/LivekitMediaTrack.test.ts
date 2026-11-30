@@ -213,7 +213,7 @@ describe("createLivekitMediaTrack", () => {
     expect(switchActiveDevice).toHaveBeenCalledWith(
       "audioinput",
       "mic-2",
-      false,
+      true,
     );
   });
 
@@ -225,19 +225,23 @@ describe("createLivekitMediaTrack", () => {
   ])(
     "leaves a processed camera alone unless its device changes: $deviceId",
     async ({ deviceId, switches }) => {
+      let openDevice = "cam-1";
       const camera = Object.assign(Object.create(LocalVideoTrack.prototype), {
         source: Track.Source.Camera,
         _mediaStreamTrack: {
           readyState: "live",
           label: "",
-          getSettings: () => ({ deviceId: "cam-1" }),
+          getSettings: () => ({ deviceId: openDevice }),
         },
         // What LiveKit shows as the track, with no device of its own
         processor: {
           processedTrack: { label: "", getSettings: () => ({}) },
         },
       }) as LocalVideoTrack;
-      const switchActiveDevice = vi.fn().mockResolvedValue(true);
+      const switchActiveDevice = vi.fn(async (_kind: string, id: string) => {
+        openDevice = id;
+        return Promise.resolve(true);
+      });
       const { participant, publication, room } = fakes({
         track: camera as unknown as FakeTrack,
       });
@@ -253,10 +257,62 @@ describe("createLivekitMediaTrack", () => {
 
       await track.setDevice(deviceId);
       expect(switchActiveDevice.mock.calls).toEqual(
-        switches ? [["videoinput", deviceId, false]] : [],
+        switches ? [["videoinput", deviceId, true]] : [],
       );
     },
   );
+
+  it("rejects where the camera did not move to the device asked for, and returns to the one it had", async () => {
+    const switchActiveDevice = vi.fn().mockResolvedValue(true);
+    const track = localCameraOn(scope, "cam-1", switchActiveDevice);
+
+    await expect(track.setDevice("cam-2")).rejects.toThrow("another device");
+
+    expect(switchActiveDevice.mock.calls).toEqual([
+      ["videoinput", "cam-2", true],
+      ["videoinput", "cam-1", true],
+    ]);
+  });
+
+  it("returns to the device it had where the one asked for does not open", async () => {
+    const gone = new Error("gone");
+    const switchActiveDevice = vi
+      .fn()
+      .mockRejectedValueOnce(gone)
+      .mockResolvedValue(true);
+    const track = localCameraOn(scope, "cam-1", switchActiveDevice);
+
+    await expect(track.setDevice("cam-2")).rejects.toBe(gone);
+
+    expect(switchActiveDevice).toHaveBeenLastCalledWith(
+      "videoinput",
+      "cam-1",
+      true,
+    );
+  });
+
+  it("reports the switch that failed where the return fails too", async () => {
+    const gone = new Error("gone");
+    const switchActiveDevice = vi
+      .fn()
+      .mockRejectedValueOnce(gone)
+      .mockRejectedValue(new Error("busy"));
+    const track = localCameraOn(scope, "cam-1", switchActiveDevice);
+
+    await expect(track.setDevice("cam-2")).rejects.toBe(gone);
+  });
+
+  // It is stopped, and opens the device LiveKit remembers on turning on
+  it("does not return a camera that is off to its device", async () => {
+    const switchActiveDevice = vi.fn().mockRejectedValue(new Error("gone"));
+    const track = localCameraOn(scope, "cam-1", switchActiveDevice, {
+      isMuted: true,
+    });
+
+    await expect(track.setDevice("cam-2")).rejects.toThrow("gone");
+
+    expect(switchActiveDevice).toHaveBeenCalledOnce();
+  });
 
   it("takes the facing mode of a processed camera from the camera", async () => {
     const source = {
@@ -354,6 +410,36 @@ function fakeTrack(): FakeTrack {
     setWebAudioPlugins: vi.fn(),
     getRTCStatsReport: vi.fn().mockResolvedValue(undefined),
   }) as FakeTrack;
+}
+
+/** Our own camera, open on a device, in a room whose device switch the test decides. */
+function localCameraOn(
+  scope: ObservableScope,
+  deviceId: string,
+  switchActiveDevice: LivekitRoom["switchActiveDevice"],
+  state: { isMuted?: boolean } = {},
+): LocalVideoMediaTrack {
+  const camera = Object.assign(Object.create(LocalVideoTrack.prototype), {
+    source: Track.Source.Camera,
+    _mediaStreamTrack: {
+      readyState: "live",
+      label: "",
+      getSettings: () => ({ deviceId }),
+    },
+    ...state,
+  }) as LocalVideoTrack;
+  const { participant, publication, room } = fakes({
+    track: camera as unknown as FakeTrack,
+  });
+  return createLocalLivekitMediaTrack(
+    scope,
+    Object.assign(participant, {
+      isLocal: true,
+    }) as unknown as LocalParticipant,
+    publication as unknown as TrackPublication,
+    Object.assign(room, { switchActiveDevice }),
+    vi.fn(),
+  ) as LocalVideoMediaTrack;
 }
 
 function fakes({

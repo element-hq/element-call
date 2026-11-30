@@ -23,16 +23,11 @@ import { FailToStartLivekitConnection, MatrixRTCError } from "../../errors";
 import { Epoch, type ObservableScope } from "../../reactive/ObservableScope";
 import { flushPromises, mockEmitter, testScope } from "../../utils/test";
 import { MediaConnectionState } from "../api";
-import { type TransportLocator } from "./auth";
 import { type Connection, type ConnectionState } from "./Connection";
 import { ConnectionMap } from "./ConnectionMap";
 import { createLivekitLocalMedia } from "./LocalMedia";
 import { exampleTransport } from "./test";
 
-const localTransport: TransportLocator = {
-  transport: exampleTransport,
-  serverName: "example.org",
-};
 const connected: ConnectionState = {
   state: "authenticated",
   livekitState: LivekitConnectionState.Connected,
@@ -69,7 +64,7 @@ function fakeConnection(state: ConnectionState = connected): FakeConnection {
 }
 
 function mapOf(...connections: Connection[]): Epoch<ConnectionMap> {
-  const map = new ConnectionMap();
+  const map = new ConnectionMap(true);
   for (const connection of connections) map.add(connection, []);
   return new Epoch(map);
 }
@@ -80,46 +75,44 @@ function setup(
 ): {
   media: ReturnType<typeof createLivekitLocalMedia>;
   connectionMap$: BehaviorSubject<Epoch<ConnectionMap>>;
-  localTransport$: BehaviorSubject<TransportLocator | null>;
   audioOutputDeviceId$: BehaviorSubject<string | undefined>;
 } {
   const connectionMap$ = new BehaviorSubject(mapOf());
-  const localTransport$ = new BehaviorSubject<TransportLocator | null>(null);
   const audioOutputDeviceId$ = new BehaviorSubject<string | undefined>(
     undefined,
   );
   const media = createLivekitLocalMedia({
     scope,
     connectionMap$: scope.behavior(connectionMap$),
-    localTransport$: scope.behavior(localTransport$),
     publish,
     audioOutputDeviceId$,
     encryptionSystem: { kind: E2eeType.NONE },
     logger,
   });
-  return { media, connectionMap$, localTransport$, audioOutputDeviceId$ };
+  return { media, connectionMap$, audioOutputDeviceId$ };
 }
 
 describe("createLivekitLocalMedia", () => {
-  it("finds the connection to the local transport once both are known", () => {
-    const { media, connectionMap$, localTransport$ } = setup();
+  it("takes the publisher connection from the map once there is one", () => {
+    const { media, connectionMap$ } = setup();
     const { connection } = fakeConnection();
+    const subscriber = {
+      ...fakeConnection().connection,
+      role: "subscriber",
+      transport: { type: "livekit", livekit_service_url: "https://other" },
+    } as unknown as Connection;
     expect(media.connection$.value).toBeNull();
     expect(media.connectionState$.value).toBe(MediaConnectionState.Initialized);
 
-    connectionMap$.next(mapOf(connection));
-    expect(media.connection$.value).toBeNull();
-
-    localTransport$.next(localTransport);
+    connectionMap$.next(mapOf(subscriber, connection));
     expect(media.connection$.value).toBe(connection);
     expect(media.connectionState$.value).toBe(MediaConnectionState.Connected);
   });
 
   it("follows the connection's state", () => {
-    const { media, connectionMap$, localTransport$ } = setup();
+    const { media, connectionMap$ } = setup();
     const { connection, state$ } = fakeConnection({ state: "authenticating" });
     connectionMap$.next(mapOf(connection));
-    localTransport$.next(localTransport);
     expect(media.connectionState$.value).toBe(MediaConnectionState.Preparing);
 
     const error = new MatrixRTCError("no token");
@@ -128,10 +121,9 @@ describe("createLivekitLocalMedia", () => {
   });
 
   it("creates the tracks on the first publish and holds them back until then", async () => {
-    const { media, connectionMap$, localTransport$ } = setup();
+    const { media, connectionMap$ } = setup();
     const { connection, participant } = fakeConnection();
     connectionMap$.next(mapOf(connection));
-    localTransport$.next(localTransport);
     await flushPromises();
     expect(participant.setMicrophoneEnabled).not.toHaveBeenCalled();
     expect(media.tracks$.value).toEqual([]);
@@ -148,10 +140,9 @@ describe("createLivekitLocalMedia", () => {
   });
 
   it("pauses the upstream while the member is not publishing", async () => {
-    const { media, connectionMap$, localTransport$ } = setup();
+    const { media, connectionMap$ } = setup();
     const { connection, participant } = fakeConnection();
     connectionMap$.next(mapOf(connection));
-    localTransport$.next(localTransport);
     media.setPublishing(true);
     await flushPromises();
 
@@ -169,7 +160,7 @@ describe("createLivekitLocalMedia", () => {
   });
 
   it("resolves a publish made before the connection exists once it is up", async () => {
-    const { media, connectionMap$, localTransport$ } = setup();
+    const { media, connectionMap$ } = setup();
     let published: string | undefined;
     const publishing = media
       .publish({ source: "camera" })
@@ -179,7 +170,6 @@ describe("createLivekitLocalMedia", () => {
 
     const { connection, participant } = fakeConnection();
     connectionMap$.next(mapOf(connection));
-    localTransport$.next(localTransport);
     media.setPublishing(true);
     await publishing;
 
@@ -193,10 +183,9 @@ describe("createLivekitLocalMedia", () => {
   });
 
   it("publishes a request at once on a started publisher", async () => {
-    const { media, connectionMap$, localTransport$ } = setup();
+    const { media, connectionMap$ } = setup();
     const { connection, participant } = fakeConnection();
     connectionMap$.next(mapOf(connection));
-    localTransport$.next(localTransport);
     media.setPublishing(true);
     await flushPromises();
 
@@ -211,10 +200,9 @@ describe("createLivekitLocalMedia", () => {
   });
 
   it("rejects a publish the device refuses, and forgets the request", async () => {
-    const { media, connectionMap$, localTransport$ } = setup();
+    const { media, connectionMap$ } = setup();
     const { connection, participant } = fakeConnection();
     connectionMap$.next(mapOf(connection));
-    localTransport$.next(localTransport);
     media.setPublishing(true);
     await flushPromises();
     vi.mocked(participant.setCameraEnabled).mockRejectedValueOnce(
@@ -234,10 +222,9 @@ describe("createLivekitLocalMedia", () => {
   });
 
   it("publishes again on a new connection and stops the old tracks", async () => {
-    const { media, connectionMap$, localTransport$ } = setup();
+    const { media, connectionMap$ } = setup();
     const first = fakeConnection();
     connectionMap$.next(mapOf(first.connection));
-    localTransport$.next(localTransport);
     media.setPublishing(true);
     await flushPromises();
     await media.publish({ source: "camera" });
@@ -263,10 +250,9 @@ describe("createLivekitLocalMedia", () => {
   });
 
   it("remembers a mute across connections", async () => {
-    const { media, connectionMap$, localTransport$ } = setup();
+    const { media, connectionMap$ } = setup();
     const first = fakeConnection();
     connectionMap$.next(mapOf(first.connection));
-    localTransport$.next(localTransport);
     media.setPublishing(true);
     await flushPromises();
 
@@ -285,10 +271,9 @@ describe("createLivekitLocalMedia", () => {
   });
 
   it("unpublishes a source, the screen share audio with its video", async () => {
-    const { media, connectionMap$, localTransport$ } = setup();
+    const { media, connectionMap$ } = setup();
     const { connection, participant } = fakeConnection();
     connectionMap$.next(mapOf(connection));
-    localTransport$.next(localTransport);
     media.setPublishing(true);
     await flushPromises();
     await media.publish({ source: "screenShare" });
@@ -302,10 +287,9 @@ describe("createLivekitLocalMedia", () => {
   });
 
   it("keeps the first failure to publish", async () => {
-    const { media, connectionMap$, localTransport$ } = setup();
+    const { media, connectionMap$ } = setup();
     const { connection, participant } = fakeConnection();
     connectionMap$.next(mapOf(connection));
-    localTransport$.next(localTransport);
     media.setPublishing(true);
     await flushPromises();
     expect(media.publishError$.value).toBeNull();
@@ -326,14 +310,12 @@ describe("createLivekitLocalMedia", () => {
   });
 
   it("plays on the device given, on the current room and the rooms to come", async () => {
-    const { media, connectionMap$, localTransport$, audioOutputDeviceId$ } =
-      setup();
+    const { media, connectionMap$, audioOutputDeviceId$ } = setup();
     await media.setAudioOutputDeviceId("speaker");
     expect(audioOutputDeviceId$.value).toBe("speaker");
 
     const { connection, room } = fakeConnection();
     connectionMap$.next(mapOf(connection));
-    localTransport$.next(localTransport);
     await flushPromises();
     await media.setAudioOutputDeviceId("headset");
 

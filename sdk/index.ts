@@ -58,6 +58,11 @@ export * from "./src/media-backend/api";
 export { trackBySource$, type TrackOfSource } from "./src/utils/tracks";
 export { createRTCSlot } from "./src/RTCSlot";
 export {
+  createSdkMatrixBackend,
+  type SdkMatrixBackend,
+  withEmitter,
+} from "./src/SdkMatrixBackend";
+export {
   createLivekitBackend,
   type LivekitBackendOptions,
 } from "./src/media-backend/livekit/LivekitBackend";
@@ -70,6 +75,6 @@ export {
 } from "./src/media-backend/livekit/videoProcessor";
 // For a developer panel to check a transport before using it
 export {
-  getSFUConfig as authenticateWithTransport,
-  type GetSFUConfigParams as AuthenticateWithTransportParams,
+  authenticateWithTransport,
+  type AuthenticateWithTransportParams,
 } from "./src/media-backend/livekit/auth";
