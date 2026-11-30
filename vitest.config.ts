@@ -23,6 +23,7 @@ export default defineConfig((configEnv) =>
               environment: "jsdom",
               // Node's own localStorage (on by default since Node 25) is
               // unusable without a file to back it and shadows jsdom's.
+              // We should be able to remove this once we switch to Vitest 5.
               execArgv: ["--no-experimental-webstorage"],
               include: [
                 "src/**/*.test.ts",
