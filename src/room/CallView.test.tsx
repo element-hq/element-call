@@ -137,23 +137,24 @@ beforeEach(() => {
   );
 });
 
-function createCallView(
+async function createCallView(
   hostBridge: HostBridge,
   joined = true,
   options: {
     /** Wait for the host to say when to join, rather than joining at once. */
     preload?: boolean;
   } = {},
-): {
+): Promise<{
   rtcSession: MatrixRTCSession;
   getByText: ReturnType<typeof render>["getByText"];
-} {
+}> {
   const client = {
     ...mockEmitter(),
     getUser: () => null,
     getUserId: () => localRtcMember.userId,
     getDeviceId: () => localRtcMember.deviceId,
     getRoom: (rId) => (rId === roomId ? room : null),
+    doesServerSupportUnstableFeature: vi.fn().mockResolvedValue(true),
   } as Partial<MatrixClient> as MatrixClient;
   const room = mockMatrixRoom({
     relations: {
@@ -203,6 +204,8 @@ function createCallView(
       </HostBridgeProvider>
     </BrowserRouter>,
   );
+  // Let the homeserver capability check resolve, which the call waits for
+  await act(flushPromises);
   return {
     getByText,
     rtcSession: rtcSession.asMockedSession(),
@@ -211,7 +214,7 @@ function createCallView(
 
 test.skip("CallView plays a leave sound asynchronously in SPA mode", async () => {
   const user = userEvent.setup();
-  const { getByText, rtcSession } = createCallView(nullHostBridge);
+  const { getByText, rtcSession } = await createCallView(nullHostBridge);
   const leaveButton = getByText("Leave");
   await user.click(leaveButton);
   expect(playSound).toHaveBeenCalledWith("left");
@@ -241,7 +244,7 @@ test.skip("CallView plays a leave sound synchronously in widget mode", async () 
     soundDuration: {},
   });
 
-  const { getByText, rtcSession } = createCallView(hostBridge);
+  const { getByText, rtcSession } = await createCallView(hostBridge);
   const leaveButton = getByText("Leave");
   await user.click(leaveButton);
   await flushPromises();
@@ -274,7 +277,7 @@ test("Should ask the host to close when all other left and play a sound", async 
     soundDuration: {},
   });
 
-  const { getByText } = createCallView(hostBridge);
+  const { getByText } = await createCallView(hostBridge);
   const leaveButton = getByText("SimulateOtherLeft");
   await user.click(leaveButton);
   await flushPromises();
@@ -291,7 +294,7 @@ test("Waits for the host to say when to join, when preloaded", async () => {
   const join$ = new Subject<HostRequest<JoinCallData>>();
   const hostBridge: HostBridge = { ...nullHostBridge, join$ };
 
-  createCallView(hostBridge, false, { preload: true });
+  await createCallView(hostBridge, false, { preload: true });
   await flushPromises();
   // Past the lobby, but not in the call: the host has not asked yet
   expect(screen.queryByText("Leave")).toBeNull();
@@ -316,7 +319,7 @@ test("Should not ask the host to close when auto leave due to error", async () =
     close,
   };
 
-  const { getByText } = createCallView(hostBridge);
+  const { getByText } = await createCallView(hostBridge);
   const leaveButton = getByText("SimulateErrorLeft");
   await user.click(leaveButton);
   await flushPromises();
@@ -339,7 +342,7 @@ test.skip("CallView leaves the session when an error occurs", async () => {
     );
   });
   const user = userEvent.setup();
-  const { rtcSession } = createCallView(nullHostBridge);
+  const { rtcSession } = await createCallView(nullHostBridge);
   await user.click(screen.getByRole("button", { name: "Panic!" }));
   screen.getByText("Something went wrong");
   expect(leaveRTCSession).toHaveBeenCalledWith(
@@ -356,7 +359,7 @@ test.skip("CallView shows errors that occur during joining", async () => {
   onTestFinished(() => {
     enterRTCSession.mockReset();
   });
-  createCallView(nullHostBridge, false);
+  await createCallView(nullHostBridge, false);
   await user.click(screen.getByRole("button", { name: "Join call" }));
   screen.getByText("Call is not supported");
 });
@@ -378,7 +381,7 @@ test("user can reconnect after losing the connection", async () => {
     },
   );
   const user = userEvent.setup();
-  createCallView(nullHostBridge, true);
+  await createCallView(nullHostBridge, true);
   await user.click(screen.getByRole("button", { name: "LoseConnection" }));
   await screen.findByText("Connection lost");
   // Never joined, so there was no call to leave
