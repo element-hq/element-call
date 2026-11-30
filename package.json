@@ -55,6 +55,7 @@
     "build-storybook": "storybook build"
   },
   "devDependencies": {
+    "@base-ui/react": "^1.9.0",
     "@codecov/vite-plugin": "^2.0.0",
     "@fontsource/inconsolata": "^5.1.0",
     "@fontsource/inter": "^5.1.0",
