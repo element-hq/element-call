@@ -50,7 +50,7 @@ function connectionKey(
 }
 
 /** The transport we publish on, with what is fixed for its connection map. */
-export interface LocalTransport extends TransportLocator {
+export interface TransportLocatorWithCsSupport extends TransportLocator {
   /**
    * Whether a transport naming both a `url` and a `livekit_service_url` is
    * reached through the client-server API.
@@ -118,7 +118,7 @@ interface Props {
   scope: ObservableScope;
   connectionFactory: ConnectionFactory;
   /** The transport we publish on; the one connection with the publisher role. */
-  localTransport: LocalTransport;
+  localTransport: TransportLocatorWithCsSupport;
   /** Every transport some member is on, deduplicated against the local one. */
   remoteTransports$: Behavior<Epoch<TransportLocator[]>>;
   logger: Logger;

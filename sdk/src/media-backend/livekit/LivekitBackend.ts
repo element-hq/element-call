@@ -47,7 +47,7 @@ import { type Connection } from "./Connection";
 import {
   ConnectionMap,
   createConnectionMap$,
-  type LocalTransport,
+  type TransportLocatorWithCsSupport,
 } from "./ConnectionMap";
 import {
   LivekitConnectionFactory,
@@ -99,7 +99,7 @@ export function createLivekitBackend(
     : [requestsOrMedia.requests, requestsOrMedia];
   const keyProvider = createKeyProvider(encryptionSystem, mediaKeys$, logger);
   const transports = createTransportRegistry(scope);
-  const localTransport$ = new BehaviorSubject<LocalTransport | null>(null);
+  const localTransport$ = new BehaviorSubject<TransportLocatorWithCsSupport | null>(null);
   const audioOutputDeviceId$ = new BehaviorSubject<string | undefined>(
     undefined,
   );
