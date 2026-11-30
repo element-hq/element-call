@@ -537,7 +537,9 @@ export const RemovingWithLiveSelection: Story = {
     const cross = tile.parentElement!.querySelector<HTMLElement>(
       "[aria-hidden]:last-child",
     )!;
-    await expect(cross).toBeVisible();
+    // The menu slides in over 180ms from transparent. On a fast machine the
+    // hover lands before its first frame, so wait it out.
+    await waitFor(async () => expect(cross).toBeVisible());
     await userEvent.click(cross);
 
     await waitFor(async () =>
@@ -907,7 +909,10 @@ export const SelectionSettling: Story = {
       await menu.findByRole("menuitemradio", { name: "Microphone 2" }),
     );
 
-    await expect(await menu.findByLabelText("Activating…")).toBeVisible();
+    // The menu slides in over 180ms from transparent. On a fast machine the
+    // hover lands before its first frame, so wait it out.
+    const spinner = await menu.findByLabelText("Activating…");
+    await waitFor(async () => expect(spinner).toBeVisible());
     for (const item of menu.getAllByRole("menuitemradio"))
       await expect(item).toHaveAttribute("aria-disabled", "true");
   },
