@@ -55,8 +55,8 @@ interface ClientData {
  *
  * To make sure we do not load/bundle the client store worker it is important
  * that this is a separate file: only this module reaches `utils/initClient`,
- * and therefore the client store worker, so it may only be imported by the
- * standalone app's entry point.
+ * and therefore the client store worker, so it may only be imported on demand,
+ * by `loadStandaloneClientSession` in `App.tsx`.
  */
 export function createStandaloneClientSession$(
   scope: ObservableScope,

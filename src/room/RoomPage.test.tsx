@@ -38,8 +38,12 @@ vi.mock("./CallView", () => ({
   ),
 }));
 vi.mock("./KnockLobbyView", () => ({ KnockLobbyView: () => null }));
+vi.mock("../CallMatrixBackend", () => ({
+  createCallMatrixBackend: () => ({}),
+}));
 
 const registerPasswordlessUser = vi.fn().mockResolvedValue(undefined);
+const room = { roomId: "!room:example.org" };
 
 afterEach(() => vi.clearAllMocks());
 
@@ -67,7 +71,8 @@ test("falls back to the home page without a room", () => {
 test("tells the call whether its user is passwordless", () => {
   vi.mocked(useLoadGroupCall).mockReturnValue({
     kind: "loaded",
-    rtcSession: { room: {} },
+    room,
+    rtcSession: {},
   } as unknown as ReturnType<typeof useLoadGroupCall>);
 
   renderRoom(signedIn(true), "/call");
@@ -77,7 +82,10 @@ test("tells the call whether its user is passwordless", () => {
 function signedIn(passwordlessUser: boolean): ClientSessionState {
   return {
     state: "signedIn",
-    client: { getUserId: () => "@alice:example.org" } as MatrixClient,
+    client: {
+      getUserId: () => "@alice:example.org",
+      getRoom: () => room,
+    } as unknown as MatrixClient,
     passwordlessUser,
   };
 }

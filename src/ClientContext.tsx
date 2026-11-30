@@ -6,43 +6,36 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { type FC, useEffect, createContext, use, type JSX } from "react";
+import { type MatrixClient } from "matrix-js-sdk";
 
 import { ErrorPage } from "./FullScreenView";
 import { PosthogAnalytics } from "./analytics/PosthogAnalytics";
 import { useBehavior } from "./useBehavior";
-import { constant } from "./state/Behavior";
 import {
-  type SuppliedClient,
   type ClientSession,
   type ClientSessionState,
+  signedOutClientSession,
 } from "./state/ClientSession";
-
-
 
 declare global {
   interface Window {
-    matrixclient: SuppliedClient;
+    matrixclient: MatrixClient;
     passwordlessUser: boolean;
   }
 }
 
-// Without a provider, no one is signed in and there is no session to act on
-const noClientSession: ClientSession = {
-  state$: constant({ state: "signedOut" }),
-};
-
-const ClientContext = createContext<ClientSession>(noClientSession);
+// Without a provider, no one is signed in
+const ClientContext = createContext<ClientSession>(signedOutClientSession);
 
 export const ClientContextProvider = ClientContext.Provider;
 
 export const useClientSessionState = (): ClientSessionState =>
   useBehavior(use(ClientContext).state$);
 
-export function useClient(): SuppliedClient | undefined {
+export function useClient(): MatrixClient | undefined {
   const state = useClientSessionState();
   return state.state === "signedIn" ? state.client : undefined;
 }
-
 
 interface Props {
   children: JSX.Element;

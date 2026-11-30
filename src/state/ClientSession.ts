@@ -12,11 +12,10 @@ import { catchError, from, map, of } from "rxjs";
 import { type Behavior, constant } from "./Behavior";
 import { type ObservableScope } from "./ObservableScope";
 
-
 /**
- * What is read of a supplied client under a call, and by this provider and
- * analytics. Stable methods only, so a host's client, from the host's own copy
- * of matrix-js-sdk, will do.
+ * What is read of a host-supplied client under a call, and by the client
+ * context and analytics. Stable methods only, so a host's client, from the
+ * host's own copy of matrix-js-sdk, will do.
  */
 export type SuppliedClient = Pick<
   MatrixClient,
@@ -42,7 +41,7 @@ export type SuppliedClient = Pick<
   | "secretStorage"
   | "isKeyBackupKeyStored"
   | "sendEvent"
-  >;
+>;
 
 /**
  * A session of Element Call's own, as the standalone app stores it.
@@ -54,10 +53,17 @@ export interface StoredSession {
   passwordlessUser: boolean;
 }
 
+/**
+ * The client session is used for any component
+ * using the useClientSession hook and for the SPA
+ * pages outside in call view.
+ *
+ * That is why it contains a full MatrixClient.
+ */
 export type ClientSessionState =
   | { state: "loading" }
   | { state: "signedOut" }
-  | { state: "signedIn"; client: SuppliedClient; passwordlessUser: boolean }
+  | { state: "signedIn"; client: MatrixClient; passwordlessUser: boolean }
   | { state: "error"; error: Error };
 
 /**
@@ -67,7 +73,7 @@ export type ClientSessionState =
  * say.
  */
 export interface Registration {
-  client: SuppliedClient;
+  client: MatrixClient;
   setSignedIn: () => void;
 }
 
@@ -89,7 +95,7 @@ export interface ClientManager {
     homeserver: string,
     username: string,
     password: string,
-  ) => Promise<SuppliedClient>;
+  ) => Promise<MatrixClient>;
   /** Registers an account on the default homeserver. */
   register: (
     username: string,
@@ -101,12 +107,19 @@ export interface ClientManager {
   logout: () => Promise<void>;
 }
 
+/** No one signed in, and no session to act on. */
+export const signedOutClientSession: ClientSession = {
+  state$: constant({ state: "signedOut" }),
+};
+
 /**
  * A client supplied by the host, which owns the user's session: signed in from
  * the start, nothing to restore. Used for the component target.
  */
 export function hostClientSession(client: SuppliedClient): ClientSession {
-  return { state$: constant(signedIn(client)) };
+  // STOP GAP: held as a whole client, as the standalone and widget pages need
+  // one. A component host's client is only read through `SuppliedClient`.
+  return { state$: constant(signedIn(client as MatrixClient)) };
 }
 
 /**
@@ -131,6 +144,6 @@ export function pendingHostClientSession(
   };
 }
 
-function signedIn(client: SuppliedClient): ClientSessionState {
+function signedIn(client: MatrixClient): ClientSessionState {
   return { state: "signedIn", client, passwordlessUser: false };
 }

@@ -253,7 +253,7 @@ export const ElementCall: FC<ElementCallProps> = ({
                     >
                       <Decoration>
                         <TooltipProvider>
-                          {/* The host's own client: what reads it through
+                          {/* The client session: what reads it through
                           the context (avatars, the encryption system,
                           rageshakes, the disconnected banner) uses only its
                           stable methods. */}

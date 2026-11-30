@@ -233,7 +233,7 @@ function renderActiveCall(slot: RTCSlot): RenderResult {
     <BrowserRouter>
       <MediaDevicesContext value={mockMediaDevices({})}>
         <BackgroundEffectsProvider
-          effects={createAppBackgroundEffects(testScope())}
+          effects={createAppBackgroundEffects$(testScope())}
         >
           <TooltipProvider>
             <ActiveCall
