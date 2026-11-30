@@ -15,6 +15,7 @@ import { useStaticViewModel } from "../state/ViewModel";
 import { MediaDevicesContext } from "../MediaDevicesContext";
 import { MediaDevices } from "../state/MediaDevices";
 import { globalScope } from "../state/ObservableScope";
+import { expectExplainsUnavailable } from "../button/expectExplainsUnavailable";
 
 const mediaDevices = new MediaDevices(globalScope, {
   controlledAudioDevices: false,
@@ -44,6 +45,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 const empty = {
+  unavailableReason: undefined,
   outputOptions: [],
   selectedOutput: undefined,
   selectOutput: undefined,
@@ -112,6 +114,50 @@ export const Camera: Story = {
 
 export const CameraBusy: Story = {
   args: { ...Camera.args, busy: true },
+};
+
+const lowBandwidthExplanation =
+  "You can't turn on your camera while Low bandwidth mode is on. To turn it off, select Cancel on the Low bandwidth mode banner, or use Video settings.";
+
+/** Held off, and saying why, with a menu beside it. */
+export const CameraUnavailableInLowBandwidthMode: Story = {
+  args: {
+    ...Camera.args,
+    enabled: false,
+    // Undefined in a call; set here to show the button never calls it
+    toggle: fn(),
+    unavailableReason: "lowBandwidthMode",
+  },
+  play: async ({ args, canvasElement }) => {
+    await expectExplainsUnavailable(
+      within(canvasElement).getByRole("switch", { name: "Start video" }),
+      lowBandwidthExplanation,
+      args.toggle!,
+    );
+  },
+};
+
+/** Held off, and saying why, as a plain button. */
+export const PlainCameraUnavailableInLowBandwidthMode: Story = {
+  args: {
+    ...CameraUnavailableInLowBandwidthMode.args,
+    options: [],
+  },
+  play: CameraUnavailableInLowBandwidthMode.play,
+};
+
+/** A tap says why, where there is no hover to say it first. */
+export const CameraUnavailableInLowBandwidthModeMobile: Story = {
+  args: CameraUnavailableInLowBandwidthMode.args,
+  globals: { viewport: { value: "mobile2", isRotated: false } },
+  play: async ({ args, canvasElement }) => {
+    await expectExplainsUnavailable(
+      within(canvasElement).getByRole("switch", { name: "Start video" }),
+      lowBandwidthExplanation,
+      args.toggle!,
+      { touch: true },
+    );
+  },
 };
 
 /** Opens the effects, for the stories that check what they say. */

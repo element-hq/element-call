@@ -173,6 +173,8 @@
   "login_subheading": "To continue to Element",
   "login_title": "Login",
   "low_bandwidth_mode": {
+    "camera_unavailable": "You can't turn on your camera while Low bandwidth mode is on. To turn it off, select Cancel on the Low bandwidth mode banner, or use Video settings.",
+    "screen_share_unavailable": "You can't share your screen while Low bandwidth mode is on. To turn it off, select Cancel on the Low bandwidth mode banner, or use Video settings.",
     "switch_description": "Turn off cameras and lower screen-share quality to save data. Lasts until the call ends.",
     "switch_label": "Low bandwidth mode"
   },

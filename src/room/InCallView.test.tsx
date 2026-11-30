@@ -23,7 +23,10 @@ import userEvent from "@testing-library/user-event";
 
 import { ActiveCall, InCallView, rtcParticipationOptions } from "./InCallView";
 import { getUrlParams } from "../UrlParams";
-import { createLowBandwidthMode } from "../state/LowBandwidthMode";
+import {
+  createLowBandwidthMode,
+  type LowBandwidthMode,
+} from "../state/LowBandwidthMode";
 import {
   mockConfig,
   mockMediaDevices,
@@ -135,6 +138,7 @@ interface CreateInCallViewArgs {
 }
 function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
   vm: CallViewModel;
+  lowBandwidthMode: LowBandwidthMode;
 } {
   const mediaDevices = args.mediaDevices ?? mockMediaDevices({});
   const muteState = mockMuteStates();
@@ -180,6 +184,7 @@ function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
   return {
     ...renderResult,
     vm,
+    lowBandwidthMode,
   };
 }
 
@@ -188,6 +193,25 @@ describe("InCallView", () => {
     it("renders", () => {
       const { container } = createInCallView();
       expect(container).toMatchSnapshot();
+    });
+  });
+
+  describe("the camera shortcut in low bandwidth mode", () => {
+    it("says why the camera stays off, as the camera button does", async () => {
+      const user = userEvent.setup();
+      const { container, lowBandwidthMode } = createInCallView();
+      act(() => lowBandwidthMode.setEnabled(true));
+
+      await user.keyboard("v");
+
+      const explanation =
+        "You can't turn on your camera while Low bandwidth mode is on. To turn it off, select Cancel on the Low bandwidth mode banner, or use Video settings.";
+      const regions = [
+        ...container.querySelectorAll('[aria-live="polite"]'),
+      ].map((region) => region.textContent);
+      expect(regions).toContain(explanation);
+      // Said by the call, not by a tooltip that focus is not on
+      expect(document.querySelector('[role="tooltip"]')).toBeNull();
     });
   });
 
