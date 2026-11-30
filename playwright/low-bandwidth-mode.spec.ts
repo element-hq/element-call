@@ -9,6 +9,7 @@ import { type Browser, expect, type Page, test } from "@playwright/test";
 
 import { SpaHelpers } from "./spa-helpers.ts";
 import {
+  cancelButton,
   expectInboundVideo,
   expectNoInboundVideo,
   expectSpotlightLayout,
@@ -39,13 +40,15 @@ test.describe("Low bandwidth mode", () => {
     ).toHaveCount(0);
   });
 
-  test("receives no cameras, and receives them again when turned off", async ({
+  test("receives no cameras and sends no video, and Cancel gives the camera back", async ({
     browser,
   }) => {
     const { alice, bob } = await twoInACall(browser);
     await expectInboundVideo(alice);
+    await expect(cancelButton(alice)).toHaveCount(0);
 
     await setLowBandwidthMode(alice, true);
+    await expect(cancelButton(alice)).toBeVisible();
 
     // Bob's camera looks off to Alice, and nothing of it arrives
     await expect(tileOf(alice, "Bob")).toHaveAttribute(
@@ -53,6 +56,14 @@ test.describe("Low bandwidth mode", () => {
       "false",
     );
     await expectNoInboundVideo(alice);
+    // Alice's camera is off, for her and for Bob
+    await expect(
+      alice.getByRole("switch", { name: "Start video" }),
+    ).toHaveAttribute("aria-disabled", "true");
+    await expect(tileOf(bob, "Alice")).toHaveAttribute(
+      "data-video-enabled",
+      "false",
+    );
 
     // Bob's screen share is shown to Alice as usual, at its lowest layer
     await bob.getByRole("switch", { name: "Share screen" }).click();
@@ -70,12 +81,19 @@ test.describe("Low bandwidth mode", () => {
     for (const width of widths) expect(width).toBeLessThanOrEqual(960);
     await bob.getByRole("switch", { name: "Share screen" }).click();
 
-    await setLowBandwidthMode(alice, false);
+    // From the keyboard, to check where focus lands once the indicator goes
+    await cancelButton(alice).focus();
+    await alice.keyboard.press("Enter");
+    await expect(cancelButton(alice)).toHaveCount(0);
+    await expect(alice.getByTestId("incall_videomute")).toBeFocused();
     const firstFrameMs = await expectInboundVideo(alice);
     test.info().annotations.push({
       type: "video back after turning the mode off",
       description: `${firstFrameMs} ms`,
     });
+    await expect(
+      alice.getByRole("switch", { name: "Stop video" }),
+    ).toBeVisible();
     await expect(tileOf(alice, "Bob")).toHaveAttribute(
       "data-video-enabled",
       "true",
