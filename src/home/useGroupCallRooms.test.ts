@@ -67,7 +67,9 @@ describe("useGroupCallRooms", () => {
       const room = mockCallRoom({
         membership,
         legacyMemberState: true,
-        stickyEvents: [new MatrixEvent({ type: EventType.RTCMembershipStable })],
+        stickyEvents: [
+          new MatrixEvent({ type: EventType.RTCMembershipStable }),
+        ],
         timelineEvents: [
           new MatrixEvent({ type: EventType.RTCMembershipStable }),
         ],
