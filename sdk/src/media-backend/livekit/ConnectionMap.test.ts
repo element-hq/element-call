@@ -422,6 +422,18 @@ describe("connections$ stream", () => {
 });
 
 describe("ConnectionMap", () => {
+  test("hands out the connection we publish on, if any", () => {
+    const connection = (role: string, locator: TransportLocator): Connection =>
+      ({ role, ...locator }) as unknown as Connection;
+    const data = new ConnectionMap();
+    expect(data.getPublisherConnection()).toBeNull();
+
+    const publisher = connection("publisher", TRANSPORT_1);
+    data.add(connection("subscriber", TRANSPORT_2), []);
+    data.add(publisher, []);
+    expect(data.getPublisherConnection()).toBe(publisher);
+  });
+
   test("warns when a second connection to the same URL is merged", () => {
     const warn = vi.spyOn(logger, "warn").mockImplementation(() => {});
     const data = new ConnectionMap(logger);

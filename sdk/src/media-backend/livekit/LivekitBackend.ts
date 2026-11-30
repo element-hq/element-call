@@ -130,7 +130,6 @@ export function createLivekitBackend(
   const localMedia_ = createLivekitLocalMedia({
     scope,
     connectionMap$,
-    localTransport$,
     publish,
     media,
     audioOutputDeviceId$,
