@@ -243,7 +243,7 @@ function renderActiveCall(slot: RTCSlot): RenderResult {
               sentCallNotification$={NEVER}
               matrixRoom={matrixRoom}
               muteStates={mockMuteStates()}
-              lowBandwidthMode={createLowBandwidthMode()}
+              lowBandwidthMode={createLowBandwidthMode(testScope())}
               matrixInfo={matrixInfo}
               onShareClick={null}
               e2eeSystem={{ kind: E2eeType.NONE }}
@@ -313,7 +313,7 @@ describe("ActiveCall", () => {
                     sentCallNotification$={NEVER}
                     matrixRoom={matrixRoom}
                     muteStates={mockMuteStates()}
-                    lowBandwidthMode={createLowBandwidthMode()}
+                    lowBandwidthMode={createLowBandwidthMode(testScope())}
                     matrixInfo={matrixInfo}
                     onShareClick={null}
                     e2eeSystem={{ kind: E2eeType.NONE }}

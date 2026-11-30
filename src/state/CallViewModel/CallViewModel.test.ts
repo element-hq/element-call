@@ -1907,7 +1907,7 @@ describe("low bandwidth mode", () => {
   const onOff = { y: true, n: false };
 
   test("stops and resumes receiving video as the mode is turned on and off", () => {
-    const lowBandwidthMode = createLowBandwidthMode();
+    const lowBandwidthMode = createLowBandwidthMode(testScope());
     withCallViewModel(
       { lowBandwidthMode },
       (_vm, _session, { rtcParticipation }) => {
@@ -1924,7 +1924,7 @@ describe("low bandwidth mode", () => {
 
   test("shows a camera that is still sending as off while on", () => {
     withTestScheduler(({ schedule, expectObservable }) => {
-      const lowBandwidthMode = createLowBandwidthMode();
+      const lowBandwidthMode = createLowBandwidthMode(testScope());
       withCallViewModel(
         {
           lowBandwidthMode,
@@ -1951,7 +1951,7 @@ describe("low bandwidth mode", () => {
 
   test("keeps a remote screen share on the stage, without its picture, while on", () => {
     withTestScheduler(({ schedule, expectObservable }) => {
-      const lowBandwidthMode = createLowBandwidthMode();
+      const lowBandwidthMode = createLowBandwidthMode(testScope());
       withCallViewModel(
         {
           lowBandwidthMode,
@@ -1991,7 +1991,7 @@ describe("low bandwidth mode", () => {
 
   test("leaves a blank share out of the picture-in-picture window while on", () => {
     withTestScheduler(({ schedule, expectObservable }) => {
-      const lowBandwidthMode = createLowBandwidthMode();
+      const lowBandwidthMode = createLowBandwidthMode(testScope());
       withCallViewModel(
         {
           lowBandwidthMode,
@@ -2019,6 +2019,53 @@ describe("low bandwidth mode", () => {
       );
     });
   });
+
+  test("stops our screen share when turned on, and starts none while on", () => {
+    const getDisplayMedia = stubGetDisplayMedia();
+    const lowBandwidthMode = createLowBandwidthMode(testScope());
+    const sharing$ = new BehaviorSubject(true);
+    withCallViewModel(
+      {
+        lowBandwidthMode,
+        sharingScreen: new Map([[localParticipant, sharing$]]),
+      },
+      (vm, _session, { rtcParticipation }) => {
+        expect(vm.sharingScreen$.value).toBe(true);
+        lowBandwidthMode.setEnabled(true);
+        expect(rtcParticipation.unpublish).toHaveBeenCalledExactlyOnceWith(
+          "screenShare",
+        );
+        sharing$.next(false);
+
+        vm.toggleScreenSharing!();
+        expect(rtcParticipation.publish).not.toHaveBeenCalledWith(
+          expect.objectContaining({ source: "screenShare" }),
+        );
+
+        // Not restarted when the mode is turned off
+        lowBandwidthMode.setEnabled(false);
+        expect(rtcParticipation.publish).not.toHaveBeenCalledWith(
+          expect.objectContaining({ source: "screenShare" }),
+        );
+        expect(getDisplayMedia).not.toHaveBeenCalled();
+      },
+    );
+  });
+
+  /** Lets the view model offer screen sharing, as a desktop browser does. */
+  function stubGetDisplayMedia(): ReturnType<typeof vi.fn> {
+    const getDisplayMedia = vi.fn();
+    const original = Object.getOwnPropertyDescriptor(navigator, "mediaDevices");
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { ...navigator.mediaDevices, getDisplayMedia },
+    });
+    onTestFinished(() => {
+      if (original) Object.defineProperty(navigator, "mediaDevices", original);
+      else Reflect.deleteProperty(navigator, "mediaDevices");
+    });
+    return getDisplayMedia;
+  }
 
   function gridMedia$(
     layout$: Observable<Layout>,

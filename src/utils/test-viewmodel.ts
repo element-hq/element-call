@@ -222,7 +222,7 @@ export function getBasicCallViewModelEnvironment(
       ),
     ),
   });
-  const lowBandwidthMode = createLowBandwidthMode();
+  const lowBandwidthMode = createLowBandwidthMode(scope);
   const vm = createCallViewModel$(
     scope,
     {

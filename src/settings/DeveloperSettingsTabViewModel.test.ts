@@ -23,7 +23,7 @@ describe("createDeveloperSettingsTabViewModel", () => {
     const vm = createDeveloperSettingsTabViewModel(
       testScope(),
       { keyRotationSuppressed$, participantCount$ } as unknown as CallViewModel,
-      createLowBandwidthMode(),
+      createLowBandwidthMode(testScope()),
     );
 
     expect(vm.keyRotation$.value).toEqual({
@@ -41,7 +41,7 @@ describe("createDeveloperSettingsTabViewModel", () => {
   });
 
   it("has a switch reflecting the call's low bandwidth mode", () => {
-    const mode = createLowBandwidthMode();
+    const mode = createLowBandwidthMode(testScope());
     const vm = createDeveloperSettingsTabViewModel(
       testScope(),
       {
