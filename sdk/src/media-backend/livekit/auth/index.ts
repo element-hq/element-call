@@ -86,7 +86,8 @@ function unwrapErrorDetails(
 export interface GetSFUConfigParams {
   client: csApi.ClientGetTokenParts & openID.ClientOpenIDParts;
   membership: CallMembershipIdentityParts;
-  transport: UnstableLivekitTransport;
+  /** The flow to authenticate with, as chosen by {@link chooseAuthFlow}. */
+  flow: AuthFlow;
   /** The homeserver the transport belongs to. */
   serverName: string;
   roomId: string;
@@ -96,20 +97,22 @@ export interface GetSFUConfigParams {
 }
 
 /**
- * Gets an {@link SFUConfig} appropriate for connecting to a given transport,
- * using whichever auth flow is appropriate.
+ * Gets an {@link SFUConfig} for connecting to a transport through the given
+ * auth flow.
+ *
+ * @throws {@link NoMatrix2AuthorizationService} if the client-server API flow
+ * finds the API missing.
  */
 export async function getSFUConfig({
   client,
   membership,
-  transport,
+  flow,
   serverName,
   roomId,
   slotId,
   role,
   logger,
 }: GetSFUConfigParams): Promise<SFUConfig> {
-  const flow = chooseAuthFlow(transport);
   if (flow.kind === "openID") {
     return await openID.getSFUConfig({
       client,
@@ -142,11 +145,27 @@ export async function getSFUConfig({
   }
 }
 
+export type AuthenticateWithTransportParams = Omit<
+  GetSFUConfigParams,
+  "flow"
+> & { transport: UnstableLivekitTransport };
+
+/**
+ * Authenticates with a transport once, outside any session, through the flow
+ * its shape calls for.
+ */
+export async function authenticateWithTransport({
+  transport,
+  ...params
+}: AuthenticateWithTransportParams): Promise<SFUConfig> {
+  return await getSFUConfig({ ...params, flow: chooseAuthFlow(transport) });
+}
+
 export interface DelegateDelayedLeaveParams {
   client: csApi.ClientDelegationParts & openID.ClientOpenIDParts;
   membership: CallMembershipIdentityParts;
-  /** The transport we publish on. */
-  transport: UnstableLivekitTransport;
+  /** The flow that issued the token we publish with. */
+  flow: AuthFlow;
   roomId: string;
   slotId: string;
   delayId: string;
@@ -163,14 +182,13 @@ export interface DelegateDelayedLeaveParams {
 export async function delegateDelayedLeave({
   client,
   membership,
-  transport,
+  flow,
   roomId,
   slotId,
   delayId,
   delayTimeoutMs,
   logger,
 }: DelegateDelayedLeaveParams): Promise<void> {
-  const flow = chooseAuthFlow(transport);
   if (flow.kind === "csApi") {
     try {
       await csApi.delegateDelayedLeave({

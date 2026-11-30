@@ -18,11 +18,7 @@ import {
   type ObservableScope,
 } from "../../reactive/ObservableScope";
 import { generateItemsWithEpoch } from "../../reactive/observable";
-import {
-  chooseAuthFlow,
-  type ConnectionRole,
-  type TransportLocator,
-} from "./auth";
+import { chooseAuthFlow, type TransportLocator } from "./auth";
 import { type Connection } from "./Connection";
 import { type ConnectionFactory } from "./ConnectionFactory";
 
@@ -50,18 +46,6 @@ export function keyFor({
     // With the CS API flow, we additionally need to distinguish server names
     ...(flow.kind === "csApi" ? [flow.url, serverName] : [flow.serviceUrl]),
   ]) as TransportKey;
-}
-
-function removeDuplicateTransports(
-  transports: TransportLocator[],
-): TransportLocator[] {
-  // The first locator wins, so the local one stays first in the list
-  const map = new Map<TransportKey, TransportLocator>();
-  for (const transport of transports) {
-    const key = keyFor(transport);
-    if (!map.has(key)) map.set(key, transport);
-  }
-  return [...map.values()];
 }
 
 /** The connections at one moment, with the remote participants seen on each. */
@@ -138,41 +122,39 @@ export function createConnectionMap$({
 }: Props): Behavior<Epoch<ConnectionMap>> {
   const logger = parentLogger.getChild("[ConnectionMap]");
 
-  const localAndRemoteTransports$: Behavior<Epoch<TransportLocator[]>> =
-    scope.behavior(
-      remoteTransports$.pipe(
-        mapEpoch((remoteTransports) =>
-          removeDuplicateTransports([localTransport, ...remoteTransports]),
-        ),
-        tap((transports) =>
-          logger.debug("localAndRemoteTransports$ = ", transports),
-        ),
+  const transportsByKey$ = scope.behavior(
+    remoteTransports$.pipe(
+      mapEpoch(
+        (remote) =>
+          // The last locator wins a key, so the local one goes last
+          new Map(
+            [...remote, localTransport].map((transport) => [
+              keyFor(transport),
+              transport,
+            ]),
+          ),
       ),
-    );
+      tap(({ value }) =>
+        logger.debug("transportsByKey$ = ", [...value.values()]),
+      ),
+    ),
+  );
 
   const localTransportKey = keyFor(localTransport);
-
   const connections$ = scope.behavior(
-    localAndRemoteTransports$.pipe(
+    transportsByKey$.pipe(
       generateItemsWithEpoch(
         "ConnectionMap connections$",
-        function* (transports) {
-          for (const transport of transports) {
-            const role: ConnectionRole =
-              keyFor(transport) === localTransportKey
-                ? "publisher"
-                : "subscriber";
-            // The locator is an object, so a stable key stands in for it
-            yield { keys: [role, keyFor(transport)], data: transport };
-          }
-        },
-        (scope, locator$, role, _key) => {
+        // The locator is an object, so a stable key stands in for it
+        (byKey) => Array.from(byKey, ([key, data]) => ({ keys: [key], data })),
+        (scope, locator$, key) => {
           const { transport, serverName } = locator$.value;
           const connection = connectionFactory.createConnection(
             scope,
-            role,
+            key === localTransportKey ? "publisher" : "subscriber",
             transport,
             serverName,
+            chooseAuthFlow(transport),
             ownMembershipIdentity,
             logger,
           );

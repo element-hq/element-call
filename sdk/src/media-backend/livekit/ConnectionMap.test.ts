@@ -25,7 +25,7 @@ import { type ConnectionFactory } from "./ConnectionFactory.ts";
 import { type Connection } from "./Connection.ts";
 import { ownMemberMock, withTestScheduler } from "../../utils/test";
 import { constant, type Behavior } from "../../reactive/Behavior";
-import { type TransportLocator } from "./auth";
+import { chooseAuthFlow, type TransportLocator } from "./auth";
 
 const TRANSPORT_1: TransportLocator = {
   transport: {
@@ -150,6 +150,7 @@ describe("connections$ stream", () => {
             "publisher",
             TRANSPORT_1.transport,
             TRANSPORT_1.serverName,
+            chooseAuthFlow(TRANSPORT_1.transport),
             ownMemberMock,
             expect.anything(),
           );
@@ -158,6 +159,7 @@ describe("connections$ stream", () => {
             "subscriber",
             TRANSPORT_2.transport,
             TRANSPORT_2.serverName,
+            chooseAuthFlow(TRANSPORT_2.transport),
             ownMemberMock,
             expect.anything(),
           );
@@ -198,6 +200,7 @@ describe("connections$ stream", () => {
             "publisher",
             TRANSPORT_1.transport,
             "example.org",
+            expect.anything(),
             expect.anything(),
             expect.anything(),
           );

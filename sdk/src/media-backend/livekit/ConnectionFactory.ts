@@ -24,6 +24,7 @@ import { type PublishRequest } from "../../media-api";
 import { type Behavior } from "../../reactive/Behavior";
 import { type ObservableScope } from "../../reactive/ObservableScope";
 import {
+  type AuthFlow,
   type ClientGetTokenParts,
   type ClientOpenIDParts,
   type ConnectionRole,
@@ -44,6 +45,7 @@ export interface ConnectionFactory {
     role: ConnectionRole,
     transport: UnstableLivekitTransport,
     serverName: string,
+    flow: AuthFlow,
     ownMembershipIdentity: CallMembershipIdentityParts,
     logger: Logger,
   ): Connection;
@@ -115,6 +117,7 @@ export class LivekitConnectionFactory implements ConnectionFactory {
     role: ConnectionRole,
     transport: UnstableLivekitTransport,
     serverName: string,
+    flow: AuthFlow,
     ownMembershipIdentity: CallMembershipIdentityParts,
     logger: Logger,
   ): Connection {
@@ -125,6 +128,7 @@ export class LivekitConnectionFactory implements ConnectionFactory {
         role,
         transport,
         serverName,
+        flow,
         client: this.client,
         scope,
         livekitRoomFactory: () =>

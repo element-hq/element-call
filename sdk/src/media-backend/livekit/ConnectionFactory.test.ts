@@ -18,7 +18,11 @@ import { type PublishRequest } from "../../media-api";
 import { constant } from "../../reactive/Behavior";
 import { ownMemberMock, testScope } from "../../utils/test";
 import { testJWTToken } from "../../utils/test-fixtures";
-import { type ClientGetTokenParts, type ClientOpenIDParts } from "./auth";
+import {
+  chooseAuthFlow,
+  type ClientGetTokenParts,
+  type ClientOpenIDParts,
+} from "./auth";
 import {
   LivekitConnectionFactory,
   type ResolvedConnection,
@@ -62,6 +66,7 @@ function create(
     "subscriber",
     transport,
     "example.org",
+    chooseAuthFlow(transport),
     ownMemberMock,
     logger,
   ) as ResolvedConnection;

@@ -183,11 +183,13 @@ describe("createLivekitBackend", () => {
             role: auth.ConnectionRole,
             transport: UnstableLivekitTransport,
             serverName: string,
+            flow: auth.AuthFlow,
           ): Connection => {
             const participants$ = new BehaviorSubject<RemoteParticipant[]>([]);
             const state$ = new BehaviorSubject<ConnectionState>(initialState);
             const connection = {
               role,
+              flow,
               transport,
               serverName,
               state$,
@@ -316,7 +318,7 @@ describe("createLivekitBackend", () => {
       expect.objectContaining({
         client,
         membership: ownMemberMock,
-        transport: urlTransport,
+        flow: { kind: "csApi", url: "wss://sfu.example.org" },
         roomId: "!room:example.org",
         slotId: "m.call#ROOM",
         delayId: "delay-1",
@@ -459,10 +461,11 @@ describe("createLivekitBackend", () => {
         (c) => c.connection.role === "subscriber",
       );
       expect(remote?.connection.transport).toEqual(otherTransport);
-      expect(b.connections$.value.map(({ transport }) => transport)).toEqual([
-        bothTransport,
-        otherTransport,
-      ]);
+      const transports = b.connections$.value.map(({ transport }) => transport);
+      expect(transports).toHaveLength(2);
+      expect(transports).toEqual(
+        expect.arrayContaining([bothTransport, otherTransport]),
+      );
 
       transport$.next(bob(bothTransport, [legacyId]).transport$.value);
       await flushPromises();

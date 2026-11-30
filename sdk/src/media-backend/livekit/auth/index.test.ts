@@ -20,7 +20,12 @@ import {
 } from "../../../utils/test-fixtures";
 import type * as csApi from "./csApi";
 import type * as openID from "./openID";
-import { chooseAuthFlow, delegateDelayedLeave, getSFUConfig } from ".";
+import {
+  authenticateWithTransport,
+  chooseAuthFlow,
+  delegateDelayedLeave,
+  getSFUConfig,
+} from ".";
 
 const aliceId = `${aliceUserId}:${aliceDeviceId}`;
 const csApiJWTToken = createJWTToken(aliceId, "via CS API");
@@ -103,7 +108,10 @@ describe("getSFUConfig", () => {
   it("uses CS API with url transport", async () => {
     mockJWTService();
     expect(
-      await getSFUConfig({ ...defaultParams, transport: urlTransport }),
+      await getSFUConfig({
+        ...defaultParams,
+        flow: chooseAuthFlow(urlTransport),
+      }),
     ).toEqual(
       expect.objectContaining({
         jwt: csApiJWTToken,
@@ -124,7 +132,7 @@ describe("getSFUConfig", () => {
     mockJWTService();
     client.getLivekitToken.mockRejectedValueOnce(unsupportedError);
     await expect(
-      getSFUConfig({ ...defaultParams, transport: urlTransport }),
+      getSFUConfig({ ...defaultParams, flow: chooseAuthFlow(urlTransport) }),
     ).rejects.toThrow(expect.any(NoMatrix2AuthorizationService));
     expect(client.getLivekitToken).toHaveBeenCalled();
     expect(jwtServiceCalls()).toEqual([]);
@@ -133,7 +141,10 @@ describe("getSFUConfig", () => {
   it("uses OpenID with livekit_service_url transport", async () => {
     mockJWTService();
     expect(
-      await getSFUConfig({ ...defaultParams, transport: serviceUrlTransport }),
+      await getSFUConfig({
+        ...defaultParams,
+        flow: chooseAuthFlow(serviceUrlTransport),
+      }),
     ).toEqual(
       expect.objectContaining({
         jwt: defaultJWTToken,
@@ -149,7 +160,7 @@ describe("getSFUConfig", () => {
     expect(
       await getSFUConfig({
         ...defaultParams,
-        transport: urlAndServiceUrlTransport,
+        flow: chooseAuthFlow(urlAndServiceUrlTransport),
       }),
     ).toEqual(
       expect.objectContaining({
@@ -168,7 +179,7 @@ describe("getSFUConfig", () => {
     );
     client.getLivekitToken.mockRejectedValueOnce(error);
     await expect(
-      getSFUConfig({ ...defaultParams, transport: urlTransport }),
+      getSFUConfig({ ...defaultParams, flow: chooseAuthFlow(urlTransport) }),
     ).rejects.toThrow(error);
     expect(jwtServiceCalls()).toEqual([]);
   });
@@ -187,7 +198,7 @@ describe("getSFUConfig", () => {
     });
     client.getLivekitToken.mockRejectedValueOnce(relayed);
     await expect(
-      getSFUConfig({ ...defaultParams, transport: urlTransport }),
+      getSFUConfig({ ...defaultParams, flow: chooseAuthFlow(urlTransport) }),
     ).rejects.toThrow(expect.any(NoMatrix2AuthorizationService));
     expect(jwtServiceCalls()).toEqual([]);
   });
@@ -197,7 +208,7 @@ describe("getSFUConfig", () => {
     expect(
       await getSFUConfig({
         ...defaultParams,
-        transport: urlTransport,
+        flow: chooseAuthFlow(urlTransport),
         role: "publisher",
       }),
     ).toEqual(expect.objectContaining({ jwt: csApiJWTToken }));
@@ -211,7 +222,7 @@ describe("getSFUConfig", () => {
     await expect(
       getSFUConfig({
         ...defaultParams,
-        transport: urlTransport,
+        flow: chooseAuthFlow(urlTransport),
         role: "publisher",
       }),
     ).rejects.toThrow(expect.any(NoMatrix2AuthorizationService));
@@ -226,7 +237,7 @@ describe("getSFUConfig", () => {
     expect(
       await getSFUConfig({
         ...defaultParams,
-        transport: urlAndServiceUrlTransport,
+        flow: chooseAuthFlow(urlAndServiceUrlTransport),
         role: "publisher",
       }),
     ).toEqual(
@@ -238,6 +249,31 @@ describe("getSFUConfig", () => {
     expect(client.getLivekitToken).not.toHaveBeenCalled();
     expect(jwtServiceCalls()).toEqual(["/sfu/get"]);
   });
+});
+
+describe("authenticateWithTransport", () => {
+  it.each([
+    ["url", urlTransport, csApiJWTToken],
+    ["livekit_service_url", serviceUrlTransport, legacyJWTToken],
+    ["url + livekit_service_url", urlAndServiceUrlTransport, legacyJWTToken],
+  ] as const)(
+    "authenticates through the flow a %s transport calls for",
+    async (_shape, transport, jwt) => {
+      mockJWTService();
+      expect(
+        await authenticateWithTransport({
+          client,
+          membership,
+          transport,
+          serverName: "example.org",
+          role: "publisher",
+          roomId,
+          slotId,
+          logger,
+        }),
+      ).toEqual(expect.objectContaining({ jwt }));
+    },
+  );
 });
 
 describe("delegateDelayedLeave", () => {
@@ -263,7 +299,10 @@ describe("delegateDelayedLeave", () => {
 
   it("uses CS API with url transport", async () => {
     mockJWTService();
-    await delegateDelayedLeave({ ...defaultParams, transport: urlTransport });
+    await delegateDelayedLeave({
+      ...defaultParams,
+      flow: chooseAuthFlow(urlTransport),
+    });
     expect(client.delegateDelayedLeave).toHaveBeenCalledWith({
       url: urlTransport.url,
       room_id: roomId,
@@ -278,7 +317,10 @@ describe("delegateDelayedLeave", () => {
     mockJWTService();
     client.delegateDelayedLeave.mockRejectedValueOnce(unsupportedError);
     await expect(
-      delegateDelayedLeave({ ...defaultParams, transport: urlTransport }),
+      delegateDelayedLeave({
+        ...defaultParams,
+        flow: chooseAuthFlow(urlTransport),
+      }),
     ).rejects.toThrow();
     expect(client.delegateDelayedLeave).toHaveBeenCalled();
     expect(jwtServiceCalls()).toEqual([]);
@@ -288,7 +330,7 @@ describe("delegateDelayedLeave", () => {
     mockJWTService();
     await delegateDelayedLeave({
       ...defaultParams,
-      transport: serviceUrlTransport,
+      flow: chooseAuthFlow(serviceUrlTransport),
     });
     expect(client.delegateDelayedLeave).not.toHaveBeenCalled();
     expect(delegationViaJWTService()).toEqual({
@@ -303,7 +345,7 @@ describe("delegateDelayedLeave", () => {
     // Must match the flow that got the token, so the identities line up
     await delegateDelayedLeave({
       ...defaultParams,
-      transport: urlAndServiceUrlTransport,
+      flow: chooseAuthFlow(urlAndServiceUrlTransport),
     });
     expect(client.delegateDelayedLeave).not.toHaveBeenCalled();
     expect(delegationViaJWTService()).toEqual({

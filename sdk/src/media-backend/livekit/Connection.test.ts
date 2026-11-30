@@ -41,7 +41,11 @@ import {
   type ConnectionOpts,
 } from "./Connection.ts";
 import { ObservableScope } from "../../reactive/ObservableScope";
-import { type ClientGetTokenParts, type ClientOpenIDParts } from "./auth";
+import {
+  chooseAuthFlow,
+  type ClientGetTokenParts,
+  type ClientOpenIDParts,
+} from "./auth";
 import { LivekitConnectionError, MatrixRTCError } from "../../errors";
 import { testJWTToken } from "../../utils/test-fixtures";
 import { ownMemberMock } from "../../utils/test";
@@ -76,6 +80,7 @@ function connectionOpts(): ConnectionOpts {
     slotId: SLOT_ID,
     role: "subscriber",
     transport,
+    flow: chooseAuthFlow(transport),
     serverName: "m.localhost",
     scope: testScope,
     ownMembershipIdentity: ownMemberMock,
@@ -372,6 +377,7 @@ describe("Start connection states", () => {
         ...connectionOpts(),
         role: "publisher",
         transport: { type: "livekit", livekit_service_url: serviceUrl },
+        flow: { kind: "openID", serviceUrl },
       },
       logger,
     );

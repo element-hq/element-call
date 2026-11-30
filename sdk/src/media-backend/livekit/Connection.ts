@@ -32,6 +32,7 @@ import { type CallMembershipIdentityParts } from "matrix-js-sdk/lib/matrixrtc/En
 import {
   type ClientGetTokenParts,
   type ClientOpenIDParts,
+  type AuthFlow,
   type ConnectionRole,
   getSFUConfig,
   type SFUConfig,
@@ -58,6 +59,8 @@ export interface ConnectionOpts {
   serverName: string;
   /** The Matrix client, for the token exchange. */
   client: ClientGetTokenParts & ClientOpenIDParts;
+  /** The flow to authenticate with. */
+  flow: AuthFlow;
   /** The Matrix room the session is in. */
   roomId: string;
   /** The MatrixRTC slot the session is in. */
@@ -105,6 +108,9 @@ export class Connection {
 
   /** The homeserver the transport belongs to. */
   public readonly serverName: string;
+
+  /** The flow that issues this connection's tokens. */
+  public readonly flow: AuthFlow;
 
   public readonly livekitRoom: LivekitRoom;
 
@@ -161,6 +167,7 @@ export class Connection {
     this.transport = transport;
     this.serverName = serverName;
     this.client = client;
+    this.flow = opts.flow;
 
     this.remoteParticipants$ = scope.behavior(
       // Only tracks remote participants
@@ -405,7 +412,7 @@ export class Connection {
       client: this.client,
       membership: this.ownMembershipIdentity,
       role: this.role,
-      transport: this.transport,
+      flow: this.flow,
       serverName: this.serverName,
       roomId: this.roomId,
       slotId: this.slotId,

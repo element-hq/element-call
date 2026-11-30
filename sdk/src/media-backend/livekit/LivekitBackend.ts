@@ -18,6 +18,7 @@ import {
   filter,
   firstValueFrom,
   map,
+  NEVER,
   type Observable,
   of,
   switchMap,
@@ -41,11 +42,7 @@ import {
   type MediaBackendContext,
   type TransportCapabilities,
 } from "../api";
-import {
-  chooseAuthFlow,
-  delegateDelayedLeave,
-  type TransportLocator,
-} from "./auth";
+import { delegateDelayedLeave, type TransportLocator } from "./auth";
 import { type Connection } from "./Connection";
 import { ConnectionMap, createConnectionMap$ } from "./ConnectionMap";
 import {
@@ -154,7 +151,7 @@ export function createLivekitBackend(
     // token, so that the LiveKit room exists before anyone subscribes to it:
     // a subscriber lacks the permission to create it and would fail without
     // retrying
-    await authenticated(localMedia_.connection$);
+    const { flow } = await authenticated(localMedia_.connection$);
     if (serverName !== ownServerName) {
       // Our homeserver only takes over leaves for its own SFUs
       logger.info(
@@ -164,7 +161,6 @@ export function createLivekitBackend(
     }
     // Now that we are authenticated, check which flow was used so that we can
     // use the same flow for delegation.
-    const flow = chooseAuthFlow(transport);
     if (flow.kind === "csApi") {
       // If the client-server authentication endpoint is available, the delegation
       // endpoint is available, too. Both have been released together in lk-jwt-service.
@@ -182,13 +178,13 @@ export function createLivekitBackend(
   };
 
   const delegateLeave = async (delayId: string): Promise<void> => {
-    const local = localTransport$.value;
-    if (local === null)
+    const connection = localMedia_.connection$.value;
+    if (connection === null)
       throw new MatrixRTCError("No local transport to delegate the leave to");
     await delegateDelayedLeave({
       client,
       membership: ownMembershipIdentity,
-      transport: local.transport,
+      flow: connection.flow,
       roomId,
       slotId,
       delayId,
@@ -282,27 +278,31 @@ export function createLivekitBackend(
   };
 }
 
-/** Resolves once the connection holds its token; rejects with its error otherwise. */
+/** Resolves with the connection once it holds its token; rejects with its error otherwise. */
 async function authenticated(
   connection$: Behavior<Connection | null>,
-): Promise<void> {
-  const state = await firstValueFrom(
+): Promise<Connection> {
+  const { connection, state } = await firstValueFrom(
     connection$.pipe(
-      switchMap((connection) => connection?.state$ ?? of(null)),
+      switchMap(
+        (connection) =>
+          connection?.state$.pipe(map((state) => ({ connection, state }))) ??
+          NEVER,
+      ),
       filter(
-        (state) =>
-          state !== null &&
-          (state.state === "authenticated" ||
-            state.state === "error" ||
-            state.state === "stopped"),
+        ({ state }) =>
+          state.state === "authenticated" ||
+          state.state === "error" ||
+          state.state === "stopped",
       ),
     ),
   );
-  if (state?.state === "error") throw state.error;
-  if (state?.state === "stopped")
+  if (state.state === "error") throw state.error;
+  if (state.state === "stopped")
     throw new MatrixRTCError(
       "The local connection stopped before it was authenticated",
     );
+  return connection;
 }
 
 function backendConnection$(
