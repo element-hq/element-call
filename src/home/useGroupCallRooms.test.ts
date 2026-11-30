@@ -25,19 +25,25 @@ describe("useGroupCallRooms", () => {
     expect(listedRoomIds([room])).toEqual([room.roomId]);
   });
 
-  test("lists a joined room with a sticky RTC membership", () => {
-    const room = mockCallRoom({
-      stickyEvents: [new MatrixEvent({ type: EventType.RTCMembership })],
-    });
-    expect(listedRoomIds([room])).toEqual([room.roomId]);
-  });
+  test.each([EventType.RTCMembershipStable, EventType.RTCMembership])(
+    "lists a joined room with a sticky %s membership",
+    (type) => {
+      const room = mockCallRoom({
+        stickyEvents: [new MatrixEvent({ type })],
+      });
+      expect(listedRoomIds([room])).toEqual([room.roomId]);
+    },
+  );
 
-  test("lists a joined room with an RTC membership in its timeline", () => {
-    const room = mockCallRoom({
-      timelineEvents: [new MatrixEvent({ type: EventType.RTCMembership })],
-    });
-    expect(listedRoomIds([room])).toEqual([room.roomId]);
-  });
+  test.each([EventType.RTCMembershipStable, EventType.RTCMembership])(
+    "lists a joined room with a %s membership in its timeline",
+    (type) => {
+      const room = mockCallRoom({
+        timelineEvents: [new MatrixEvent({ type })],
+      });
+      expect(listedRoomIds([room])).toEqual([room.roomId]);
+    },
+  );
 
   test("lists a knocked room without any call events", () => {
     const room = mockCallRoom({
@@ -61,8 +67,10 @@ describe("useGroupCallRooms", () => {
       const room = mockCallRoom({
         membership,
         legacyMemberState: true,
-        stickyEvents: [new MatrixEvent({ type: EventType.RTCMembership })],
-        timelineEvents: [new MatrixEvent({ type: EventType.RTCMembership })],
+        stickyEvents: [new MatrixEvent({ type: EventType.RTCMembershipStable })],
+        timelineEvents: [
+          new MatrixEvent({ type: EventType.RTCMembershipStable }),
+        ],
       });
       expect(listedRoomIds([room])).toEqual([]);
     },
