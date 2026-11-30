@@ -73,6 +73,10 @@ import { useMuteStates } from "../state/useMuteStates.ts";
 import { useLeaveToHome } from "../LeaveToHomeContext.ts";
 import { useLocalMedia } from "../useLocalMedia.ts";
 import { ObservableScope } from "../state/ObservableScope.ts";
+import {
+  createLowBandwidthMode,
+  type LowBandwidthMode,
+} from "../state/LowBandwidthMode.ts";
 import { type CallNotificationWrapper } from "../state/CallViewModel/CallNotificationLifecycle.ts";
 import { type CallMatrixBackend } from "../CallMatrixBackend.ts";
 
@@ -146,6 +150,9 @@ export const CallView: FC<Props> = ({
   // rebuilt.
   const [joined, setJoined] = useState(false);
   const muteStates = useMuteStates();
+  // Held here too, so that it survives the call failing and being
+  // reconnected. The lobby starts every new call with it off
+  const [lowBandwidthMode] = useState(createLowBandwidthMode);
   const e2eeSystem = useRoomEncryptionSystem(backend.roomId);
 
   // One slot for every join of this call: leaving and joining again, to
@@ -180,6 +187,7 @@ export const CallView: FC<Props> = ({
       joined={joined}
       setJoined={setJoined}
       muteStates={muteStates}
+      lowBandwidthMode={lowBandwidthMode}
     />
   );
 };
@@ -249,6 +257,7 @@ interface LoadedProps extends Omit<Props, "rtcSession" | "backend"> {
   joined: boolean;
   setJoined: (value: boolean) => void;
   muteStates: MuteStates;
+  lowBandwidthMode: LowBandwidthMode;
 }
 
 /**
@@ -281,6 +290,7 @@ const LoadedCallView: FC<LoadedProps> = ({
   joined,
   setJoined,
   muteStates,
+  lowBandwidthMode,
 }) => {
   // Used to thread through any errors that occur outside the error boundary
   const [externalError, setExternalError] = useState<ElementCallError | null>(
@@ -587,7 +597,10 @@ const LoadedCallView: FC<LoadedProps> = ({
         matrixInfo={matrixInfo}
         media={media}
         muteStates={muteStates}
-        onEnter={() => setJoined(true)}
+        onEnter={() => {
+          lowBandwidthMode.reset();
+          setJoined(true);
+        }}
         confineToRoom={confineToRoom}
         hideHeader={header !== HeaderStyle.Standard}
         participantCount={participantCount}
@@ -618,6 +631,7 @@ const LoadedCallView: FC<LoadedProps> = ({
           onLeft={onLeft}
           media={media}
           muteStates={muteStates}
+          lowBandwidthMode={lowBandwidthMode}
           e2eeSystem={e2eeSystem}
           //otelGroupCallMembership={otelGroupCallMembership}
           onShareClick={onShareClick}

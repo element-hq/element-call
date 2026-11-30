@@ -21,6 +21,7 @@ import { TooltipProvider } from "@vector-im/compound-web";
 import userEvent from "@testing-library/user-event";
 
 import { ActiveCall, InCallView } from "./InCallView";
+import { createLowBandwidthMode } from "../state/LowBandwidthMode";
 import {
   mockMediaDevices,
   mockMuteStates,
@@ -242,6 +243,7 @@ function renderActiveCall(slot: RTCSlot): RenderResult {
               sentCallNotification$={NEVER}
               matrixRoom={matrixRoom}
               muteStates={mockMuteStates()}
+              lowBandwidthMode={createLowBandwidthMode()}
               matrixInfo={matrixInfo}
               onShareClick={null}
               e2eeSystem={{ kind: E2eeType.NONE }}
@@ -311,6 +313,7 @@ describe("ActiveCall", () => {
                     sentCallNotification$={NEVER}
                     matrixRoom={matrixRoom}
                     muteStates={mockMuteStates()}
+                    lowBandwidthMode={createLowBandwidthMode()}
                     matrixInfo={matrixInfo}
                     onShareClick={null}
                     e2eeSystem={{ kind: E2eeType.NONE }}

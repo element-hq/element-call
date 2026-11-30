@@ -406,7 +406,12 @@ export function mockRemoteMedia(
   roomMember: Partial<RoomMember>,
   /** The tracks, or a behavior of them for a test that has them arrive. */
   tracks: MockTracks | Behavior<MockTracks>,
-  { transport }: { transport?: Transport } = { transport: exampleTransport },
+  {
+    transport,
+    videoPaused$ = constant(false),
+  }: { transport?: Transport; videoPaused$?: Behavior<boolean> } = {
+    transport: exampleTransport,
+  },
 ): RemoteUserMediaViewModel {
   const member = mockMatrixRoomMember(rtcMember, roomMember);
   return createRemoteUserMedia(testScope(), {
@@ -422,6 +427,7 @@ export function mockRemoteMedia(
     encryptionSystem: { kind: E2eeType.PER_PARTICIPANT },
     transport$: constant(transport),
     pretendToBeDisconnected$: constant(false),
+    videoPaused$,
     displayName$: constant(member.rawDisplayName ?? "nodisplayname"),
     mxcAvatarUrl$: constant(member.getMxcAvatarUrl()),
     handRaised$: constant(null),
@@ -433,6 +439,7 @@ export function mockRemoteScreenShare(
   rtcMember: CallMembership,
   roomMember: Partial<RoomMember>,
   tracks: MockTracks,
+  videoPaused$: Behavior<boolean> = constant(false),
 ): RemoteScreenShareViewModel {
   const member = mockMatrixRoomMember(rtcMember, roomMember);
   return createRemoteScreenShare(testScope(), {
@@ -446,6 +453,7 @@ export function mockRemoteScreenShare(
     encryptionSystem: { kind: E2eeType.PER_PARTICIPANT },
     transport$: constant(exampleTransport),
     pretendToBeDisconnected$: constant(false),
+    videoPaused$,
     displayName$: constant(member.rawDisplayName ?? "nodisplayname"),
     mxcAvatarUrl$: constant(member.getMxcAvatarUrl()),
   });

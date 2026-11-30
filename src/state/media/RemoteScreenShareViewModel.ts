@@ -11,7 +11,7 @@ import {
   type ObservableScope,
   trackBySource$,
 } from "@element-hq/matrixrtc-sdk";
-import { map } from "rxjs";
+import { combineLatest, map } from "rxjs";
 
 import {
   type BaseScreenShareInputs,
@@ -28,6 +28,11 @@ export interface RemoteScreenShareViewModel
    */
   videoEnabled$: Behavior<boolean>;
   /**
+   * Whether the call has stopped receiving video: the share is shown
+   * without its picture, and nothing in its place.
+   */
+  videoPaused$: Behavior<boolean>;
+  /**
    * Whether this screen share should be considered to have an audio track.
    */
   audioEnabled$: Behavior<boolean>;
@@ -35,11 +40,16 @@ export interface RemoteScreenShareViewModel
 
 export interface RemoteScreenShareInputs extends BaseScreenShareInputs {
   pretendToBeDisconnected$: Behavior<boolean>;
+  videoPaused$: Behavior<boolean>;
 }
 
 export function createRemoteScreenShare(
   scope: ObservableScope,
-  { pretendToBeDisconnected$, ...inputs }: RemoteScreenShareInputs,
+  {
+    pretendToBeDisconnected$,
+    videoPaused$,
+    ...inputs
+  }: RemoteScreenShareInputs,
 ): RemoteScreenShareViewModel {
   const audio$ = trackBySource$(
     scope,
@@ -58,8 +68,12 @@ export function createRemoteScreenShare(
     }),
     local: false,
     videoEnabled$: scope.behavior(
-      pretendToBeDisconnected$.pipe(map((disconnected) => !disconnected)),
+      combineLatest(
+        [pretendToBeDisconnected$, videoPaused$],
+        (disconnected, paused) => !disconnected && !paused,
+      ),
     ),
+    videoPaused$,
     audioEnabled$: scope.behavior(
       audio$.pipe(map((track) => track !== undefined)),
     ),

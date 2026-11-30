@@ -90,6 +90,7 @@ export function createWrappedUserMedia(
     member,
     mediaDevices,
     pretendToBeDisconnected$,
+    videoPaused$,
     ...inputs
   }: WrappedUserMediaInputs,
 ): WrappedUserMediaViewModel {
@@ -98,6 +99,7 @@ export function createWrappedUserMedia(
     : createRemoteUserMedia(scope, {
         member,
         pretendToBeDisconnected$,
+        videoPaused$,
         ...inputs,
       });
 
@@ -122,6 +124,7 @@ export function createWrappedUserMedia(
                 id,
                 member,
                 pretendToBeDisconnected$,
+                videoPaused$,
               });
         },
       ),

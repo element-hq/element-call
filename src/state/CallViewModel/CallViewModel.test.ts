@@ -75,6 +75,10 @@ import {
   type VideoProcessor,
 } from "@element-hq/matrixrtc-sdk";
 import { type BackgroundEffectsState } from "../BackgroundEffects";
+import { createLowBandwidthMode } from "../LowBandwidthMode.ts";
+import { type MediaViewModel } from "../media/MediaViewModel.ts";
+import { type RemoteScreenShareViewModel } from "../media/RemoteScreenShareViewModel.ts";
+import { type UserMediaViewModel } from "../media/UserMediaViewModel.ts";
 
 initializeWidget();
 
@@ -1896,4 +1900,155 @@ describe("a camera with a video processor", () => {
     expect(participation!.unpublish).not.toHaveBeenCalled();
     expect(participation!.publish).not.toHaveBeenCalled();
   });
+});
+
+describe("low bandwidth mode", () => {
+  const withCallViewModel = withCallViewModelInMode(MatrixRTCMode.Matrix_2_0);
+  const onOff = { y: true, n: false };
+
+  test("stops and resumes receiving video as the mode is turned on and off", () => {
+    const lowBandwidthMode = createLowBandwidthMode();
+    withCallViewModel(
+      { lowBandwidthMode },
+      (_vm, _session, { rtcParticipation }) => {
+        expect(rtcParticipation.setReceiveVideo).toHaveBeenLastCalledWith(true);
+        lowBandwidthMode.setEnabled(true);
+        expect(rtcParticipation.setReceiveVideo).toHaveBeenLastCalledWith(
+          false,
+        );
+        lowBandwidthMode.setEnabled(false);
+        expect(rtcParticipation.setReceiveVideo).toHaveBeenLastCalledWith(true);
+      },
+    );
+  });
+
+  test("shows a camera that is still sending as off while on", () => {
+    withTestScheduler(({ schedule, expectObservable }) => {
+      const lowBandwidthMode = createLowBandwidthMode();
+      withCallViewModel(
+        {
+          lowBandwidthMode,
+          // Three, for the grid
+          remoteParticipants$: constant([aliceParticipant, bobParticipant]),
+          rtcMembers$: constant([localRtcMember, aliceRtcMember, bobRtcMember]),
+          videoEnabled: new Map([[aliceParticipant, constant(true)]]),
+        },
+        (vm) => {
+          schedule("-yn", {
+            y: () => lowBandwidthMode.setEnabled(true),
+            n: () => lowBandwidthMode.setEnabled(false),
+          });
+          expectObservable(
+            gridMedia$(vm.layout$, `${aliceId}:0`).pipe(
+              switchMap((media) => media?.videoEnabled$ ?? NEVER),
+              distinctUntilChanged(),
+            ),
+          ).toBe("yny", onOff);
+        },
+      );
+    });
+  });
+
+  test("keeps a remote screen share on the stage, without its picture, while on", () => {
+    withTestScheduler(({ schedule, expectObservable }) => {
+      const lowBandwidthMode = createLowBandwidthMode();
+      withCallViewModel(
+        {
+          lowBandwidthMode,
+          remoteParticipants$: constant([aliceParticipant]),
+          rtcMembers$: constant([localRtcMember, aliceRtcMember]),
+          sharingScreen: new Map([[aliceParticipant, constant(true)]]),
+        },
+        (vm) => {
+          schedule("-yn", {
+            y: () => lowBandwidthMode.setEnabled(true),
+            n: () => lowBandwidthMode.setEnabled(false),
+          });
+          const share$ = spotlightMedia$(
+            vm.layout$,
+            `${aliceId}:0:screen-share`,
+          );
+          expectObservable(
+            share$.pipe(
+              map((share) => share !== undefined),
+              distinctUntilChanged(),
+            ),
+          ).toBe("y", onOff);
+          expectObservable(
+            share$.pipe(
+              switchMap(
+                (share) =>
+                  (share as RemoteScreenShareViewModel | undefined)
+                    ?.videoEnabled$ ?? NEVER,
+              ),
+              distinctUntilChanged(),
+            ),
+          ).toBe("yny", onOff);
+        },
+      );
+    });
+  });
+
+  test("leaves a blank share out of the picture-in-picture window while on", () => {
+    withTestScheduler(({ schedule, expectObservable }) => {
+      const lowBandwidthMode = createLowBandwidthMode();
+      withCallViewModel(
+        {
+          lowBandwidthMode,
+          remoteParticipants$: constant([aliceParticipant]),
+          rtcMembers$: constant([localRtcMember, aliceRtcMember]),
+          sharingScreen: new Map([[aliceParticipant, constant(true)]]),
+        },
+        (vm) => {
+          schedule("-pyn", {
+            p: () => window.controls.enablePip(),
+            y: () => lowBandwidthMode.setEnabled(true),
+            n: () => lowBandwidthMode.setEnabled(false),
+          });
+          onTestFinished(() => window.controls.disablePip());
+          expectObservable(summarizeLayout$(vm.layout$)).toBe("abcb", {
+            a: {
+              type: "spotlight-landscape",
+              spotlight: [`${aliceId}:0:screen-share`],
+              grid: [`${localId}:0`, `${aliceId}:0`],
+            },
+            b: { type: "pip", spotlight: [`${aliceId}:0:screen-share`] },
+            c: { type: "pip", spotlight: [`${aliceId}:0`] },
+          });
+        },
+      );
+    });
+  });
+
+  function gridMedia$(
+    layout$: Observable<Layout>,
+    id: string,
+  ): Observable<UserMediaViewModel | undefined> {
+    return layout$.pipe(
+      switchMap((layout) =>
+        "grid" in layout && layout.grid.length > 0
+          ? combineLatest(layout.grid.map((tile) => tile.media$))
+          : NEVER,
+      ),
+      map((media) =>
+        media.find(
+          (m): m is UserMediaViewModel => m.id === id && m.type === "user",
+        ),
+      ),
+    );
+  }
+
+  function spotlightMedia$(
+    layout$: Observable<Layout>,
+    id: string,
+  ): Observable<MediaViewModel | undefined> {
+    return layout$.pipe(
+      switchMap((layout) =>
+        layout.type === "spotlight-landscape"
+          ? layout.spotlight.vm.media$
+          : NEVER,
+      ),
+      map((media) => media.find((m) => m.id === id)),
+    );
+  }
 });
