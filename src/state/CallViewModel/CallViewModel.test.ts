@@ -36,7 +36,6 @@ import {
   mockRtcMembership,
   testScope,
 } from "../../utils/test.ts";
-import { E2eeType } from "../../e2ee/e2eeType.ts";
 import {
   alice,
   aliceId,
@@ -506,7 +505,7 @@ describe.each(modes)("CallViewModel (%s mode)", (mode) => {
           videoEnabled: new Map([
             [localParticipant, behavior(videoInputMarbles, yesNo)],
           ]),
-          windowSize$: constant({ width: 380, height: 700 }), // Mobile phone in portrait
+          viewSize$: constant({ width: 380, height: 700 }), // Mobile phone in portrait
         },
         (vm) => {
           schedule(tapScreenInputMarbles, { a: () => vm.tapScreen() });
@@ -548,7 +547,7 @@ describe.each(modes)("CallViewModel (%s mode)", (mode) => {
           // Both Alice and Bob are with us in the room
           roomMembers: [local, alice, bob],
           rtcMembers$: constant([localRtcMember, aliceRtcMember]),
-          windowSize$: constant({ width: 380, height: 700 }), // Mobile phone
+          viewSize$: constant({ width: 380, height: 700 }), // Mobile phone
         },
         (vm) => {
           // Uses one-on-one mobile layout
@@ -562,6 +561,58 @@ describe.each(modes)("CallViewModel (%s mode)", (mode) => {
           });
           // It wouldn't be clear whether Alice or Bob is the remote video tile,
           // so the interface must put a name tag on it
+          expectObservable(vm.showNameTags$).toBe("y", yesNo);
+        },
+      );
+    });
+  });
+
+  test("one-on-one mobile layout hides name tags in room with 2 members and a bot", () => {
+    withTestScheduler(({ expectObservable }) => {
+      withCallViewModel(
+        {
+          remoteParticipants$: constant([aliceParticipant]),
+          roomMembers: [local, alice, bob],
+          functionalMembers: [bob.userId],
+          rtcMembers$: constant([localRtcMember, aliceRtcMember]),
+          viewSize$: constant({ width: 380, height: 700 }), // Mobile phone
+        },
+        (vm) => {
+          expectObservable(summarizeLayout$(vm.layout$)).toBe("a", {
+            a: {
+              type: "one-on-one-mobile",
+              spotlight: [`${aliceId}:0`],
+              pip: undefined,
+              pipSize: undefined,
+            },
+          });
+          // Bob is a bot, so the room is still a DM with Alice
+          expectObservable(vm.showNameTags$).toBe("n", yesNo);
+        },
+      );
+    });
+  });
+
+  test("one-on-one mobile layout shows name tags when a bot is in the call", () => {
+    withTestScheduler(({ expectObservable }) => {
+      withCallViewModel(
+        {
+          remoteParticipants$: constant([bobParticipant]),
+          roomMembers: [local, alice, bob],
+          functionalMembers: [bob.userId],
+          rtcMembers$: constant([localRtcMember, bobRtcMember]),
+          viewSize$: constant({ width: 380, height: 700 }), // Mobile phone
+        },
+        (vm) => {
+          expectObservable(summarizeLayout$(vm.layout$)).toBe("a", {
+            a: {
+              type: "one-on-one-mobile",
+              spotlight: [`${bobId}:0`],
+              pip: undefined,
+              pipSize: undefined,
+            },
+          });
+          // The remote tile is the bot's media, which must never go unlabelled
           expectObservable(vm.showNameTags$).toBe("y", yesNo);
         },
       );
@@ -595,7 +646,7 @@ describe.each(modes)("CallViewModel (%s mode)", (mode) => {
           sharingScreen: new Map([
             [aliceParticipant, behavior(aliceSharingInputMarbles, yesNo)],
           ]),
-          windowSize$: constant({ width: 700, height: 380 }), // Mobile phone in landscape
+          viewSize$: constant({ width: 700, height: 380 }), // Mobile phone in landscape
         },
         (vm) => {
           expectObservable(summarizeLayout$(vm.layout$)).toBe(
@@ -783,13 +834,13 @@ describe.each(modes)("CallViewModel (%s mode)", (mode) => {
 
   test("layout reacts to window size", () => {
     withTestScheduler(({ behavior, expectObservable }) => {
-      const windowSizeInputMarbles = "abc";
+      const viewSizeInputMarbles = "abc";
       const expectedLayoutMarbles = " abc";
       withCallViewModel(
         {
           remoteParticipants$: constant([aliceParticipant]),
           rtcMembers$: constant([localRtcMember, aliceRtcMember]),
-          windowSize$: behavior(windowSizeInputMarbles, {
+          viewSize$: behavior(viewSizeInputMarbles, {
             a: { width: 380, height: 700 }, // Start very narrow, like a phone
             b: { width: 1000, height: 800 }, // Go to normal desktop window size
             c: { width: 200, height: 180 }, // Go to PiP size
@@ -1466,7 +1517,6 @@ describe.each(modes)("CallViewModel (%s mode)", (mode) => {
         },
         {
           autoLeaveWhenOthersLeft: true,
-          encryptionSystem: { kind: E2eeType.PER_PARTICIPANT },
         },
       );
     });
@@ -1484,7 +1534,6 @@ describe.each(modes)("CallViewModel (%s mode)", (mode) => {
         },
         {
           autoLeaveWhenOthersLeft: true,
-          encryptionSystem: { kind: E2eeType.PER_PARTICIPANT },
         },
       );
     });
@@ -1502,7 +1551,6 @@ describe.each(modes)("CallViewModel (%s mode)", (mode) => {
         },
         {
           autoLeaveWhenOthersLeft: false,
-          encryptionSystem: { kind: E2eeType.PER_PARTICIPANT },
         },
       );
     });
@@ -1532,7 +1580,6 @@ describe.each(modes)("CallViewModel (%s mode)", (mode) => {
         },
         {
           autoLeaveWhenOthersLeft: true,
-          encryptionSystem: { kind: E2eeType.PER_PARTICIPANT },
         },
       );
     });
@@ -1623,6 +1670,47 @@ describe.each(modes)("CallViewModel (%s mode)", (mode) => {
               pip: `${localId}:0`,
             },
           });
+        },
+        { waitForCallPickup: true },
+      );
+    });
+  });
+
+  test("ringing picks the human recipient over a functional member listed first", () => {
+    withTestScheduler(({ behavior, schedule, expectObservable }) => {
+      withCallViewModel(
+        {
+          // Alice answers after 20ms
+          rtcMembers$: behavior("a 20ms b", {
+            a: [localRtcMember],
+            b: [localRtcMember, aliceRtcMember],
+          }),
+          // A DM with a bot, where the bot happens to come first
+          roomMembers: [bob, alice, local],
+          functionalMembers: [bob.userId],
+        },
+        (vm, rtcSession) => {
+          // Fire a ringing notification with a 30ms lifetime
+          schedule("n", {
+            n: () => {
+              rtcSession.emit(
+                MatrixRTCSessionEvent.DidSendCallNotification,
+                mockRingEvent("$notif1", 30),
+              );
+            },
+          });
+
+          // Alice, not the bot, is the recipient, and her pickup stops the ring
+          expectObservable(vm.ringingVm$).toBe("(ab) 17ms a", {
+            a: null,
+            b: expect.objectContaining({
+              type: "ringing",
+              userId: alice.userId,
+              intent: RTC_CALL_INTENT_AUDIO,
+            }),
+          });
+          // The ring was answered, so the lifetime running out must not leave
+          expectObservable(vm.autoLeave$).toBe("-");
         },
         { waitForCallPickup: true },
       );

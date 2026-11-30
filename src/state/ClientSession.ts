@@ -12,6 +12,38 @@ import { catchError, from, map, of } from "rxjs";
 import { type Behavior, constant } from "./Behavior";
 import { type ObservableScope } from "./ObservableScope";
 
+
+/**
+ * What is read of a supplied client under a call, and by this provider and
+ * analytics. Stable methods only, so a host's client, from the host's own copy
+ * of matrix-js-sdk, will do.
+ */
+export type SuppliedClient = Pick<
+  MatrixClient,
+  // The disconnected banner, and stopping a client opened elsewhere
+  | "on"
+  | "off"
+  | "stopClient"
+  // Analytics, through `window.matrixclient`
+  | "getCrypto"
+  | "isGuest"
+  | "getAccountDataFromServer"
+  | "setAccountData"
+  // The room's encryption system
+  | "getRoom"
+  // Avatars
+  | "mxcUrlToHttp"
+  | "getAccessToken"
+  // Rageshakes: who sends them, their crypto state, and asking others for theirs
+  | "getUserId"
+  | "getUser"
+  | "credentials"
+  | "deviceId"
+  | "secretStorage"
+  | "isKeyBackupKeyStored"
+  | "sendEvent"
+  >;
+
 /**
  * A session of Element Call's own, as the standalone app stores it.
  */
@@ -25,7 +57,7 @@ export interface StoredSession {
 export type ClientSessionState =
   | { state: "loading" }
   | { state: "signedOut" }
-  | { state: "signedIn"; client: MatrixClient; passwordlessUser: boolean }
+  | { state: "signedIn"; client: SuppliedClient; passwordlessUser: boolean }
   | { state: "error"; error: Error };
 
 /**
@@ -35,7 +67,7 @@ export type ClientSessionState =
  * say.
  */
 export interface Registration {
-  client: MatrixClient;
+  client: SuppliedClient;
   setSignedIn: () => void;
 }
 
@@ -57,7 +89,7 @@ export interface ClientManager {
     homeserver: string,
     username: string,
     password: string,
-  ) => Promise<MatrixClient>;
+  ) => Promise<SuppliedClient>;
   /** Registers an account on the default homeserver. */
   register: (
     username: string,
@@ -73,7 +105,7 @@ export interface ClientManager {
  * A client supplied by the host, which owns the user's session: signed in from
  * the start, nothing to restore. Used for the component target.
  */
-export function hostClientSession(client: MatrixClient): ClientSession {
+export function hostClientSession(client: SuppliedClient): ClientSession {
   return { state$: constant(signedIn(client)) };
 }
 
@@ -99,6 +131,6 @@ export function pendingHostClientSession(
   };
 }
 
-function signedIn(client: MatrixClient): ClientSessionState {
+function signedIn(client: SuppliedClient): ClientSessionState {
   return { state: "signedIn", client, passwordlessUser: false };
 }

@@ -18,6 +18,7 @@ import {
   filter,
   firstValueFrom,
   map,
+  NEVER,
   type Observable,
   of,
   switchMap,
@@ -41,17 +42,12 @@ import {
   type MediaBackendContext,
   type TransportCapabilities,
 } from "../api";
-import {
-  chooseAuthFlow,
-  delegateDelayedLeave,
-  type TransportLocator,
-} from "./auth";
+import { delegateDelayedLeave, type TransportLocator } from "./auth";
 import { type Connection } from "./Connection";
 import {
   ConnectionMap,
   createConnectionMap$,
-  keyFor,
-  type TransportKey,
+  type TransportLocatorWithCsSupport,
 } from "./ConnectionMap";
 import {
   LivekitConnectionFactory,
@@ -69,14 +65,11 @@ import { createLivekitLocalMedia } from "./LocalMedia";
 export interface LivekitBackendOptions {
   /**
    * `getOpenIdToken` for the JWT service flow, the MSC4195 methods for the
-   * client-server API flow, `baseUrl` for the delegation probe and handover.
+   * client-server API flow, `baseUrl` for the delegation handover.
    */
   client: Pick<
     MatrixClient,
-    | "getOpenIdToken"
-    | "_unstable_getLivekitToken"
-    | "_unstable_delegateDelayedLeave"
-    | "baseUrl"
+    "getOpenIdToken" | "getLivekitToken" | "delegateDelayedLeave" | "baseUrl"
   >;
   mediaQuality?: MediaQuality;
 }
@@ -106,12 +99,20 @@ export function createLivekitBackend(
     : [requestsOrMedia.requests, requestsOrMedia];
   const keyProvider = createKeyProvider(encryptionSystem, mediaKeys$, logger);
   const transports = createTransportRegistry(scope);
-  const localTransport$ = new BehaviorSubject<TransportLocator | null>(null);
+  const localTransport$ =
+    new BehaviorSubject<TransportLocatorWithCsSupport | null>(null);
   const audioOutputDeviceId$ = new BehaviorSubject<string | undefined>(
     undefined,
   );
   const connectionFactory = new LivekitConnectionFactory(
     client,
+    // The MSC defines no unstable feature flag. If the transport names a
+    // JWT service too, start over without the CS API.
+    () => {
+      const local = localTransport$.value;
+      if (local?.csApiUsable && "livekit_service_url" in local.transport)
+        localTransport$.next({ ...local, csApiUsable: false });
+    },
     roomId,
     slotId,
     publish,
@@ -121,7 +122,8 @@ export function createLivekitBackend(
   );
 
   // A new map, in a scope of its own, whenever the local transport changes:
-  // the publisher role sits on one connection, and which one is fixed per map
+  // the publisher role sits on one connection, and which one is fixed per map,
+  // as is whether the client-server API is usable
   const connectionMap$ = scope.behavior<Epoch<ConnectionMap>>(
     mapScoped(scope, localTransport$, (mapScope, localTransport) =>
       createConnectionMap$({
@@ -132,13 +134,17 @@ export function createLivekitBackend(
         logger,
         ownMembershipIdentity,
       }),
-    ).pipe(switchMap((map$) => map$ ?? of(new Epoch(new ConnectionMap())))),
+    ).pipe(
+      switchMap(
+        // Nothing is looked up in an empty map, so how it is keyed is moot.
+        (map$) => map$ ?? of(new Epoch(new ConnectionMap(true))),
+      ),
+    ),
   );
 
   const localMedia_ = createLivekitLocalMedia({
     scope,
     connectionMap$,
-    localTransport$,
     publish,
     media,
     audioOutputDeviceId$,
@@ -146,15 +152,16 @@ export function createLivekitBackend(
     logger,
   });
 
-  // Probed once: the answer cannot change within a session
-  const homeserverSupportsDelegation = supportsDelegation(
-    `${client.baseUrl}/_matrix/client/unstable/io.element.msc4195/rtc/livekit/delegate_delayed_leave`,
-    "homeserver",
-    logger,
-  );
-
   const ownServerName = serverNameOf(ownMembershipIdentity.userId);
 
+  /**
+   * Sets `localTransport$`, the transport we publish on. As a side effect,
+   * this creates the connection map, which lets subscribing connections start,
+   * too.
+   *
+   * Resolves once the publisher connection holds its token and reports
+   * whether the service that issued it can take over the delayed leave.
+   */
   const prepareLocalTransport = async (
     transport: Transport,
   ): Promise<TransportCapabilities> => {
@@ -165,45 +172,46 @@ export function createLivekitBackend(
       ownMembershipIdentity.userId,
     );
     const locator: TransportLocator = { transport, serverName };
-    let canDelegate: Promise<boolean>;
+    // A homeserver with the client-server API advertises a `url`.
+    localTransport$.next({ ...locator, csApiUsable: "url" in transport });
+    // The membership is only sent once the publisher connection holds its
+    // token, so that the LiveKit room exists before anyone subscribes to it:
+    // a subscriber lacks the permission to create it and would fail without
+    // retrying
+    const { flow } = await authenticated(localMedia_.connection$);
     if (serverName !== ownServerName) {
       // Our homeserver only takes over leaves for its own SFUs
       logger.info(
         `Publishing on a remote SFU of ${serverName}, delegation is not possible`,
       );
-      canDelegate = Promise.resolve(false);
-    } else {
-      // Check for support using the same auth flow that we intend to use later
-      const flow = chooseAuthFlow(transport);
-      canDelegate =
-        flow.kind === "openID"
-          ? supportsDelegation(
-              `${flow.serviceUrl}/delegate_delayed_leave`,
-              `transport ${flow.serviceUrl}`,
-              logger,
-            )
-          : homeserverSupportsDelegation;
+      return { canDelegateDelayedLeave: false };
     }
-    localTransport$.next(locator);
-    // The membership is only sent once the publisher connection holds its
-    // token, so that the LiveKit room exists before anyone subscribes to it:
-    // a subscriber lacks the permission to create it and would fail without
-    // retrying
-    const [, canDelegateDelayedLeave] = await Promise.all([
-      authenticated(localMedia_.connection$),
-      canDelegate,
-    ]);
-    return { canDelegateDelayedLeave };
+    // Now that we are authenticated, check which flow was used so that we can
+    // use the same flow for delegation.
+    if (flow.kind === "csApi") {
+      // If the client-server authentication endpoint is available, the delegation
+      // endpoint is available, too. Both have been released together in lk-jwt-service.
+      return { canDelegateDelayedLeave: true };
+    }
+    // The OpenID flow was used but the lk-jwt-instance may still predate delegation. Check
+    // if the delegation endpoint is supported.
+    return {
+      canDelegateDelayedLeave: await supportsDelegation(
+        `${flow.serviceUrl}/delegate_delayed_leave`,
+        `transport ${flow.serviceUrl}`,
+        logger,
+      ),
+    };
   };
 
   const delegateLeave = async (delayId: string): Promise<void> => {
-    const local = localTransport$.value;
-    if (local === null)
+    const connection = localMedia_.connection$.value;
+    if (connection === null)
       throw new MatrixRTCError("No local transport to delegate the leave to");
     await delegateDelayedLeave({
       client,
       membership: ownMembershipIdentity,
-      transport: local.transport,
+      flow: connection.flow,
       roomId,
       slotId,
       delayId,
@@ -228,7 +236,9 @@ export function createLivekitBackend(
               }
             : undefined;
         }),
-        distinctUntilChanged((a, b) => (a && keyFor(a)) === (b && keyFor(b))),
+        distinctUntilChanged(
+          (a, b) => (a && transportKey(a)) === (b && transportKey(b)),
+        ),
       ),
     );
     transports.follow(memberScope, locator$);
@@ -295,27 +305,31 @@ export function createLivekitBackend(
   };
 }
 
-/** Resolves once the connection holds its token; rejects with its error otherwise. */
+/** Resolves with the connection once it holds its token; rejects with its error otherwise. */
 async function authenticated(
   connection$: Behavior<Connection | null>,
-): Promise<void> {
-  const state = await firstValueFrom(
+): Promise<Connection> {
+  const { connection, state } = await firstValueFrom(
     connection$.pipe(
-      switchMap((connection) => connection?.state$ ?? of(null)),
+      switchMap(
+        (connection) =>
+          connection?.state$.pipe(map((state) => ({ connection, state }))) ??
+          NEVER,
+      ),
       filter(
-        (state) =>
-          state !== null &&
-          (state.state === "authenticated" ||
-            state.state === "error" ||
-            state.state === "stopped"),
+        ({ state }) =>
+          state.state === "authenticated" ||
+          state.state === "error" ||
+          state.state === "stopped",
       ),
     ),
   );
-  if (state?.state === "error") throw state.error;
-  if (state?.state === "stopped")
+  if (state.state === "error") throw state.error;
+  if (state.state === "stopped")
     throw new MatrixRTCError(
       "The local connection stopped before it was authenticated",
     );
+  return connection;
 }
 
 function backendConnection$(
@@ -332,6 +346,19 @@ function backendConnection$(
       resolved,
     })),
   );
+}
+
+/**
+ * The key used for a transport locator in the transport registry.
+ *
+ * Note that this is *not* the key used for folding locators into connections.
+ */
+function transportKey({ transport, serverName }: TransportLocator): string {
+  return JSON.stringify([
+    "url" in transport ? transport.url : null,
+    "livekit_service_url" in transport ? transport.livekit_service_url : null,
+    serverName,
+  ]);
 }
 
 export interface TransportRegistry {
@@ -353,7 +380,7 @@ export function createTransportRegistry(
   scope: ObservableScope,
 ): TransportRegistry {
   const counts = new Map<
-    TransportKey,
+    string,
     { locator: TransportLocator; count: number }
   >();
   const transports = new BehaviorSubject<TransportLocator[]>([]);
@@ -361,7 +388,7 @@ export function createTransportRegistry(
     transports.next([...counts.values()].map(({ locator }) => locator));
 
   const register = (locator: TransportLocator): (() => void) => {
-    const key = keyFor(locator);
+    const key = transportKey(locator);
     const entry = counts.get(key) ?? { locator, count: 0 };
     entry.count++;
     if (entry.count === 1) {

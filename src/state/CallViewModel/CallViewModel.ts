@@ -28,6 +28,7 @@ import {
 } from "@element-hq/matrixrtc-sdk";
 import {
   KnownMembership,
+  type MatrixClient,
   type Room as MatrixRoom,
   type RoomMember,
   RoomStateEvent,
@@ -114,6 +115,7 @@ import {
   createCallNotificationLifecycle$,
   createReceivedDecline$,
 } from "./CallNotificationLifecycle.ts";
+import { createFunctionalMembers$ } from "./FunctionalMembers.ts";
 import {
   type LayoutSwitchViewModel,
   createLayoutSwitchViewModel,
@@ -185,8 +187,48 @@ export function initialPublishRequests(
   return requests;
 }
 
-export interface CallViewModelOptions {
+/**
+ * What the call is made of: the room, the participation, the devices, the
+ * things with no sensible default. How the host wants it to behave is in
+ * {@link CallViewModelOptions} instead.
+ */
+export interface CallViewModelProps {
+  rtcParticipation: RTCParticipation;
+  /** A call is permanently tied to a single Matrix room. */
+  matrixRoom: Pick<
+    MatrixRoom,
+    | "roomId"
+    | "getMembersWithMembership"
+    | "_unstable_getStickyEvents"
+    | "getLiveTimeline"
+    | "on"
+    | "off"
+  >;
+  client: Pick<MatrixClient, "getUserId" | "getDeviceId">;
+  mediaDevices: MediaDevices;
+  muteStates: MuteStates;
   encryptionSystem: EncryptionSystem;
+  /**
+   * The size of the space the call is drawn in: the page when Element Call
+   * owns it, or the container a host mounted it in when it is a component.
+   * The layout — whether the call is shown full size, flat, narrow or as a
+   * picture-in-picture — follows this rather than the size of the window, so
+   * that a component shrunk by its host adapts even though the window has not
+   * changed.
+   */
+  viewSize$: Behavior<{ width: number; height: number }>;
+  handsRaisedSubject$: Observable<Record<string, RaisedHandInfo>>;
+  reactionsSubject$: Observable<Record<string, ReactionInfo>>;
+}
+
+/**
+ * How the host wants the call to behave. Every field is optional and defaults
+ * to what standalone Element Call does, so `{}` is a working standalone call.
+ * What the call is made of is in {@link CallViewModelProps} instead. A test
+ * that wants to replace behaviour mocks the dependency it comes from rather
+ * than adding an option here.
+ */
+export interface CallViewModelOptions {
   /**
    * How our tracks are captured and encoded; the browser's and LiveKit's
    * defaults otherwise.
@@ -222,17 +264,6 @@ export interface CallViewModelOptions {
    * Defaults to none sent.
    */
   sentCallNotification$?: Observable<CallNotificationWrapper | null>;
-  /**
-   * The size of the space the call is drawn in: the page when Element Call
-   * owns it, or the container a host mounted it in when it is a component.
-   * The layout — whether the call is shown full size, flat, narrow or as a
-   * picture-in-picture — follows this rather than the size of the window, so
-   * that a component shrunk by its host adapts even though the window has not
-   * changed.
-   */
-  windowSize$: Behavior<{ width: number; height: number }>;
-  /** Optional behavior overriding for the screensharing, for testing */
-  toggleScreensharing?: () => void;
 }
 
 /**
@@ -469,17 +500,20 @@ export interface CallViewModel {
  */
 export function createCallViewModel$(
   scope: ObservableScope,
-  rtcParticipation: RTCParticipation,
-  // A call is permanently tied to a single Matrix room
-  matrixRoom: MatrixRoom,
-  mediaDevices: MediaDevices,
-  muteStates: MuteStates,
-  options: CallViewModelOptions,
-  handsRaisedSubject$: Observable<Record<string, RaisedHandInfo>>,
-  reactionsSubject$: Observable<Record<string, ReactionInfo>>,
+  {
+    rtcParticipation,
+    matrixRoom,
+    client,
+    mediaDevices,
+    muteStates,
+    encryptionSystem,
+    viewSize$,
+    handsRaisedSubject$,
+    reactionsSubject$,
+  }: CallViewModelProps,
+  options: CallViewModelOptions = {},
 ): CallViewModel {
   const logger = rootLogger.getChild("[CallViewModel]");
-  const client = matrixRoom.client;
   const userId = client.getUserId();
   const deviceId = client.getDeviceId();
   if (!(userId && deviceId))
@@ -632,6 +666,14 @@ export function createCallViewModel$(
     ),
     roomMembers(matrixRoom),
   );
+  const functionalMembers$ = createFunctionalMembers$(scope, matrixRoom);
+  const humanRoomMembers$ = scope.behavior(
+    combineLatest([matrixRoomMembers$, functionalMembers$]).pipe(
+      map(([members, functional]) =>
+        members.filter((m) => !functional.has(m.userId)),
+      ),
+    ),
+  );
 
   // TODO if we are in "unknown" state we need a loading rendering (or empty screen)
   // Otherwise it looks like we already connected and only than the ringing starts which is weird.
@@ -640,8 +682,8 @@ export function createCallViewModel$(
     memberUserIds$: scope.behavior(
       members$.pipe(map((members) => members.map((m) => m.userId))),
     ),
-    roomMemberUserIds$: scope.behavior(
-      matrixRoomMembers$.pipe(map((members) => members.map((m) => m.userId))),
+    humanRoomMemberUserIds$: scope.behavior(
+      humanRoomMembers$.pipe(map((members) => members.map((m) => m.userId))),
     ),
     sentCallNotification$,
     receivedDecline$: createReceivedDecline$(matrixRoom),
@@ -702,7 +744,7 @@ export function createCallViewModel$(
             userId: member.userId,
             rtcBackendIdentity: member.rtcBackendIdentity,
             member,
-            encryptionSystem: options.encryptionSystem,
+            encryptionSystem,
             transport$: scope.behavior(
               member.transport$.pipe(map((transport) => transport?.raw)),
             ),
@@ -916,7 +958,7 @@ export function createCallViewModel$(
   // A guess at what the window's mode should be based on the size and shape of
   // the space we have to draw in.
   const naturalWindowMode$ = scope.behavior<WindowMode>(
-    options.windowSize$.pipe(
+    viewSize$.pipe(
       map(({ width, height }) => {
         if (height <= 400 && width <= 340) return "pip";
         // Our layouts for flat windows are better at adapting to a small width
@@ -1097,18 +1139,21 @@ export function createCallViewModel$(
     layoutMedia$.pipe(
       switchMap((l) =>
         l.type === "pip" || l.type === "one-on-one-mobile"
-          ? matrixRoomMembers$.pipe(
+          ? combineLatest([
+              humanRoomMembers$,
+              members$,
+              functionalMembers$,
+            ]).pipe(
               map(
-                (members) =>
+                ([humanMembers, callMembers, functional]) =>
                   // Hide name tags by default in these layouts. For safety we
                   // still need to show them in case it wouldn't be clear who
-                  // the spotlight media belongs to.
-                  // TODO: Respect io.element.functional_members (while still
-                  // being careful to never show a functional member's media
-                  // without a name tag!)
+                  // the spotlight media belongs to: a third person in the room,
+                  // or a functional member in the call.
                   // TODO: Only hide name tags in DMs, not group chats that just
                   // happen to have only 2 users
-                  members.length > 2,
+                  humanMembers.length > 2 ||
+                  callMembers.some((m) => functional.has(m.userId)),
               ),
             )
           : of(true),
@@ -1500,8 +1545,7 @@ export function createCallViewModel$(
    * the platform cannot capture a screen, or the host hides the button.
    */
   const toggleScreenSharing =
-    options.toggleScreensharing ??
-    (hideScreensharing || !("getDisplayMedia" in (navigator.mediaDevices ?? {}))
+    hideScreensharing || !("getDisplayMedia" in (navigator.mediaDevices ?? {}))
       ? null
       : (): void => {
           const track = screenShare$.value;
@@ -1522,7 +1566,7 @@ export function createCallViewModel$(
               e instanceof Error ? e : new Error(String(e)),
             );
           });
-        });
+        };
 
   // Tell the host and the analytics about the user's joins and leaves. The
   // participation is joined by the time the view model is built on it
@@ -1624,7 +1668,9 @@ function isPermissionDenied(e: unknown): boolean {
 }
 
 /** The members a call can be with: those in the room and those invited. */
-function roomMembers(room: MatrixRoom): RoomMember[] {
+function roomMembers(
+  room: Pick<MatrixRoom, "getMembersWithMembership">,
+): RoomMember[] {
   return room
     .getMembersWithMembership(KnownMembership.Join)
     .concat(room.getMembersWithMembership(KnownMembership.Invite));

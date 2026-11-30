@@ -42,7 +42,11 @@ import {
 } from "./Connection.ts";
 import { ObservableScope } from "../../reactive/ObservableScope";
 import { type ClientGetTokenParts, type ClientOpenIDParts } from "./auth";
-import { LivekitConnectionError, MatrixRTCError } from "../../errors";
+import {
+  LivekitConnectionError,
+  MatrixRTCError,
+  NoMatrix2AuthorizationService,
+} from "../../errors";
 import { testJWTToken } from "../../utils/test-fixtures";
 import { ownMemberMock } from "../../utils/test";
 import { mockRemoteParticipant } from "./test";
@@ -63,15 +67,15 @@ const FIREFOX_USER_AGENT =
 const CHROME_USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
 
-const transport: UnstableLivekitTransport = {
-  type: "livekit",
-  url: "wss://matrix-rtc.m.localhost/livekit/sfu",
-};
+const url = "wss://matrix-rtc.m.localhost/livekit/sfu";
+const transport: UnstableLivekitTransport = { type: "livekit", url };
 
 /** The options of a subscriber connection to `transport`. */
 function connectionOpts(): ConnectionOpts {
   return {
     client,
+    flow: { kind: "csApi", url },
+    onCsApiMissing: vi.fn(),
     roomId: ROOM_ID,
     slotId: SLOT_ID,
     role: "subscriber",
@@ -92,7 +96,7 @@ function setupTest(): void {
       matrix_server_name: "example.org",
       expires_in: 3600,
     }),
-    _unstable_getLivekitToken: vi.fn().mockResolvedValue({ jwt: testJWTToken }),
+    getLivekitToken: vi.fn().mockResolvedValue({ jwt: testJWTToken }),
   });
 
   localParticipantEventEmiter = new EventEmitter();
@@ -191,7 +195,7 @@ describe("Start connection states", () => {
 
     const deferred = Promise.withResolvers<LivekitGetTokenResponse>();
 
-    client._unstable_getLivekitToken.mockImplementation(
+    client.getLivekitToken.mockImplementation(
       async (): Promise<LivekitGetTokenResponse> => {
         return await deferred.promise;
       },
@@ -235,7 +239,7 @@ describe("Start connection states", () => {
     onTestFinished(() => s.unsubscribe());
 
     const deferredSFU = Promise.withResolvers<void>();
-    client._unstable_getLivekitToken.mockImplementation(async () => {
+    client.getLivekitToken.mockImplementation(async () => {
       await deferredSFU.promise;
       throw new MatrixError(
         {
@@ -372,19 +376,75 @@ describe("Start connection states", () => {
         ...connectionOpts(),
         role: "publisher",
         transport: { type: "livekit", livekit_service_url: serviceUrl },
+        flow: { kind: "openID", serviceUrl },
       },
       logger,
     );
 
     await connection.start();
 
-    expect(client._unstable_getLivekitToken).not.toHaveBeenCalled();
+    expect(client.getLivekitToken).not.toHaveBeenCalled();
     expect(fetchMock.called(`${serviceUrl}/sfu/get`)).toBe(true);
     expect(fakeLivekitRoom.connect).toHaveBeenCalledWith(
       "wss://sfu",
       testJWTToken,
     );
     expect(connection.livekitAlias).toBe("!example_room_id");
+  });
+
+  it.each([
+    ["reports", "publisher", 1],
+    // A 404 there, once we publish through the API, is not the API missing
+    ["does not report", "subscriber", 0],
+  ] as const)(
+    "%s the CS API missing as a %s where the homeserver lacks the endpoint",
+    async (_what, role, reports) => {
+      setupTest();
+      const opts = { ...connectionOpts(), role };
+      client.getLivekitToken.mockRejectedValue(
+        new MatrixError({ errcode: "M_UNRECOGNIZED" }, 404),
+      );
+      const connection = new Connection(opts, logger);
+
+      await expect(connection.start()).rejects.toThrow(
+        expect.any(NoMatrix2AuthorizationService),
+      );
+      expect(opts.onCsApiMissing).toHaveBeenCalledTimes(reports);
+      expect(connection.state$.value.state).toBe("error");
+    },
+  );
+
+  it("does not show as failed when reporting the CS API missing gets it stopped", async () => {
+    setupTest();
+    fakeLivekitRoom.disconnect.mockResolvedValue(undefined);
+    client.getLivekitToken.mockRejectedValue(
+      new MatrixError({ errcode: "M_UNRECOGNIZED" }, 404),
+    );
+    const connection: Connection = new Connection(
+      {
+        ...connectionOpts(),
+        role: "publisher",
+        onCsApiMissing: () => void connection.stop(),
+      },
+      logger,
+    );
+
+    await connection.start();
+    await vi.waitFor(() =>
+      expect(connection.state$.value).toEqual({ state: "stopped" }),
+    );
+  });
+
+  it("does not report the CS API missing where the homeserver refuses the request", async () => {
+    setupTest();
+    const opts = { ...connectionOpts(), role: "publisher" as const };
+    client.getLivekitToken.mockRejectedValue(
+      new MatrixError({ errcode: "M_FORBIDDEN" }, 403),
+    );
+    const connection = new Connection(opts, logger);
+
+    await expect(connection.start()).rejects.toThrow();
+    expect(opts.onCsApiMissing).not.toHaveBeenCalled();
   });
 
   it("retries a join that failed on the WebSocket in Firefox", async () => {
