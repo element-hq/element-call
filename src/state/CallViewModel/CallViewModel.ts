@@ -82,6 +82,7 @@ import {
 import { type BackgroundEffectsState } from "../BackgroundEffects";
 import { shallowEquals as arrayShallowEquals } from "../../utils/array";
 import { type MediaDevices } from "../MediaDevices";
+import { type LowBandwidthMode } from "../LowBandwidthMode";
 import { type MuteStates } from "../MuteStates";
 import {
   followDevice,
@@ -207,6 +208,8 @@ export interface CallViewModelProps {
   client: Pick<MatrixClient, "getUserId" | "getDeviceId">;
   mediaDevices: MediaDevices;
   muteStates: MuteStates;
+  /** The call's low bandwidth mode, which outlives this view model. */
+  lowBandwidthMode: LowBandwidthMode;
   encryptionSystem: EncryptionSystem;
   /**
    * The size of the space the call is drawn in: the page when Element Call
@@ -501,6 +504,7 @@ export function createCallViewModel$(
     client,
     mediaDevices,
     muteStates,
+    lowBandwidthMode,
     encryptionSystem,
     viewSize$,
     handsRaisedSubject$,
@@ -648,6 +652,10 @@ export function createCallViewModel$(
         });
       });
 
+  lowBandwidthMode.enabled$
+    .pipe(scope.bind())
+    .subscribe((enabled) => rtcParticipation.setReceiveVideo(!enabled));
+
   const members$ = scope.behavior<(LocalRTCMember | RemoteRTCMember)[]>(
     combineLatest(
       [rtcParticipation.localMember$, rtcParticipation.remoteMembers$],
@@ -745,6 +753,7 @@ export function createCallViewModel$(
             ),
             mediaDevices,
             pretendToBeDisconnected$: reconnecting$,
+            videoPaused$: lowBandwidthMode.enabled$,
             displayName$: member.displayName$,
             mxcAvatarUrl$: member.avatarUrl$,
             handRaised$: scope.behavior(

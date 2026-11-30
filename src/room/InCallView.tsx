@@ -41,6 +41,7 @@ import { RageshakeRequestModal } from "./RageshakeRequestModal";
 import { useWakeLock } from "../useWakeLock";
 import { useMergedRefs } from "../useMergedRefs";
 import { type MuteStates } from "../state/MuteStates";
+import { type LowBandwidthMode } from "../state/LowBandwidthMode";
 import { type MatrixInfo } from "./VideoPreview";
 import { InviteButton } from "../button/InviteButton";
 import {
@@ -196,6 +197,7 @@ export interface ActiveCallProps extends Omit<
   media: LocalMedia;
   /** Whether the homeserver supports sticky events (MSC4354), which Matrix 2.0 needs. */
   stickyEventsSupported: boolean;
+  lowBandwidthMode: LowBandwidthMode;
   // TODO refactor those reasons into an enum
   onLeft: (
     reason: "user" | "timeout" | "decline" | "allOthersLeft" | "error",
@@ -232,6 +234,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
     const capture = captureSettings();
     const rtcParticipation = props.slot.join({
       ...rtcParticipationOptions(urlParams, props.stickyEventsSupported),
+      receiveVideo: !props.lowBandwidthMode.enabled$.value,
       // Without a lobby nothing was captured and the join captures itself
       publish:
         props.media.requests.length > 0
@@ -252,6 +255,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
         client: props.client,
         mediaDevices,
         muteStates: props.muteStates,
+        lowBandwidthMode: props.lowBandwidthMode,
         encryptionSystem: props.e2eeSystem,
         viewSize$: scope.behavior(observeElementSize$(rootElement)),
         handsRaisedSubject$: reactionsReader.raisedHands$,
@@ -284,6 +288,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
     props.sentCallNotification$,
     props.matrixRoom,
     props.muteStates,
+    props.lowBandwidthMode,
     props.e2eeSystem,
     props.onLeft,
     urlParams,
