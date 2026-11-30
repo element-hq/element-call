@@ -100,7 +100,11 @@ import {
   initialPublishRequests,
 } from "../state/CallViewModel/CallViewModel.ts";
 import { type Layout } from "../state/layout-types.ts";
-import { type LowBandwidthMode } from "../state/LowBandwidthMode";
+import {
+  createLowBandwidthSwitchViewModel,
+  type LowBandwidthMode,
+  type LowBandwidthSwitchSnapshot,
+} from "../state/LowBandwidthMode";
 import { muteAllAudio$ } from "../state/MuteAllAudioModel.ts";
 import { type MuteStates } from "../state/MuteStates";
 import { ObservableScope } from "../state/ObservableScope.ts";
@@ -137,7 +141,7 @@ declare module "react" {
 
 export interface ActiveCallProps extends Omit<
   InCallViewProps,
-  "vm" | "footerVm" | "developerSettingsVm"
+  "vm" | "footerVm" | "developerSettingsVm" | "lowBandwidthModeVm"
 > {
   client: Pick<
     MatrixClient,
@@ -323,6 +327,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
   }, [
     props.matrixRoom,
     props.muteStates,
+    props.lowBandwidthMode,
     props.e2eeSystem,
     props.onLeft,
     urlParams,
@@ -331,6 +336,11 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
     props.client,
     vm,
   ]);
+
+  const lowBandwidthModeVm = useMemo(
+    () => createLowBandwidthSwitchViewModel(props.lowBandwidthMode),
+    [props.lowBandwidthMode],
+  );
 
   if (vm === null) return null;
   if (footerVm === null) return null;
@@ -347,6 +357,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
         vm={vm}
         footerVm={footerVm}
         developerSettingsVm={developerSettingsVm}
+        lowBandwidthModeVm={lowBandwidthModeVm}
       />
     </ReactionsSenderProvider>
   );
@@ -357,6 +368,7 @@ export interface InCallViewProps {
   vm: CallViewModel;
   footerVm: ViewModel<FooterSnapshot>;
   developerSettingsVm: ViewModel<DeveloperSettingsSnapshot>;
+  lowBandwidthModeVm: ViewModel<LowBandwidthSwitchSnapshot>;
   matrixInfo: MatrixInfo;
   matrixRoom: Pick<MatrixRoom, "roomId">;
   muteStates: MuteStates;
@@ -368,6 +380,7 @@ export const InCallView: FC<InCallViewProps> = ({
   vm,
   footerVm,
   developerSettingsVm,
+  lowBandwidthModeVm,
   matrixInfo,
   matrixRoom,
   muteStates,
@@ -800,6 +813,7 @@ export const InCallView: FC<InCallViewProps> = ({
             tab={settingsTab}
             onTabChange={setSettingsTab}
             developerSettingsVm={developerSettingsVm}
+            lowBandwidthModeVm={lowBandwidthModeVm}
             transports={connectedTransports.map((transport) => ({
               transport,
               local: transport === localTransport,
