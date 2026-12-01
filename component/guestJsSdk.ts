@@ -14,7 +14,7 @@ Please see LICENSE in the repository root for full details.
  * Additionally it also throws "is not available" on any function Call
  * that would actually collide with EW's js-sdk.
  *
- * In our components vite-component.config.ts we route use `alias` to
+ * In our components vite-component.config.ts we use `alias` to
  * use this js-sdk wrapper file instead of the the npm exported index.ts.
  *
  */
