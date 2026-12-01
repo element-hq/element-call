@@ -5,8 +5,7 @@ it joins a MatrixRTC slot in a Matrix room, writes and watches the memberships,
 connects to the media transport (LiveKit today), publishes the local media and
 exposes every member and their tracks as observables. It has no UI. Element
 Call's own `CallViewModel` is one consumer of it; any host can build a different
-view on top. The design is in [`SdkArchitecture.md`](./SdkArchitecture.md), what
-moved out of Element Call's `src/` in [`SdkMigration.md`](./SdkMigration.md).
+view on top. The design is in [`SdkArchitecture.md`](./SdkArchitecture.md).
 
 **Status:** first implementation. `createRTCSlot` and `slot.join()` join the
 session, connect to the transport, publish the local media and expose every
@@ -19,6 +18,7 @@ nothing in Element Call's `src/`.
 ```ts
 import {
   createRTCSlot,
+  createSdkMatrixBackend,
   E2eeType,
   MatrixRTCMode,
   ObservableScope,
@@ -28,15 +28,15 @@ import {
 const scope = new ObservableScope();
 const slot = createRTCSlot(
   scope,
-  client, // a matrix-js-sdk MatrixClient, logged in and syncing
-  room, // the matrix-js-sdk Room, from client.getRoom() once the join has synced
-  {
-    encryptionSystem: { kind: E2eeType.PER_PARTICIPANT },
-    matrixRTCMode: MatrixRTCMode.Compatibility,
-  },
+  createSdkMatrixBackend(
+    client, // a matrix-js-sdk MatrixClient, logged in and syncing
+    room, // the matrix-js-sdk Room, from client.getRoom() once the join has synced
+  ),
+  { encryptionSystem: { kind: E2eeType.PER_PARTICIPANT } }, // the room's call, m.call#ROOM
 );
 const participation = slot.join({
   publish: [{ source: "microphone" }, { source: "camera" }],
+  matrixRTCMode: MatrixRTCMode.Compatibility,
 });
 
 // A <video> for each remote member's camera and an <audio> for its microphone.
@@ -99,6 +99,7 @@ own only so that a host can install it as a git dependency (see
 ```sh
 pnpm dev:sdk              # the harness, https://localhost:3002
 pnpm build:sdk            # dist/matrixrtc-sdk.js and dist/types
+pnpm build:sdk:development   # the same, unminified
 pnpm test:playwright playwright/sdk   # needs `pnpm backend`
 ```
 

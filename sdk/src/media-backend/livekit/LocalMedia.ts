@@ -40,7 +40,6 @@ import {
   type ObservableScope,
 } from "../../reactive/ObservableScope";
 import { type LocalMediaBackend, MediaConnectionState } from "../api";
-import { type TransportLocator } from "./auth";
 import { type Connection } from "./Connection";
 import { type ConnectionMap } from "./ConnectionMap";
 import {
@@ -54,9 +53,8 @@ import { toMediaConnectionState } from "./connectionState";
 
 interface Props {
   scope: ObservableScope;
+  /** Holds the connection we publish on once the local transport is known. */
   connectionMap$: Behavior<Epoch<ConnectionMap>>;
-  /** The transport we publish on; null until the session has found it. */
-  localTransport$: Behavior<TransportLocator | null>;
   publish: PublishRequest[];
   /** Tracks the host captured ahead of the join; the publisher takes them over. */
   media?: LocalMedia;
@@ -80,7 +78,6 @@ export interface LivekitLocalMedia extends LocalMediaBackend {
 export function createLivekitLocalMedia({
   scope,
   connectionMap$,
-  localTransport$,
   publish: initialRequests,
   media,
   audioOutputDeviceId$,
@@ -90,10 +87,8 @@ export function createLivekitLocalMedia({
   const logger = parentLogger.getChild("[LocalMedia]");
 
   const connection$ = scope.behavior(
-    combineLatest(
-      [connectionMap$, localTransport$],
-      ({ value: connections }, transport) =>
-        transport && connections.getConnectionForTransport(transport),
+    connectionMap$.pipe(
+      map(({ value: connections }) => connections.getPublisherConnection()),
     ),
   );
 

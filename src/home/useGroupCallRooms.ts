@@ -7,6 +7,7 @@ Please see LICENSE in the repository root for full details.
 
 import {
   type MatrixClient,
+  type MatrixEvent,
   type RoomMember,
   type Room,
   RoomEvent,
@@ -143,18 +144,24 @@ const roomHasCallMembershipEvents = (room: Room): boolean => {
 
   // Check for recent calls using sticky events.
   for (const sticky of room._unstable_getStickyEvents()) {
-    if (sticky.getType() === EventType.RTCMembership) {
+    if (isRtcMembershipEvent(sticky)) {
       return true;
     }
   }
 
   // Otherwise, check recent event history to see if anyone had
   // sent a call membership in here.
-  return timeline
-    .getEvents()
-    .some((e) => e.getType() === EventType.RTCMembership);
+  return timeline.getEvents().some(isRtcMembershipEvent);
   // Otherwise, it's *unlikely* this room was ever a call.
 };
+
+// Memberships sent before the event type was stabilised still mark a call room.
+function isRtcMembershipEvent(event: MatrixEvent): boolean {
+  const type = event.getType();
+  return (
+    type === EventType.RTCMembershipStable || type === EventType.RTCMembership
+  );
+}
 
 export function useGroupCallRooms(client: MatrixClient): GroupCallRoom[] {
   const [rooms, setRooms] = useState<GroupCallRoom[]>([]);
