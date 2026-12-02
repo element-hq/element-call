@@ -50,6 +50,7 @@
     "encrypted": "Encrypted",
     "home": "Home",
     "loading": "Loading…",
+    "more_info": "More info",
     "next": "Next",
     "options": "Options",
     "password": "Password",
@@ -207,6 +208,16 @@
   "room_auth_view_continue_button": "Continue",
   "room_auth_view_ssla_caption": "By clicking \"Join call now\", you agree to our <2>Software and Services License Agreement (SSLA)</2>",
   "screenshare_button_label": "Share screen",
+  "service_interruptions": {
+    "description": "Some services are temporarily unavailable:",
+    "encryption_keys": "Encryption keys",
+    "local_media": "Your audio and video",
+    "reactions": "Emoji reactions",
+    "remote_media_one": "Other person's audio and video",
+    "remote_media_other": "Other people's audio and video",
+    "screen_sharing": "Screen sharing",
+    "title": "Service interruptions"
+  },
   "settings": {
     "advanced_camera_description": "Configure resolution, framerate, bitrate, and codec for camera video. Changes apply on next call join.",
     "advanced_camera_label": "Advanced camera settings",
