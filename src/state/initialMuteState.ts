@@ -21,10 +21,10 @@ import {
  * @param allowJoinUnmutedViaIntent Whether the host vouches for the intent
  *   enough to start the user unmuted without a lobby (see
  *   `HostBridge.allowJoinUnmutedViaIntent`).
- * @param startAudioMuted Whether the host asked for the microphone to start
- *   off (see `UrlConfiguration.startAudioMuted`). Only ever turns it off.
- * @param startVideoMuted Whether the host asked for the camera to start off
- *   (see `UrlConfiguration.startVideoMuted`). Only ever turns it off.
+ * @param startAudioMuted Whether the intent starts the microphone off (see
+ *   `UrlConfiguration.startAudioMuted`). Only ever turns it off.
+ * @param startVideoMuted Whether the intent starts the camera off (see
+ *   `UrlConfiguration.startVideoMuted`). Only ever turns it off.
  */
 export function calculateInitialMuteState(
   skipLobby: boolean,

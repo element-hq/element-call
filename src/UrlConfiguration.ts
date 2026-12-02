@@ -41,6 +41,7 @@ export enum UserIntent {
   StartNewCallDMVoice = "start_call_dm_voice",
   JoinExistingCallDM = "join_existing_dm",
   JoinExistingCallDMVoice = "join_existing_dm_voice",
+  VideoRoom = "video_room",
   Unknown = "unknown",
 }
 
@@ -233,6 +234,14 @@ export function configurationForIntent(intent: UserIntent): UrlConfiguration {
       preset.skipLobby = true;
       preset.autoLeaveWhenOthersLeft = true;
       preset.callIntent = preset.callIntent ?? RTC_CALL_INTENT_VIDEO;
+      break;
+    case UserIntent.VideoRoom:
+      preset.skipLobby = false;
+      preset.returnToLobby = true;
+      preset.callIntent = RTC_CALL_INTENT_VIDEO;
+      // Opening the room should not turn on the user's microphone or camera.
+      preset.startAudioMuted = true;
+      preset.startVideoMuted = true;
       break;
     // Non widget usecase defaults
     default:

@@ -318,6 +318,20 @@ describe("UrlParams", () => {
       ).toMatchObject(joinExistingCallDefaults("desktop"));
     });
 
+    it("accepts video_room", () => {
+      expect(
+        computeUrlParams(
+          "?intent=video_room&widgetId=1234&parentUrl=parent.org",
+        ),
+      ).toMatchObject({
+        ...joinExistingCallDefaults("desktop"),
+        returnToLobby: true,
+        callIntent: RTC_CALL_INTENT_VIDEO,
+        startAudioMuted: true,
+        startVideoMuted: true,
+      });
+    });
+
     it("accepts start_call_voice", () => {
       expect(
         computeUrlParams(
@@ -411,13 +425,12 @@ describe("UrlParams", () => {
   describe.each(["startAudioMuted", "startVideoMuted"] as const)(
     "%s",
     (name) => {
-      it("is undefined by default", () => {
-        expect(computeUrlParams()[name]).toBeUndefined();
-      });
-
-      it("is parsed", () => {
-        expect(computeUrlParams(`?${name}=true`)[name]).toBe(true);
-        expect(computeUrlParams(`?${name}=false`)[name]).toBe(false);
+      it("is not read from the URL", () => {
+        expect(
+          computeUrlParams(
+            `?${name}=true&intent=join_existing&widgetId=1234&parentUrl=parent.org`,
+          )[name],
+        ).toBeUndefined();
       });
     },
   );
