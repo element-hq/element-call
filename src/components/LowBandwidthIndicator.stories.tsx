@@ -24,6 +24,20 @@ function LowBandwidthIndicatorStoryWrapper({
   ...snapshot
 }: LowBandwidthIndicatorSnapshot & { footerShown: boolean }): ReactNode {
   const vm = useStaticViewModel(snapshot);
+  if (snapshot.inline) {
+    // Element Web's picture-in-picture window: the tile, then the indicator,
+    // then the footer, in the call view's column
+    return (
+      <div
+        className={inCallViewStyles.inRoom}
+        style={{ inlineSize: 340, blockSize: 400 }}
+      >
+        <div data-testid="tile" style={{ flexGrow: 1 }} />
+        <LowBandwidthIndicator vm={vm} footerHeight={null} />
+        <div data-testid="footer" style={{ flexShrink: 0, blockSize: 96 }} />
+      </div>
+    );
+  }
   return (
     <div className={inCallViewStyles.inRoom} style={{ position: "relative" }}>
       <LowBandwidthIndicator
@@ -48,7 +62,7 @@ function LowBandwidthIndicatorStoryWrapper({
 
 const meta = {
   component: LowBandwidthIndicatorStoryWrapper,
-  args: { shown: true, cancel: fn(), footerShown: true },
+  args: { shown: true, inline: false, cancel: fn(), footerShown: true },
   argTypes: {
     cancel: {
       control: { type: "select" },
@@ -105,6 +119,27 @@ export const Narrow: Story = {
       within(canvasElement).getByRole("button", {
         name: "Cancel Low bandwidth mode",
       }),
+    ).toBeVisible();
+  },
+};
+
+export const PictureInPicture: Story = {
+  args: { inline: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const indicator = canvas.getByTestId("low-bandwidth-indicator");
+    const bounds = indicator.getBoundingClientRect();
+    await expect(bounds.top).toBeGreaterThanOrEqual(
+      canvas.getByTestId("tile").getBoundingClientRect().bottom,
+    );
+    await expect(bounds.bottom).toBeLessThanOrEqual(
+      canvas.getByTestId("footer").getBoundingClientRect().top,
+    );
+    await expect(indicator.scrollWidth).toBeLessThanOrEqual(
+      indicator.clientWidth,
+    );
+    await expect(
+      canvas.getByRole("button", { name: "Cancel Low bandwidth mode" }),
     ).toBeVisible();
   },
 };
