@@ -15,6 +15,15 @@ Please see LICENSE in the repository root for full details.
   box-shadow: 0px 4px 24px 0px rgba(27, 29, 34, 0.1);
 }
 
+.indicator.inline {
+  position: relative;
+  inset-block-end: auto;
+  align-self: center;
+  flex-shrink: 0;
+  margin-block-start: var(--cpd-space-3x);
+  max-inline-size: calc(100% - 2 * var(--cpd-space-3x));
+}
+
 .cancel {
   appearance: none;
   background: none;

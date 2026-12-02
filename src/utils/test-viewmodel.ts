@@ -274,7 +274,7 @@ export function getBasicCallViewModelEnvironment(
       testScope(),
       lowBandwidthMode,
       vm.layout$,
-      { showControls: true },
+      { showControls: true, platform: "desktop" },
     ),
     lowBandwidthMode,
     rtcMemberships$,

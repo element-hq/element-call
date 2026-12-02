@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type ReactNode } from "react";
+import { type ReactNode, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 import classNames from "classnames";
 import { Toast } from "@vector-im/compound-web";
@@ -18,6 +18,8 @@ import { useBehavior } from "../useBehavior";
 export interface LowBandwidthIndicatorSnapshot {
   /** Whether the call is in Low bandwidth mode, in a window big enough to say so. */
   shown: boolean;
+  /** Whether it takes a row of its own between the tile and the footer. */
+  inline: boolean;
   /** Turns the mode off; undefined where the host hides the call's controls. */
   cancel: (() => void) | undefined;
 }
@@ -27,6 +29,7 @@ interface Props {
   /** The height of the footer to sit above, or null while the footer is hidden. */
   footerHeight: number | null;
   className?: string;
+  ref?: Ref<HTMLDivElement>;
 }
 
 /** A pill above the call's footer that says the call is in Low bandwidth mode. */
@@ -34,18 +37,27 @@ export function LowBandwidthIndicator({
   vm,
   footerHeight,
   className,
+  ref,
 }: Props): ReactNode {
   const { t } = useTranslation();
   const shown = useBehavior(vm.shown$);
+  const inline = useBehavior(vm.inline$);
   const cancel = useBehavior(vm.cancel$);
   if (!shown) return null;
 
   return (
     <Toast
       Icon={VideoCallOffIcon}
-      className={classNames(styles.indicator, className)}
+      ref={ref}
+      className={classNames(
+        styles.indicator,
+        { [styles.inline]: inline },
+        className,
+      )}
       style={
-        footerHeight === null ? undefined : { insetBlockEnd: footerHeight }
+        inline || footerHeight === null
+          ? undefined
+          : { insetBlockEnd: footerHeight }
       }
       data-testid="low-bandwidth-indicator"
     >
