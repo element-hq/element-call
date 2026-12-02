@@ -6,17 +6,12 @@ Please see LICENSE in the repository root for full details.
 */
 
 /**
- * This is a custom js-sdk target.
- * The index.ts exported by the js-sdk on npm will throw if it is imported
- * twice. (This would happen in component mode as EW imports it and EC)
- *
- * This "wrapper" skips the index.ts and imports matrix.ts directly.
- * Additionally it also throws "is not available" on any function Call
- * that would actually collide with EW's js-sdk.
- *
- * In our components vite-component.config.ts we use `alias` to
- * use this js-sdk wrapper file instead of the the npm exported index.ts.
- *
+ * The js-sdk for the component: the package's own entry points
+ * (`lib/index.js`, `lib/browser-index.js`) throw when the host's copy has
+ * already loaded one, and `browser-index` also writes the host's globals.
+ * `lib/matrix` is the same API without either. The client this exports
+ * refuses the few calls that would collide with the host's js-sdk: a sync
+ * loop, crypto, and the IndexedDB stores both would open by the same name.
  */
 
 import { IndexedDBStore, MatrixClient } from "matrix-js-sdk/lib/matrix";
