@@ -181,6 +181,12 @@ export const CallView: FC<Props> = ({
     void backend
       .doesServerSupportUnstableFeature(UNSTABLE_MSC4354_STICKY_EVENTS)
       .catch((e) => {
+        // This will also fail in embedded mode if the HS does not
+        // set `Access-Control-Allow-Origin: *`:
+        // The page is loaded from a file url (origin=null) + widget api does not handle this
+        // -> a raw http request will be used -> CORS errors due to origin=null
+        // The conclusion is: matrix 2.0 mode will always fall back in widget mode on mobile.
+        // This is acceptable as we plan to not extend the widget api for full 2.0 mode support.
         logger.warn("Failed to check if sticky events are supported", e);
         return false;
       })
