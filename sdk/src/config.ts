@@ -81,7 +81,7 @@ export interface MediaQuality {
     max_bitrate?: number;
     /** Max framerate. Default 30. */
     max_framerate?: number;
-    /** Simulcast layers, lowest quality first. Without them LiveKit adds one layer at half resolution. */
+    /** Simulcast layers, lowest quality first. Default one layer of 540p at 15 fps and 625 kbps. */
     simulcast_layers?: Array<{
       height: number;
       bitrate: number;
