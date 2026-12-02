@@ -25,6 +25,7 @@ import {
   RoomEvent,
   Track,
   ConnectionState as LivekitConnectionState,
+  VideoQuality,
 } from "livekit-client";
 import fetchMock from "fetch-mock";
 import EventEmitter from "events";
@@ -701,6 +702,46 @@ describe("receiving video", () => {
     expect(subscriptions(publications)).toEqual(VIDEO_ON);
   });
 
+  it("receives a screen share at its lowest layer while video is not received", () => {
+    setupTest();
+    receiveVideo$.next(false);
+    new Connection(connectionOpts(), logger);
+    // Published under autoSubscribe: false
+    const { publications } = remoteParticipantWithTracks(false);
+
+    fakeLivekitRoom.emit(RoomEvent.Connected);
+
+    expect(publications.screenShare.isDesired).toBe(true);
+    expect(publications.screenShare.quality).toBe(VideoQuality.LOW);
+    expect(publications.camera.setVideoQuality).not.toHaveBeenCalled();
+  });
+
+  it("lifts the cap on screen shares when video is received again", () => {
+    setupTest();
+    new Connection(connectionOpts(), logger);
+    const { publications } = remoteParticipantWithTracks(undefined);
+
+    receiveVideo$.next(false);
+    expect(publications.screenShare.quality).toBe(VideoQuality.LOW);
+
+    receiveVideo$.next(true);
+    expect(publications.screenShare.quality).toBe(VideoQuality.HIGH);
+    expect(publications.screenShare.setSubscribed).not.toHaveBeenCalled();
+  });
+
+  it("caps the screen shares a full reconnect recreates", () => {
+    setupTest();
+    receiveVideo$.next(false);
+    new Connection(connectionOpts(), logger);
+    remoteParticipantWithTracks(undefined);
+    fakeLivekitRoom.remoteParticipants.clear();
+    const { publications } = remoteParticipantWithTracks(undefined);
+
+    fakeLivekitRoom.emit(RoomEvent.Reconnected);
+
+    expect(publications.screenShare.quality).toBe(VideoQuality.LOW);
+  });
+
   it("stops following the choice once its scope ends", () => {
     setupTest();
     new Connection(connectionOpts(), logger);
@@ -717,7 +758,7 @@ describe("receiving video", () => {
 const VIDEO_OFF = {
   microphone: true,
   camera: false,
-  screenShare: false,
+  screenShare: true,
   screenShareAudio: true,
 };
 const VIDEO_ON = {
@@ -729,6 +770,8 @@ const VIDEO_ON = {
 
 type MockPublication = RemoteTrackPublication & {
   setSubscribed: ReturnType<typeof vi.fn>;
+  setVideoQuality: ReturnType<typeof vi.fn>;
+  quality: VideoQuality | undefined;
 };
 type Publications = Record<keyof typeof VIDEO_ON, MockPublication>;
 
@@ -741,10 +784,22 @@ function remoteParticipantWithTracks(subscribed: boolean | undefined): {
   publications: Publications;
 } {
   const publications: Publications = {
-    microphone: mockPublication(Track.Kind.Audio, subscribed),
-    camera: mockPublication(Track.Kind.Video, subscribed),
-    screenShare: mockPublication(Track.Kind.Video, subscribed),
-    screenShareAudio: mockPublication(Track.Kind.Audio, subscribed),
+    microphone: mockPublication(
+      Track.Kind.Audio,
+      Track.Source.Microphone,
+      subscribed,
+    ),
+    camera: mockPublication(Track.Kind.Video, Track.Source.Camera, subscribed),
+    screenShare: mockPublication(
+      Track.Kind.Video,
+      Track.Source.ScreenShare,
+      subscribed,
+    ),
+    screenShareAudio: mockPublication(
+      Track.Kind.Audio,
+      Track.Source.ScreenShareAudio,
+      subscribed,
+    ),
   };
   const bob = mockRemoteParticipant({
     identity: "@bob:example.org:DEV111",
@@ -758,16 +813,23 @@ function remoteParticipantWithTracks(subscribed: boolean | undefined): {
 
 function mockPublication(
   kind: Track.Kind,
+  source: Track.Source,
   subscribed: boolean | undefined,
 ): MockPublication {
   const publication = {
     kind,
+    source,
     subscribed,
+    quality: undefined as VideoQuality | undefined,
     get isDesired(): boolean {
       return this.subscribed !== false;
     },
     setSubscribed: vi.fn((value: boolean) => {
       publication.subscribed = value;
+    }),
+    // As LiveKit, which ignores it on a publication not subscribed
+    setVideoQuality: vi.fn((value: VideoQuality) => {
+      if (publication.isDesired) publication.quality = value;
     }),
   };
   return publication as unknown as MockPublication;
