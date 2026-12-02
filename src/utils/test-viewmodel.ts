@@ -54,6 +54,8 @@ import { HeaderStyle } from "../UrlParams";
 import { type FooterSnapshot } from "../components/CallFooter";
 import { type ViewModel } from "../state/ViewModel";
 import { createDeveloperSettingsTabViewModel } from "../settings/DeveloperSettingsTabViewModel";
+import { createLowBandwidthIndicatorViewModel } from "../components/LowBandwidthIndicatorViewModel";
+import { type LowBandwidthIndicatorSnapshot } from "../components/LowBandwidthIndicator";
 import { type DeveloperSettingsSnapshot } from "../settings/DeveloperSettingsTab";
 
 mockConfig({ livekit: { livekit_service_url: "https://example.com" } });
@@ -178,6 +180,7 @@ export function getBasicCallViewModelEnvironment(
   footerVm: ViewModel<FooterSnapshot>;
   developerSettingsVm: ViewModel<DeveloperSettingsSnapshot>;
   lowBandwidthModeVm: ViewModel<LowBandwidthSwitchSnapshot>;
+  lowBandwidthIndicatorVm: ViewModel<LowBandwidthIndicatorSnapshot>;
   lowBandwidthMode: LowBandwidthMode;
   rtcMemberships$: BehaviorSubject<CallMembership[]>;
   rtcSession: MockRTCSession;
@@ -267,6 +270,12 @@ export function getBasicCallViewModelEnvironment(
     footerVm,
     developerSettingsVm: createDeveloperSettingsTabViewModel(testScope(), vm),
     lowBandwidthModeVm: createLowBandwidthSwitchViewModel(lowBandwidthMode),
+    lowBandwidthIndicatorVm: createLowBandwidthIndicatorViewModel(
+      testScope(),
+      lowBandwidthMode,
+      vm.layout$,
+      { showControls: true },
+    ),
     lowBandwidthMode,
     rtcMemberships$,
     rtcSession,
