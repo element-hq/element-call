@@ -222,9 +222,10 @@ export interface RTCParticipation {
   setAudioOutputDeviceId(deviceId: string): Promise<void>;
 
   /**
-   * Whether remote video is received. While false no remote video track is
-   * subscribed on any transport, including transports connected later and
-   * after a reconnection; audio is unaffected. Defaults to true.
+   * Whether remote video is received. While false no remote camera is
+   * subscribed, and screen shares are received at their lowest layer, on
+   * every transport, including transports connected later and after a
+   * reconnection; audio is unaffected. Defaults to true.
    */
   setReceiveVideo(receive: boolean): void;
 
