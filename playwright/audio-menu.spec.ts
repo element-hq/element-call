@@ -50,13 +50,13 @@ test.describe("the quick audio menu", () => {
   }) => {
     // Two browsers and a real call.
     test.slow();
-    const hostContext = await browser.newContext({ reducedMotion: "reduce" });
+    const hostContext = await browser.newContext();
     const host = await hostContext.newPage();
     await installFakeDevices(host, { microphones: 3, speakers: 3 });
     await joinACall(host, "Host", "Device switch");
 
     const inviteLink = await SpaHelpers.getCallInviteLink(host);
-    const guestContext = await browser.newContext({ reducedMotion: "reduce" });
+    const guestContext = await browser.newContext();
     const guest = await guestContext.newPage();
     await SpaHelpers.joinCallFromInviteLink(guest, inviteLink, "Guest");
     await SpaHelpers.expectVideoTilesCount(guest, 2);
@@ -85,13 +85,13 @@ test.describe("the quick audio menu", () => {
   }) => {
     // Two browsers and a real call.
     test.slow();
-    const hostContext = await browser.newContext({ reducedMotion: "reduce" });
+    const hostContext = await browser.newContext();
     const host = await hostContext.newPage();
     await installFakeDevices(host);
     await joinACall(host, "Muted host", "Muted meter");
 
     const inviteLink = await SpaHelpers.getCallInviteLink(host);
-    const guestContext = await browser.newContext({ reducedMotion: "reduce" });
+    const guestContext = await browser.newContext();
     const guest = await guestContext.newPage();
     await SpaHelpers.joinCallFromInviteLink(guest, inviteLink, "Listener");
     await SpaHelpers.expectVideoTilesCount(guest, 2);

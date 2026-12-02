@@ -123,9 +123,7 @@ export class TestHelpers {
     );
 
     // STEP 2: Open browser and login
-    const userContext = await browser.newContext({
-      reducedMotion: "reduce",
-    });
+    const userContext = await browser.newContext();
     const page = await userContext.newPage();
     await page.goto(host);
 

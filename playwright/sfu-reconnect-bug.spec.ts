@@ -12,8 +12,7 @@ test("When creator left, avoid reconnect to the same SFU", async ({
   browserName,
 }) => {
   test.skip(browserName === "firefox", "Browser independent");
-  // Use reduce motion to disable animations that are making the tests a bit flaky
-  const creatorContext = await browser.newContext({ reducedMotion: "reduce" });
+  const creatorContext = await browser.newContext();
   const creatorPage = await creatorContext.newPage();
 
   await creatorPage.goto("/");
@@ -51,9 +50,7 @@ test("When creator left, avoid reconnect to the same SFU", async ({
   // ========
   // ACT: The other user use the invite link to join the call as a guest
   // ========
-  const guestB = await browser.newContext({
-    reducedMotion: "reduce",
-  });
+  const guestB = await browser.newContext();
   const guestBPage = await guestB.newPage();
 
   await guestBPage.goto(inviteLink);
@@ -66,9 +63,7 @@ test("When creator left, avoid reconnect to the same SFU", async ({
   // ========
   // ACT: add a third user to the call to reproduce the bug
   // ========
-  const guestC = await browser.newContext({
-    reducedMotion: "reduce",
-  });
+  const guestC = await browser.newContext();
   const guestCPage = await guestC.newPage();
   // Track WebSocket connections
   let wsConnectionCount = 0;

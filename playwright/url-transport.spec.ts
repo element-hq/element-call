@@ -105,7 +105,7 @@ for (const { hostShape, guestShape, mode, hostFlows, guestFlows } of cases) {
     const inviteLink = await SpaHelpers.getCallInviteLink(page);
 
     // The guest joins.
-    const guestContext = await browser.newContext({ reducedMotion: "reduce" });
+    const guestContext = await browser.newContext();
     const guestPage = await guestContext.newPage();
     await advertiseTransport(guestPage, shapes[guestShape]);
     const guestRequests = recordAuthRequests(guestPage);
@@ -178,7 +178,7 @@ test("Falls back to the JWT service for a url+legacy transport when the homeserv
   const inviteLink = await SpaHelpers.getCallInviteLink(page);
 
   // The guest joins, and its C-S requests fail as well.
-  const guestContext = await browser.newContext({ reducedMotion: "reduce" });
+  const guestContext = await browser.newContext();
   const guestPage = await guestContext.newPage();
   await advertiseTransport(guestPage, shapes["url+legacy"]);
   await rejectCsApiTokens(guestPage);
@@ -224,13 +224,13 @@ test("Group call with all possible transport shapes at once", async ({
   const inviteLink = await SpaHelpers.getCallInviteLink(page);
 
   // The guest with a legacy transport joins.
-  const bobContext = await browser.newContext({ reducedMotion: "reduce" });
+  const bobContext = await browser.newContext();
   const bobPage = await bobContext.newPage();
   await advertiseTransport(bobPage, shapes.legacy);
   await SpaHelpers.joinCallFromInviteLink(bobPage, inviteLink, "Bob");
 
   // The guest with a url+legacy transport joins.
-  const carolContext = await browser.newContext({ reducedMotion: "reduce" });
+  const carolContext = await browser.newContext();
   const carolPage = await carolContext.newPage();
   await advertiseTransport(carolPage, shapes["url+legacy"]);
   await SpaHelpers.joinCallFromInviteLink(carolPage, inviteLink, "Carol");
@@ -265,7 +265,7 @@ for (const { shape, via } of delegationCases) {
     const inviteLink = await SpaHelpers.getCallInviteLink(page);
 
     // The guest joins.
-    const guestContext = await browser.newContext({ reducedMotion: "reduce" });
+    const guestContext = await browser.newContext();
     const guestPage = await guestContext.newPage();
     await advertiseTransport(guestPage, shapes[shape]);
     const delayedLeave = recordDelayedLeave(guestPage);
@@ -327,7 +327,7 @@ test("Subscribers get tokens for a remote homeserver's SFU over federation", asy
   const inviteLink = await SpaHelpers.getCallInviteLink(page);
 
   // The guest lives on the default homeserver and joins over federation.
-  const guestContext = await browser.newContext({ reducedMotion: "reduce" });
+  const guestContext = await browser.newContext();
   const guestPage = await guestContext.newPage();
   await advertiseTransport(guestPage, shapes.url);
   const guestRequests = recordAuthRequests(guestPage);
