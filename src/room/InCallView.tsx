@@ -29,6 +29,7 @@ import { useCallViewKeyboardShortcuts } from "../useCallViewKeyboardShortcuts";
 import { useAnnouncement } from "../useAnnouncement";
 import { useHostBridge } from "../HostBridge.ts";
 import { useRootElement } from "../RootElementContext";
+import { platform } from "../Platform";
 import { observeElementSize$ } from "../utils/elementSize";
 import styles from "./InCallView.module.css";
 import { GridTile } from "../tile/GridTile";
@@ -335,7 +336,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
         scope,
         props.lowBandwidthMode,
         vm.layout$,
-        { showControls: urlParams.showControls },
+        { showControls: urlParams.showControls, platform },
       ),
     );
 
@@ -527,19 +528,28 @@ export const InCallView: FC<InCallViewProps> = ({
 
   const [headerRef, headerBounds] = useMeasure();
   const [footerRef, footerBounds] = useMeasure();
+  const [indicatorRef, indicatorBounds] = useMeasure();
+  const indicatorShown = useBehavior(lowBandwidthIndicatorVm.shown$);
+  const indicatorInline = useBehavior(lowBandwidthIndicatorVm.inline$);
+  // An inline indicator takes its row from the tile
+  const indicatorHeight =
+    indicatorShown && indicatorInline ? indicatorBounds.height : 0;
 
   const gridBounds = useMemo(
     () => ({
       width: bounds.width,
       height:
         bounds.height -
-        (edgeToEdge ? 0 : headerBounds.height + footerBounds.height),
+        (edgeToEdge
+          ? 0
+          : headerBounds.height + footerBounds.height + indicatorHeight),
     }),
     [
       bounds.width,
       bounds.height,
       headerBounds.height,
       footerBounds.height,
+      indicatorHeight,
       edgeToEdge,
     ],
   );
@@ -850,6 +860,7 @@ export const InCallView: FC<InCallViewProps> = ({
       {earpieceOverlay}
       <ReactionsOverlay vm={vm} />
       <LowBandwidthIndicator
+        ref={indicatorRef}
         vm={lowBandwidthIndicatorVm}
         footerHeight={showFooter ? footerBounds.height : null}
       />

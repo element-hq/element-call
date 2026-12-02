@@ -14,20 +14,35 @@ import { type Layout } from "../state/layout-types";
 import { testScope, withTestScheduler } from "../utils/test";
 
 describe("LowBandwidthIndicatorViewModel", () => {
-  test("is shown while the mode is on, except in the picture-in-picture window", () => {
+  test("is shown while the mode is on, in the desktop picture-in-picture window too", () => {
     withTestScheduler(({ behavior, schedule, expectObservable }) => {
       const mode = createLowBandwidthMode(testScope());
       const vm = createLowBandwidthIndicatorViewModel(
         testScope(),
         mode,
         behavior("g--p-g", { g: grid, p: pip }),
-        { showControls: true },
+        { showControls: true, platform: "desktop" },
       );
       schedule("-yn-y", {
         y: () => mode.setEnabled(true),
         n: () => mode.setEnabled(false),
       });
-      expectObservable(vm.shown$).toBe("nyn--y", { y: true, n: false });
+      expectObservable(vm.shown$).toBe("nyn-y", { y: true, n: false });
+      expectObservable(vm.inline$).toBe("n--y-n", { y: true, n: false });
+    });
+  });
+
+  test("is not shown in the mobile picture-in-picture window, which has no controls", () => {
+    withTestScheduler(({ behavior, schedule, expectObservable }) => {
+      const mode = createLowBandwidthMode(testScope());
+      const vm = createLowBandwidthIndicatorViewModel(
+        testScope(),
+        mode,
+        behavior("g--p-g", { g: grid, p: pip }),
+        { showControls: true, platform: "ios" },
+      );
+      schedule("-y", { y: () => mode.setEnabled(true) });
+      expectObservable(vm.shown$).toBe("ny-n-y", { y: true, n: false });
     });
   });
 
@@ -37,7 +52,7 @@ describe("LowBandwidthIndicatorViewModel", () => {
       testScope(),
       mode,
       constant(grid),
-      { showControls: true },
+      { showControls: true, platform: "desktop" },
     );
     mode.setEnabled(true);
 
@@ -53,7 +68,7 @@ describe("LowBandwidthIndicatorViewModel", () => {
       testScope(),
       mode,
       constant(grid),
-      { showControls: false },
+      { showControls: false, platform: "desktop" },
     );
     mode.setEnabled(true);
 
