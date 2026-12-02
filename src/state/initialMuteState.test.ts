@@ -31,6 +31,8 @@ test.each<{
       false,
       callIntent,
       allowJoinUnmutedViaIntent,
+      false,
+      false,
     );
     expect(audioEnabled).toBe(true);
     expect(videoEnabled).toBe(callIntent !== RTC_CALL_INTENT_AUDIO);
@@ -49,6 +51,8 @@ test.each<{
     const { audioEnabled, videoEnabled } = calculateInitialMuteState(
       true,
       callIntent,
+      false,
+      false,
       false,
     );
     expect(audioEnabled).toBe(false);
@@ -69,8 +73,32 @@ test.each<{
       true,
       callIntent,
       true,
+      false,
+      false,
     );
     expect(audioEnabled).toBe(true);
     expect(videoEnabled).toBe(callIntent !== RTC_CALL_INTENT_AUDIO);
+  },
+);
+
+test.each<{
+  startAudioMuted: boolean;
+  startVideoMuted: boolean;
+}>([
+  { startAudioMuted: true, startVideoMuted: false },
+  { startAudioMuted: false, startVideoMuted: true },
+  { startAudioMuted: true, startVideoMuted: true },
+])(
+  "Should start the devices the host asks for muted, even if allowed unmuted (startAudioMuted: $startAudioMuted, startVideoMuted: $startVideoMuted)",
+  ({ startAudioMuted, startVideoMuted }) => {
+    const { audioEnabled, videoEnabled } = calculateInitialMuteState(
+      false,
+      RTC_CALL_INTENT_VIDEO,
+      true,
+      startAudioMuted,
+      startVideoMuted,
+    );
+    expect(audioEnabled).toBe(!startAudioMuted);
+    expect(videoEnabled).toBe(!startVideoMuted);
   },
 );

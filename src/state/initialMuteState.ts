@@ -21,14 +21,20 @@ import {
  * @param allowJoinUnmutedViaIntent Whether the host vouches for the intent
  *   enough to start the user unmuted without a lobby (see
  *   `HostBridge.allowJoinUnmutedViaIntent`).
+ * @param startAudioMuted Whether the host asked for the microphone to start
+ *   off (see `UrlConfiguration.startAudioMuted`). Only ever turns it off.
+ * @param startVideoMuted Whether the host asked for the camera to start off
+ *   (see `UrlConfiguration.startVideoMuted`). Only ever turns it off.
  */
 export function calculateInitialMuteState(
   skipLobby: boolean,
   callIntent: RTCCallIntent | undefined,
   allowJoinUnmutedViaIntent: boolean,
+  startAudioMuted: boolean,
+  startVideoMuted: boolean,
 ): { audioEnabled: boolean; videoEnabled: boolean } {
   logger.debug(
-    `calculateInitialMuteState: skipLobby=${skipLobby}, callIntent=${callIntent} allowJoinUnmutedViaIntent=${allowJoinUnmutedViaIntent}`,
+    `calculateInitialMuteState: skipLobby=${skipLobby}, callIntent=${callIntent} allowJoinUnmutedViaIntent=${allowJoinUnmutedViaIntent} startAudioMuted=${startAudioMuted} startVideoMuted=${startVideoMuted}`,
   );
 
   if (skipLobby && !allowJoinUnmutedViaIntent) {
@@ -44,9 +50,9 @@ export function calculateInitialMuteState(
   // A host that vouches for the intent is a trusted environment, so it allows
   // unmuted by default. Same for when showing a lobby, as users can adjust
   // their settings there. Additionally, if the call intent is "m.audio", we
-  // disable video by default.
+  // disable video by default. The host can still ask for either to start off.
   return {
-    audioEnabled: true,
-    videoEnabled: callIntent != RTC_CALL_INTENT_AUDIO,
+    audioEnabled: !startAudioMuted,
+    videoEnabled: !startVideoMuted && callIntent != RTC_CALL_INTENT_AUDIO,
   };
 }
