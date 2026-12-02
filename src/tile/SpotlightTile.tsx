@@ -392,10 +392,6 @@ interface Props {
   showRingingStatus: boolean;
   focusable: boolean;
   className?: string;
-  /**
-   * CSS class of the individual spotlight items.
-   */
-  itemClassName?: string;
   style?: ComponentProps<typeof animated.div>["style"];
 }
 
@@ -411,7 +407,6 @@ export const SpotlightTile: FC<Props> = ({
   showRingingStatus,
   focusable = true,
   className,
-  itemClassName,
   style,
 }) => {
   const { t } = useTranslation();
@@ -535,7 +530,6 @@ export const SpotlightTile: FC<Props> = ({
             // remove all scroll snap points except for just the one media
             // that we want to bring into view
             snap={scrollToId === null || scrollToId === vm.id}
-            className={itemClassName}
             aria-hidden={(scrollToId ?? visibleId) !== vm.id}
           />
         ))}
