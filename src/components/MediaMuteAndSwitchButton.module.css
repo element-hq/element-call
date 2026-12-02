@@ -17,8 +17,14 @@ Please see LICENSE in the repository root for full details.
   background-color: var(--cpd-color-bg-action-primary-pressed);
 }
 .menuButton {
-  width: 40px;
   background-color: transparent !important;
+
+  &[data-size="md"] {
+    width: var(--cpd-space-8x);
+  }
+  &[data-size="lg"] {
+    width: var(--cpd-space-10x);
+  }
 
   > svg {
     color: var(--cpd-color-icon-secondary);

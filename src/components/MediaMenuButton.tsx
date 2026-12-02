@@ -88,6 +88,7 @@ export const MediaMenuButton: FC<Props> = ({ vm, kind, size }) => {
 
   return kind === "audio" ? (
     <MediaMuteAndSwitchButton
+      size={size}
       iconsAndLabels="audio"
       enabled={enabled}
       busy={busy}
@@ -102,6 +103,7 @@ export const MediaMenuButton: FC<Props> = ({ vm, kind, size }) => {
     />
   ) : (
     <MediaMuteAndSwitchButton
+      size={size}
       iconsAndLabels="video"
       enabled={enabled}
       busy={busy}
