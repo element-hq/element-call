@@ -7,7 +7,9 @@ Please see LICENSE in the repository root for full details.
 
 import {
   createLowBandwidthMode,
+  createLowBandwidthSwitchViewModel,
   type LowBandwidthMode,
+  type LowBandwidthSwitchSnapshot,
 } from "../state/LowBandwidthMode";
 import { type CallMembership } from "matrix-js-sdk/lib/matrixrtc";
 import { BehaviorSubject } from "rxjs";
@@ -175,6 +177,7 @@ export function getBasicCallViewModelEnvironment(
   vm: CallViewModel;
   footerVm: ViewModel<FooterSnapshot>;
   developerSettingsVm: ViewModel<DeveloperSettingsSnapshot>;
+  lowBandwidthModeVm: ViewModel<LowBandwidthSwitchSnapshot>;
   lowBandwidthMode: LowBandwidthMode;
   rtcMemberships$: BehaviorSubject<CallMembership[]>;
   rtcSession: MockRTCSession;
@@ -262,11 +265,8 @@ export function getBasicCallViewModelEnvironment(
   return {
     vm,
     footerVm,
-    developerSettingsVm: createDeveloperSettingsTabViewModel(
-      testScope(),
-      vm,
-      lowBandwidthMode,
-    ),
+    developerSettingsVm: createDeveloperSettingsTabViewModel(testScope(), vm),
+    lowBandwidthModeVm: createLowBandwidthSwitchViewModel(lowBandwidthMode),
     lowBandwidthMode,
     rtcMemberships$,
     rtcSession,

@@ -429,7 +429,6 @@ describe("DeveloperSettingsTab", () => {
       const client = createMockMatrixClient();
       const vm = createStaticViewModel<DeveloperSettingsSnapshot>({
         keyRotation: { suppressed: false, participantCount: 5 },
-        lowBandwidthMode: null,
       });
 
       render(
@@ -453,7 +452,6 @@ describe("DeveloperSettingsTab", () => {
       const client = createMockMatrixClient();
       const vm = createStaticViewModel<DeveloperSettingsSnapshot>({
         keyRotation: { suppressed: true, participantCount: 50 },
-        lowBandwidthMode: null,
       });
 
       render(
@@ -493,50 +491,6 @@ describe("DeveloperSettingsTab", () => {
           screen.queryByText(/Media key rotation:/),
         ).not.toBeInTheDocument(),
       );
-    });
-  });
-
-  describe("Low bandwidth mode", () => {
-    it("is a switch for the call, while in one", async () => {
-      const user = userEvent.setup();
-      const setEnabled = vi.fn();
-      render(
-        <TooltipProvider>
-          <DeveloperSettingsTab
-            client={createMockMatrixClient()}
-            env={{} as unknown as ImportMetaEnv}
-            vm={createStaticViewModel<DeveloperSettingsSnapshot>({
-              keyRotation: null,
-              lowBandwidthMode: { enabled: false, setEnabled },
-            })}
-          />
-        </TooltipProvider>,
-      );
-
-      const toggle = screen.getByRole("checkbox", {
-        name: "Low bandwidth mode",
-      });
-      expect(toggle).not.toBeChecked();
-      expect(toggle).toHaveAccessibleDescription(
-        "Stop all video for this call, so that audio keeps flowing on a slow network. Lasts until the call ends.",
-      );
-      await user.click(toggle);
-      expect(setEnabled).toHaveBeenCalledWith(true);
-    });
-
-    it("is not offered outside a call", () => {
-      render(
-        <TooltipProvider>
-          <DeveloperSettingsTab
-            client={createMockMatrixClient()}
-            env={{} as unknown as ImportMetaEnv}
-            vm={outOfCallDeveloperSettingsTabViewModel}
-          />
-        </TooltipProvider>,
-      );
-      expect(
-        screen.queryByRole("checkbox", { name: "Low bandwidth mode" }),
-      ).toBeNull();
     });
   });
 });

@@ -22,7 +22,10 @@ import {
   withTestScheduler,
 } from "../utils/test";
 import { constant } from "./Behavior";
-import { createLowBandwidthMode } from "./LowBandwidthMode";
+import {
+  createLowBandwidthMode,
+  createLowBandwidthSwitchViewModel,
+} from "./LowBandwidthMode";
 import {
   type AudioOutputDeviceLabel,
   type DeviceLabel,
@@ -54,6 +57,22 @@ describe("LowBandwidthMode", () => {
 
     mode.setEnabled(false);
     await flushPromises();
+    expect(muteStates.video.enabled$.value).toBe(true);
+    expect(handler).toHaveBeenLastCalledWith(true);
+  });
+
+  test("restores the camera when turned off through its switch", async () => {
+    const { mode, muteStates, handler } = await callWithCamera(true);
+    const vm = createLowBandwidthSwitchViewModel(mode);
+
+    vm.setEnabled$.value(true);
+    await flushPromises();
+    expect(vm.enabled$.value).toBe(true);
+    expect(muteStates.video.enabled$.value).toBe(false);
+
+    vm.setEnabled$.value(false);
+    await flushPromises();
+    expect(vm.enabled$.value).toBe(false);
     expect(muteStates.video.enabled$.value).toBe(true);
     expect(handler).toHaveBeenLastCalledWith(true);
   });

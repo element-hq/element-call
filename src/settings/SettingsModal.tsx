@@ -42,6 +42,7 @@ import { useSubmitRageshake } from "./submit-rageshake";
 import { useUrlParams } from "../UrlParams";
 import { useBehavior } from "../useBehavior";
 import { type ViewModel } from "../state/ViewModel.ts";
+import { type LowBandwidthSwitchSnapshot } from "../state/LowBandwidthMode";
 import { outOfCallDeveloperSettingsTabViewModel } from "./DeveloperSettingsTabViewModel";
 
 type SettingsTab =
@@ -83,6 +84,8 @@ interface Props {
   transports?: TransportInfo[];
   /** Only available while in a call. Used by the developer tab. */
   developerSettingsVm?: ViewModel<DeveloperSettingsSnapshot>;
+  /** The call's Low bandwidth mode switch: in a call only, never in the lobby. */
+  lowBandwidthModeVm?: ViewModel<LowBandwidthSwitchSnapshot>;
 }
 
 export const defaultSettingsTab: SettingsTab = "audio";
@@ -96,6 +99,7 @@ export const SettingsModal: FC<Props> = ({
   roomId,
   transports,
   developerSettingsVm,
+  lowBandwidthModeVm,
 }) => {
   const { t } = useTranslation();
 
@@ -224,6 +228,9 @@ export const SettingsModal: FC<Props> = ({
         </Form>
         <Separator />
         <BlurCheckbox />
+        {lowBandwidthModeVm && (
+          <LowBandwidthModeSwitch vm={lowBandwidthModeVm} />
+        )}
       </>
     ),
   };
@@ -288,3 +295,28 @@ export const SettingsModal: FC<Props> = ({
     </Modal>
   );
 };
+
+function LowBandwidthModeSwitch({
+  vm,
+}: {
+  vm: ViewModel<LowBandwidthSwitchSnapshot>;
+}): ReactNode {
+  const { t } = useTranslation();
+  const enabled = useBehavior(vm.enabled$);
+  const setEnabled = useBehavior(vm.setEnabled$);
+  return (
+    <>
+      <Separator />
+      <FieldRow>
+        <InputField
+          id="lowBandwidthMode"
+          type="checkbox"
+          label={t("low_bandwidth_mode.switch_label")}
+          description={t("low_bandwidth_mode.switch_description")}
+          checked={enabled}
+          onChange={(event): void => setEnabled(event.target.checked)}
+        />
+      </FieldRow>
+    </>
+  );
+}

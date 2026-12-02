@@ -18,6 +18,8 @@ import { type BackgroundEffectsState } from "../state/BackgroundEffects";
 import { mockMediaDevices } from "../utils/test";
 import { constant } from "../state/Behavior";
 import { type MediaDevices } from "../state/MediaDevices";
+import { type LowBandwidthSwitchSnapshot } from "../state/LowBandwidthMode";
+import { createStaticViewModel, type ViewModel } from "../state/ViewModel";
 
 vi.mock("../tracks/BackgroundEffectsContext", () => ({
   useBackgroundEffects: (): BackgroundEffectsState => ({
@@ -33,7 +35,9 @@ const noDevices = {
   select: vi.fn(),
 };
 
-function renderVideoTab(): void {
+function renderVideoTab(
+  lowBandwidthModeVm?: ViewModel<LowBandwidthSwitchSnapshot>,
+): void {
   render(
     <TooltipProvider>
       <MediaDevicesContext
@@ -55,6 +59,7 @@ function renderVideoTab(): void {
               getUser: () => null,
             } as unknown as MatrixClient
           }
+          lowBandwidthModeVm={lowBandwidthModeVm}
         />
       </MediaDevicesContext>
     </TooltipProvider>,
@@ -89,5 +94,31 @@ describe("SettingsModal", () => {
 
     await user.click(blurControl());
     expect(backgroundEffect.getValue()).toBe("blur");
+  });
+
+  it("has the Low bandwidth mode switch in a call", async () => {
+    const user = userEvent.setup();
+    const setEnabled = vi.fn();
+    renderVideoTab(
+      createStaticViewModel<LowBandwidthSwitchSnapshot>({
+        enabled: false,
+        setEnabled,
+      }),
+    );
+
+    const toggle = screen.getByRole("checkbox", { name: "Low bandwidth mode" });
+    expect(toggle).not.toBeChecked();
+    expect(toggle).toHaveAccessibleDescription(
+      "Stop all video for this call, so that audio keeps flowing on a slow network. Lasts until the call ends.",
+    );
+    await user.click(toggle);
+    expect(setEnabled).toHaveBeenCalledWith(true);
+  });
+
+  it("has no Low bandwidth mode switch outside a call", () => {
+    renderVideoTab();
+    expect(
+      screen.queryByRole("checkbox", { name: "Low bandwidth mode" }),
+    ).toBeNull();
   });
 });

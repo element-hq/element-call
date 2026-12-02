@@ -139,6 +139,7 @@ function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
     vm,
     footerVm,
     developerSettingsVm,
+    lowBandwidthModeVm,
     lowBandwidthMode,
     matrixRoom,
     client,
@@ -156,6 +157,7 @@ function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
       vm={vm}
       footerVm={footerVm}
       developerSettingsVm={developerSettingsVm}
+      lowBandwidthModeVm={lowBandwidthModeVm}
       matrixInfo={matrixInfo}
       matrixRoom={matrixRoom}
       onShareClick={null}

@@ -7,9 +7,10 @@ Please see LICENSE in the repository root for full details.
 
 import { BehaviorSubject, filter, NEVER, switchMap } from "rxjs";
 
-import { type Behavior } from "./Behavior";
+import { type Behavior, constant } from "./Behavior";
 import { type MuteStates } from "./MuteStates";
 import { type ObservableScope } from "./ObservableScope";
+import { type ViewModel } from "./ViewModel";
 
 /**
  * Whether the call has given up video to keep audio flowing on a slow
@@ -17,7 +18,7 @@ import { type ObservableScope } from "./ObservableScope";
  */
 export interface LowBandwidthMode {
   enabled$: Behavior<boolean>;
-  /** The one way in and out. Not gated on developer mode: only the switch is. */
+  /** The one way in and out, for the switch and the indicator alike. */
   setEnabled(enabled: boolean): void;
   /** Back to off, forgetting the camera to restore, for a new call. */
   reset(): void;
@@ -64,5 +65,20 @@ export function createLowBandwidthMode(
       muteStates$.next(muteStates);
       muteStates.holdVideoOff(enabled$.value);
     },
+  };
+}
+
+/** The switch in the settings of a call. */
+export interface LowBandwidthSwitchSnapshot {
+  enabled: boolean;
+  setEnabled: (enabled: boolean) => void;
+}
+
+export function createLowBandwidthSwitchViewModel(
+  lowBandwidthMode: LowBandwidthMode,
+): ViewModel<LowBandwidthSwitchSnapshot> {
+  return {
+    enabled$: lowBandwidthMode.enabled$,
+    setEnabled$: constant(lowBandwidthMode.setEnabled),
   };
 }

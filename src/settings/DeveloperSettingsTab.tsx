@@ -97,11 +97,6 @@ export interface KeyRotationInfo {
 export interface DeveloperSettingsSnapshot {
   /** The media key rotation state, or `null` when we are not in a call. */
   keyRotation: KeyRotationInfo | null;
-  /** The call's low bandwidth mode, or `null` when we are not in a call. */
-  lowBandwidthMode: {
-    enabled: boolean;
-    setEnabled: (enabled: boolean) => void;
-  } | null;
 }
 
 /**
@@ -146,7 +141,6 @@ export const DeveloperSettingsTab: FC<Props> = ({
 }) => {
   const { t } = useTranslation();
   const keyRotation = useBehavior(vm.keyRotation$);
-  const lowBandwidthMode = useBehavior(vm.lowBandwidthMode$);
   const [duplicateTiles, setDuplicateTiles] = useSetting(duplicateTilesSetting);
   const [debugTileLayout, setDebugTileLayout] = useSetting(
     debugTileLayoutSetting,
@@ -416,21 +410,6 @@ export const DeveloperSettingsTab: FC<Props> = ({
       </p>
       {keyRotation !== null && <KeyRotationStatus info={keyRotation} />}
       <Separator />
-      {/* Null outside a call (the lobby, the user menu): the mode belongs to a call */}
-      {lowBandwidthMode !== null && (
-        <FieldRow>
-          <InputField
-            id="lowBandwidthMode"
-            type="checkbox"
-            label={t("low_bandwidth_mode.switch_label")}
-            description={t("low_bandwidth_mode.switch_description")}
-            checked={lowBandwidthMode.enabled}
-            onChange={(event: ChangeEvent<HTMLInputElement>): void =>
-              lowBandwidthMode.setEnabled(event.target.checked)
-            }
-          />
-        </FieldRow>
-      )}
       <FieldRow>
         <InputField
           id="duplicateTiles"
