@@ -7,9 +7,15 @@ Please see LICENSE in the repository root for full details.
 
 import { type ChangeEvent, type FC } from "react";
 import { useTranslation } from "react-i18next";
-import { Text } from "@vector-im/compound-web";
+import {
+  CheckboxControl,
+  HelpMessage,
+  InlineField,
+  Label,
+  Root as Form,
+  Text,
+} from "@vector-im/compound-web";
 
-import { FieldRow, InputField } from "../input/Input";
 import {
   showHandRaisedTimer as showHandRaisedTimerSetting,
   showReactions as showReactionsSetting,
@@ -42,54 +48,70 @@ export const PreferencesSettingsTab: FC = () => {
   return (
     <div>
       <Text>{t("settings.preferences_tab.introduction")}</Text>
-      <FieldRow>
-        <InputField
-          id="showHandRaisedTimer"
-          label={t("settings.preferences_tab.show_hand_raised_timer_label")}
-          description={t(
-            "settings.preferences_tab.show_hand_raised_timer_description",
-          )}
-          type="checkbox"
-          checked={showHandRaisedTimer}
-          onChange={(e) => onChangeSetting(e, setShowHandRaisedTimer)}
-        />
-      </FieldRow>
-      <FieldRow>
-        <InputField
-          id="showReactions"
-          label={t("settings.preferences_tab.reactions_show_label")}
-          description={t("settings.preferences_tab.reactions_show_description")}
-          type="checkbox"
-          checked={showReactions}
-          onChange={(e) => onChangeSetting(e, setShowReactions)}
-        />
-      </FieldRow>
-      <FieldRow>
-        <InputField
-          id="playReactionSound"
-          label={t("settings.preferences_tab.reactions_play_sound_label")}
-          description={t(
-            "settings.preferences_tab.reactions_play_sound_description",
-          )}
-          type="checkbox"
-          checked={playReactionsSound}
-          onChange={(e) => onChangeSetting(e, setPlayReactionSound)}
-        />
-      </FieldRow>
-      <FieldRow>
-        <InputField
-          id="developerSettingsTab"
-          type="checkbox"
-          checked={developerMode}
-          label={t("settings.preferences_tab.developer_mode_label")}
-          description={t(
-            "settings.preferences_tab.developer_mode_label_description",
-          )}
-          onChange={(event: ChangeEvent<HTMLInputElement>): void =>
-            setDeveloperMode(event.target.checked)
+      <Form>
+        <InlineField
+          name="showHandRaisedTimer"
+          control={
+            <CheckboxControl
+              checked={showHandRaisedTimer}
+              onChange={(e) => onChangeSetting(e, setShowHandRaisedTimer)}
+            />
           }
-        />
-      </FieldRow>
+        >
+          <Label>
+            {t("settings.preferences_tab.show_hand_raised_timer_label")}
+          </Label>
+          <HelpMessage>
+            {t("settings.preferences_tab.show_hand_raised_timer_description")}
+          </HelpMessage>
+        </InlineField>
+        <InlineField
+          name="showReactions"
+          control={
+            <CheckboxControl
+              checked={showReactions}
+              onChange={(e) => onChangeSetting(e, setShowReactions)}
+            />
+          }
+        >
+          <Label>{t("settings.preferences_tab.reactions_show_label")}</Label>
+          <HelpMessage>
+            {t("settings.preferences_tab.reactions_show_description")}
+          </HelpMessage>
+        </InlineField>
+        <InlineField
+          name="playReactionSound"
+          control={
+            <CheckboxControl
+              checked={playReactionsSound}
+              onChange={(e) => onChangeSetting(e, setPlayReactionSound)}
+            />
+          }
+        >
+          <Label>
+            {t("settings.preferences_tab.reactions_play_sound_label")}
+          </Label>
+          <HelpMessage>
+            {t("settings.preferences_tab.reactions_play_sound_description")}
+          </HelpMessage>
+        </InlineField>
+        <InlineField
+          name="developerSettingsTab"
+          control={
+            <CheckboxControl
+              checked={developerMode}
+              onChange={(event: ChangeEvent<HTMLInputElement>): void =>
+                setDeveloperMode(event.target.checked)
+              }
+            />
+          }
+        >
+          <Label>{t("settings.preferences_tab.developer_mode_label")}</Label>
+          <HelpMessage>
+            {t("settings.preferences_tab.developer_mode_label_description")}
+          </HelpMessage>
+        </InlineField>
+      </Form>
     </div>
   );
 };

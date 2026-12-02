@@ -30,7 +30,6 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
       class="_field_1bd8c0 _inputField_1bd8c0"
     >
       <input
-        aria-describedby="_r_1_"
         id="duplicateTiles"
         min="0"
         type="number"
@@ -43,192 +42,235 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
       </label>
     </div>
   </div>
-  <div
-    class="_fieldRow_1bd8c0"
+  <form
+    class="_root_1o4d9_17"
   >
     <div
-      class="_field_1bd8c0 _checkboxField_1bd8c0"
+      class="_inline-field_1o4d9_33"
     >
-      <input
-        aria-describedby="_r_2_"
-        id="debugTileLayout"
-        type="checkbox"
-      />
-      <label
-        for="debugTileLayout"
+      <div
+        class="_inline-field-control_1o4d9_45"
       >
         <div
-          class="_checkbox_1bd8c0"
+          class="_container_153f2_10"
         >
-          <svg
-            fill="none"
-            height="24"
-            stroke="#000"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            viewBox="0 0 24 24"
-            width="24"
-            xmlns="http://www.w3.org/2000/svg"
+          <input
+            class="_input_153f2_18"
+            id="radix-_r_1_"
+            name="debugTileLayout"
+            title=""
+            type="checkbox"
+          />
+          <div
+            class="_ui_153f2_19"
           >
-            <path
-              d="m20 6-11 11-5-5"
-            />
-          </svg>
+            <svg
+              aria-hidden="true"
+              fill="currentColor"
+              height="1em"
+              viewBox="0 0 24 24"
+              width="1em"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M9.55 17.575q-.2 0-.375-.062a.9.9 0 0 1-.325-.213L4.55 13q-.274-.274-.262-.713.012-.437.287-.712a.95.95 0 0 1 .7-.275q.425 0 .7.275L9.55 15.15l8.475-8.475q.274-.275.713-.275.437 0 .712.275.275.274.275.713 0 .437-.275.712l-9.2 9.2q-.15.15-.325.212a1.1 1.1 0 0 1-.375.063"
+              />
+            </svg>
+          </div>
         </div>
-        Debug tile layout
-      </label>
+      </div>
+      <div
+        class="_inline-field-body_1o4d9_39"
+      >
+        <label
+          class="_label_1o4d9_60"
+          for="radix-_r_1_"
+        >
+          Debug tile layout
+        </label>
+      </div>
     </div>
-  </div>
-  <div
-    class="_fieldRow_1bd8c0"
-  >
     <div
-      class="_field_1bd8c0 _checkboxField_1bd8c0"
+      class="_inline-field_1o4d9_33"
     >
-      <input
-        aria-describedby="_r_3_"
-        id="showConnectionStats"
-        type="checkbox"
-      />
-      <label
-        for="showConnectionStats"
+      <div
+        class="_inline-field-control_1o4d9_45"
       >
         <div
-          class="_checkbox_1bd8c0"
+          class="_container_153f2_10"
         >
-          <svg
-            fill="none"
-            height="24"
-            stroke="#000"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            viewBox="0 0 24 24"
-            width="24"
-            xmlns="http://www.w3.org/2000/svg"
+          <input
+            class="_input_153f2_18"
+            id="radix-_r_2_"
+            name="showConnectionStats"
+            title=""
+            type="checkbox"
+          />
+          <div
+            class="_ui_153f2_19"
           >
-            <path
-              d="m20 6-11 11-5-5"
-            />
-          </svg>
+            <svg
+              aria-hidden="true"
+              fill="currentColor"
+              height="1em"
+              viewBox="0 0 24 24"
+              width="1em"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M9.55 17.575q-.2 0-.375-.062a.9.9 0 0 1-.325-.213L4.55 13q-.274-.274-.262-.713.012-.437.287-.712a.95.95 0 0 1 .7-.275q.425 0 .7.275L9.55 15.15l8.475-8.475q.274-.275.713-.275.437 0 .712.275.275.274.275.713 0 .437-.275.712l-9.2 9.2q-.15.15-.325.212a1.1 1.1 0 0 1-.375.063"
+              />
+            </svg>
+          </div>
         </div>
-        Show connection statistics
-      </label>
+      </div>
+      <div
+        class="_inline-field-body_1o4d9_39"
+      >
+        <label
+          class="_label_1o4d9_60"
+          for="radix-_r_2_"
+        >
+          Show connection statistics
+        </label>
+      </div>
     </div>
-  </div>
-  <div
-    class="_fieldRow_1bd8c0"
-  >
     <div
-      class="_field_1bd8c0 _checkboxField_1bd8c0"
+      class="_inline-field_1o4d9_33"
     >
-      <input
-        aria-describedby="_r_4_"
-        id="muteAllAudio"
-        type="checkbox"
-      />
-      <label
-        for="muteAllAudio"
+      <div
+        class="_inline-field-control_1o4d9_45"
       >
         <div
-          class="_checkbox_1bd8c0"
+          class="_container_153f2_10"
         >
-          <svg
-            fill="none"
-            height="24"
-            stroke="#000"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            viewBox="0 0 24 24"
-            width="24"
-            xmlns="http://www.w3.org/2000/svg"
+          <input
+            class="_input_153f2_18"
+            id="radix-_r_3_"
+            name="muteAllAudio"
+            title=""
+            type="checkbox"
+          />
+          <div
+            class="_ui_153f2_19"
           >
-            <path
-              d="m20 6-11 11-5-5"
-            />
-          </svg>
+            <svg
+              aria-hidden="true"
+              fill="currentColor"
+              height="1em"
+              viewBox="0 0 24 24"
+              width="1em"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M9.55 17.575q-.2 0-.375-.062a.9.9 0 0 1-.325-.213L4.55 13q-.274-.274-.262-.713.012-.437.287-.712a.95.95 0 0 1 .7-.275q.425 0 .7.275L9.55 15.15l8.475-8.475q.274-.275.713-.275.437 0 .712.275.275.274.275.713 0 .437-.275.712l-9.2 9.2q-.15.15-.325.212a1.1 1.1 0 0 1-.375.063"
+              />
+            </svg>
+          </div>
         </div>
-        Mute all audio (participants, reactions, join sounds)
-      </label>
+      </div>
+      <div
+        class="_inline-field-body_1o4d9_39"
+      >
+        <label
+          class="_label_1o4d9_60"
+          for="radix-_r_3_"
+        >
+          Mute all audio (participants, reactions, join sounds)
+        </label>
+      </div>
     </div>
-  </div>
-   
-  <div
-    class="_fieldRow_1bd8c0"
-  >
     <div
-      class="_field_1bd8c0 _checkboxField_1bd8c0"
+      class="_inline-field_1o4d9_33"
     >
-      <input
-        aria-describedby="_r_5_"
-        id="alwaysShowIphoneEarpiece"
-        type="checkbox"
-      />
-      <label
-        for="alwaysShowIphoneEarpiece"
+      <div
+        class="_inline-field-control_1o4d9_45"
       >
         <div
-          class="_checkbox_1bd8c0"
+          class="_container_153f2_10"
         >
-          <svg
-            fill="none"
-            height="24"
-            stroke="#000"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            viewBox="0 0 24 24"
-            width="24"
-            xmlns="http://www.w3.org/2000/svg"
+          <input
+            class="_input_153f2_18"
+            id="radix-_r_4_"
+            name="alwaysShowIphoneEarpiece"
+            title=""
+            type="checkbox"
+          />
+          <div
+            class="_ui_153f2_19"
           >
-            <path
-              d="m20 6-11 11-5-5"
-            />
-          </svg>
+            <svg
+              aria-hidden="true"
+              fill="currentColor"
+              height="1em"
+              viewBox="0 0 24 24"
+              width="1em"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M9.55 17.575q-.2 0-.375-.062a.9.9 0 0 1-.325-.213L4.55 13q-.274-.274-.262-.713.012-.437.287-.712a.95.95 0 0 1 .7-.275q.425 0 .7.275L9.55 15.15l8.475-8.475q.274-.275.713-.275.437 0 .712.275.275.274.275.713 0 .437-.275.712l-9.2 9.2q-.15.15-.325.212a1.1 1.1 0 0 1-.375.063"
+              />
+            </svg>
+          </div>
         </div>
-        Show iPhone earpiece option on all platforms
-      </label>
+      </div>
+      <div
+        class="_inline-field-body_1o4d9_39"
+      >
+        <label
+          class="_label_1o4d9_60"
+          for="radix-_r_4_"
+        >
+          Show iPhone earpiece option on all platforms
+        </label>
+      </div>
     </div>
-  </div>
-  <div
-    class="_fieldRow_1bd8c0"
-  >
     <div
-      class="_field_1bd8c0 _checkboxField_1bd8c0"
+      class="_inline-field_1o4d9_33"
     >
-      <input
-        aria-describedby="_r_6_"
-        id="enableLivekitExtendedLogs"
-        type="checkbox"
-      />
-      <label
-        for="enableLivekitExtendedLogs"
+      <div
+        class="_inline-field-control_1o4d9_45"
       >
         <div
-          class="_checkbox_1bd8c0"
+          class="_container_153f2_10"
         >
-          <svg
-            fill="none"
-            height="24"
-            stroke="#000"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            viewBox="0 0 24 24"
-            width="24"
-            xmlns="http://www.w3.org/2000/svg"
+          <input
+            class="_input_153f2_18"
+            id="radix-_r_5_"
+            name="enableLivekitExtendedLogs"
+            title=""
+            type="checkbox"
+          />
+          <div
+            class="_ui_153f2_19"
           >
-            <path
-              d="m20 6-11 11-5-5"
-            />
-          </svg>
+            <svg
+              aria-hidden="true"
+              fill="currentColor"
+              height="1em"
+              viewBox="0 0 24 24"
+              width="1em"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M9.55 17.575q-.2 0-.375-.062a.9.9 0 0 1-.325-.213L4.55 13q-.274-.274-.262-.713.012-.437.287-.712a.95.95 0 0 1 .7-.275q.425 0 .7.275L9.55 15.15l8.475-8.475q.274-.275.713-.275.437 0 .712.275.275.274.275.713 0 .437-.275.712l-9.2 9.2q-.15.15-.325.212a1.1 1.1 0 0 1-.375.063"
+              />
+            </svg>
+          </div>
         </div>
-        Enable extended livekit logs
-      </label>
+      </div>
+      <div
+        class="_inline-field-body_1o4d9_39"
+      >
+        <label
+          class="_label_1o4d9_60"
+          for="radix-_r_5_"
+        >
+          Enable extended livekit logs
+        </label>
+      </div>
     </div>
-  </div>
+  </form>
   <form
     class="_root_1o4d9_17"
   >
@@ -237,7 +279,7 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
     >
       <label
         class="_label_1o4d9_60"
-        for="radix-_r_7_"
+        for="radix-_r_6_"
       >
         Custom transport JSON
       </label>
@@ -245,9 +287,9 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
         class="_controls_17lij_8"
       >
         <input
-          aria-describedby="radix-_r_8_"
+          aria-describedby="radix-_r_7_"
           class="_control_d83jn_10"
-          id="radix-_r_7_"
+          id="radix-_r_6_"
           name="input"
           title=""
           value=""
@@ -255,7 +297,7 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
       </div>
       <span
         class="_message_1o4d9_86 _help-message_1o4d9_92"
-        id="radix-_r_8_"
+        id="radix-_r_7_"
       >
         Currently, no overwrite is set. Url from config is used.
       </span>
@@ -285,10 +327,10 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
           class="_container_1ug7n_10"
         >
           <input
-            aria-describedby="radix-_r_a_ radix-_r_c_"
+            aria-describedby="radix-_r_9_ radix-_r_b_"
             checked=""
             class="_input_1ug7n_18"
-            id="radix-_r_9_"
+            id="radix-_r_8_"
             name="_r_0_"
             title=""
             type="radio"
@@ -304,13 +346,13 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
       >
         <label
           class="_label_1o4d9_60"
-          for="radix-_r_9_"
+          for="radix-_r_8_"
         >
           Compatibility: state events & multi SFU
         </label>
         <span
           class="_message_1o4d9_86 _help-message_1o4d9_92"
-          id="radix-_r_a_"
+          id="radix-_r_9_"
         >
           Compatible with homeservers that do not support sticky events (but all other EC clients are v0.17.0 or later)
         </span>
@@ -326,9 +368,9 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
           class="_container_1ug7n_10"
         >
           <input
-            aria-describedby="radix-_r_a_ radix-_r_c_"
+            aria-describedby="radix-_r_9_ radix-_r_b_"
             class="_input_1ug7n_18"
-            id="radix-_r_b_"
+            id="radix-_r_a_"
             name="_r_0_"
             title=""
             type="radio"
@@ -344,13 +386,13 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
       >
         <label
           class="_label_1o4d9_60"
-          for="radix-_r_b_"
+          for="radix-_r_a_"
         >
           Matrix 2.0: sticky events & multi SFU
         </label>
         <span
           class="_message_1o4d9_86 _help-message_1o4d9_92"
-          id="radix-_r_c_"
+          id="radix-_r_b_"
         >
           Compatible only with homservers supporting sticky events and all EC clients v0.17.0 or later
         </span>
@@ -408,49 +450,62 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
   <h4>
     Camera quality
   </h4>
-  <div
-    class="_fieldRow_1bd8c0"
+  <form
+    class="_root_1o4d9_17"
   >
     <div
-      class="_field_1bd8c0 _checkboxField_1bd8c0"
+      class="_inline-field_1o4d9_33"
     >
-      <input
-        aria-describedby="_r_i_"
-        id="cameraToggle"
-        type="checkbox"
-      />
-      <label
-        for="cameraToggle"
+      <div
+        class="_inline-field-control_1o4d9_45"
       >
         <div
-          class="_checkbox_1bd8c0"
+          class="_container_153f2_10"
         >
-          <svg
-            fill="none"
-            height="24"
-            stroke="#000"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            viewBox="0 0 24 24"
-            width="24"
-            xmlns="http://www.w3.org/2000/svg"
+          <input
+            aria-describedby="radix-_r_k_"
+            class="_input_153f2_18"
+            id="radix-_r_j_"
+            name="cameraToggle"
+            title=""
+            type="checkbox"
+          />
+          <div
+            class="_ui_153f2_19"
           >
-            <path
-              d="m20 6-11 11-5-5"
-            />
-          </svg>
+            <svg
+              aria-hidden="true"
+              fill="currentColor"
+              height="1em"
+              viewBox="0 0 24 24"
+              width="1em"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M9.55 17.575q-.2 0-.375-.062a.9.9 0 0 1-.325-.213L4.55 13q-.274-.274-.262-.713.012-.437.287-.712a.95.95 0 0 1 .7-.275q.425 0 .7.275L9.55 15.15l8.475-8.475q.274-.275.713-.275.437 0 .712.275.275.274.275.713 0 .437-.275.712l-9.2 9.2q-.15.15-.325.212a1.1 1.1 0 0 1-.375.063"
+              />
+            </svg>
+          </div>
         </div>
-        Advanced camera settings
-      </label>
-      <p
-        class="_description_1bd8c0"
-        id="_r_i_"
+      </div>
+      <div
+        class="_inline-field-body_1o4d9_39"
       >
-        Configure resolution, framerate, bitrate, and codec for camera video. Changes apply on next call join.
-      </p>
+        <label
+          class="_label_1o4d9_60"
+          for="radix-_r_j_"
+        >
+          Advanced camera settings
+        </label>
+        <span
+          class="_message_1o4d9_86 _help-message_1o4d9_92"
+          id="radix-_r_k_"
+        >
+          Configure resolution, framerate, bitrate, and codec for camera video. Changes apply on next call join.
+        </span>
+      </div>
     </div>
-  </div>
+  </form>
   <div
     class="_separator_13qwf_8"
     data-kind="primary"
@@ -460,49 +515,62 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
   <h4>
     Screen sharing
   </h4>
-  <div
-    class="_fieldRow_1bd8c0"
+  <form
+    class="_root_1o4d9_17"
   >
     <div
-      class="_field_1bd8c0 _checkboxField_1bd8c0"
+      class="_inline-field_1o4d9_33"
     >
-      <input
-        aria-describedby="_r_j_"
-        id="screenShareToggle"
-        type="checkbox"
-      />
-      <label
-        for="screenShareToggle"
+      <div
+        class="_inline-field-control_1o4d9_45"
       >
         <div
-          class="_checkbox_1bd8c0"
+          class="_container_153f2_10"
         >
-          <svg
-            fill="none"
-            height="24"
-            stroke="#000"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            viewBox="0 0 24 24"
-            width="24"
-            xmlns="http://www.w3.org/2000/svg"
+          <input
+            aria-describedby="radix-_r_m_"
+            class="_input_153f2_18"
+            id="radix-_r_l_"
+            name="screenShareToggle"
+            title=""
+            type="checkbox"
+          />
+          <div
+            class="_ui_153f2_19"
           >
-            <path
-              d="m20 6-11 11-5-5"
-            />
-          </svg>
+            <svg
+              aria-hidden="true"
+              fill="currentColor"
+              height="1em"
+              viewBox="0 0 24 24"
+              width="1em"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M9.55 17.575q-.2 0-.375-.062a.9.9 0 0 1-.325-.213L4.55 13q-.274-.274-.262-.713.012-.437.287-.712a.95.95 0 0 1 .7-.275q.425 0 .7.275L9.55 15.15l8.475-8.475q.274-.275.713-.275.437 0 .712.275.275.274.275.713 0 .437-.275.712l-9.2 9.2q-.15.15-.325.212a1.1 1.1 0 0 1-.375.063"
+              />
+            </svg>
+          </div>
         </div>
-        Advanced screen share settings
-      </label>
-      <p
-        class="_description_1bd8c0"
-        id="_r_j_"
+      </div>
+      <div
+        class="_inline-field-body_1o4d9_39"
       >
-        Configure resolution, framerate, bitrate, and codec for screen sharing
-      </p>
+        <label
+          class="_label_1o4d9_60"
+          for="radix-_r_l_"
+        >
+          Advanced screen share settings
+        </label>
+        <span
+          class="_message_1o4d9_86 _help-message_1o4d9_92"
+          id="radix-_r_m_"
+        >
+          Configure resolution, framerate, bitrate, and codec for screen sharing
+        </span>
+      </div>
     </div>
-  </div>
+  </form>
   <div
     class="_separator_13qwf_8"
     data-kind="primary"
@@ -515,120 +583,148 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
   <p>
     Changes apply on next call join.
   </p>
-  <div
-    class="_fieldRow_1bd8c0"
+  <form
+    class="_root_1o4d9_17"
   >
     <div
-      class="_field_1bd8c0 _checkboxField_1bd8c0"
+      class="_inline-field_1o4d9_33"
     >
-      <input
-        aria-describedby="_r_k_"
-        checked=""
-        id="echoCancellation"
-        type="checkbox"
-      />
-      <label
-        for="echoCancellation"
+      <div
+        class="_inline-field-control_1o4d9_45"
       >
         <div
-          class="_checkbox_1bd8c0"
+          class="_container_153f2_10"
         >
-          <svg
-            fill="none"
-            height="24"
-            stroke="#000"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            viewBox="0 0 24 24"
-            width="24"
-            xmlns="http://www.w3.org/2000/svg"
+          <input
+            checked=""
+            class="_input_153f2_18"
+            id="radix-_r_n_"
+            name="echoCancellation"
+            title=""
+            type="checkbox"
+          />
+          <div
+            class="_ui_153f2_19"
           >
-            <path
-              d="m20 6-11 11-5-5"
-            />
-          </svg>
+            <svg
+              aria-hidden="true"
+              fill="currentColor"
+              height="1em"
+              viewBox="0 0 24 24"
+              width="1em"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M9.55 17.575q-.2 0-.375-.062a.9.9 0 0 1-.325-.213L4.55 13q-.274-.274-.262-.713.012-.437.287-.712a.95.95 0 0 1 .7-.275q.425 0 .7.275L9.55 15.15l8.475-8.475q.274-.275.713-.275.437 0 .712.275.275.274.275.713 0 .437-.275.712l-9.2 9.2q-.15.15-.325.212a1.1 1.1 0 0 1-.375.063"
+              />
+            </svg>
+          </div>
         </div>
-        Echo cancellation
-      </label>
+      </div>
+      <div
+        class="_inline-field-body_1o4d9_39"
+      >
+        <label
+          class="_label_1o4d9_60"
+          for="radix-_r_n_"
+        >
+          Echo cancellation
+        </label>
+      </div>
     </div>
-  </div>
-  <div
-    class="_fieldRow_1bd8c0"
-  >
     <div
-      class="_field_1bd8c0 _checkboxField_1bd8c0"
+      class="_inline-field_1o4d9_33"
     >
-      <input
-        aria-describedby="_r_l_"
-        checked=""
-        id="noiseSuppression"
-        type="checkbox"
-      />
-      <label
-        for="noiseSuppression"
+      <div
+        class="_inline-field-control_1o4d9_45"
       >
         <div
-          class="_checkbox_1bd8c0"
+          class="_container_153f2_10"
         >
-          <svg
-            fill="none"
-            height="24"
-            stroke="#000"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            viewBox="0 0 24 24"
-            width="24"
-            xmlns="http://www.w3.org/2000/svg"
+          <input
+            checked=""
+            class="_input_153f2_18"
+            id="radix-_r_o_"
+            name="noiseSuppression"
+            title=""
+            type="checkbox"
+          />
+          <div
+            class="_ui_153f2_19"
           >
-            <path
-              d="m20 6-11 11-5-5"
-            />
-          </svg>
+            <svg
+              aria-hidden="true"
+              fill="currentColor"
+              height="1em"
+              viewBox="0 0 24 24"
+              width="1em"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M9.55 17.575q-.2 0-.375-.062a.9.9 0 0 1-.325-.213L4.55 13q-.274-.274-.262-.713.012-.437.287-.712a.95.95 0 0 1 .7-.275q.425 0 .7.275L9.55 15.15l8.475-8.475q.274-.275.713-.275.437 0 .712.275.275.274.275.713 0 .437-.275.712l-9.2 9.2q-.15.15-.325.212a1.1 1.1 0 0 1-.375.063"
+              />
+            </svg>
+          </div>
         </div>
-        Noise suppression
-      </label>
+      </div>
+      <div
+        class="_inline-field-body_1o4d9_39"
+      >
+        <label
+          class="_label_1o4d9_60"
+          for="radix-_r_o_"
+        >
+          Noise suppression
+        </label>
+      </div>
     </div>
-  </div>
-  <div
-    class="_fieldRow_1bd8c0"
-  >
     <div
-      class="_field_1bd8c0 _checkboxField_1bd8c0"
+      class="_inline-field_1o4d9_33"
     >
-      <input
-        aria-describedby="_r_m_"
-        checked=""
-        id="autoGainControl"
-        type="checkbox"
-      />
-      <label
-        for="autoGainControl"
+      <div
+        class="_inline-field-control_1o4d9_45"
       >
         <div
-          class="_checkbox_1bd8c0"
+          class="_container_153f2_10"
         >
-          <svg
-            fill="none"
-            height="24"
-            stroke="#000"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            stroke-width="2"
-            viewBox="0 0 24 24"
-            width="24"
-            xmlns="http://www.w3.org/2000/svg"
+          <input
+            checked=""
+            class="_input_153f2_18"
+            id="radix-_r_p_"
+            name="autoGainControl"
+            title=""
+            type="checkbox"
+          />
+          <div
+            class="_ui_153f2_19"
           >
-            <path
-              d="m20 6-11 11-5-5"
-            />
-          </svg>
+            <svg
+              aria-hidden="true"
+              fill="currentColor"
+              height="1em"
+              viewBox="0 0 24 24"
+              width="1em"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <path
+                d="M9.55 17.575q-.2 0-.375-.062a.9.9 0 0 1-.325-.213L4.55 13q-.274-.274-.262-.713.012-.437.287-.712a.95.95 0 0 1 .7-.275q.425 0 .7.275L9.55 15.15l8.475-8.475q.274-.275.713-.275.437 0 .712.275.275.274.275.713 0 .437-.275.712l-9.2 9.2q-.15.15-.325.212a1.1 1.1 0 0 1-.375.063"
+              />
+            </svg>
+          </div>
         </div>
-        Automatic gain control
-      </label>
+      </div>
+      <div
+        class="_inline-field-body_1o4d9_39"
+      >
+        <label
+          class="_label_1o4d9_60"
+          for="radix-_r_p_"
+        >
+          Automatic gain control
+        </label>
+      </div>
     </div>
-  </div>
+  </form>
   <div
     class="_separator_13qwf_8"
     data-kind="primary"

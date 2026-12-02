@@ -12,3 +12,7 @@ Please see LICENSE in the repository root for full details.
 .feedback {
   border-radius: 8px;
 }
+
+.sendLogs {
+  flex: 1;
+}
