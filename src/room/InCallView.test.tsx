@@ -14,7 +14,7 @@ import {
   type MockedFunction,
   vi,
 } from "vitest";
-import { act, render, type RenderResult } from "@testing-library/react";
+import { act, render, type RenderResult, screen } from "@testing-library/react";
 import { BehaviorSubject, NEVER } from "rxjs";
 import { BrowserRouter } from "react-router-dom";
 import { TooltipProvider } from "@vector-im/compound-web";
@@ -140,6 +140,7 @@ function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
     footerVm,
     developerSettingsVm,
     lowBandwidthModeVm,
+    lowBandwidthIndicatorVm,
     lowBandwidthMode,
     matrixRoom,
     client,
@@ -158,6 +159,7 @@ function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
       footerVm={footerVm}
       developerSettingsVm={developerSettingsVm}
       lowBandwidthModeVm={lowBandwidthModeVm}
+      lowBandwidthIndicatorVm={lowBandwidthIndicatorVm}
       matrixInfo={matrixInfo}
       matrixRoom={matrixRoom}
       onShareClick={null}
@@ -206,6 +208,26 @@ describe("InCallView", () => {
       expect(regions).toContain(explanation);
       // Said by the call, not by a tooltip that focus is not on
       expect(document.querySelector('[role="tooltip"]')).toBeNull();
+    });
+  });
+
+  describe("the Low bandwidth mode indicator", () => {
+    it("shows while the mode is on, and Cancel turns the mode off", async () => {
+      const user = userEvent.setup();
+      const { container, lowBandwidthMode } = createInCallView();
+      const cancel = (): HTMLElement | null =>
+        screen.queryByRole("button", { name: "Cancel Low bandwidth mode" });
+      expect(cancel()).toBeNull();
+
+      act(() => lowBandwidthMode.setEnabled(true));
+      const regions = [
+        ...container.querySelectorAll('[aria-live="polite"]'),
+      ].map((region) => region.textContent);
+      expect(regions).toContain("Low bandwidth mode on");
+
+      await user.click(cancel()!);
+      expect(lowBandwidthMode.enabled$.value).toBe(false);
+      expect(cancel()).toBeNull();
     });
   });
 
