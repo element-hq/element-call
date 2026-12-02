@@ -34,7 +34,8 @@
     "./style.css": "./dist/element-call.css"
   },
   "sideEffects": [
-    "*.css"
+    "*.css",
+    "./guestJsSdk.ts"
   ],
   "scripts": {
     "prepare": "cd .. && pnpm install --frozen-lockfile && pnpm build:component"
