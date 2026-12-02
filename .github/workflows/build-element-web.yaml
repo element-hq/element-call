@@ -1,0 +1,104 @@
+# Element Web develop with this commit's component in place of the npm release
+# it pins, and the component embedding forced on. Deployed to
+# element-web--element-call.netlify.app by deploy_element_web_with_ec_component
+# for main, and to pr<N>-element-web--element-call.netlify.app by pr-deploy.yaml.
+#
+# A workflow of its own rather than part of Build: pr-deploy.yaml runs once per
+# finished workflow, so the Element Call previews do not wait for this slower
+# build, and a broken Element Web develop does not hold them back.
+name: Build Element Web
+on:
+  pull_request:
+    types:
+      - synchronize
+      - opened
+      - labeled
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  build_component_element_call:
+    # The React component package, as a tarball for build_element_web_with_ec_component
+    permissions:
+      contents: read
+    uses: $/.github/workflows/build-element-call.yaml
+    with:
+      package: component
+      vite_app_version: ${{ github.sha }}
+      build_mode: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'development build') && 'development' || 'production' }}
+    secrets:
+      SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+      SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+      SENTRY_URL: ${{ secrets.SENTRY_URL }}
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+
+  build_element_web_with_ec_component:
+    # The steps follow the prepare job of Element Web's build-and-test.yaml.
+    name: Build Element Web with the Element Call component
+    needs: build_component_element_call
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout Element Web
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          repository: element-hq/element-web
+          ref: develop
+          persist-credentials: false
+      # Also installs the Node of Element Web's .node-version
+      - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          cache: true
+          save-cache: false
+          install: false
+      - name: Fetch layered build
+        id: layered
+        run: |
+          ./scripts/layered.sh
+          VERSION=$(scripts/get-version-from-git.sh)
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+      - name: Download the component
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: build-output-component
+          path: ec-component
+      - name: Install the component
+        # The same tarball install Element Web's layered.sh does for matrix-js-sdk
+        run: pnpm -C apps/web install "$PWD"/ec-component/*.tgz
+      - name: Write config
+        # The setting prefers the config's value, so this forces it on
+        working-directory: apps/web
+        run: jq '.features.feature_element_call_react = true' element.io/develop/config.json > config.json
+      - name: Build
+        env:
+          CI_PACKAGE: true
+          VERSION: ${{ steps.layered.outputs.version }}
+        working-directory: apps/web
+        run: pnpm run build
+      - name: Upload Artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: build-output-element-web-with-ec-component
+          path: apps/web/webapp
+          if-no-files-found: error
+          # We'll only use this in a deploy job, then we're done with it
+          retention-days: 1
+
+  deploy_element_web_with_ec_component:
+    # PRs are deployed by pr-deploy.yaml, which keeps the secrets away from PR code
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build_element_web_with_ec_component
+    permissions:
+      deployments: write
+    uses: $/.github/workflows/deploy-to-netlify.yaml
+    with:
+      package: element-web-with-ec-component
+      deployment_ref: ${{ github.sha }}
+    secrets:
+      ELEMENT_BOT_TOKEN: ${{ secrets.ELEMENT_BOT_TOKEN }}
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}

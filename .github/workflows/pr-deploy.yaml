@@ -2,8 +2,10 @@ name: Deploy previews for PRs
 on:
   # zizmor: ignore[dangerous-triggers]
   # Reason: This is now restricted to internal PRs only using the 'if' condition below.
+  # Runs once per finished workflow, and deploys only what that workflow built,
+  # so each preview goes up as soon as its own build is done
   workflow_run:
-    workflows: ["Build"]
+    workflows: ["Build", "Build Element Web"]
     types:
       - completed
 
@@ -12,7 +14,7 @@ permissions: {}
 jobs:
   prdetails:
     # Logic:
-    # 1. Build must be successful
+    # 1. The build workflow must be successful
     # 2. Event must be a pull_request
     # 3. Head repository must be the SAME as the base repository (No Forks!)
     if: >
@@ -34,6 +36,7 @@ jobs:
           branch: ${{ github.event.workflow_run.head_branch }}
 
   netlify-full:
+    if: github.event.workflow_run.name == 'Build'
     needs: prdetails
     permissions:
       deployments: write
@@ -51,6 +54,7 @@ jobs:
       NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
 
   netlify-widget-rtc-sdk:
+    if: github.event.workflow_run.name == 'Build'
     needs: prdetails
     permissions:
       deployments: write
@@ -69,6 +73,7 @@ jobs:
 
   netlify-element-web-with-ec-component:
     # Element Web with this PR's component
+    if: github.event.workflow_run.name == 'Build Element Web'
     needs: prdetails
     permissions:
       deployments: write
@@ -87,7 +92,7 @@ jobs:
 
   netlify-storybook:
     needs: prdetails
-    if: ${{ needs.prdetails.outputs.pr_data_json && contains(fromJSON(needs.prdetails.outputs.pr_data_json).labels.*.name, 'storybook build') }}
+    if: ${{ github.event.workflow_run.name == 'Build' && needs.prdetails.outputs.pr_data_json && contains(fromJSON(needs.prdetails.outputs.pr_data_json).labels.*.name, 'storybook build') }}
     permissions:
       deployments: write
     uses: $/.github/workflows/deploy-to-netlify.yaml
@@ -104,7 +109,7 @@ jobs:
       NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
 
   docker:
-    if: ${{ needs.prdetails.outputs.pr_data_json && contains(fromJSON(needs.prdetails.outputs.pr_data_json).labels.*.name, 'docker build') }}
+    if: ${{ github.event.workflow_run.name == 'Build' && needs.prdetails.outputs.pr_data_json && contains(fromJSON(needs.prdetails.outputs.pr_data_json).labels.*.name, 'docker build') }}
     needs: prdetails
     permissions:
       contents: write
