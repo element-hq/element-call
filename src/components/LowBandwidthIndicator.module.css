@@ -12,6 +12,7 @@ Please see LICENSE in the repository root for full details.
   /* Where the footer's buttons are, while the footer is hidden */
   inset-block-end: calc(env(safe-area-inset-bottom) + var(--cpd-space-10x));
   z-index: var(--call-view-header-footer-layer);
+  box-shadow: 0px 4px 24px 0px rgba(27, 29, 34, 0.1);
 }
 
 .cancel {
