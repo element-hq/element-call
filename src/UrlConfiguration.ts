@@ -143,6 +143,18 @@ export interface UrlConfiguration {
    * Defaults to true.
    */
   noiseSuppression?: boolean;
+  /**
+   * Whether the user starts with the microphone off, whether or not the lobby
+   * is shown.
+   * Defaults to false.
+   */
+  startAudioMuted?: boolean;
+  /**
+   * Whether the user starts with the camera off, whether or not the lobby is
+   * shown.
+   * Defaults to false.
+   */
+  startVideoMuted?: boolean;
 
   callIntent?: RTCCallIntent;
 }

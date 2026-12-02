@@ -408,6 +408,20 @@ describe("UrlParams", () => {
     });
   });
 
+  describe.each(["startAudioMuted", "startVideoMuted"] as const)(
+    "%s",
+    (name) => {
+      it("is undefined by default", () => {
+        expect(computeUrlParams()[name]).toBeUndefined();
+      });
+
+      it("is parsed", () => {
+        expect(computeUrlParams(`?${name}=true`)[name]).toBe(true);
+        expect(computeUrlParams(`?${name}=false`)[name]).toBe(false);
+      });
+    },
+  );
+
   describe("noiseSuppression", () => {
     it("defaults to true", () => {
       expect(computeUrlParams().noiseSuppression).toBe(true);
