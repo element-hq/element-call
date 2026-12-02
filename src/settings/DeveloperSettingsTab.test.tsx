@@ -422,6 +422,54 @@ describe("DeveloperSettingsTab", () => {
         expect(checkedValue).toBeChecked();
       },
     );
+
+    it("shows the compatibility fallback when matrix_2_0 is forced but the homeserver lacks sticky events", async () => {
+      mockConfig({ matrix_rtc_mode: MatrixRTCMode.Matrix_2_0 });
+      const client = createMockMatrixClient();
+      vi.mocked(client.doesServerSupportUnstableFeature).mockResolvedValue(
+        false,
+      );
+
+      render(
+        <TooltipProvider>
+          <DeveloperSettingsTab
+            client={client}
+            env={{} as unknown as ImportMetaEnv}
+            vm={outOfCallDeveloperSettingsTabViewModel}
+          />
+        </TooltipProvider>,
+      );
+
+      expect(
+        await screen.findByText(/calls fall back to compatibility mode/),
+      ).toBeInTheDocument();
+      const radios = getModeRadios();
+      expect(radios.compatibility).toBeChecked();
+      expect(radios.matrix20).not.toBeChecked();
+    });
+
+    it("shows no fallback when matrix_2_0 is forced and the homeserver has sticky events", async () => {
+      mockConfig({ matrix_rtc_mode: MatrixRTCMode.Matrix_2_0 });
+      const client = createMockMatrixClient();
+
+      render(
+        <TooltipProvider>
+          <DeveloperSettingsTab
+            client={client}
+            env={{} as unknown as ImportMetaEnv}
+            vm={outOfCallDeveloperSettingsTabViewModel}
+          />
+        </TooltipProvider>,
+      );
+
+      await waitFor(() =>
+        expect(client.doesServerSupportUnstableFeature).toHaveBeenCalled(),
+      );
+      expect(
+        screen.queryByText(/calls fall back to compatibility mode/),
+      ).toBeNull();
+      expect(getModeRadios().matrix20).toBeChecked();
+    });
   });
 
   describe("KeyRotationStatus", () => {
