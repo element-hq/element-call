@@ -115,11 +115,38 @@ Please see LICENSE in the repository root for full details.
 .buttons {
   grid-area: buttons;
   justify-self: center;
+  background: var(--cpd-color-bg-canvas-default);
+  border-radius: var(--cpd-radius-pill-effect);
+  box-shadow: var(--big-drop-shadow);
   display: flex;
-  gap: var(--cpd-space-3x);
+  flex-wrap: nowrap;
+}
+
+:global(.cpd-theme-light),
+:global(.cpd-theme-light-hc) {
+  .buttons {
+    background: var(--cpd-color-bg-canvas-default);
+  }
+}
+
+/* Dark theme uses a different background color, since the drop shadow doesn't
+provide enough contrast */
+:global(.cpd-theme-dark),
+:global(.cpd-theme-dark-hc) {
+  .buttons {
+    background: var(--cpd-color-bg-subtle-primary);
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  .buttons {
+    background: var(--cpd-color-bg-subtle-primary);
+  }
 }
 
 .footer[data-button-size="md"] > .buttons {
+  padding: var(--cpd-space-3x);
+  gap: var(--cpd-space-2x);
   @media (prefers-reduced-motion: no-preference) {
     transform: translateY(var(--cpd-space-2x));
   }
@@ -131,6 +158,8 @@ Please see LICENSE in the repository root for full details.
 }
 
 .footer[data-button-size="lg"] > .buttons {
+  padding: var(--cpd-space-4x);
+  gap: var(--cpd-space-4x);
   @media (prefers-reduced-motion: no-preference) {
     transform: translateY(var(--cpd-space-4x));
   }
@@ -211,11 +240,5 @@ Once we exceed 500 we hide everything except the buttons.
 @container element-call (max-width: 320px) {
   .raiseHand {
     display: none;
-  }
-}
-
-@container element-call (min-width: 800px) {
-  .buttons {
-    gap: var(--cpd-space-4x);
   }
 }
