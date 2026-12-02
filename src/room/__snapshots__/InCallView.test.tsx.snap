@@ -168,7 +168,7 @@ exports[`InCallView > rendering > renders 1`] = `
     />
     <div
       class="_footer_4e7ff8 _footer_20b7b4"
-      data-button-size="lg"
+      data-button-size="md"
       data-testid="footer-container"
     >
       <div
@@ -338,7 +338,7 @@ exports[`InCallView > rendering > renders 1`] = `
           aria-labelledby="_r_l_"
           class="_button_1nw83_8 _has-icon_1nw83_60 _icon-only_1nw83_53"
           data-kind="primary"
-          data-size="lg"
+          data-size="md"
           data-testid="incall_mute"
           role="switch"
           tabindex="0"
@@ -346,9 +346,9 @@ exports[`InCallView > rendering > renders 1`] = `
           <svg
             aria-hidden="true"
             fill="currentColor"
-            height="24"
+            height="20"
             viewBox="0 0 24 24"
-            width="24"
+            width="20"
             xmlns="http://www.w3.org/2000/svg"
           >
             <path
@@ -363,7 +363,7 @@ exports[`InCallView > rendering > renders 1`] = `
           aria-labelledby="_r_q_"
           class="_button_1nw83_8 _has-icon_1nw83_60 _icon-only_1nw83_53"
           data-kind="primary"
-          data-size="lg"
+          data-size="md"
           data-testid="incall_videomute"
           role="switch"
           tabindex="0"
@@ -371,9 +371,9 @@ exports[`InCallView > rendering > renders 1`] = `
           <svg
             aria-hidden="true"
             fill="currentColor"
-            height="24"
+            height="20"
             viewBox="0 0 24 24"
-            width="24"
+            width="20"
             xmlns="http://www.w3.org/2000/svg"
           >
             <path
@@ -388,16 +388,16 @@ exports[`InCallView > rendering > renders 1`] = `
           aria-labelledby="_r_v_"
           class="_button_1nw83_8 _raiseHand_20b7b4 _has-icon_1nw83_60 _icon-only_1nw83_53"
           data-kind="secondary"
-          data-size="lg"
+          data-size="md"
           role="button"
           tabindex="0"
         >
           <svg
             aria-hidden="true"
             fill="currentColor"
-            height="24"
+            height="20"
             viewBox="0 0 24 24"
-            width="24"
+            width="20"
             xmlns="http://www.w3.org/2000/svg"
           >
             <path
@@ -411,7 +411,7 @@ exports[`InCallView > rendering > renders 1`] = `
           aria-labelledby="_r_17_"
           class="_button_1nw83_8 _has-icon_1nw83_60 _icon-only_1nw83_53 _destructive_1nw83_110"
           data-kind="primary"
-          data-size="lg"
+          data-size="md"
           data-testid="incall_leave"
           role="button"
           tabindex="0"
@@ -419,9 +419,9 @@ exports[`InCallView > rendering > renders 1`] = `
           <svg
             aria-hidden="true"
             fill="currentColor"
-            height="24"
+            height="20"
             viewBox="0 0 24 24"
-            width="24"
+            width="20"
             xmlns="http://www.w3.org/2000/svg"
           >
             <path

@@ -172,7 +172,7 @@ export const Default: Story = {
     openSettings: fn(),
     toggleScreenSharing: fn(),
     hangup: fn(),
-    buttonSize: "lg",
+    buttonSize: "md",
     showFooter: true,
     hideControls: false,
     asOverlay: false,
@@ -272,7 +272,6 @@ export const Pip: Story = {
   ...Default,
   args: {
     ...Default.args,
-    buttonSize: "md",
     layout: null,
   },
   play: async ({ canvasElement }) => {
@@ -304,6 +303,7 @@ export const MobileLayout: Story = {
   args: {
     ...Default.args,
     showLogo: false,
+    buttonSize: "lg",
 
     audioOutputSwitcher: { targetOutput: "speaker", switch: fn() },
   },
@@ -335,6 +335,7 @@ export const LobbyRecentButtonMobile: Story = {
     ...Default.args,
     children: <Link>Back To Recents</Link>,
     showLogo: false,
+    buttonSize: "lg",
     layout: null,
     toggleScreenSharing: undefined,
   },
