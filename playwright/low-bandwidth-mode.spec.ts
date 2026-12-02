@@ -80,8 +80,11 @@ test.describe("Low bandwidth mode", () => {
     for (const width of widths) expect(width).toBeLessThanOrEqual(960);
     await bob.getByRole("switch", { name: "Share screen" }).click();
 
-    await cancelButton(alice).click();
+    // From the keyboard, to check where focus lands once the indicator goes
+    await cancelButton(alice).focus();
+    await alice.keyboard.press("Enter");
     await expect(cancelButton(alice)).toHaveCount(0);
+    await expect(alice.getByTestId("incall_videomute")).toBeFocused();
     const firstFrameMs = await expectInboundVideo(alice);
     test.info().annotations.push({
       type: "video back after turning the mode off",

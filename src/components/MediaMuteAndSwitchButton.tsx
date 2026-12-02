@@ -15,6 +15,7 @@ import {
   useEffect,
   type ReactElement,
   type ReactNode,
+  type Ref,
 } from "react";
 import {
   Alert,
@@ -61,6 +62,8 @@ export interface MediaMuteAndSwitchButtonProps {
   enabled?: boolean;
   /** Callback if the mute button is clicked */
   onMuteClick?: () => void;
+  /** The mute button itself. */
+  muteButtonRef?: Ref<HTMLButtonElement>;
   /** Why the mute button can't turn the device on, explained instead. Camera only. */
   unavailable?: Unavailable;
   /** True while mute/unmute operation is syncing. */
@@ -125,6 +128,7 @@ export const MediaMuteAndSwitchButton: FC<MediaMuteAndSwitchButtonProps> = ({
   enabled,
   busy,
   onMuteClick,
+  muteButtonRef,
   unavailable,
   iconsAndLabels,
   options,
@@ -279,6 +283,7 @@ export const MediaMuteAndSwitchButton: FC<MediaMuteAndSwitchButtonProps> = ({
   const MuteButton = audioMeter ? MicButton : VideoButton;
   const button = (
     <MuteButton
+      ref={muteButtonRef}
       enabled={enabled ?? false}
       busy={isBusy}
       onClick={(e) => {

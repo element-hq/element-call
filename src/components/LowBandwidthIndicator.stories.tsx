@@ -6,7 +6,7 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { expect, fn, userEvent, within } from "storybook/test";
-import { type JSX, type ReactNode } from "react";
+import { type JSX, type ReactNode, useRef } from "react";
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
@@ -15,6 +15,7 @@ import {
 } from "./LowBandwidthIndicator";
 import inCallViewStyles from "../room/InCallView.module.css";
 import { useStaticViewModel } from "../state/ViewModel";
+import { VideoButton } from "../button";
 
 const footerHeight = 136;
 
@@ -24,6 +25,7 @@ function LowBandwidthIndicatorStoryWrapper({
   ...snapshot
 }: LowBandwidthIndicatorSnapshot & { footerShown: boolean }): ReactNode {
   const vm = useStaticViewModel(snapshot);
+  const cameraButtonRef = useRef<HTMLButtonElement>(null);
   if (snapshot.inline) {
     // Element Web's picture-in-picture window: the tile, then the indicator,
     // then the footer, in the call view's column
@@ -43,6 +45,7 @@ function LowBandwidthIndicatorStoryWrapper({
       <LowBandwidthIndicator
         vm={vm}
         footerHeight={footerShown ? footerHeight : null}
+        focusAfterCancel={cameraButtonRef}
       />
       {footerShown && (
         <div
@@ -52,9 +55,14 @@ function LowBandwidthIndicatorStoryWrapper({
             insetBlockEnd: 0,
             inlineSize: "100%",
             blockSize: footerHeight,
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
             outline: "1px dashed var(--cpd-color-border-interactive-primary)",
           }}
-        />
+        >
+          <VideoButton ref={cameraButtonRef} enabled={false} />
+        </div>
       )}
     </div>
   );
@@ -95,6 +103,19 @@ export const AboveTheFooter: Story = {
       canvas.getByRole("button", { name: "Cancel Low bandwidth mode" }),
     );
     await expect(args.cancel).toHaveBeenCalled();
+  },
+};
+
+export const CancelFromTheKeyboard: Story = {
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    canvas.getByRole("button", { name: "Cancel Low bandwidth mode" }).focus();
+    await userEvent.keyboard("{Enter}");
+    await expect(args.cancel).toHaveBeenCalled();
+    // The indicator goes with the mode; focus waits on the camera button
+    await expect(
+      canvas.getByRole("switch", { name: "Start video" }),
+    ).toHaveFocus();
   },
 };
 

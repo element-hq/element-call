@@ -529,6 +529,7 @@ export const InCallView: FC<InCallViewProps> = ({
   const [headerRef, headerBounds] = useMeasure();
   const [footerRef, footerBounds] = useMeasure();
   const [indicatorRef, indicatorBounds] = useMeasure();
+  const cameraButtonRef = useRef<HTMLButtonElement>(null);
   const indicatorShown = useBehavior(lowBandwidthIndicatorVm.shown$);
   const indicatorInline = useBehavior(lowBandwidthIndicatorVm.inline$);
   // An inline indicator takes its row from the tile
@@ -824,7 +825,12 @@ export const InCallView: FC<InCallViewProps> = ({
 
   // Only hide the settings button if we have an AppBar header and we are showing the header
   const footer = footerVm !== null && (
-    <CallFooter className={styles.footer} ref={footerRef} vm={footerVm} />
+    <CallFooter
+      className={styles.footer}
+      ref={footerRef}
+      cameraButtonRef={cameraButtonRef}
+      vm={footerVm}
+    />
   );
   const connectedTransports = useBehavior(vm.connectedTransports$);
   const localMember = useBehavior(vm.localMember$);
@@ -863,6 +869,7 @@ export const InCallView: FC<InCallViewProps> = ({
         ref={indicatorRef}
         vm={lowBandwidthIndicatorVm}
         footerHeight={showFooter ? footerBounds.height : null}
+        focusAfterCancel={cameraButtonRef}
       />
       {footer}
       {showModals && (

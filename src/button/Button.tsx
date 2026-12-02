@@ -7,6 +7,7 @@ Please see LICENSE in the repository root for full details.
 */
 import {
   cloneElement,
+  type ComponentProps,
   type ComponentPropsWithoutRef,
   type FC,
   type ReactElement,
@@ -39,7 +40,7 @@ import callFooterStyles from "../components/CallFooter.module.css";
 import { platform } from "../Platform";
 import { useAnnouncement } from "../useAnnouncement";
 
-interface MicButtonProps extends ComponentPropsWithoutRef<"button"> {
+interface MicButtonProps extends ComponentProps<"button"> {
   enabled: boolean;
   busy?: boolean;
   size?: "md" | "lg";
@@ -79,7 +80,7 @@ export interface Unavailable {
   description: string;
 }
 
-interface VideoButtonProps extends ComponentPropsWithoutRef<"button"> {
+interface VideoButtonProps extends ComponentProps<"button"> {
   enabled: boolean;
   busy?: boolean;
   size?: "md" | "lg";
