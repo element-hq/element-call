@@ -10,6 +10,8 @@ import { expect, test } from "@playwright/test";
 import { widgetTest } from "../fixtures/widget-user.ts";
 import { HOST1, TestHelpers } from "./test-helpers.ts";
 import {
+  cancelButton,
+  expectInboundVideo,
   expectNoInboundVideo,
   recordPeerConnections,
   setLowBandwidthMode,
@@ -54,8 +56,9 @@ widgetTest(
       timoCall.locator('video[data-source="screenShare"]'),
     ).toHaveCount(1, { timeout: 10000 });
 
-    // Reached from the call's own footer
+    // Reached from the Video settings of the call's own footer
     await setLowBandwidthMode(valereCall, true);
+    await expect(cancelButton(valereCall)).toBeVisible();
     await expect(
       valereCall.getByRole("switch", { name: "Share screen", checked: false }),
     ).toHaveAttribute("aria-disabled", "true");
@@ -64,23 +67,23 @@ widgetTest(
     ).toHaveCount(0, { timeout: 10000 });
     await expectNoInboundVideo(valereCall);
 
-    // Timo shares: Valere keeps the share on the stage, blank
+    // Timo shares: Valere receives the share and sees it as usual
     await timoCall.getByRole("switch", { name: "Share screen" }).click();
     await expect(
       valereCall.getByRole("radio", { name: "Spotlight" }),
     ).toBeChecked({ timeout: 10000 });
+    await expect(
+      valereCall.locator('video[data-source="screenShare"]'),
+    ).toBeVisible();
+    await expectInboundVideo(valereCall);
 
-    // Leaving the room puts the call in Element Web's PiP, which shows Timo
-    // as a call with no video would, not the blank share
+    // Element Web's PiP has no room for the indicator, and still shows the share
     await TestHelpers.expandRoomList(valere.page);
     await TestHelpers.switchToRoomNamed(valere.page, "Elsewhere");
     await expect(valere.page.getByTestId("widget-pip-container")).toBeVisible();
-    await expect(valereCall.getByTestId("videoTile")).toHaveCount(1);
     await expect(
-      valereCall.getByTestId("videoTile").getByTestId("name_tag"),
-    ).toContainText("Timo");
-    await expect(
-      valereCall.getByTestId("videoTile").getByRole("img"),
+      valereCall.locator('video[data-source="screenShare"]'),
     ).toBeVisible();
+    await expect(cancelButton(valereCall)).toHaveCount(0);
   },
 );

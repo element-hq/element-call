@@ -59,6 +59,27 @@ export async function inboundVideoBytes(
     : target.locator(":root").evaluate(read);
 }
 
+/** The widths of the videos arriving now, over every peer connection on the page. */
+export async function inboundVideoWidths(
+  target: Page | FrameLocator,
+): Promise<number[]> {
+  const read = async (): Promise<number[]> => {
+    const widths: number[] = [];
+    for (const connection of window.peerConnections ?? []) {
+      if (connection.connectionState === "closed") continue;
+      const report = await connection.getStats();
+      report.forEach((stat: RTCInboundRtpStreamStats) => {
+        if (stat.type === "inbound-rtp" && stat.kind === "video")
+          if (stat.frameWidth) widths.push(stat.frameWidth);
+      });
+    }
+    return widths;
+  };
+  return "evaluate" in target
+    ? target.evaluate(read)
+    : target.locator(":root").evaluate(read);
+}
+
 /** Expects no video to arrive for `forMs`. */
 export async function expectNoInboundVideo(
   target: Page | FrameLocator,
@@ -83,25 +104,34 @@ export async function expectInboundVideo(
   return Date.now() - start;
 }
 
-/**
- * Turns Low bandwidth mode on or off from the call's developer options,
- * turning developer mode on first if needed.
- */
-export async function setLowBandwidthMode(
+/** Opens the settings on their Video tab. */
+export async function openVideoSettings(
   target: Page | FrameLocator,
-  on: boolean,
 ): Promise<void> {
   await target
     .getByRole("button", { name: "Settings" })
     .filter({ visible: true })
     .first()
     .click();
-  await target.getByRole("tab", { name: "Preferences" }).click();
-  await target.getByText("Developer mode", { exact: true }).check();
-  await target.getByRole("tab", { name: "Developer" }).click();
+  await target.getByRole("tab", { name: "Video" }).click();
+}
+
+/** Turns Low bandwidth mode on or off from the call's Video settings. */
+export async function setLowBandwidthMode(
+  target: Page | FrameLocator,
+  on: boolean,
+): Promise<void> {
+  await openVideoSettings(target);
   // By its label: the box itself can sit outside the dialog's scrolled view
   const toggle = target.getByText("Low bandwidth mode", { exact: true });
   if (on) await toggle.check();
   else await toggle.uncheck();
   await target.getByTestId("modal_close").click();
+}
+
+/** The indicator's way out of Low bandwidth mode. */
+export function cancelButton(
+  target: Page | FrameLocator,
+): ReturnType<Page["getByRole"]> {
+  return target.getByRole("button", { name: "Cancel Low bandwidth mode" });
 }

@@ -9,8 +9,11 @@ import { type Browser, expect, type Page, test } from "@playwright/test";
 
 import { SpaHelpers } from "./spa-helpers.ts";
 import {
+  cancelButton,
   expectInboundVideo,
   expectNoInboundVideo,
+  inboundVideoWidths,
+  openVideoSettings,
   recordPeerConnections,
   setLowBandwidthMode,
 } from "./utils/low-bandwidth-mode.ts";
@@ -22,13 +25,29 @@ test.describe("Low bandwidth mode", () => {
   );
   test.slow();
 
-  test("receives and sends no video, and gives the camera back", async ({
+  test("has no switch in the lobby's settings", async ({ page }) => {
+    await page.goto("/");
+    await SpaHelpers.createCall(page, "Alice", "Low bandwidth");
+
+    await openVideoSettings(page);
+
+    await expect(
+      page.getByRole("checkbox", { name: "Blur the background of the video" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("checkbox", { name: "Low bandwidth mode" }),
+    ).toHaveCount(0);
+  });
+
+  test("receives no cameras and sends no video, and Cancel gives the camera back", async ({
     browser,
   }) => {
     const { alice, bob } = await twoInACall(browser);
     await expectInboundVideo(alice);
+    await expect(cancelButton(alice)).toHaveCount(0);
 
     await setLowBandwidthMode(alice, true);
+    await expect(cancelButton(alice)).toBeVisible();
 
     // Bob's camera looks off to Alice, and nothing of it arrives
     await expect(tileOf(alice, "Bob")).toHaveAttribute(
@@ -45,12 +64,24 @@ test.describe("Low bandwidth mode", () => {
       "false",
     );
 
-    // Bob's screen share keeps its place on Alice's stage, blank
+    // Bob's screen share is shown to Alice as usual, at its lowest layer
     await bob.getByRole("switch", { name: "Share screen" }).click();
     await expect(alice.getByRole("radio", { name: "Spotlight" })).toBeChecked();
-    await expectNoInboundVideo(alice);
+    await expect(
+      alice.locator('video[data-source="screenShare"]'),
+    ).toBeVisible();
+    await expectInboundVideo(alice);
+    const widths = await inboundVideoWidths(alice);
+    test.info().annotations.push({
+      type: "screen share width received in the mode",
+      description: widths.join(", "),
+    });
+    expect(widths.length).toBeGreaterThan(0);
+    for (const width of widths) expect(width).toBeLessThanOrEqual(960);
+    await bob.getByRole("switch", { name: "Share screen" }).click();
 
-    await setLowBandwidthMode(alice, false);
+    await cancelButton(alice).click();
+    await expect(cancelButton(alice)).toHaveCount(0);
     const firstFrameMs = await expectInboundVideo(alice);
     test.info().annotations.push({
       type: "video back after turning the mode off",

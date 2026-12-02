@@ -8,7 +8,10 @@ Please see LICENSE in the repository root for full details.
 import { expect, test } from "@playwright/test";
 
 import { SpaHelpers } from "../spa-helpers.ts";
-import { setLowBandwidthMode } from "../utils/low-bandwidth-mode.ts";
+import {
+  cancelButton,
+  setLowBandwidthMode,
+} from "../utils/low-bandwidth-mode.ts";
 
 test("@mobile a tap on the camera button in Low bandwidth mode says why it stays off", async ({
   page,
@@ -27,4 +30,7 @@ test("@mobile a tap on the camera button in Low bandwidth mode says why it stays
     "You can't turn on your camera while Low bandwidth mode is on. To turn it off, select Cancel on the Low bandwidth mode banner, or use Video settings.",
   );
   await expect(camera).toHaveAttribute("aria-checked", "false");
+
+  await cancelButton(page).tap();
+  await expect(camera).not.toHaveAttribute("aria-disabled", "true");
 });
