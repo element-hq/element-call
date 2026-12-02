@@ -7,6 +7,7 @@ Please see LICENSE in the repository root for full details.
 */
 import {
   cloneElement,
+  type ComponentProps,
   type ComponentPropsWithoutRef,
   type FC,
   type ReactElement,
@@ -42,7 +43,7 @@ import { platform } from "../Platform";
 import { type LayoutMode } from "../state/LayoutSwitchViewModel";
 import { useAnnouncement } from "../useAnnouncement";
 
-interface MicButtonProps extends ComponentPropsWithoutRef<"button"> {
+interface MicButtonProps extends ComponentProps<"button"> {
   enabled: boolean;
   busy?: boolean;
   size?: "md" | "lg";
@@ -82,7 +83,7 @@ export interface Unavailable {
   description: string;
 }
 
-interface VideoButtonProps extends ComponentPropsWithoutRef<"button"> {
+interface VideoButtonProps extends ComponentProps<"button"> {
   enabled: boolean;
   busy?: boolean;
   size?: "md" | "lg";
