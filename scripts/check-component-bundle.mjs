@@ -6,18 +6,18 @@ Please see LICENSE in the repository root for full details.
 */
 
 /**
- * Checks the component build's output for what a host must not be handed.
+ * Checks the component build's output for things we do not want to end up in the
+ * component target.
  *
- * A library build inlines every asset it meets as a data URL unless the import
- * says otherwise, and does so silently: one import without `no-inline` and the
- * module grows by the asset, encoded a third larger, that every host then
- * downloads and parses before the first call. MediaPipe's runtime alone is
- * 11 MB. A reference to a file by an absolute path is just as silent and
- * breaks at runtime instead, since a host serves the module from wherever it
- * likes. And the standalone app's client store worker, which carries a copy of
- * the Matrix SDK and its crypto, has no business in a package whose host
- * supplies the client: the bundler emits it on loading its import, used or
- * not (see src/utils/initClient.ts). This fails the build on each of those.
+ * A library build inlines every asset it needs as a data URL unless the import
+ * says otherwise: if one adds an import without `no-inline` the
+ * module grows by the asset (due to encoding a third larger than the original file)
+ * that every host then downloads and parses before the first call.
+ * MediaPipe's runtime alone is 11 MB, so it should not be inlined.
+ * The standalone app's client store worker, which carries a copy of the Matrix SDK
+ * and its crypto, is also not needed in a package whose host supplies the client:
+ * the bundler packages if it is imported, even if not used (see src/utils/initClient.ts).
+ * The script makes sure, the build fails on each of those issues.
  */
 
 import { existsSync } from "node:fs";
