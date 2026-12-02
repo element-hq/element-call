@@ -58,8 +58,6 @@ interface Props extends ComponentProps<typeof animated.div> {
   displayName: string;
   mxcAvatarUrl: string | undefined;
   avatarStyle?: "solid" | "translucent";
-  /** What is drawn while there is no video: the avatar, or nothing. */
-  placeholder?: "avatar" | "none";
   background?: "solid" | "transparent";
   focusable: boolean;
   primaryButton?: ReactNode;
@@ -99,7 +97,6 @@ export const MediaView: FC<Props> = ({
   displayName,
   mxcAvatarUrl,
   avatarStyle = "solid",
-  placeholder = "avatar",
   background = "solid",
   focusable,
   primaryButton,
@@ -191,17 +188,15 @@ export const MediaView: FC<Props> = ({
             <div className={styles.speakingBorder} />
           </div>
         )}
-        {placeholder === "avatar" && (
-          <Avatar
-            id={userId}
-            name={displayName}
-            size={avatarSize}
-            src={mxcAvatarUrl}
-            data-style={avatarStyle}
-            className={styles.avatar}
-            style={{ display: video && videoEnabled ? "none" : "initial" }}
-          />
-        )}
+        <Avatar
+          id={userId}
+          name={displayName}
+          size={avatarSize}
+          src={mxcAvatarUrl}
+          data-style={avatarStyle}
+          className={styles.avatar}
+          style={{ display: video && videoEnabled ? "none" : "initial" }}
+        />
         {video !== undefined && (
           // A live camera has no captions to offer
           // eslint-disable-next-line jsx-a11y/media-has-caption

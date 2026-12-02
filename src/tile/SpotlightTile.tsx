@@ -146,7 +146,6 @@ SpotlightUserMediaItem.displayName = "SpotlightUserMediaItem";
 interface SpotlightScreenShareItemProps extends SpotlightMemberMediaItemBaseProps {
   vm: ScreenShareViewModel;
   videoEnabled: boolean;
-  placeholder?: "avatar" | "none";
 }
 
 const SpotlightScreenShareItem: FC<SpotlightScreenShareItemProps> = ({
@@ -164,14 +163,8 @@ const SpotlightRemoteScreenShareItem: FC<
   SpotlightRemoteScreenShareItemProps
 > = ({ vm, ...props }) => {
   const videoEnabled = useBehavior(vm.videoEnabled$);
-  const videoPaused = useBehavior(vm.videoPaused$);
   return (
-    <SpotlightScreenShareItem
-      vm={vm}
-      videoEnabled={videoEnabled}
-      placeholder={videoPaused ? "none" : "avatar"}
-      {...props}
-    />
+    <SpotlightScreenShareItem vm={vm} videoEnabled={videoEnabled} {...props} />
   );
 };
 

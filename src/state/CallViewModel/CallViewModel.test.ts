@@ -1949,7 +1949,7 @@ describe("low bandwidth mode", () => {
     });
   });
 
-  test("keeps a remote screen share on the stage, without its picture, while on", () => {
+  test("shows a remote screen share as usual while on", () => {
     withTestScheduler(({ schedule, expectObservable }) => {
       const lowBandwidthMode = createLowBandwidthMode(testScope());
       withCallViewModel(
@@ -1964,18 +1964,8 @@ describe("low bandwidth mode", () => {
             y: () => lowBandwidthMode.setEnabled(true),
             n: () => lowBandwidthMode.setEnabled(false),
           });
-          const share$ = spotlightMedia$(
-            vm.layout$,
-            `${aliceId}:0:screen-share`,
-          );
           expectObservable(
-            share$.pipe(
-              map((share) => share !== undefined),
-              distinctUntilChanged(),
-            ),
-          ).toBe("y", onOff);
-          expectObservable(
-            share$.pipe(
+            spotlightMedia$(vm.layout$, `${aliceId}:0:screen-share`).pipe(
               switchMap(
                 (share) =>
                   (share as RemoteScreenShareViewModel | undefined)
@@ -1983,38 +1973,7 @@ describe("low bandwidth mode", () => {
               ),
               distinctUntilChanged(),
             ),
-          ).toBe("yny", onOff);
-        },
-      );
-    });
-  });
-
-  test("leaves a blank share out of the picture-in-picture window while on", () => {
-    withTestScheduler(({ schedule, expectObservable }) => {
-      const lowBandwidthMode = createLowBandwidthMode(testScope());
-      withCallViewModel(
-        {
-          lowBandwidthMode,
-          remoteParticipants$: constant([aliceParticipant]),
-          rtcMembers$: constant([localRtcMember, aliceRtcMember]),
-          sharingScreen: new Map([[aliceParticipant, constant(true)]]),
-        },
-        (vm) => {
-          schedule("-pyn", {
-            p: () => window.controls.enablePip(),
-            y: () => lowBandwidthMode.setEnabled(true),
-            n: () => lowBandwidthMode.setEnabled(false),
-          });
-          onTestFinished(() => window.controls.disablePip());
-          expectObservable(summarizeLayout$(vm.layout$)).toBe("abcb", {
-            a: {
-              type: "spotlight-landscape",
-              spotlight: [`${aliceId}:0:screen-share`],
-              grid: [`${localId}:0`, `${aliceId}:0`],
-            },
-            b: { type: "pip", spotlight: [`${aliceId}:0:screen-share`] },
-            c: { type: "pip", spotlight: [`${aliceId}:0`] },
-          });
+          ).toBe("y", onOff);
         },
       );
     });

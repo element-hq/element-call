@@ -124,7 +124,6 @@ export function createWrappedUserMedia(
                 id,
                 member,
                 pretendToBeDisconnected$,
-                videoPaused$,
               });
         },
       ),

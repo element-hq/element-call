@@ -934,6 +934,34 @@ export function createCallViewModel$(
     ),
   );
 
+  const spotlightAndPip$ = scope.behavior(
+    combineLatest(
+      [ringingMedia$, screenShares$, spotlightSpeaker$, localUserMediaForPip$],
+      (ringing, screenShares, speaker, localPip) =>
+        computeSpotlight({ ringing, screenShares, speaker, localPip }),
+    ).pipe(
+      distinctUntilChanged(
+        (a, b) =>
+          arrayShallowEquals(a.spotlight, b.spotlight) && a.pip === b.pip,
+      ),
+    ),
+  );
+
+  const spotlight$ = scope.behavior<MediaViewModel[]>(
+    spotlightAndPip$.pipe(
+      map(({ spotlight }) => spotlight),
+      distinctUntilChanged<MediaViewModel[]>(arrayShallowEquals),
+    ),
+  );
+
+  const hasRemoteScreenShares$ = scope.behavior<boolean>(
+    spotlight$.pipe(
+      map((spotlight) =>
+        spotlight.some((vm) => vm.type === "screen share" && !vm.local),
+      ),
+    ),
+  );
+
   const pipEnabled$ = scope.behavior(setPipEnabled$, false);
 
   // A guess at what the window's mode should be based on the size and shape of
@@ -958,49 +986,6 @@ export function createCallViewModel$(
   const windowMode$ = scope.behavior<WindowMode>(
     pipEnabled$.pipe(
       switchMap((pip) => (pip ? of<WindowMode>("pip") : naturalWindowMode$)),
-    ),
-  );
-
-  // A share received without its picture is a blank tile: one is no use
-  // in a window this small
-  const spotlightScreenShares$ = scope.behavior(
-    combineLatest(
-      [screenShares$, lowBandwidthMode.enabled$, windowMode$],
-      (screenShares, lowBandwidth, windowMode) =>
-        lowBandwidth && windowMode === "pip" ? [] : screenShares,
-    ),
-  );
-
-  const spotlightAndPip$ = scope.behavior(
-    combineLatest(
-      [
-        ringingMedia$,
-        spotlightScreenShares$,
-        spotlightSpeaker$,
-        localUserMediaForPip$,
-      ],
-      (ringing, screenShares, speaker, localPip) =>
-        computeSpotlight({ ringing, screenShares, speaker, localPip }),
-    ).pipe(
-      distinctUntilChanged(
-        (a, b) =>
-          arrayShallowEquals(a.spotlight, b.spotlight) && a.pip === b.pip,
-      ),
-    ),
-  );
-
-  const spotlight$ = scope.behavior<MediaViewModel[]>(
-    spotlightAndPip$.pipe(
-      map(({ spotlight }) => spotlight),
-      distinctUntilChanged<MediaViewModel[]>(arrayShallowEquals),
-    ),
-  );
-
-  const hasRemoteScreenShares$ = scope.behavior<boolean>(
-    spotlight$.pipe(
-      map((spotlight) =>
-        spotlight.some((vm) => vm.type === "screen share" && !vm.local),
-      ),
     ),
   );
 

@@ -46,27 +46,6 @@ describe("MediaView", () => {
     });
   });
 
-  describe("with no placeholder", () => {
-    it("draws nothing in place of a video that is off", () => {
-      render(
-        <MediaView
-          {...baseProps}
-          video={mockVideoTrack({ source: "screenShare" })}
-          videoEnabled={false}
-          placeholder="none"
-        />,
-      );
-      expect(
-        screen.queryByRole("img", { name: "@alice:example.com" }),
-      ).toBeNull();
-      expect(screen.getByTestId("videoTile")).toHaveAttribute(
-        "data-video-enabled",
-        "false",
-      );
-      expect(screen.getByTestId("name_tag")).toHaveTextContent("some name");
-    });
-  });
-
   describe("with video", () => {
     it("labels the video element with the track source", () => {
       render(

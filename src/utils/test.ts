@@ -439,7 +439,6 @@ export function mockRemoteScreenShare(
   rtcMember: CallMembership,
   roomMember: Partial<RoomMember>,
   tracks: MockTracks,
-  videoPaused$: Behavior<boolean> = constant(false),
 ): RemoteScreenShareViewModel {
   const member = mockMatrixRoomMember(rtcMember, roomMember);
   return createRemoteScreenShare(testScope(), {
@@ -453,7 +452,6 @@ export function mockRemoteScreenShare(
     encryptionSystem: { kind: E2eeType.PER_PARTICIPANT },
     transport$: constant(exampleTransport),
     pretendToBeDisconnected$: constant(false),
-    videoPaused$,
     displayName$: constant(member.rawDisplayName ?? "nodisplayname"),
     mxcAvatarUrl$: constant(member.getMxcAvatarUrl()),
   });
