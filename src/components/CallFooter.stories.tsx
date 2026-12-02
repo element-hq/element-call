@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { BehaviorSubject } from "rxjs";
 import { type JSX, type ReactNode } from "react";
 import { Link } from "@vector-im/compound-web";
@@ -202,8 +202,11 @@ export const StaysWhileAMenuIsOpen: Story = {
     const footer = canvasElement.querySelector<HTMLElement>(
       '[data-testid="footer-container"]',
     )!;
-    await userEvent.click(
-      within(canvasElement).getByRole("button", { name: "Microphone" }),
+    // Open microphone menu once footer becomes interactive
+    await waitFor(async () =>
+      userEvent.click(
+        within(canvasElement).getByRole("button", { name: "Microphone" }),
+      ),
     );
     await expect(document.body.querySelector('[role="menu"]')).not.toBeNull();
 
