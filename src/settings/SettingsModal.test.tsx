@@ -109,7 +109,7 @@ describe("SettingsModal", () => {
     const toggle = screen.getByRole("checkbox", { name: "Low bandwidth mode" });
     expect(toggle).not.toBeChecked();
     expect(toggle).toHaveAccessibleDescription(
-      "Stop all video for this call, so that audio keeps flowing on a slow network. Lasts until the call ends.",
+      "Turn off cameras and lower screen-share quality to save data. Lasts until the call ends.",
     );
     await user.click(toggle);
     expect(setEnabled).toHaveBeenCalledWith(true);
