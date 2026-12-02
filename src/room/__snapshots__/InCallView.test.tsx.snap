@@ -168,6 +168,7 @@ exports[`InCallView > rendering > renders 1`] = `
     />
     <div
       class="_footer_4e7ff8 _footer_20b7b4"
+      data-button-size="lg"
       data-testid="footer-container"
     >
       <div

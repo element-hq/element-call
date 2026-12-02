@@ -34,6 +34,10 @@ Please see LICENSE in the repository root for full details.
   transition: opacity 0.18s;
   opacity: 0;
 
+  > .buttons {
+    transition: transform 0.18s;
+  }
+
   > * {
     animation: none;
   }
@@ -52,6 +56,10 @@ Please see LICENSE in the repository root for full details.
   /* Note that the footer is still position: sticky in this case so that certain
     tiles can move up out of the way of the footer when visible. */
   opacity: 1;
+
+  > .buttons {
+    transform: none;
+  }
 
   > * {
     /* Enable pointer events after a short timeout, so that tapping to reveal the
@@ -78,6 +86,10 @@ Please see LICENSE in the repository root for full details.
 .footer.overlay:has(:focus-visible),
 .footer.overlay:has([aria-expanded="true"]) {
   opacity: 1;
+
+  > .buttons {
+    transform: none;
+  }
 
   > * {
     pointer-events: auto;
@@ -107,9 +119,21 @@ Please see LICENSE in the repository root for full details.
   gap: var(--cpd-space-3x);
 }
 
+.footer[data-button-size="md"] > .buttons {
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateY(var(--cpd-space-2x));
+  }
+}
+
 .layout {
   grid-area: layout;
   justify-self: end;
+}
+
+.footer[data-button-size="lg"] > .buttons {
+  @media (prefers-reduced-motion: no-preference) {
+    transform: translateY(var(--cpd-space-4x));
+  }
 }
 
 /*First hide the logo*/
