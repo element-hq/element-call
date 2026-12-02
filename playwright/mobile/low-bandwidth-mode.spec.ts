@@ -24,7 +24,7 @@ test("@mobile a tap on the camera button in Low bandwidth mode says why it stays
   await camera.tap();
 
   await expect(page.getByRole("tooltip")).toHaveText(
-    "You can't turn on your camera while Low bandwidth mode is on. Turn it off in Developer options.",
+    "You can't turn on your camera while Low bandwidth mode is on. To turn it off, select Cancel on the Low bandwidth mode banner, or use Video settings.",
   );
   await expect(camera).toHaveAttribute("aria-checked", "false");
 });

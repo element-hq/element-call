@@ -201,7 +201,7 @@ describe("InCallView", () => {
       await user.keyboard("v");
 
       const explanation =
-        "You can't turn on your camera while Low bandwidth mode is on. Turn it off in Developer options.";
+        "You can't turn on your camera while Low bandwidth mode is on. To turn it off, select Cancel on the Low bandwidth mode banner, or use Video settings.";
       const regions = [
         ...container.querySelectorAll('[aria-live="polite"]'),
       ].map((region) => region.textContent);

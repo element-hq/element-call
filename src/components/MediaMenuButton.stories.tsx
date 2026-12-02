@@ -117,7 +117,7 @@ export const CameraBusy: Story = {
 };
 
 const lowBandwidthExplanation =
-  "You can't turn on your camera while Low bandwidth mode is on. Turn it off in Developer options.";
+  "You can't turn on your camera while Low bandwidth mode is on. To turn it off, select Cancel on the Low bandwidth mode banner, or use Video settings.";
 
 /** Held off, and saying why, with a menu beside it. */
 export const CameraUnavailableInLowBandwidthMode: Story = {

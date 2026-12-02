@@ -351,7 +351,7 @@ export const LobbyRecentButtonMobile: Story = {
 };
 
 const screenShareExplanation =
-  "You can't share your screen while Low bandwidth mode is on. Turn it off in Developer options.";
+  "You can't share your screen while Low bandwidth mode is on. To turn it off, select Cancel on the Low bandwidth mode banner, or use Video settings.";
 
 /** The camera and screen share both held, each saying why. */
 export const LowBandwidthMode: Story = {
