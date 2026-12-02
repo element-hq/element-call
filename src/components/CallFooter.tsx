@@ -92,6 +92,8 @@ export interface FooterState {
 export interface FooterProps {
   className?: string;
   ref?: Ref<HTMLDivElement>;
+  /** The camera's mute button, for focus to be moved to it. */
+  cameraButtonRef?: Ref<HTMLButtonElement>;
   children?: JSX.Element | JSX.Element[] | false;
   vm: ViewModel<FooterSnapshot>;
 }
@@ -99,6 +101,7 @@ export interface FooterProps {
 export const CallFooter: FC<FooterProps> = ({
   className,
   ref,
+  cameraButtonRef,
   children,
   vm,
 }) => {
@@ -136,6 +139,7 @@ export const CallFooter: FC<FooterProps> = ({
       kind="video"
       vm={cameraMenuVm}
       size={buttonSize}
+      buttonRef={cameraButtonRef}
     />,
   );
 
