@@ -112,7 +112,8 @@ test("keeps the call inside the container, wherever the host put it", async ({
   // the container below a header of its own, so a grid offset measured from
   // the top of the page instead of from the root would land the tile on top of
   // the footer and out of the bottom of the container.
-  await pane.getByRole("radio", { name: "Spotlight" }).check();
+  await pane.getByRole("button", { name: "Adjust view" }).click();
+  await page.getByRole("menuitemradio", { name: "Spotlight" }).click();
   const tile = pane.getByTestId("videoTile").first();
   await expect(tile).toBeVisible({ timeout: 60_000 });
   await expectWithin(tile, container);

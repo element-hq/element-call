@@ -75,7 +75,8 @@ test("As a guest, create a call, share link and other join", async ({
   // join
   await creatorPage.getByTestId("lobby_joinCall").click();
   // Spotlight mode to make checking the test visually clearer
-  await creatorPage.getByRole("radio", { name: "Spotlight" }).check();
+  await creatorPage.getByRole("button", { name: "Adjust view" }).click();
+  await creatorPage.getByRole("menuitemradio", { name: "Spotlight" }).click();
 
   // Get the invite link
   const inviteLink = await SpaHelpers.getCallInviteLink(creatorPage);

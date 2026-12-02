@@ -12,7 +12,7 @@ Please see LICENSE in the repository root for full details.
   pointer-events: none;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
-  grid-template-areas: ". buttons layout";
+  grid-template-areas: ". buttons .";
   align-items: center;
   gap: var(--cpd-space-3x);
   /* Ensure that footer lies within the safe area */
@@ -96,7 +96,7 @@ Please see LICENSE in the repository root for full details.
   }
 }
 
-.settingsLogoContainer {
+.logoContainer {
   display: flex;
   align-items: center;
   gap: var(--cpd-space-4x);
@@ -152,11 +152,6 @@ provide enough contrast */
   }
 }
 
-.layout {
-  grid-area: layout;
-  justify-self: end;
-}
-
 .footer[data-button-size="lg"] > .buttons {
   padding: var(--cpd-space-4x);
   gap: var(--cpd-space-4x);
@@ -172,30 +167,16 @@ provide enough contrast */
   }
 }
 
-.settingsOnlyShowNarrow {
-  display: none;
-}
-.settingsOnlyShowWide {
-  display: inherit;
-}
-
 /*
-With the logo hidden >500px is enough space to show overflow, buttons, layout.
-Once we exceed 500 we hide everything except the buttons.
+With the logo hidden >500px is enough space to show logo and buttons.
+Once we exceed 500 we hide the logo.
 */
 @container element-call (max-width: 500px) {
   .footer {
     grid-template-areas: "buttons buttons buttons";
   }
 
-  .settingsOnlyShowNarrow {
-    display: inherit;
-  }
-  .settingsOnlyShowWide {
-    display: none;
-  }
-
-  .settingsLogoContainer {
+  .logoContainer {
     display: none;
   }
 

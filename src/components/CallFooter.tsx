@@ -16,7 +16,6 @@ import {
   SettingsButton,
   ReactionToggleButton,
   LoudspeakerButton,
-  SettingsIconButton,
   type ReactionData,
 } from "../button";
 import styles from "./CallFooter.module.css";
@@ -120,20 +119,6 @@ export const CallFooter: FC<FooterProps> = ({
 
   const buttons: JSX.Element[] = [];
 
-  if (openSettings !== undefined) {
-    // Add the settings button to the center group so it's visible on small
-    // screens. On larger screens the SettingsIconButton with
-    // showForScreenWidth="wide" in the settingsLogoContainer is used instead.
-    buttons.push(
-      <SettingsButton
-        key="settings"
-        showForScreenWidth="narrow"
-        onClick={openSettings}
-        data-testid="settings-bottom-center"
-      />,
-    );
-  }
-
   buttons.push(
     <MediaMenuButton
       key="audio"
@@ -189,6 +174,28 @@ export const CallFooter: FC<FooterProps> = ({
 
   if (audioOutputButton) buttons.push(audioOutputButton);
 
+  if (layoutSwitchVm !== null) {
+    buttons.push(
+      <LayoutSwitch
+        key="layout"
+        vm={layoutSwitchVm}
+        className={styles.layout}
+        size={buttonSize}
+      />,
+    );
+  }
+
+  if (openSettings !== undefined) {
+    buttons.push(
+      <SettingsButton
+        size={buttonSize}
+        key="settings"
+        onClick={openSettings}
+        data-testid="settings-bottom-center"
+      />,
+    );
+  }
+
   if (hangup)
     buttons.push(
       <EndCallButton
@@ -227,23 +234,11 @@ export const CallFooter: FC<FooterProps> = ({
         [styles.hidden]: !showFooter,
       })}
     >
-      <div className={styles.settingsLogoContainer}>
-        {openSettings !== undefined && (
-          <SettingsIconButton
-            key="settings"
-            kind="secondary"
-            showForScreenWidth="wide"
-            onClick={openSettings}
-            data-testid="settings-bottom-left"
-          />
-        )}
+      <div className={styles.logoContainer}>
         {children}
         {(showLogo || debugTileLayout) && logoDebugContainer}
       </div>
       {!hideControls && <div className={styles.buttons}>{buttons}</div>}
-      {!hideControls && layoutSwitchVm && (
-        <LayoutSwitch vm={layoutSwitchVm} className={styles.layout} />
-      )}
     </div>
   );
 };

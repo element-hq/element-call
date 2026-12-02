@@ -235,8 +235,9 @@ export const SpotlightMode: Story = {
     layout: "spotlight",
   },
   play: async ({ args, canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("radio", { name: "Grid" }));
+    const canvas = within(canvasElement.parentElement!);
+    await userEvent.click(canvas.getByRole("button", { name: "Adjust view" }));
+    await userEvent.click(canvas.getByRole("menuitemradio", { name: "Grid" }));
     await expect(args.setLayout).toHaveBeenCalledWith("grid");
     await userEvent.click(canvas.getByRole("switch", { name: "Share screen" }));
     await expect(args.toggleScreenSharing).toHaveBeenCalled();
