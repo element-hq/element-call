@@ -1,0 +1,128 @@
+/*
+Copyright 2026 Element Creations Ltd.
+
+SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+Please see LICENSE in the repository root for full details.
+*/
+
+import { expect, fn, userEvent, within } from "storybook/test";
+import { type JSX, type ReactNode } from "react";
+
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import {
+  LowBandwidthIndicator,
+  type LowBandwidthIndicatorSnapshot,
+} from "./LowBandwidthIndicator";
+import inCallViewStyles from "../room/InCallView.module.css";
+import { useStaticViewModel } from "../state/ViewModel";
+
+const footerHeight = 136;
+
+/** The indicator at the bottom of a call, over a footer of the usual height. */
+function LowBandwidthIndicatorStoryWrapper({
+  footerShown,
+  ...snapshot
+}: LowBandwidthIndicatorSnapshot & { footerShown: boolean }): ReactNode {
+  const vm = useStaticViewModel(snapshot);
+  return (
+    <div className={inCallViewStyles.inRoom} style={{ position: "relative" }}>
+      <LowBandwidthIndicator
+        vm={vm}
+        footerHeight={footerShown ? footerHeight : null}
+      />
+      {footerShown && (
+        <div
+          data-testid="footer"
+          style={{
+            position: "absolute",
+            insetBlockEnd: 0,
+            inlineSize: "100%",
+            blockSize: footerHeight,
+            outline: "1px dashed var(--cpd-color-border-interactive-primary)",
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+const meta = {
+  component: LowBandwidthIndicatorStoryWrapper,
+  args: { shown: true, cancel: fn(), footerShown: true },
+  argTypes: {
+    cancel: {
+      control: { type: "select" },
+      options: ["MockedCallback", "undefined"],
+      mapping: { MockedCallback: fn(), undefined: undefined },
+    },
+  },
+  parameters: { layout: "fullscreen" },
+  decorators: [
+    (Story): JSX.Element => (
+      <div style={{ blockSize: "100vh" }}>
+        <Story />
+      </div>
+    ),
+  ],
+} satisfies Meta<typeof LowBandwidthIndicatorStoryWrapper>;
+
+export default meta;
+type Story = StoryObj<typeof meta>;
+
+export const AboveTheFooter: Story = {
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    const indicator = canvas.getByTestId("low-bandwidth-indicator");
+    await expect(indicator).toHaveTextContent("Low bandwidth mode");
+    await expect(indicator.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+      canvas.getByTestId("footer").getBoundingClientRect().top,
+    );
+    await userEvent.click(
+      canvas.getByRole("button", { name: "Cancel Low bandwidth mode" }),
+    );
+    await expect(args.cancel).toHaveBeenCalled();
+  },
+};
+
+export const FooterHidden: Story = {
+  args: { footerShown: false },
+  play: async ({ canvasElement }) => {
+    const indicator = within(canvasElement).getByTestId(
+      "low-bandwidth-indicator",
+    );
+    await expect(indicator).toBeVisible();
+    await expect(
+      canvasElement.getBoundingClientRect().bottom -
+        indicator.getBoundingClientRect().bottom,
+    ).toBeLessThan(footerHeight);
+  },
+};
+
+export const Narrow: Story = {
+  globals: { viewport: { value: "mobile2" } },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole("button", {
+        name: "Cancel Low bandwidth mode",
+      }),
+    ).toBeVisible();
+  },
+};
+
+export const WithoutControls: Story = {
+  args: { cancel: undefined },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(canvas.getByTestId("low-bandwidth-indicator")).toBeVisible();
+    await expect(canvas.queryByRole("button")).toBeNull();
+  },
+};
+
+export const Off: Story = {
+  args: { shown: false },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).queryByTestId("low-bandwidth-indicator"),
+    ).toBeNull();
+  },
+};

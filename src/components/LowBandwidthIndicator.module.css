@@ -1,0 +1,33 @@
+/*
+Copyright 2026 Element Creations Ltd.
+
+SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+Please see LICENSE in the repository root for full details.
+*/
+
+.indicator {
+  position: absolute;
+  inset-inline: 0;
+  margin-inline: auto;
+  /* Where the footer's buttons are, while the footer is hidden */
+  inset-block-end: calc(env(safe-area-inset-bottom) + var(--cpd-space-10x));
+  z-index: var(--call-view-header-footer-layer);
+  box-shadow: 0px 4px 24px 0px rgba(27, 29, 34, 0.1);
+}
+
+.cancel {
+  appearance: none;
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.cancel:focus-visible {
+  outline: 2px solid currentcolor;
+  outline-offset: 2px;
+  border-radius: var(--cpd-space-1x);
+}
