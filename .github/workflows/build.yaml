@@ -10,9 +10,21 @@ on:
 
 permissions: {}
 
+# Of the labels only `development build`, `storybook build` and `docker build`
+# change what this workflow builds or what pr-deploy.yaml does with it. Any
+# other label skips every job, so the run ends as skipped and pr-deploy.yaml
+# does not deploy the previews again.
+# A newer push to a PR cancels its running build. A label event that builds
+# nothing gets a group of its own: concurrency applies before the jobs' `if`,
+# so in the PR's group it would cancel a real build and then skip.
+concurrency:
+  group: ${{ github.workflow }}-${{ (github.event.action == 'labeled' && !contains(fromJSON('["development build", "storybook build", "docker build"]'), github.event.label.name)) && github.run_id || github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build_full_element_call:
     # Use the full package vite build
+    if: github.event.action != 'labeled' || contains(fromJSON('["development build", "storybook build", "docker build"]'), github.event.label.name)
     permissions:
       contents: read
     uses: $/.github/workflows/build-element-call.yaml
@@ -68,6 +80,7 @@ jobs:
         type=raw,value=latest-ci_{{date 'X' }}
   build_embedded_element_call:
     # Use the embedded package vite build
+    if: github.event.action != 'labeled' || contains(fromJSON('["development build", "storybook build", "docker build"]'), github.event.label.name)
     permissions:
       contents: read
     uses: $/.github/workflows/build-element-call.yaml
@@ -85,6 +98,7 @@ jobs:
   build_widget_rtc_sdk:
     # The widget wrapper around the sdk/ package (widget-rtc-sdk/), not the
     # package itself. Deployed by pr-deploy.yaml as the pr<N>-widget-rtc-sdk preview.
+    if: github.event.action != 'labeled' || contains(fromJSON('["development build", "storybook build", "docker build"]'), github.event.label.name)
     permissions:
       contents: read
     uses: $/.github/workflows/build-element-call.yaml
@@ -101,7 +115,9 @@ jobs:
 
   build_storybook:
     name: Build Storybook
-    if: contains(github.event.pull_request.labels.*.name, 'storybook build')
+    if: >
+      contains(github.event.pull_request.labels.*.name, 'storybook build') &&
+      (github.event.action != 'labeled' || contains(fromJSON('["development build", "storybook build", "docker build"]'), github.event.label.name))
     runs-on: ubuntu-24.04
     permissions:
       contents: read
