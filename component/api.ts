@@ -156,8 +156,12 @@ export interface ElementCallProps {
   /**
    * Where the parts of Element Call that float above it — its menus and
    * tooltips, which Compound portals out of the call — are rendered. Left out,
-   * they go into the host document's body, as they do for any other component
-   * on the host's page.
+   * the host document's body.
+   *
+   * Element Call does not render them into this element directly: each mounted
+   * call adds its own `div[data-element-call-portal]` here and floats into
+   * that. The container carries the call's theme class, and Element Call's
+   * scoped stylesheets reach it just as they reach the call's root.
    *
    * A host that moves Element Call's DOM into another document, such as a
    * Document Picture-in-Picture window, passes that document's body here so

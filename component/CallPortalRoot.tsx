@@ -18,8 +18,8 @@ interface Props {
 /**
  * Where Compound floats the call's menus and tooltips: a container of Element
  * Call's own inside `root`, or inside the host document's body with no `root`.
- * With `null`, the root is not available yet and the container stays out of
- * the document until it is, so nothing floated is shown before then.
+ * With `null`, the root is not available yet: Compound gets `null` too and
+ * floats nothing until it is.
  *
  * The container is marked `data-element-call-portal` and carries the call's
  * theme and platform (see `useTheme`), so that Element Call's stylesheets reach
@@ -45,7 +45,7 @@ export const CallPortalRoot: FC<Props> = ({ root, children }): ReactNode => {
   }, [root, container]);
 
   return (
-    <PortalRoot root={container}>
+    <PortalRoot root={root === null ? null : container}>
       <PortalElementProvider value={container}>
         {children}
       </PortalElementProvider>

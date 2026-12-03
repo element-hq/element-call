@@ -22,16 +22,13 @@ const LabelledButton = (): ReactNode => (
   </TooltipProvider>
 );
 
-/** The element that the button's tooltip label was floated into. */
-const labelParent = (): HTMLElement | null => {
+/** The container of Element Call's own that the button's tooltip floated into. */
+const labelPortal = (): Element | null => {
   const button = screen.getByRole("button", { name: "Microphone" });
-  return document.getElementById(button.getAttribute("aria-labelledby")!)!
-    .parentElement;
+  return document
+    .getElementById(button.getAttribute("aria-labelledby")!)!
+    .closest("[data-element-call-portal]");
 };
-
-/** The container of Element Call's own that the tooltip floated into. */
-const portalOf = (element: HTMLElement | null): Element | null =>
-  element?.closest("[data-element-call-portal]") ?? null;
 
 test("floats into the host document with no root", () => {
   render(
@@ -39,7 +36,7 @@ test("floats into the host document with no root", () => {
       <LabelledButton />
     </CallPortalRoot>,
   );
-  expect(portalOf(labelParent())?.parentElement).toBe(document.body);
+  expect(labelPortal()?.parentElement).toBe(document.body);
 });
 
 test("floats into the root it is given", () => {
@@ -51,7 +48,7 @@ test("floats into the root it is given", () => {
     </CallPortalRoot>,
   );
   // Into a container of Element Call's own, for its stylesheets to find
-  expect(portalOf(labelParent())?.parentElement).toBe(root);
+  expect(labelPortal()?.parentElement).toBe(root);
   root.remove();
 });
 
@@ -70,7 +67,7 @@ test("moves what floated along when the root changes", () => {
     </CallPortalRoot>,
   );
   expect(first.querySelector("[data-element-call-portal]")).toBeNull();
-  expect(portalOf(labelParent())?.parentElement).toBe(second);
+  expect(labelPortal()?.parentElement).toBe(second);
   unmount();
   expect(second.querySelector("[data-element-call-portal]")).toBeNull();
   first.remove();
@@ -78,10 +75,33 @@ test("moves what floated along when the root changes", () => {
 });
 
 test("waits for a root that is not available yet", () => {
-  render(
-    <CallPortalRoot root={null}>
-      <LabelledButton />
-    </CallPortalRoot>,
+  // Floated content mounted off the page would not show up in the document,
+  // so record every mount of the tooltip's content, wherever it happens
+  const mounted: HTMLElement[] = [];
+  const probe = (
+    <span
+      ref={(node) => {
+        if (node) mounted.push(node);
+      }}
+    />
   );
-  expect(screen.queryByRole("button", { name: "Microphone" })).toBeNull();
+  const button = (
+    <TooltipProvider>
+      <Tooltip label="Microphone" caption={probe}>
+        <button>🎤</button>
+      </Tooltip>
+    </TooltipProvider>
+  );
+  const { rerender } = render(
+    <CallPortalRoot root={null}>{button}</CallPortalRoot>,
+  );
+  expect(mounted).toEqual([]);
+  expect(document.querySelector("[data-element-call-portal]")).toBeNull();
+
+  const root = document.createElement("div");
+  document.body.appendChild(root);
+  rerender(<CallPortalRoot root={root}>{button}</CallPortalRoot>);
+  expect(mounted.at(-1)?.isConnected).toBe(true);
+  expect(labelPortal()?.parentElement).toBe(root);
+  root.remove();
 });

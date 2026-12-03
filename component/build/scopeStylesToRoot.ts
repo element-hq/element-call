@@ -145,7 +145,7 @@ function scopeSelector(selector: Selector, isModule: boolean): void {
   const document = compounds[0].find(isDocumentSelector);
   if (document !== undefined) {
     document.replaceWith(
-      pseudo(document.type === "pseudo" ? IS_ROOT_OR_PORTAL : IS_ROOT),
+      pseudo(document.value === ":root" ? IS_ROOT_OR_PORTAL : IS_ROOT),
     );
     return;
   }
