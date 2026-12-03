@@ -71,10 +71,30 @@ jobs:
       NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
       NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
 
-  netlify-element-web-with-ec-component:
-    # Element Web with this PR's component
+  element-web-built:
+    # A Build Element Web run started by a label it ignores skips every job
+    # and uploads nothing to deploy
     if: github.event.workflow_run.name == 'Build Element Web'
     needs: prdetails
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+    outputs:
+      built: ${{ steps.check.outputs.built }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+        run: |
+          count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts?name=build-output-element-web-with-ec-component" --jq '.total_count')
+          if [ "$count" -gt 0 ]; then built=true; else built=false; fi
+          echo "built=$built" >> "$GITHUB_OUTPUT"
+
+  netlify-element-web-with-ec-component:
+    # Element Web with this PR's component
+    if: needs.element-web-built.outputs.built == 'true'
+    needs: [prdetails, element-web-built]
     permissions:
       deployments: write
     uses: $/.github/workflows/deploy-to-netlify.yaml

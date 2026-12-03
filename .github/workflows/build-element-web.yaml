@@ -18,9 +18,18 @@ on:
 
 permissions: {}
 
+# A newer push to a PR cancels its running build. A label event that builds
+# nothing gets a group of its own: concurrency applies before the jobs' `if`,
+# so in the PR's group it would cancel a real build and then skip.
+concurrency:
+  group: ${{ github.workflow }}-${{ (github.event.action == 'labeled' && github.event.label.name != 'development build') && github.run_id || github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   build_component_element_call:
     # The React component package, as a tarball for build_element_web_with_ec_component
+    # Of the labels only `development build` changes the build
+    if: github.event.action != 'labeled' || github.event.label.name == 'development build'
     permissions:
       contents: read
     uses: $/.github/workflows/build-element-call.yaml
