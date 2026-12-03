@@ -15,10 +15,10 @@ import postcss, {
 } from "postcss";
 import { describe, expect, it } from "vitest";
 
-// As a component, Element Call's stylesheets share a document with the host's.
-// The base styles speak of bare elements and custom properties, so each of
-// their rules has to name the root itself; a CSS module rule is confined by a
-// class of the module's own.
+// As a component, Element Call's stylesheets share a document with the host's,
+// and nothing rewrites their selectors at build time. The base styles speak of
+// bare elements and custom properties, so each of their rules has to name the
+// root itself; a CSS module rule is confined by a class of the module's own.
 const ROOT = "[data-element-call-root]";
 /** The root or the portal container. */
 const OWN = "[data-element-call-";

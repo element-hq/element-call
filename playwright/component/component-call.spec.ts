@@ -171,9 +171,9 @@ test("styles its tooltips as its own, outside the container", async ({
   await expect(portal).toHaveClass(/\bcpd-theme-dark\b/);
   await expect(portal).toHaveAttribute("data-platform", "desktop");
 
-  // And Element Call's stylesheets reach it: `--font-scale` is declared on
-  // `:root` in base.css, which the component build turns into the root and
-  // this container. The host's page itself still has none of it.
+  // And Element Call's stylesheets reach it: base.css declares `--font-scale`
+  // on the root and on this container. The host's page itself still has none
+  // of it.
   expect(
     await label.evaluate((element) =>
       getComputedStyle(element).getPropertyValue("--font-scale").trim(),

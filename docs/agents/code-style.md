@@ -94,8 +94,11 @@ its caller? If not, cut it.
 - Size against the root, not the window: `@container element-call (…)` and
   `cqw` / `cqh`, never `@media (width)` or `vw` / `vh`. Media queries stay correct
   only in standalone-only views — home, login.
-- Style `[data-element-call-root]`, never `body` or `:root`; the component build
-  makes those stand for the root (`component/build/scopeStylesToRoot.ts`).
+- Style `[data-element-call-root]`, never `body` or `:root`. Nothing rewrites
+  selectors at build time, so a rule without a module class reaches the host's
+  page: in `src/base.css` it takes
+  `:where([data-element-call-root], [data-element-call-portal])` as a prefix,
+  and `src/base.css.test.ts` fails on one anywhere else.
 
 ## Strings and a11y
 

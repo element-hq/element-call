@@ -25,9 +25,8 @@ defaults — the normalize.css next to this file, and the typography below — t
 them as a prefix. The prefix is in `:where()`, so each rule weighs what it would
 unscoped. For the standalone page the root is the body, so this means what the
 unscoped rules did; for a component the host's document is left as it was.
-The component build still rewrites a selector that names neither (see
-component/build/scopeStylesToRoot.ts); base.css.test.ts checks that nothing
-here relies on that.
+Nothing rewrites selectors at build time, so a bare `h1` or `.theme` here would
+reach the host's page; base.css.test.ts checks for one.
 
 Nothing here should depend on where it lands relative to Element Call's
 component stylesheets: the bundler decides that, and it decides differently for
