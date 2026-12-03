@@ -118,26 +118,21 @@ export const initializeWidget = (
       // request, and is responsible for starting the transport (should it be?)
 
       // These are all the event types the app uses
-      const sendEvent = [
-        EventType.CallNotify, // Sent as a deprecated fallback
-        EventType.RTCNotification,
-      ];
+      const sendEvent = [EventType.RTCNotification];
       if (sendRoomEvents) {
         sendEvent.push(EventType.RoomMessage);
       }
+      // Declines are sent by the host (the ringing client), we only watch for them
+      const receiveEvent = [EventType.RTCDecline];
       const sendRecvEvent = [
         "org.matrix.rageshake_request",
-        EventType.CallEncryptionKeysPrefix,
         EventType.Reaction,
         EventType.RoomRedaction,
         ElementCallReactionEventType,
-        EventType.RTCDecline,
-        EventType.RTCMembership,
-        "m.rtc.member",
+        EventType.RTCMembershipStable, // Sticky membership events
       ];
 
       const sendState = [
-        userId, // Legacy call membership events
         `_${userId}_${deviceId}_${rtcApplication}`, // Session membership events
         `${userId}_${deviceId}_${rtcApplication}`, // The above with no leading underscore, for room versions whose auth rules allow it
       ].map((stateKey) => ({
@@ -151,18 +146,19 @@ export const initializeWidget = (
         { eventType: EventType.RoomEncryption },
         { eventType: UNSTABLE_ELEMENT_FUNCTIONAL_USERS.name },
         { eventType: EventType.GroupCallMemberPrefix },
+        { eventType: EventType.RTCSlot }, // Whether the slot is open or closed
       ];
 
       const sendRecvToDevice = [
-        EventType.CallEncryptionKeysPrefix,
-        "m.rtc.encryption_key",
+        EventType.CallEncryptionKeysPrefix, // For members that only understand the legacy key event
+        EventType.RTCEncryptionKey,
       ];
 
       const client = createRoomWidgetClient(
         api,
         {
           sendEvent: [...sendEvent, ...sendRecvEvent],
-          receiveEvent: sendRecvEvent,
+          receiveEvent: [...receiveEvent, ...sendRecvEvent],
           sendState,
           receiveState,
           sendToDevice: sendRecvToDevice,

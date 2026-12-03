@@ -54,23 +54,17 @@ describe("widget", () => {
     });
     expect(widget).toBeDefined();
     expect(configInitSpy).toHaveBeenCalled();
-    const sendEvent = [
-      "org.matrix.msc4075.call.notify", // Sent as a deprecated fallback
-      "org.matrix.msc4075.rtc.notification",
-    ];
+    const sendEvent = ["org.matrix.msc4075.rtc.notification"];
+    const receiveEvent = ["org.matrix.msc4310.rtc.decline"];
     const sendRecvEvent = [
       "org.matrix.rageshake_request",
-      "io.element.call.encryption_keys",
       "m.reaction",
       "m.room.redaction",
       "io.element.call.reaction",
-      "org.matrix.msc4310.rtc.decline",
-      "org.matrix.msc4143.rtc.member",
       "m.rtc.member",
     ];
 
     const sendState = [
-      { eventType: "org.matrix.msc3401.call.member", stateKey: "myYser" }, // Legacy call membership events
       {
         eventType: "org.matrix.msc3401.call.member",
         stateKey: `_myYser_AAAAA_ANYRTCAPP`,
@@ -87,6 +81,7 @@ describe("widget", () => {
       { eventType: "m.room.encryption" },
       { eventType: "io.element.functional_members" },
       { eventType: "org.matrix.msc3401.call.member" },
+      { eventType: "org.matrix.msc4143.rtc.slot" },
     ];
 
     const sendRecvToDevice = [
@@ -96,7 +91,7 @@ describe("widget", () => {
 
     expect(createRoomWidgetClientSpy.mock.calls[0][1]).toStrictEqual({
       sendEvent: [...sendEvent, ...sendRecvEvent],
-      receiveEvent: sendRecvEvent,
+      receiveEvent: [...receiveEvent, ...sendRecvEvent],
       sendState,
       receiveState,
       sendToDevice: sendRecvToDevice,
