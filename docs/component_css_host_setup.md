@@ -41,8 +41,19 @@ stylesheet must not touch the host, and the host's must not break Element Call.
    @layer normalize, compound-legacy, compound-tokens, compound-web, shared-components, app-web;
    ```
 
-   Element Call's reset (`normalize`) and base typography (`compound-legacy`)
-   then sit below Compound, and its scoped component rules win on top.
+
+   For example, a Compound `<Button>` inside the call, such as the lobby's join
+   button, meets two rules of equal specificity:
+
+   | Rule                                                       | From                  | Layer          |
+   | ---------------------------------------------------------- | --------------------- | -------------- |
+   | `[type="button"]:where(…) { -webkit-appearance: button }`  | normalize.css, scoped | `normalize`    |
+   | `._button_… { appearance: none; font: var(--cpd-font-…) }` | Compound              | `compound-web` |
+
+   Without layers they tie, so the one loaded last wins: Element Call's
+   stylesheet, loaded after the host's, and the button looks native (no styling). With
+   them, `compound-web` beats `normalize` whatever the load order, and a rule
+   in one of Element Call's CSS modules, being unlayered, would beat both.
 
 3. Passes `portalRoot`: the page body, or the Picture-in-Picture window's body
    while the call is shown there, or `null` while that window is not ready.
