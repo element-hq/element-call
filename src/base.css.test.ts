@@ -5,6 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { globSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import postcss, {
   type AtRule,
@@ -16,8 +17,11 @@ import { describe, expect, it } from "vitest";
 
 // As a component, Element Call's stylesheets share a document with the host's.
 // The base styles speak of bare elements and custom properties, so each of
-// their rules has to name the root itself.
+// their rules has to name the root itself; a CSS module rule is confined by a
+// class of the module's own.
 const ROOT = "[data-element-call-root]";
+/** The root or the portal container. */
+const OWN = "[data-element-call-";
 
 function* ancestors(rule: Rule): Generator<Container | Document> {
   let parent: Container | Document | undefined = rule.parent;
@@ -37,6 +41,22 @@ function isRelative(rule: Rule): boolean {
   return false;
 }
 
+/** Whether a selector names a class of the module's own, not a `:global` one. */
+function hasLocalClass(selector: string): boolean {
+  const local = selector
+    .replace(/:global\([^)]*\)/g, "")
+    .replace(/\[[^\]]*\]/g, "");
+  return /\.[A-Za-z_-]/.test(local);
+}
+
+/** Whether a module rule, or one it is nested in, is confined to the module. */
+function isConfined(rule: Rule): boolean {
+  return [rule, ...ancestors(rule)].some(
+    (node) =>
+      node.type === "rule" && (node as Rule).selectors.every(hasLocalClass),
+  );
+}
+
 describe.each(["src/base.css", "src/normalize.css"])("%s", (file) => {
   it("confines every rule to Element Call's root", async () => {
     const root = postcss.parse(await readFile(file, "utf8"), { from: file });
@@ -47,6 +67,41 @@ describe.each(["src/base.css", "src/normalize.css"])("%s", (file) => {
         if (!selector.includes(ROOT))
           unscoped.push(`${rule.source?.start?.line}: ${selector}`);
     });
+    expect(unscoped).toEqual([]);
+  });
+});
+
+describe("CSS modules", () => {
+  const modules = globSync("{src,component}/**/*.module.css");
+
+  it("confine every rule with a class of their own", async () => {
+    const unscoped: string[] = [];
+    for (const file of modules) {
+      const root = postcss.parse(await readFile(file, "utf8"), { from: file });
+      root.walkRules((rule) => {
+        const declares = rule.nodes.some((node) => node.type === "decl");
+        const keyframe = [...ancestors(rule)].some(isKeyframes);
+        if (declares && !keyframe && !isConfined(rule))
+          unscoped.push(
+            `${file}:${rule.source?.start?.line}: ${rule.selector}`,
+          );
+      });
+    }
+    expect(unscoped).toEqual([]);
+  });
+
+  // A global class, such as Compound's theme classes, is on the host's page
+  // too, so a rule that depends on one would also match through the host's.
+  it("name Element Call's elements wherever they use a global class", async () => {
+    const unscoped: string[] = [];
+    for (const file of modules) {
+      const root = postcss.parse(await readFile(file, "utf8"), { from: file });
+      root.walkRules((rule) => {
+        for (const selector of rule.selectors)
+          if (selector.includes(":global(") && !selector.includes(OWN))
+            unscoped.push(`${file}:${rule.source?.start?.line}: ${selector}`);
+      });
+    }
     expect(unscoped).toEqual([]);
   });
 });
