@@ -151,7 +151,7 @@ test("styles its tooltips as its own, outside the container", async ({
     timeout: 60_000,
   });
 
-  const button = settingsButton(pane);
+  const button = pane.getByTestId("settings-bottom");
   await button.hover();
   const labelId = await button.getAttribute("aria-labelledby");
   const label = page.locator(`[id="${labelId}"]`);
