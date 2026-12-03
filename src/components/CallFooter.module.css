@@ -36,6 +36,9 @@ Please see LICENSE in the repository root for full details.
 
   > .buttons {
     transition: transform 0.18s;
+    @media (prefers-reduced-motion: no-preference) {
+      transform: translateY(var(--slide-distance));
+    }
   }
 
   > * {
@@ -147,17 +150,13 @@ provide enough contrast */
 .footer[data-button-size="md"] > .buttons {
   padding: var(--cpd-space-3x);
   gap: var(--cpd-space-2x);
-  @media (prefers-reduced-motion: no-preference) {
-    transform: translateY(var(--cpd-space-2x));
-  }
+  --slide-distance: var(--cpd-space-2x);
 }
 
 .footer[data-button-size="lg"] > .buttons {
   padding: var(--cpd-space-4x);
   gap: var(--cpd-space-4x);
-  @media (prefers-reduced-motion: no-preference) {
-    transform: translateY(var(--cpd-space-4x));
-  }
+  --slide-distance: var(--cpd-space-4x);
 }
 
 /*First hide the logo*/

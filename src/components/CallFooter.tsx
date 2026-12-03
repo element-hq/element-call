@@ -191,7 +191,7 @@ export const CallFooter: FC<FooterProps> = ({
         size={buttonSize}
         key="settings"
         onClick={openSettings}
-        data-testid="settings-bottom-center"
+        data-testid="settings-bottom"
       />,
     );
   }

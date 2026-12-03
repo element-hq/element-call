@@ -160,7 +160,7 @@ exports[`LobbyView > renders with AppBar android 1`] = `
           class="_button_1nw83_8 _has-icon_1nw83_60 _icon-only_1nw83_53"
           data-kind="secondary"
           data-size="lg"
-          data-testid="settings-bottom-center"
+          data-testid="settings-bottom"
           role="button"
           tabindex="0"
         >
@@ -365,7 +365,7 @@ exports[`LobbyView > renders with AppBar ios 1`] = `
           class="_button_1nw83_8 _has-icon_1nw83_60 _icon-only_1nw83_53"
           data-kind="secondary"
           data-size="lg"
-          data-testid="settings-bottom-center"
+          data-testid="settings-bottom"
           role="button"
           tabindex="0"
         >
@@ -721,7 +721,7 @@ exports[`LobbyView > renders with header and participant count 1`] = `
           class="_button_1nw83_8 _has-icon_1nw83_60 _icon-only_1nw83_53"
           data-kind="secondary"
           data-size="lg"
-          data-testid="settings-bottom-center"
+          data-testid="settings-bottom"
           role="button"
           tabindex="0"
         >

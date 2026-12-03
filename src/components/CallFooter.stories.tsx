@@ -277,7 +277,7 @@ export const Pip: Story = {
   },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).queryByRole("radio", { name: "Spotlight" }),
+      within(canvasElement).queryByRole("button", { name: "Adjust view" }),
     ).not.toBeInTheDocument();
   },
 };
