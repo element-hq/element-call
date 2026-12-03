@@ -15,13 +15,13 @@ import postcss, {
 } from "postcss";
 import { describe, expect, it } from "vitest";
 
+import { startsInside } from "../component/build/cssConfinement";
+
 // As a component, Element Call's stylesheets share a document with the host's,
 // and nothing rewrites their selectors at build time. The base styles speak of
-// bare elements and custom properties, so each of their rules has to name the
-// root itself; a CSS module rule is confined by a class of the module's own.
-const ROOT = "[data-element-call-root]";
-/** The root or the portal container. */
-const OWN = "[data-element-call-";
+// bare elements and custom properties, so each of their rules has to start with
+// the root or portal container itself; a CSS module rule is confined by a class
+// of the module's own.
 
 function* ancestors(rule: Rule): Generator<Container | Document> {
   let parent: Container | Document | undefined = rule.parent;
@@ -58,13 +58,13 @@ function isConfined(rule: Rule): boolean {
 }
 
 describe.each(["src/base.css", "src/normalize.css"])("%s", (file) => {
-  it("confines every rule to Element Call's root", async () => {
+  it("starts every rule with Element Call's root or portal container", async () => {
     const root = postcss.parse(await readFile(file, "utf8"), { from: file });
     const unscoped: string[] = [];
     root.walkRules((rule) => {
       if (isRelative(rule)) return;
       for (const selector of rule.selectors)
-        if (!selector.includes(ROOT))
+        if (!startsInside(selector))
           unscoped.push(`${rule.source?.start?.line}: ${selector}`);
     });
     expect(unscoped).toEqual([]);
@@ -98,7 +98,7 @@ describe("CSS modules", () => {
       const root = postcss.parse(await readFile(file, "utf8"), { from: file });
       root.walkRules((rule) => {
         for (const selector of rule.selectors)
-          if (selector.includes(":global(") && !selector.includes(OWN))
+          if (selector.includes(":global(") && !startsInside(selector))
             unscoped.push(`${file}:${rule.source?.start?.line}: ${selector}`);
       });
     }

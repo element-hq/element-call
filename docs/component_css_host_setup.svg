@@ -125,9 +125,9 @@
     <text x="626" y="604" class="code c" xml:space="preserve">:global(.cpd-theme-dark) .buttons { … }</text>
     <text x="626" y="628" class="s bad">Matches via the host's dark &lt;html&gt;: a light call gets dark buttons.</text>
     <line x1="626" y1="644" x2="1054" y2="644" stroke="#f0c4bf"/>
-    <text x="626" y="664" class="s">Prohibited by the guards below:</text>
-    <text x="626" y="682" class="s"><tspan class="code" fill="#1b1d22">src/base.css.test.ts</tspan> fails on all three,</text>
-    <text x="626" y="700" class="s"><tspan class="code" fill="#1b1d22">scripts/check-component-bundle.mjs</tspan> on the first two.</text>
+    <text x="626" y="664" class="s">Prohibited: both guards below fail on all three,</text>
+    <text x="626" y="682" class="s"><tspan class="code" fill="#1b1d22">src/base.css.test.ts</tspan> in <tspan class="code" fill="#1b1d22">pnpm test</tspan> and</text>
+    <text x="626" y="700" class="s"><tspan class="code" fill="#1b1d22">scripts/check-component-bundle.mjs</tspan> in the build.</text>
   </g>
 
   <g transform="translate(0,94)">

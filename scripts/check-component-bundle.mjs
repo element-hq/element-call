@@ -19,7 +19,8 @@ Please see LICENSE in the repository root for full details.
  * the bundler packages if it is imported, even if not used (see src/utils/initClient.ts).
  * The stylesheet shares the host's document, and nothing rewrites its selectors
  * at build time, so a rule that is not confined to Element Call's own elements
- * styles the host's page too.
+ * styles the host's page too, and one that depends on a class above them, such
+ * as a theme class, changes with the host's page.
  * The script makes sure, the build fails on each of those issues.
  */
 
@@ -27,6 +28,8 @@ import { existsSync } from "node:fs";
 import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import postcss from "postcss";
+
+import { isConfinedBuilt } from "../component/build/cssConfinement.ts";
 
 const dist = "component/dist";
 
@@ -41,16 +44,6 @@ const inlineLimit = 16 * 1024;
  * files, so that only an asset finding its way back in trips it.
  */
 const moduleBudget = 4 * 1024 * 1024;
-
-/** A class a CSS module renamed, `_local_hash_line`. */
-const moduleClass = /\._[\w-]+_[\w-]{5}_\d+(?![\w-])/;
-
-/**
- * Element Call's root or portal container, alone or in `:where()`/`:is()`, at
- * the start of a selector.
- */
-const ownElement =
-  /^(?:\[data-element-call-(?:root|portal)\]|:(?:where|is)\(\[data-element-call-(?:root|portal)\](?:,\s*\[data-element-call-(?:root|portal)\])*\))/;
 
 const problems = [];
 
@@ -102,11 +95,12 @@ for (const file of await stylesheets()) {
     if (!rule.nodes.some((node) => node.type === "decl")) return;
     if (inAtRule(rule, /keyframes$|^page$/)) return;
     for (const selector of rule.selectors)
-      if (!isConfined(selector))
+      if (!isConfinedBuilt(selector))
         problems.push(
-          `${file}: \`${selector}\` can match the host's page. Name Element ` +
-            `Call's root first, as src/base.css does, or use a CSS module ` +
-            `class (see docs/agents/code-style.md#css).`,
+          `${file}: \`${selector}\` can match the host's page, or match ` +
+            `through a class on it. Start with Element Call's root or portal ` +
+            `container, as src/base.css does, or use a CSS module class ` +
+            `(see docs/agents/code-style.md#css).`,
         );
   });
 }
@@ -147,35 +141,6 @@ function inAtRule(rule, name) {
   for (let parent = rule.parent; parent; parent = parent.parent)
     if (parent.type === "atrule" && name.test(parent.name)) return true;
   return false;
-}
-
-/**
- * Whether a selector can only match inside Element Call: it starts with Element
- * Call's root or portal container and goes on, if at all, to their own
- * attributes or to what is inside them, never to a sibling; or it names a class
- * of a CSS module, which only Element Call's markup carries.
- */
-function isConfined(selector) {
-  if (moduleClass.test(selector)) return true;
-  if (!ownElement.test(selector)) return false;
-  const rest = selector.slice(firstCompound(selector).length).trimStart();
-  return !rest.startsWith("+") && !rest.startsWith("~");
-}
-
-/** The selector up to its first combinator. */
-function firstCompound(selector) {
-  let depth = 0;
-  let quote = null;
-  for (let i = 0; i < selector.length; i++) {
-    const char = selector[i];
-    if (quote !== null) {
-      if (char === quote) quote = null;
-    } else if (char === '"' || char === "'") quote = char;
-    else if (char === "(" || char === "[") depth++;
-    else if (char === ")" || char === "]") depth--;
-    else if (depth === 0 && /[\s>+~]/.test(char)) return selector.slice(0, i);
-  }
-  return selector;
 }
 
 /**

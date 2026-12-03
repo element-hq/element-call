@@ -30,9 +30,12 @@ reach the host's page; base.css.test.ts checks for one.
 
 Nothing here should depend on where it lands relative to Element Call's
 component stylesheets: the bundler decides that, and it decides differently for
-the app and for the component build. */
+the app and for the component build.
 
-@layer normalize, compound-legacy, compound;
+The layers are only Element Call's own: a host declares where they go among
+its own, and the standalone page puts Compound's after them (see index.css). */
+
+@layer normalize, compound-legacy;
 
 @import url("./normalize.css") layer(normalize);
 
@@ -101,7 +104,9 @@ before using one further down the tree. */
   --stopgap-background-85: rgba(16, 19, 23, 0.85);
 }
 
-@media (min-height: 330px) {
+/* The root's own pseudo-element can query the root, so this asks how tall the
+call is rather than the host's window. */
+@container element-call (min-height: 330px) {
   [data-element-call-root][data-background="gradient"]::before {
     content: "";
     position: fixed;

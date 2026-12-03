@@ -25,7 +25,8 @@ stylesheet must not touch the host, and the host's must not break Element Call.
   `:where()` adds no specificity, so each rule weighs what it would unscoped.
   `src/base.css.test.ts` checks the sources against all of this, and
   `scripts/check-component-bundle.mjs` fails `pnpm build:component` if a rule
-  in the built stylesheet can match outside Element Call.
+  in the built stylesheet can match outside Element Call, or match through a
+  global class above it. Both use `component/build/cssConfinement.ts`.
 
 - **Runtime.** `useTheme` sets `data-element-call-root`, `data-platform` and the
   `cpd-theme-*` class on the root element (`src/RootElementContext.ts`). The
