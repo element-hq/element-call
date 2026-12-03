@@ -41,7 +41,6 @@ stylesheet must not touch the host, and the host's must not break Element Call.
    @layer normalize, compound-legacy, compound-tokens, compound-web, shared-components, app-web;
    ```
 
-
    For example, a Compound `<Button>` inside the call, such as the lobby's join
    button, meets two rules of equal specificity:
 
