@@ -9,15 +9,23 @@ stylesheet must not touch the host, and the host's must not break Element Call.
 
 ## How it works
 
-- **Build.** The component ships `src/base.css` (not `index.css`) plus the CSS
-  modules as one `style.css`. `component/build/scopeStylesToRoot.ts` rewrites
-  every selector:
-  - `html` and `body` become `[data-element-call-root]`.
-  - `:root` becomes the root or `[data-element-call-portal]`.
-  - Everything else gets `:where(root, root *, portal, portal *)`.
+- **Stylesheets.** The component ships `src/base.css` (not `index.css`) plus
+  the CSS modules as one `style.css`. Nothing rewrites selectors at build time,
+  so every build gets the same CSS; it is written to stay inside Element Call:
+  - CSS modules are confined by their own class names. Where one depends on a
+    global class, such as a `cpd-theme-*` class, it names Element Call's
+    elements too, since the host's page carries those classes as well.
+  - `src/base.css` and its `src/normalize.css` name Element Call's elements
+    where a page would name the document. The custom properties go on
+    `:where([data-element-call-root], [data-element-call-portal])` instead of
+    `:root`, normalize's `html` rule on `:where([data-element-call-root])`,
+    and every element default takes
+    `:where([data-element-call-root], [data-element-call-portal])` as a prefix.
 
-  `:where()` adds no specificity. In CSS modules only selectors without any
-  class are scoped, since a module class already confines a rule.
+  `:where()` adds no specificity, so each rule weighs what it would unscoped.
+  `src/base.css.test.ts` checks the sources against all of this, and
+  `scripts/check-component-bundle.mjs` fails `pnpm build:component` if a rule
+  in the built stylesheet can match outside Element Call.
 
 - **Runtime.** `useTheme` sets `data-element-call-root`, `data-platform` and the
   `cpd-theme-*` class on the root element (`src/RootElementContext.ts`). The
@@ -44,10 +52,10 @@ stylesheet must not touch the host, and the host's must not break Element Call.
    For example, a Compound `<Button>` inside the call, such as the lobby's join
    button, meets two rules of equal specificity:
 
-   | Rule                                                       | From                  | Layer          |
-   | ---------------------------------------------------------- | --------------------- | -------------- |
-   | `[type="button"]:where(…) { -webkit-appearance: button }`  | normalize.css, scoped | `normalize`    |
-   | `._button_… { appearance: none; font: var(--cpd-font-…) }` | Compound              | `compound-web` |
+   | Rule                                                       | From                | Layer          |
+   | ---------------------------------------------------------- | ------------------- | -------------- |
+   | `:where(…) [type="button"] { -webkit-appearance: button }` | `src/normalize.css` | `normalize`    |
+   | `._button_… { appearance: none; font: var(--cpd-font-…) }` | Compound            | `compound-web` |
 
    Without layers they tie, so the one loaded last wins: Element Call's
    stylesheet, loaded after the host's, and the button looks native (no styling). With
@@ -65,5 +73,5 @@ stylesheet must not touch the host, and the host's must not break Element Call.
   `@media` or `vw`/`vh`.
 - Nothing in `base.css` may depend on its order relative to the CSS modules:
   the app and the component build put it in different places.
-- `pnpm dev:component` applies the same scoping, so the test host shows what a
-  real host gets.
+- `pnpm dev:component` serves the same stylesheet a host gets, so the test host
+  shows whether the host's page is left alone.

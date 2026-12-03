@@ -1,172 +1,187 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1260" height="960" viewBox="0 0 1260 960" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#1f2328">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1084" width="1100" height="1084" role="img" aria-labelledby="title desc">
+  <title id="title">Where Element Call's CSS reaches when it is a component in a host page</title>
+  <desc id="desc">The host's document holds Element Call's two own elements, the root and the portal container. Every Element Call rule is written to match only those: CSS module classes are hashed, base styles carry a :where(root, portal) prefix, and rules that use a global class name root or portal too. The host's cascade layers put Compound above Element Call's element defaults and below its CSS modules. Two checks guard this.</desc>
   <defs>
     <style>
-      .mono { font-family: ui-monospace, Menlo, Consolas, monospace; }
-      .b { font-weight: 600; }
-      .tag { fill: #57606a; font-size: 11px; }
-      .ok { fill: #2e7d32; font-weight: 700; font-size: 14px; }
-      .no { fill: #c62828; font-weight: 700; font-size: 14px; }
-      .lead { stroke: #8250df; stroke-width: 1.5; stroke-dasharray: 5 3; fill: none; }
-      .dot { fill: #8250df; }
-      .reach { stroke: #e36209; stroke-width: 1.5; stroke-dasharray: 6 4; fill: none; }
+      text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #1b1d22; }
+      .code, .code tspan { font-family: ui-monospace, Menlo, Consolas, monospace; }
+      .h1 { font-size: 26px; font-weight: 700; }
+      .sub { font-size: 15px; fill: #4b5563; }
+      .label { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; fill: #6b7280; }
+      .t { font-size: 14px; }
+      .s { font-size: 13px; fill: #4b5563; }
+      .b { font-weight: 700; }
+      .c { font-size: 13px; }
+      .ec { fill: #0a6e40; }
+      .bad { fill: #b42318; }
+      .white { fill: #ffffff; }
     </style>
-    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="8" markerHeight="8" orient="auto">
-      <path d="M0 0 L8 4 L0 8 z" fill="#8250df"/>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#0b8a4e"/>
+    </marker>
+    <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b42318"/>
+    </marker>
+    <marker id="k" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
     </marker>
   </defs>
 
-  <rect width="1260" height="960" fill="#ffffff"/>
+  <rect width="1100" height="1084" fill="#ffffff"/>
 
-  <text x="30" y="34" font-size="17" class="b">Element Call as a component inside Element Web: the live DOM</text>
+  <!-- Title -->
+  <text x="30" y="44" class="h1">Element Call's CSS in a host page</text>
+  <text x="30" y="72" class="sub">One style.css with the same selectors in every build; nothing rewrites them. Each rule is written</text>
+  <text x="30" y="92" class="sub">to match only Element Call's two own elements, so the host's page is left alone, and vice versa.</text>
 
-  <!-- ================= DOM tree ================= -->
+  <!-- ============ Left: the host's document ============ -->
+  <text x="30" y="132" class="label">THE HOST'S DOCUMENT</text>
+  <rect x="352" y="120" width="14" height="14" rx="3" fill="#e6f6ee" stroke="#0b8a4e" stroke-width="2"/>
+  <text x="374" y="132" class="s">Element Call's own elements</text>
 
-  <!-- body -->
-  <rect x="30" y="52" width="620" height="680" rx="6" fill="#fafafa" stroke="#8c959f"/>
-  <text x="44" y="74" class="mono b">&lt;body&gt;</text>
-  <text x="100" y="74" class="tag">Element Web's document</text>
+  <g data-in="html">
+    <rect data-box="html" x="30" y="144" width="540" height="500" rx="10" fill="#f6f7f9" stroke="#a0a8b2" stroke-width="1.5"/>
+    <text x="46" y="170" class="code c">&lt;html class="cpd-theme-dark"&gt;</text>
+    <text x="554" y="170" class="s bad" text-anchor="end">host's theme: must not restyle the call</text>
 
-  <!-- EW app UI -->
-  <rect x="50" y="86" width="580" height="400" rx="5" fill="#eceff1" stroke="#90a4ae"/>
-  <text x="64" y="106" class="b">EW app UI</text>
+    <g data-in="body">
+      <rect data-box="body" x="46" y="184" width="508" height="446" rx="8" fill="#ffffff" stroke="#b8bfc8" stroke-width="1.5"/>
+      <text x="60" y="208" class="code c">&lt;body&gt;</text>
+      <text x="540" y="208" class="s" text-anchor="end">the host's portalRoot (or a PiP window's body)</text>
 
-  <!-- EW h3 -->
-  <rect x="70" y="118" width="260" height="30" rx="4" fill="#ffffff" stroke="#90a4ae"/>
-  <text x="82" y="138" class="mono">&lt;h3&gt;</text>
-  <text x="122" y="138">in EW's own UI</text>
-  <text x="310" y="139" class="no">✗</text>
+      <g data-in="host">
+        <rect data-box="host" x="60" y="220" width="480" height="196" rx="8" fill="#eef0f3" stroke="#b8bfc8" stroke-width="1.5"/>
+        <text x="74" y="244" class="t">Host UI: room list, timeline, composer…</text>
+        <text x="526" y="244" class="s bad" text-anchor="end">gets no EC styles</text>
 
-  <!-- call tile -->
-  <rect x="70" y="160" width="540" height="314" rx="5" fill="#f6f8fa" stroke="#b0bec5"/>
-  <text x="84" y="180">call tile → <tspan class="mono">WrappedElementCallComponent</tspan> <tspan class="tag">(EW)</tspan></text>
+        <g data-in="root">
+          <rect data-box="root" x="76" y="256" width="448" height="148" rx="8" fill="#e6f6ee" stroke="#0b8a4e" stroke-width="2.5"/>
+          <rect x="452" y="264" width="62" height="20" rx="10" fill="#0b8a4e"/>
+          <text x="483" y="278" class="s b white" text-anchor="middle" font-size="11.5">ROOT</text>
+          <text x="90" y="282" class="code c b ec">&lt;div data-element-call-root</text>
+          <text x="90" y="301" class="code c ec" xml:space="preserve">     class="cpd-theme-light" data-platform="desktop"&gt;</text>
+          <rect x="90" y="316" width="196" height="32" rx="6" fill="#ffffff" stroke="#9fd5b9"/>
+          <text x="188" y="337" class="s" text-anchor="middle" fill="#1b1d22">Call UI (module classes)</text>
+          <rect x="298" y="316" width="212" height="32" rx="6" fill="#ffffff" stroke="#9fd5b9"/>
+          <text x="404" y="337" class="s" text-anchor="middle" fill="#1b1d22">Modals (portalled into the root)</text>
+          <text x="90" y="384" class="s">The container the host mounted Element Call in</text>
+        </g>
+      </g>
 
-  <!-- EC root -->
-  <rect x="88" y="192" width="504" height="270" rx="5" fill="#e8f5e9" stroke="#2e7d32" stroke-width="2"/>
-  <text x="102" y="214" class="mono b">div.root</text>
-  <text x="102" y="232" class="mono">[data-element-call-root] [data-platform] [data-background]</text>
-  <text x="102" y="248" class="mono">.cpd-theme-dark</text>
-  <text x="102" y="268" class="tag">class: component/ElementCall.module.css (isolation, contain: layout paint)</text>
-  <text x="102" y="284" class="tag">attributes, theme: src/useTheme.ts, Decoration in component/index.tsx</text>
+      <g data-in="portal">
+        <rect data-box="portal" x="60" y="432" width="480" height="116" rx="8" fill="#e6f6ee" stroke="#0b8a4e" stroke-width="2.5"/>
+        <rect x="448" y="440" width="82" height="20" rx="10" fill="#0b8a4e"/>
+        <text x="489" y="454" class="s b white" text-anchor="middle" font-size="11.5">PORTAL</text>
+        <text x="74" y="458" class="code c b ec">&lt;div data-element-call-portal</text>
+        <text x="74" y="477" class="code c ec" xml:space="preserve">     class="cpd-theme-light" data-platform="desktop"&gt;</text>
+        <rect x="74" y="492" width="214" height="32" rx="6" fill="#ffffff" stroke="#9fd5b9"/>
+        <text x="181" y="513" class="s" text-anchor="middle" fill="#1b1d22">Compound tooltips &amp; menus</text>
+        <text x="300" y="506" class="s">Made by CallPortalRoot, so what</text>
+        <text x="300" y="523" class="s">floats out of the root is styled too</text>
+      </g>
 
-  <!-- div.content -->
-  <rect x="106" y="296" width="470" height="70" rx="4" fill="#ffffff" stroke="#66bb6a"/>
-  <text x="120" y="316"><tspan class="mono">div.content</tspan> → CallView …</text>
-  <rect x="124" y="326" width="200" height="28" rx="4" fill="#f1f8e9" stroke="#66bb6a"/>
-  <text x="136" y="345" class="mono">&lt;h3&gt;</text>
-  <text x="176" y="345">in the call view</text>
-  <text x="306" y="346" class="ok">✓</text>
+      <text x="60" y="594" class="t">The host's own <tspan class="code">&lt;h1&gt;</tspan>s, tooltips and menus</text>
+      <text x="540" y="594" class="s bad" text-anchor="end">gets no EC styles</text>
+    </g>
+  </g>
 
-  <!-- Modal -->
-  <rect x="106" y="378" width="470" height="72" rx="4" fill="#ffffff" stroke="#66bb6a"/>
-  <text x="120" y="398">Modal / Drawer <tspan class="tag">src/Modal.tsx: Drawer.Portal container = root element</tspan></text>
-  <rect x="124" y="410" width="200" height="28" rx="4" fill="#f1f8e9" stroke="#66bb6a"/>
-  <text x="136" y="429" class="mono">&lt;h3&gt;</text>
-  <text x="176" y="429">modal title</text>
-  <text x="306" y="430" class="ok">✓</text>
+  <!-- Arrows: rules land on root and portal only -->
+  <path d="M606,150 h-8 v368 h8" fill="none" stroke="#0b8a4e" stroke-width="2.5"/>
+  <line x1="598" y1="318" x2="530" y2="330" stroke="#0b8a4e" stroke-width="2.5" marker-end="url(#g)"/>
+  <line x1="598" y1="470" x2="546" y2="488" stroke="#0b8a4e" stroke-width="2.5" marker-end="url(#g)"/>
+  <line x1="606" y1="589" x2="560" y2="589" stroke="#b42318" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#r)"/>
+  <!-- ============ Right: writing a rule ============ -->
+  <text x="610" y="132" class="label">WRITING A RULE: THREE WAYS TO STAY INSIDE</text>
 
-  <!-- EC portal container -->
-  <rect x="50" y="502" width="580" height="160" rx="5" fill="#e3f2fd" stroke="#1565c0" stroke-width="2"/>
-  <text x="64" y="524" class="mono b">div[data-element-call-portal][data-platform].cpd-theme-dark</text>
-  <text x="64" y="544" class="tag">created by component/CallPortalRoot.tsx, appended to EW's portalRoot:</text>
-  <text x="64" y="558" class="tag">this body, or the PiP window's body while the call is in Picture-in-Picture</text>
-  <text x="64" y="574" class="tag">theme + platform: src/useTheme.ts via usePortalElement (src/RootElementContext.ts)</text>
+  <g data-in="c1">
+    <rect data-box="c1" x="610" y="144" width="460" height="96" rx="8" fill="#ffffff" stroke="#0b8a4e" stroke-width="1.5"/>
+    <circle cx="637" cy="163" r="10" fill="#0b8a4e"/><text x="637" y="168" class="s b white" text-anchor="middle">1</text><text x="654" y="168" class="t b">A class of the CSS module's own</text>
+    <text x="626" y="190" class="s">Hashed at build time, so only Element Call's markup has it.</text>
+    <text x="626" y="222" class="code c" xml:space="preserve">.buttons { … }   →   <tspan class="ec">._buttons_1aupu_37</tspan> { … }</text>
+  </g>
 
-  <rect x="70" y="586" width="540" height="64" rx="4" fill="#ffffff" stroke="#64b5f6"/>
-  <text x="84" y="606">Compound tooltip / menu <tspan class="tag">floated here by Compound's PortalRoot</tspan></text>
-  <rect x="88" y="614" width="220" height="28" rx="4" fill="#e8f4fd" stroke="#64b5f6"/>
-  <text x="100" y="633" class="mono">&lt;h3&gt;</text>
-  <text x="140" y="633">in a floated menu</text>
-  <text x="290" y="634" class="ok">✓</text>
+  <g data-in="c2">
+    <rect data-box="c2" x="610" y="252" width="460" height="130" rx="8" fill="#ffffff" stroke="#0b8a4e" stroke-width="1.5"/>
+    <circle cx="637" cy="271" r="10" fill="#0b8a4e"/><text x="637" y="276" class="s b white" text-anchor="middle">2</text><text x="654" y="276" class="t b">Element defaults: prefix with root and portal</text>
+    <text x="626" y="302" class="code c ec">:where([data-element-call-root],</text>
+    <text x="626" y="320" class="code c ec" xml:space="preserve">       [data-element-call-portal]) <tspan fill="#1b1d22">h1 { … }</tspan></text>
+    <text x="626" y="346" class="s">base.css and normalize.css. :where() weighs nothing, so</text>
+    <text x="626" y="364" class="s">specificity is unchanged. Custom properties go here, not :root.</text>
+  </g>
 
-  <!-- EW's own floated UI -->
-  <rect x="50" y="676" width="580" height="42" rx="5" fill="#eceff1" stroke="#90a4ae"/>
-  <text x="64" y="702">EW's own Compound tooltips / menus <tspan class="tag">not inside EC's root or portal container</tspan></text>
-  <text x="604" y="703" class="no">✗</text>
+  <g data-in="c3">
+    <rect data-box="c3" x="610" y="394" width="460" height="130" rx="8" fill="#ffffff" stroke="#0b8a4e" stroke-width="1.5"/>
+    <circle cx="637" cy="413" r="10" fill="#0b8a4e"/><text x="637" y="418" class="s b white" text-anchor="middle">3</text><text x="654" y="418" class="t b">Needs a global class? Name root and portal too</text>
+    <text x="626" y="444" class="code c ec">:where([data-element-call-root],</text>
+    <text x="626" y="462" class="code c ec" xml:space="preserve">       [data-element-call-portal])<tspan fill="#1b1d22">:is(</tspan></text>
+    <text x="626" y="480" class="code c" xml:space="preserve">  :global(.cpd-theme-dark), …) { .buttons { … } }</text>
+    <text x="626" y="506" class="s">The host's page carries Compound's theme classes too.</text>
+  </g>
 
-  <!-- reach of EC's scoped selectors -->
-  <rect x="82" y="186" width="516" height="282" rx="8" class="reach"/>
-  <rect x="44" y="496" width="592" height="172" rx="8" class="reach"/>
+  <g data-in="c4">
+    <rect data-box="c4" x="610" y="536" width="460" height="178" rx="8" fill="#fdf0ef" stroke="#b42318" stroke-width="1.5" stroke-dasharray="6 4"/>
+    <text x="626" y="560" class="t b bad">✕ Leaks: these match the host's page</text>
+    <text x="626" y="583" class="code c" xml:space="preserve">h1 { … }    :root { --font-scale: 1 }</text>
+    <text x="626" y="604" class="code c" xml:space="preserve">:global(.cpd-theme-dark) .buttons { … }</text>
+    <text x="626" y="628" class="s bad">Matches via the host's dark &lt;html&gt;: a light call gets dark buttons.</text>
+    <line x1="626" y1="644" x2="1054" y2="644" stroke="#f0c4bf"/>
+    <text x="626" y="664" class="s">Prohibited by the guards below:</text>
+    <text x="626" y="682" class="s"><tspan class="code" fill="#1b1d22">src/base.css.test.ts</tspan> fails on all three,</text>
+    <text x="626" y="700" class="s"><tspan class="code" fill="#1b1d22">scripts/check-component-bundle.mjs</tspan> on the first two.</text>
+  </g>
 
-  <!-- ================= h3 notes ================= -->
+  <g transform="translate(0,94)">
+  <!-- ============ Cascade layers ============ -->
+  <text x="30" y="672" class="label">WHO WINS A TIE: THE HOST'S CASCADE LAYERS</text>
+  <text x="30" y="698" class="code c">@layer normalize, compound-legacy, compound-tokens, compound-web, shared-components, app-web;</text>
+  <text x="1070" y="698" class="s" text-anchor="end">Element Web</text>
 
-  <!-- 1 -->
-  <rect x="750" y="52" width="490" height="174" rx="6" fill="#fbf8ff" stroke="#c297ff"/>
-  <circle cx="770" cy="72" r="11" fill="#8250df"/>
-  <text x="770" y="76" fill="#fff" text-anchor="middle" class="b">1</text>
-  <text x="790" y="77" class="b">Source: Element Call's own stylesheets</text>
-  <text x="790" y="100" class="tag"><tspan class="mono">src/base.css</tspan>, in <tspan class="mono">@layer compound-legacy</tspan></text>
-  <text x="790" y="120" class="mono">h3 {</text>
-  <text x="806" y="136" class="mono">font-weight: 600;</text>
-  <text x="806" y="152" class="mono">font-size: var(--font-size-subtitle);</text>
-  <text x="790" y="168" class="mono">}</text>
-  <text x="790" y="192" class="tag"><tspan class="mono">src/room/InviteModal.module.css</tspan>, the modal's copy-link button</text>
-  <text x="790" y="212" class="mono">.button { width: 100%; }</text>
+  <g data-in="bar">
+    <rect data-box="bar" x="30" y="712" width="1040" height="40" fill="none"/>
+    <rect x="30" y="712" width="126" height="40" rx="4" fill="#e6f6ee" stroke="#0b8a4e"/>
+    <text x="93" y="737" class="code c" text-anchor="middle">normalize</text>
+    <rect x="158" y="712" width="148" height="40" rx="4" fill="#e6f6ee" stroke="#0b8a4e"/>
+    <text x="232" y="737" class="code c" text-anchor="middle">compound-legacy</text>
+    <rect x="308" y="712" width="148" height="40" rx="4" fill="#e7effa" stroke="#3b6fb6"/>
+    <text x="382" y="737" class="code c" text-anchor="middle">compound-tokens</text>
+    <rect x="458" y="712" width="130" height="40" rx="4" fill="#e7effa" stroke="#3b6fb6"/>
+    <text x="523" y="737" class="code c" text-anchor="middle">compound-web</text>
+    <rect x="590" y="712" width="164" height="40" rx="4" fill="#eef0f3" stroke="#a0a8b2"/>
+    <text x="672" y="737" class="code c" text-anchor="middle">shared-components</text>
+    <rect x="756" y="712" width="102" height="40" rx="4" fill="#eef0f3" stroke="#a0a8b2"/>
+    <text x="807" y="737" class="code c" text-anchor="middle">app-web</text>
+    <rect x="860" y="712" width="210" height="40" rx="4" fill="#0b8a4e"/>
+    <text x="965" y="737" class="t b white" text-anchor="middle">unlayered</text>
+  </g>
 
-  <!-- 2 -->
-  <rect x="750" y="238" width="490" height="308" rx="6" fill="#fbf8ff" stroke="#c297ff"/>
-  <circle cx="770" cy="258" r="11" fill="#8250df"/>
-  <text x="770" y="262" fill="#fff" text-anchor="middle" class="b">2</text>
-  <text x="790" y="263" class="b">Component build: <tspan class="mono">component/build/scopeStylesToRoot.ts</tspan></text>
-  <text x="790" y="286" class="mono">h3:where(</text>
-  <text x="806" y="302" class="mono">[data-element-call-root],</text>
-  <text x="806" y="318" class="mono">[data-element-call-root] *,</text>
-  <text x="806" y="334" class="mono">[data-element-call-portal],</text>
-  <text x="806" y="350" class="mono">[data-element-call-portal] *</text>
-  <text x="790" y="366" class="mono">)</text>
-  <text x="790" y="388"><tspan class="mono">:where()</tspan> adds no specificity: same weight as a plain <tspan class="mono">h3</tspan>.</text>
-  <text x="790" y="412" class="mono">._button_1ibuh_15 { width: 100%; }</text>
-  <text x="790" y="432">Not rewritten: the module class already confines it.</text>
-  <line x1="764" y1="446" x2="1226" y2="446" stroke="#e1d4f5"/>
-  <text x="764" y="464" class="b">Rules that get <tspan class="mono">:where()</tspan>, all from Element Call's own files:</text>
-  <text x="764" y="482"><tspan class="mono">src/base.css</tspan> <tspan class="tag">root tokens, theme classes, typography</tspan></text>
-  <text x="764" y="499"><tspan class="mono">normalize.css</tspan> <tspan class="tag">imported by base.css into @layer normalize</tspan></text>
-  <text x="764" y="516"><tspan class="mono">*.module.css</tspan> <tspan class="tag">none: every selector there has a class</tspan></text>
-  <text x="764" y="533" class="tag">Compound's and Element Web's stylesheets never go through it.</text>
+  <!-- group brackets -->
+  <path d="M32,760 v6 h272 v-6" fill="none" stroke="#0b8a4e" stroke-width="1.5"/>
+  <text x="168" y="784" class="s ec" text-anchor="middle">Element Call's element defaults</text>
+  <path d="M310,760 v6 h276 v-6" fill="none" stroke="#3b6fb6" stroke-width="1.5"/>
+  <text x="448" y="784" class="s" text-anchor="middle" fill="#2c5591">Compound, supplied by the host</text>
+  <path d="M592,760 v6 h264 v-6" fill="none" stroke="#a0a8b2" stroke-width="1.5"/>
+  <text x="724" y="784" class="s" text-anchor="middle">the host's own</text>
+  <path d="M862,760 v6 h206 v-6" fill="none" stroke="#0b8a4e" stroke-width="1.5"/>
+  <text x="965" y="784" class="s ec" text-anchor="middle">Element Call's CSS modules</text>
 
-  <!-- 3 -->
-  <rect x="750" y="558" width="490" height="126" rx="6" fill="#fbf8ff" stroke="#c297ff"/>
-  <circle cx="770" cy="578" r="11" fill="#8250df"/>
-  <text x="770" y="582" fill="#fff" text-anchor="middle" class="b">3</text>
-  <text x="790" y="583" class="b">What it matches</text>
-  <text x="764" y="610"><tspan class="no">✗</tspan> EW's own h3: it is in neither container</text>
-  <text x="764" y="640"><tspan class="ok">✓</tspan> the h3 in the call view and in the modal (inside the root)</text>
-  <text x="764" y="670"><tspan class="ok">✓</tspan> an h3 floated into the portal container</text>
+  <line x1="160" y1="806" x2="940" y2="806" stroke="#6b7280" stroke-width="1.5" marker-end="url(#k)"/>
+  <text x="30" y="811" class="s">lower priority</text>
+  <text x="1070" y="811" class="s" text-anchor="end">higher priority</text>
 
-  <!-- 4 -->
-  <rect x="750" y="696" width="490" height="120" rx="6" fill="#fbf8ff" stroke="#c297ff"/>
-  <circle cx="770" cy="716" r="11" fill="#8250df"/>
-  <text x="770" y="720" fill="#fff" text-anchor="middle" class="b">4</text>
-  <text x="790" y="721" class="b">Cascade layer</text>
-  <text x="790" y="742">Stays in <tspan class="mono">compound-legacy</tspan>. EW's <tspan class="mono">res/css/_index.pcss</tspan> orders:</text>
-  <text x="790" y="762" class="mono">normalize, compound-legacy, compound-tokens,</text>
-  <text x="790" y="778" class="mono">compound-web, shared-components, app-web</text>
-  <text x="790" y="802">so Compound's styles win where both set the same property.</text>
+  <text x="30" y="840" class="t">The host declares this order first, then imports Element Call's style.css unlayered. Compound's component styles</text>
+  <text x="30" y="860" class="t">beat Element Call's element defaults whatever the load order; Element Call's CSS modules beat both.</text>
 
-  <!-- leaders from the h3 nodes to note 3: one lane each, no crossings -->
-  <!-- EW's own h3 → ✗ row -->
-  <path class="lead" d="M330 133 H725 V610 H750" marker-end="url(#arrow)"/>
-  <!-- call view + modal h3 → first ✓ row -->
-  <path class="lead" d="M324 340 H700 V640 H750" marker-end="url(#arrow)"/>
-  <path class="lead" d="M324 424 H700"/>
-  <!-- floated menu h3 → second ✓ row -->
-  <path class="lead" d="M308 628 H675 V670 H750" marker-end="url(#arrow)"/>
-  <circle class="dot" cx="330" cy="133" r="3"/>
-  <circle class="dot" cx="324" cy="340" r="3"/>
-  <circle class="dot" cx="324" cy="424" r="3"/>
-  <circle class="dot" cx="308" cy="628" r="3"/>
-  <circle class="dot" cx="700" cy="424" r="2.5"/>
-
-  <!-- ================= legend ================= -->
-  <rect x="750" y="830" width="490" height="112" rx="6" fill="#ffffff" stroke="#d0d7de"/>
-  <text x="766" y="852" class="b">Legend</text>
-  <rect x="766" y="864" width="18" height="12" fill="#eceff1" stroke="#90a4ae"/>
-  <text x="792" y="875">Element Web</text>
-  <rect x="896" y="864" width="18" height="12" fill="#e8f5e9" stroke="#2e7d32"/>
-  <text x="922" y="875">EC root (the call)</text>
-  <rect x="1056" y="864" width="18" height="12" fill="#e3f2fd" stroke="#1565c0"/>
-  <text x="1082" y="875">EC portal container</text>
-  <rect x="766" y="890" width="30" height="12" rx="3" class="reach"/>
-  <text x="804" y="901">what EC's scoped selectors can reach</text>
-  <path class="lead" d="M766 922 L796 922" marker-end="url(#arrow)"/>
-  <text x="804" y="926">which h3 the rule in note 3 does or does not match</text>
+  <!-- ============ Guards ============ -->
+  <text x="30" y="900" class="label">GUARDS</text>
+  <g data-in="g1">
+    <rect data-box="g1" x="30" y="910" width="512" height="66" rx="8" fill="#f6f7f9" stroke="#a0a8b2"/>
+    <text x="46" y="934" class="t"><tspan class="code b">src/base.css.test.ts</tspan><tspan class="s">  ·  pnpm test</tspan></text>
+    <text x="46" y="958" class="s">Checks the source files for rules 1–3 above.</text>
+  </g>
+  <g data-in="g2">
+    <rect data-box="g2" x="558" y="910" width="512" height="66" rx="8" fill="#f6f7f9" stroke="#a0a8b2"/>
+    <text x="574" y="934" class="t"><tspan class="code b">scripts/check-component-bundle.mjs</tspan><tspan class="s">  ·  every PR</tspan></text>
+    <text x="574" y="958" class="s">Fails the build if a built selector could match outside Element Call.</text>
+  </g>
+  </g>
 </svg>
