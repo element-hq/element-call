@@ -80,6 +80,9 @@ describe("Publisher", () => {
     let publisher: Publisher;
     // Resolved by default; a test takes hold of it to stretch the track creation
     let createTracksLock: Promise<void>;
+    // Resolved by default; a test takes hold of it to stretch a track's
+    // upstream pause or resume, as a slow RTCRtpSender.replaceTrack would
+    let replaceTrack: (source: Track.Source) => Promise<void>;
 
     const microphone: PublishRequest = { source: "microphone" };
     const camera: PublishRequest = { source: "camera" };
@@ -95,7 +98,11 @@ describe("Publisher", () => {
 
     beforeEach(() => {
       createTracksLock = Promise.resolve();
-      participant = fakeLocalParticipant(async () => createTracksLock);
+      replaceTrack = async (): Promise<void> => Promise.resolve();
+      participant = fakeLocalParticipant(
+        async () => createTracksLock,
+        async (source) => replaceTrack(source),
+      );
       room = {
         options: {},
         setE2EEEnabled: () => undefined,
@@ -222,6 +229,48 @@ describe("Publisher", () => {
       await flushPromises();
 
       expect(track(Track.Source.Microphone)!.isUpstreamPaused).toBe(false);
+    });
+
+    // LiveKit flips isUpstreamPaused only once the pause holds the track's
+    // lock: a pause asked for just before the member publishes is not yet
+    // visible on the track, and must not land after the publishing.
+    it("resumes a track whose pause was still queued when the member publishes", async () => {
+      want(microphone, camera);
+      participant.on(
+        ParticipantEvent.LocalTrackPublished,
+        (publication: LocalTrackPublication) => {
+          if (publication.source === Track.Source.Camera)
+            void publisher.startPublishing();
+        },
+      );
+
+      publisher.start();
+      await flushPromises();
+
+      expect(track(Track.Source.Microphone)!.isUpstreamPaused).toBe(false);
+      expect(track(Track.Source.Camera)!.isUpstreamPaused).toBe(false);
+    });
+
+    // A pause waits on RTCRtpSender.replaceTrack, which can take a while
+    it("pauses every track at once, and resumes them all once the member publishes mid-pause", async () => {
+      want(microphone, camera);
+      const sender = Promise.withResolvers<void>();
+      replaceTrack = async (source): Promise<void> =>
+        source === Track.Source.Microphone ? sender.promise : Promise.resolve();
+
+      publisher.start();
+      await flushPromises();
+      // A slow microphone does not hold up pausing the camera
+      expect(track(Track.Source.Microphone)!.isUpstreamPaused).toBe(true);
+      expect(track(Track.Source.Camera)!.isUpstreamPaused).toBe(true);
+
+      const publishing = publisher.startPublishing();
+      sender.resolve();
+      await publishing;
+      await flushPromises();
+
+      expect(track(Track.Source.Microphone)!.isUpstreamPaused).toBe(false);
+      expect(track(Track.Source.Camera)!.isUpstreamPaused).toBe(false);
     });
 
     it("mutes and unmutes a track", async () => {
@@ -498,8 +547,23 @@ function handedOver(
   };
 }
 
-function fakeLocalTrack(source: Track.Source): LocalTrack {
+function fakeLocalTrack(
+  source: Track.Source,
+  replaceTrack: (source: Track.Source) => Promise<void>,
+): LocalTrack {
   const state = { isMuted: false, isUpstreamPaused: false };
+  // As in LiveKit, a pause or resume queues on the track's lock, flips the
+  // flag only once it holds it, and then waits on the sender
+  let upstreamLock = Promise.resolve();
+  const setUpstreamPaused = async (paused: boolean): Promise<void> => {
+    const run = upstreamLock.then(async () => {
+      if (state.isUpstreamPaused === paused) return;
+      state.isUpstreamPaused = paused;
+      await replaceTrack(source);
+    });
+    upstreamLock = run.catch(() => undefined);
+    return run;
+  };
   const track = {
     source,
     get isMuted() {
@@ -517,14 +581,8 @@ function fakeLocalTrack(source: Track.Source): LocalTrack {
       state.isMuted = false;
       return Promise.resolve(track);
     }),
-    pauseUpstream: vi.fn(async () => {
-      state.isUpstreamPaused = true;
-      return Promise.resolve();
-    }),
-    resumeUpstream: vi.fn(async () => {
-      state.isUpstreamPaused = false;
-      return Promise.resolve();
-    }),
+    pauseUpstream: vi.fn(async () => setUpstreamPaused(true)),
+    resumeUpstream: vi.fn(async () => setUpstreamPaused(false)),
   };
   return track as unknown as LocalTrack;
 }
@@ -536,6 +594,8 @@ function fakeLocalTrack(source: Track.Source): LocalTrack {
  */
 function fakeLocalParticipant(
   createTracksLock: () => Promise<void>,
+  replaceTrack: (source: Track.Source) => Promise<void> = async () =>
+    Promise.resolve(),
 ): LocalParticipant {
   const engine = {
     client: { sendUpdateLocalMetadata: vi.fn() },
@@ -565,8 +625,10 @@ function fakeLocalParticipant(
 
   vi.spyOn(participant, "createTracks").mockImplementation(async (opts) => {
     const tracks: LocalTrack[] = [];
-    if (opts?.audio) tracks.push(fakeLocalTrack(Track.Source.Microphone));
-    if (opts?.video) tracks.push(fakeLocalTrack(Track.Source.Camera));
+    if (opts?.audio)
+      tracks.push(fakeLocalTrack(Track.Source.Microphone, replaceTrack));
+    if (opts?.video)
+      tracks.push(fakeLocalTrack(Track.Source.Camera, replaceTrack));
     await createTracksLock();
     return tracks;
   });
