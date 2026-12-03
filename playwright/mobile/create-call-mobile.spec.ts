@@ -58,9 +58,7 @@ mobileTest(
     // ========
     // ACT: The other user use the invite link to join the call as a guest
     // ========
-    const guestInviteeContext = await browser.newContext({
-      reducedMotion: "reduce",
-    });
+    const guestInviteeContext = await browser.newContext();
     const guestPage = await guestInviteeContext.newPage();
     await guestPage.goto(inviteLink + "&controlledAudioDevices=true");
 

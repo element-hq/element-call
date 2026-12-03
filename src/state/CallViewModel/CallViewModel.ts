@@ -14,7 +14,6 @@ import {
   type EncryptionSystem,
   generateItems,
   type LocalAudioMediaTrack,
-  type LocalMediaTrack,
   type LocalRTCMember,
   type LocalVideoMediaTrack,
   type RTCParticipation,
@@ -29,6 +28,7 @@ import {
 } from "@element-hq/matrixrtc-sdk";
 import {
   KnownMembership,
+  type MatrixClient,
   type Room as MatrixRoom,
   type RoomMember,
   RoomStateEvent,
@@ -38,6 +38,7 @@ import {
   combineLatest,
   distinctUntilChanged,
   filter,
+  firstValueFrom,
   fromEvent,
   map,
   merge,
@@ -78,14 +79,20 @@ import {
   type ReactionInfo,
   type ReactionOption,
 } from "../../reactions";
-import { shallowEquals as shallowArrayEquals } from "../../utils/array";
-import { shallowEquals as shallowObjectEquals } from "../../utils/object";
-import { type MediaDevice, type MediaDevices } from "../MediaDevices";
-import { type Handler, type MuteStates } from "../MuteStates";
+import { type BackgroundEffectsState } from "../BackgroundEffects";
+import { shallowEquals as arrayShallowEquals } from "../../utils/array";
+import { type MediaDevices } from "../MediaDevices";
+import { type MuteStates } from "../MuteStates";
+import {
+  followDevice,
+  followMuteState,
+  followProcessor,
+  type TrackSupply,
+} from "../localMediaControls";
 import { HeaderStyle, type UrlParams } from "../../UrlParams";
 import { type HostBridge, nullHostBridge } from "../../HostBridge";
 import {
-  type Alignment,
+  layoutShallowEquals,
   type Layout,
   type LayoutMedia,
   type WindowMode,
@@ -108,6 +115,7 @@ import {
   createCallNotificationLifecycle$,
   createReceivedDecline$,
 } from "./CallNotificationLifecycle.ts";
+import { createFunctionalMembers$ } from "./FunctionalMembers.ts";
 import {
   type LayoutSwitchViewModel,
   createLayoutSwitchViewModel,
@@ -126,6 +134,7 @@ import {
   type RingingMediaViewModel,
 } from "../media/RingingMediaViewModel.ts";
 import { type GridTileViewModel } from "../TileViewModel.ts";
+import { createFloatingTile } from "../FloatingTile.ts";
 
 /** How a call captures and encodes the tracks it publishes. */
 export interface CaptureSettings {
@@ -135,14 +144,16 @@ export interface CaptureSettings {
 }
 
 /**
- * What to publish for a microphone or camera: the device the user picked and
- * the host's capture settings. The video processor is not in here; the call
- * attaches it to the camera track once that exists.
+ * What to publish for a microphone or camera: the device the user picked, the
+ * host's capture settings and, for the camera, the video processor, so that
+ * the track starts with it rather than letting the room through while it is
+ * built.
  */
 export function publishRequest(
   source: "microphone" | "camera",
   mediaDevices: MediaDevices,
   capture: CaptureSettings,
+  processor?: VideoProcessor,
 ): PublishRequest {
   return source === "microphone"
     ? {
@@ -154,6 +165,7 @@ export function publishRequest(
         source,
         deviceId: mediaDevices.videoInput.selected$.value?.id,
         capture: capture.camera,
+        ...(processor && { processor }),
       };
 }
 
@@ -162,24 +174,68 @@ export function initialPublishRequests(
   muteStates: MuteStates,
   mediaDevices: MediaDevices,
   capture: CaptureSettings,
+  effects?: BackgroundEffectsState,
 ): PublishRequest[] {
   const requests: PublishRequest[] = [];
   if (muteStates.audio.enabled$.value)
     requests.push(publishRequest("microphone", mediaDevices, capture));
-  if (muteStates.video.enabled$.value)
-    requests.push(publishRequest("camera", mediaDevices, capture));
+  // Left out while the processor is prepared; the call publishes it after
+  if (muteStates.video.enabled$.value && effects?.wait !== "preparing")
+    requests.push(
+      publishRequest("camera", mediaDevices, capture, effects?.processor),
+    );
   return requests;
 }
 
-export interface CallViewModelOptions {
+/**
+ * What the call is made of: the room, the participation, the devices, the
+ * things with no sensible default. How the host wants it to behave is in
+ * {@link CallViewModelOptions} instead.
+ */
+export interface CallViewModelProps {
+  rtcParticipation: RTCParticipation;
+  /** A call is permanently tied to a single Matrix room. */
+  matrixRoom: Pick<
+    MatrixRoom,
+    | "roomId"
+    | "getMembersWithMembership"
+    | "_unstable_getStickyEvents"
+    | "getLiveTimeline"
+    | "on"
+    | "off"
+  >;
+  client: Pick<MatrixClient, "getUserId" | "getDeviceId">;
+  mediaDevices: MediaDevices;
+  muteStates: MuteStates;
   encryptionSystem: EncryptionSystem;
+  /**
+   * The size of the space the call is drawn in: the page when Element Call
+   * owns it, or the container a host mounted it in when it is a component.
+   * The layout — whether the call is shown full size, flat, narrow or as a
+   * picture-in-picture — follows this rather than the size of the window, so
+   * that a component shrunk by its host adapts even though the window has not
+   * changed.
+   */
+  viewSize$: Behavior<{ width: number; height: number }>;
+  handsRaisedSubject$: Observable<Record<string, RaisedHandInfo>>;
+  reactionsSubject$: Observable<Record<string, ReactionInfo>>;
+}
+
+/**
+ * How the host wants the call to behave. Every field is optional and defaults
+ * to what standalone Element Call does, so `{}` is a working standalone call.
+ * What the call is made of is in {@link CallViewModelProps} instead. A test
+ * that wants to replace behaviour mocks the dependency it comes from rather
+ * than adding an option here.
+ */
+export interface CallViewModelOptions {
   /**
    * How our tracks are captured and encoded; the browser's and LiveKit's
    * defaults otherwise.
    */
   capture?: CaptureSettings;
-  /** Background blur and the like, applied to the camera as it changes. */
-  videoProcessor$?: Behavior<VideoProcessor | undefined>;
+  /** The background effects state (preparing, supported...) including the processor itself. */
+  backgroundEffectsState$?: Behavior<BackgroundEffectsState>;
   /**
    * The application hosting Element Call, which can ask it to hang up and wants
    * to know when the user joins or leaves. Defaults to no host.
@@ -208,17 +264,6 @@ export interface CallViewModelOptions {
    * Defaults to none sent.
    */
   sentCallNotification$?: Observable<CallNotificationWrapper | null>;
-  /**
-   * The size of the space the call is drawn in: the page when Element Call
-   * owns it, or the container a host mounted it in when it is a component.
-   * The layout — whether the call is shown full size, flat, narrow or as a
-   * picture-in-picture — follows this rather than the size of the window, so
-   * that a component shrunk by its host adapts even though the window has not
-   * changed.
-   */
-  windowSize$: Behavior<{ width: number; height: number }>;
-  /** Optional behavior overriding for the screensharing, for testing */
-  toggleScreensharing?: () => void;
 }
 
 /**
@@ -259,7 +304,6 @@ const showFooterMs = 4000;
 
 interface LayoutScanState {
   layout: Layout | null;
-  overflowing: boolean;
   tiles: TileStore;
 }
 
@@ -354,6 +398,8 @@ export interface CallViewModel {
   keyRotationSuppressed$: Behavior<boolean>;
   /** The local member, once our membership has been seen in the room. */
   localMember$: Behavior<LocalRTCMember | null>;
+  /** Our own camera track, while one is published. */
+  camera$: Behavior<LocalVideoMediaTrack | undefined>;
   remoteMembers$: Behavior<RemoteRTCMember[]>;
   /** The transports the client holds a connection to, for the developer panel. */
   connectedTransports$: Behavior<TransportMetadata[]>;
@@ -410,10 +456,6 @@ export interface CallViewModel {
    * and header as overlays.
    */
   edgeToEdge$: Behavior<boolean>;
-  /**
-   * Whether the call layout is overflowing the interface (causing it to scroll).
-   */
-  overflowing$: Behavior<boolean>;
 
   /**
    * Whether modals such as settings and reactions should be accessible at all.
@@ -453,17 +495,20 @@ export interface CallViewModel {
  */
 export function createCallViewModel$(
   scope: ObservableScope,
-  rtcParticipation: RTCParticipation,
-  // A call is permanently tied to a single Matrix room
-  matrixRoom: MatrixRoom,
-  mediaDevices: MediaDevices,
-  muteStates: MuteStates,
-  options: CallViewModelOptions,
-  handsRaisedSubject$: Observable<Record<string, RaisedHandInfo>>,
-  reactionsSubject$: Observable<Record<string, ReactionInfo>>,
+  {
+    rtcParticipation,
+    matrixRoom,
+    client,
+    mediaDevices,
+    muteStates,
+    encryptionSystem,
+    viewSize$,
+    handsRaisedSubject$,
+    reactionsSubject$,
+  }: CallViewModelProps,
+  options: CallViewModelOptions = {},
 ): CallViewModel {
   const logger = rootLogger.getChild("[CallViewModel]");
-  const client = matrixRoom.client;
   const userId = client.getUserId();
   const deviceId = client.getDeviceId();
   if (!(userId && deviceId))
@@ -479,7 +524,21 @@ export function createCallViewModel$(
     sentCallNotification$ = of(null),
   } = options;
 
-  const { capture = {}, videoProcessor$ = constant(undefined) } = options;
+  const {
+    capture = {},
+    backgroundEffectsState$ = constant<BackgroundEffectsState>({
+      supported: false,
+      processor: undefined,
+    }),
+  } = options;
+  const videoProcessor$ = scope.behavior(
+    backgroundEffectsState$.pipe(map(({ processor }) => processor)),
+  );
+  // Resolves once it is known whether the processor builds
+  const processorKnown = async (): Promise<unknown> =>
+    firstValueFrom(
+      backgroundEffectsState$.pipe(filter(({ wait }) => wait !== "preparing")),
+    );
   const localTracks$ = scope.behavior<
     (LocalAudioMediaTrack | LocalVideoMediaTrack)[]
   >(
@@ -503,72 +562,78 @@ export function createCallViewModel$(
     "screenShare",
   ) as Behavior<LocalVideoMediaTrack | undefined>;
 
-  // The mute switches drive our tracks, which report back what the device
-  // allowed, so a denied permission flips the switch back. A source is muted
-  // and unmuted while its track exists and published when it does not.
-  const followMuteState = (
-    muteState: {
-      setHandler: (handler: Handler) => void;
-      enabled$: Behavior<boolean>;
-    },
-    track$: Behavior<LocalMediaTrack | undefined>,
-    source: "microphone" | "camera",
-  ): void => {
-    // What the switch asks for, ahead of what it shows: the switch follows
-    // only once the handler has resolved
-    let desired = muteState.enabled$.value;
-    muteState.setHandler(async (enabled) => {
-      desired = enabled;
-      const track = track$.value;
-      if (track !== undefined) {
-        desired = await track.setEnabled(enabled);
-        return desired;
-      }
-      if (!enabled) return false;
-      try {
-        await rtcParticipation.publish(
-          publishRequest(source, mediaDevices, capture),
-        );
-        return true;
-      } catch (e) {
-        logger.error(`Failed to publish the ${source}`, e);
-        desired = false;
-        return false;
-      }
-    });
-    // A track that arrives after its switch was flipped off catches up with it
-    track$.pipe(scope.bind()).subscribe((track) => {
-      if (track !== undefined && !desired)
-        track.setEnabled(false).catch((e) => {
-          logger.error(`Failed to mute the ${source}`, e);
-        });
-    });
-  };
-  followMuteState(muteStates.audio, microphone$, "microphone");
-  followMuteState(muteStates.video, camera$, "camera");
-  scope.onEnd(() => {
-    muteStates.audio.unsetHandler();
-    muteStates.video.unsetHandler();
-  });
+  const processorAttached = followProcessor(
+    scope,
+    camera$,
+    videoProcessor$,
+    logger,
+  );
 
-  // The device the user picked follows onto the track as it is made and as the
-  // choice changes; the SDK does not watch the settings itself
-  const followDevice = (
-    track$: Behavior<LocalMediaTrack | undefined>,
-    device: MediaDevice<unknown, { id: string }>,
-    source: "microphone" | "camera",
-  ): void => {
-    combineLatest([track$, device.selected$])
-      .pipe(scope.bind())
-      .subscribe(([track, selected]) => {
-        if (track === undefined || selected === undefined) return;
-        track.setDevice(selected.id).catch((e) => {
-          logger.error(`Failed to switch the ${source} device`, e);
-        });
-      });
+  // A camera turned on waits for its processor to be known, then to be on
+  // the track: LiveKit restarts the track with whatever processor it has then.
+  const cameraReady = async (): Promise<void> => {
+    await processorKnown();
+    await processorAttached();
   };
-  followDevice(microphone$, mediaDevices.audioInput, "microphone");
-  followDevice(camera$, mediaDevices.videoInput, "camera");
+  const supply = (source: "microphone" | "camera"): TrackSupply => ({
+    publish: async () =>
+      rtcParticipation.publish(
+        publishRequest(
+          source,
+          mediaDevices,
+          capture,
+          source === "camera" ? videoProcessor$.value : undefined,
+        ),
+      ),
+    ready: source === "camera" ? cameraReady : undefined,
+  });
+  followMuteState(
+    scope,
+    muteStates.audio,
+    microphone$,
+    supply("microphone"),
+    "microphone",
+    logger,
+  );
+  followMuteState(
+    scope,
+    muteStates.video,
+    camera$,
+    supply("camera"),
+    "camera",
+    logger,
+  );
+  followDevice(
+    scope,
+    microphone$,
+    mediaDevices.audioInput,
+    "microphone",
+    logger,
+  );
+  followDevice(scope, camera$, mediaDevices.videoInput, "camera", logger);
+
+  // A camera wanted at the join was left out of it while the processor was
+  // prepared (see initialPublishRequests), and is published once that is known
+  if (
+    backgroundEffectsState$.value.wait === "preparing" &&
+    muteStates.video.enabled$.value
+  )
+    processorKnown()
+      .then(async () => {
+        if (camera$.value !== undefined || !muteStates.video.enabled$.value)
+          return;
+        await rtcParticipation.publish(
+          publishRequest(
+            "camera",
+            mediaDevices,
+            capture,
+            videoProcessor$.value,
+          ),
+        );
+      })
+      .catch((e) => {
+        logger.error("Failed to publish the camera", e);
+      });
 
   // The output device follows the selection onto the client the same way. A
   // host that routes audio itself picks the output outside the browser, so the
@@ -583,16 +648,6 @@ export function createCallViewModel$(
         });
       });
 
-  // Attached once the camera track exists rather than carried in the publish
-  // request, so that a new track and a change of processor take the same path
-  combineLatest([camera$, videoProcessor$])
-    .pipe(scope.bind())
-    .subscribe(([camera, processor]) => {
-      camera?.setProcessor(processor).catch((e) => {
-        logger.error("Failed to set the video processor", e);
-      });
-    });
-
   const members$ = scope.behavior<(LocalRTCMember | RemoteRTCMember)[]>(
     combineLatest(
       [rtcParticipation.localMember$, rtcParticipation.remoteMembers$],
@@ -606,6 +661,14 @@ export function createCallViewModel$(
     ),
     roomMembers(matrixRoom),
   );
+  const functionalMembers$ = createFunctionalMembers$(scope, matrixRoom);
+  const humanRoomMembers$ = scope.behavior(
+    combineLatest([matrixRoomMembers$, functionalMembers$]).pipe(
+      map(([members, functional]) =>
+        members.filter((m) => !functional.has(m.userId)),
+      ),
+    ),
+  );
 
   // TODO if we are in "unknown" state we need a loading rendering (or empty screen)
   // Otherwise it looks like we already connected and only than the ringing starts which is weird.
@@ -614,8 +677,8 @@ export function createCallViewModel$(
     memberUserIds$: scope.behavior(
       members$.pipe(map((members) => members.map((m) => m.userId))),
     ),
-    roomMemberUserIds$: scope.behavior(
-      matrixRoomMembers$.pipe(map((members) => members.map((m) => m.userId))),
+    humanRoomMemberUserIds$: scope.behavior(
+      humanRoomMembers$.pipe(map((members) => members.map((m) => m.userId))),
     ),
     sentCallNotification$,
     receivedDecline$: createReceivedDecline$(matrixRoom),
@@ -676,7 +739,7 @@ export function createCallViewModel$(
             userId: member.userId,
             rtcBackendIdentity: member.rtcBackendIdentity,
             member,
-            encryptionSystem: options.encryptionSystem,
+            encryptionSystem,
             transport$: scope.behavior(
               member.transport$.pipe(map((transport) => transport?.raw)),
             ),
@@ -830,7 +893,7 @@ export function createCallViewModel$(
               bins.sort(([, bin1], [, bin2]) => bin1 - bin2).map(([m]) => m),
             );
       }),
-      distinctUntilChanged(shallowArrayEquals),
+      distinctUntilChanged(arrayShallowEquals),
     ),
   );
 
@@ -862,13 +925,18 @@ export function createCallViewModel$(
       [ringingMedia$, screenShares$, spotlightSpeaker$, localUserMediaForPip$],
       (ringing, screenShares, speaker, localPip) =>
         computeSpotlight({ ringing, screenShares, speaker, localPip }),
-    ).pipe(distinctUntilChanged(shallowObjectEquals)),
+    ).pipe(
+      distinctUntilChanged(
+        (a, b) =>
+          arrayShallowEquals(a.spotlight, b.spotlight) && a.pip === b.pip,
+      ),
+    ),
   );
 
   const spotlight$ = scope.behavior<MediaViewModel[]>(
     spotlightAndPip$.pipe(
       map(({ spotlight }) => spotlight),
-      distinctUntilChanged<MediaViewModel[]>(shallowArrayEquals),
+      distinctUntilChanged<MediaViewModel[]>(arrayShallowEquals),
     ),
   );
 
@@ -885,7 +953,7 @@ export function createCallViewModel$(
   // A guess at what the window's mode should be based on the size and shape of
   // the space we have to draw in.
   const naturalWindowMode$ = scope.behavior<WindowMode>(
-    options.windowSize$.pipe(
+    viewSize$.pipe(
       map(({ width, height }) => {
         if (height <= 400 && width <= 340) return "pip";
         // Our layouts for flat windows are better at adapting to a small width
@@ -1029,7 +1097,7 @@ export function createCallViewModel$(
           desktop: platform === "desktop",
         }),
       ),
-      distinctUntilChanged(shallowObjectEquals<LayoutMedia>),
+      distinctUntilChanged(layoutShallowEquals),
     ),
   );
 
@@ -1066,18 +1134,21 @@ export function createCallViewModel$(
     layoutMedia$.pipe(
       switchMap((l) =>
         l.type === "pip" || l.type === "one-on-one-mobile"
-          ? matrixRoomMembers$.pipe(
+          ? combineLatest([
+              humanRoomMembers$,
+              members$,
+              functionalMembers$,
+            ]).pipe(
               map(
-                (members) =>
+                ([humanMembers, callMembers, functional]) =>
                   // Hide name tags by default in these layouts. For safety we
                   // still need to show them in case it wouldn't be clear who
-                  // the spotlight media belongs to.
-                  // TODO: Respect io.element.functional_members (while still
-                  // being careful to never show a functional member's media
-                  // without a name tag!)
+                  // the spotlight media belongs to: a third person in the room,
+                  // or a functional member in the call.
                   // TODO: Only hide name tags in DMs, not group chats that just
                   // happen to have only 2 users
-                  members.length > 2,
+                  humanMembers.length > 2 ||
+                  callMembers.some((m) => functional.has(m.userId)),
               ),
             )
           : of(true),
@@ -1221,32 +1292,28 @@ export function createCallViewModel$(
   );
 
   /**
-   * The alignment of the floating spotlight tile, if present.
+   * State of the floating spotlight tile, if present.
    */
-  const spotlightAlignment$ = new BehaviorSubject<Alignment>({
+  const floatingSpotlightTile = createFloatingTile(scope, {
     inline: "end",
     block: "end",
   });
   /**
-   * The size of the small picture-in-picture tile, if present, when in portrait.
+   * State of the small picture-in-picture tile, if present, when in landscape.
    */
-  const portraitPipSize$ = scope.behavior(
-    showFooter$.pipe(map((showFooter) => (showFooter ? "lg" : "sm"))),
-  );
-  /**
-   * The alignment of the small picture-in-picture tile, if present, when in portrait.
-   */
-  const portraitPipAlignment$ = new BehaviorSubject<Alignment>({
-    inline: "end",
-    block: "end",
-  });
-  /**
-   * The alignment of the small picture-in-picture tile, if present, when in landscape.
-   */
-  const landscapePipAlignment$ = new BehaviorSubject<Alignment>({
+  const landscapePipTile = createFloatingTile(scope, {
     inline: "end",
     block: "start",
   });
+  /**
+   * State of the small picture-in-picture tile, if present, when in portrait.
+   */
+  const portraitPipTile = {
+    ...createFloatingTile(scope, { inline: "end", block: "end" }),
+    size$: scope.behavior(
+      showFooter$.pipe(map((showFooter) => (showFooter ? "lg" : "sm"))),
+    ),
+  };
 
   // There is a cyclical dependency here: the layout algorithms want to know
   // which tiles are on screen, but to know which tiles are on screen we have to
@@ -1269,43 +1336,40 @@ export function createCallViewModel$(
           let layout: Layout;
           let newTiles: TileStore;
           let pip: GridTileViewModel | undefined;
-          let overflowing = false;
           switch (media.type) {
             case "grid":
             case "spotlight-landscape":
             case "spotlight-portrait":
               [layout, newTiles] = gridLikeLayout(
                 media,
-                spotlightAlignment$,
+                floatingSpotlightTile,
                 visibleTiles,
                 setVisibleTiles,
                 prevTiles,
               );
-              overflowing = newTiles.gridTiles.length > visibleTiles;
               break;
             case "spotlight-expanded":
               [layout, newTiles] = spotlightExpandedLayout(
                 media,
-                landscapePipAlignment$,
+                landscapePipTile,
                 prevTiles,
               );
               break;
             case "one-on-one-desktop":
               [layout, newTiles] = oneOnOneDesktopLayout(
                 media,
-                landscapePipAlignment$,
+                landscapePipTile,
                 prevTiles,
               );
-              pip = layout.pip;
+              pip = layout.pip.vm;
               break;
             case "one-on-one-mobile":
               [layout, newTiles] = oneOnOneMobileLayout(
                 media,
-                portraitPipSize$,
-                portraitPipAlignment$,
+                portraitPipTile,
                 prevTiles,
               );
-              pip = layout.pip;
+              pip = layout.pip?.vm;
               break;
             case "pip":
               [layout, newTiles] = pipLayout(media, prevTiles);
@@ -1316,9 +1380,9 @@ export function createCallViewModel$(
             tile.setShowOutline(tile === pip);
           }
 
-          return { layout, overflowing, tiles: newTiles };
+          return { layout, tiles: newTiles };
         },
-        { layout: null, overflowing: false, tiles: TileStore.empty() },
+        { layout: null, tiles: TileStore.empty() },
       ),
     ),
   );
@@ -1330,12 +1394,8 @@ export function createCallViewModel$(
     layoutInternals$.pipe(
       map(({ layout }) => layout),
       // Drop redundant layout updates before they would hit React.
-      distinctUntilChanged(shallowObjectEquals<Layout>),
+      distinctUntilChanged(layoutShallowEquals),
     ),
-  );
-
-  const overflowing$ = scope.behavior<boolean>(
-    layoutInternals$.pipe(map(({ overflowing }) => overflowing)),
   );
 
   /**
@@ -1474,8 +1534,7 @@ export function createCallViewModel$(
    * the platform cannot capture a screen, or the host hides the button.
    */
   const toggleScreenSharing =
-    options.toggleScreensharing ??
-    (hideScreensharing || !("getDisplayMedia" in (navigator.mediaDevices ?? {}))
+    hideScreensharing || !("getDisplayMedia" in (navigator.mediaDevices ?? {}))
       ? null
       : (): void => {
           const track = screenShare$.value;
@@ -1496,7 +1555,7 @@ export function createCallViewModel$(
               e instanceof Error ? e : new Error(String(e)),
             );
           });
-        });
+        };
 
   // Tell the host and the analytics about the user's joins and leaves. The
   // participation is joined by the time the view model is built on it
@@ -1538,6 +1597,7 @@ export function createCallViewModel$(
     leave,
     toggleScreenSharing: toggleScreenSharing,
     sharingScreen$: sharingScreen$,
+    camera$,
 
     tapScreen: (): void => screenTap$.next(),
     tapControls: (): void => controlsTap$.next(),
@@ -1581,7 +1641,6 @@ export function createCallViewModel$(
     settingsOpen$: settingsOpen$,
     setSettingsOpen$: setSettingsOpen$,
     edgeToEdge$,
-    overflowing$,
     earpieceMode$: earpieceMode$,
     audioOutputSwitcher$: audioOutputSwitcher$,
     reconnecting$,
@@ -1597,7 +1656,9 @@ function isPermissionDenied(e: unknown): boolean {
 }
 
 /** The members a call can be with: those in the room and those invited. */
-function roomMembers(room: MatrixRoom): RoomMember[] {
+function roomMembers(
+  room: Pick<MatrixRoom, "getMembersWithMembership">,
+): RoomMember[] {
   return room
     .getMembersWithMembership(KnownMembership.Join)
     .concat(room.getMembersWithMembership(KnownMembership.Invite));

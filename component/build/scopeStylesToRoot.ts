@@ -24,16 +24,27 @@ import selectorParser, {
  */
 export const ROOT_SELECTOR = "[data-element-call-root]";
 
+/**
+ * How the stylesheets find the container that Element Call's menus and
+ * tooltips float into, outside the root. `CallPortalRoot` creates it in the
+ * host's document; it counts as Element Call's own, the way the root does.
+ */
+export const PORTAL_SELECTOR = "[data-element-call-portal]";
+
 // Both are `:where()`, which has no specificity of its own, so the rules keep
 // exactly the weight they had before being scoped and nothing in Element Call's
 // cascade changes — only where it applies.
 //
-// The root, or anything inside it. Appended to the element a rule is about,
-// rather than prepended to the whole selector, so that a rule about the root
-// itself (its theme class, say) still matches.
-const IN_ROOT = `:where(${ROOT_SELECTOR}, ${ROOT_SELECTOR} *)`;
-// The root itself, standing in for the document.
+// The root or the portal container, or anything inside either. Appended to the
+// element a rule is about, rather than prepended to the whole selector, so that
+// a rule about the root itself (its theme class, say) still matches.
+const IN_ROOT = `:where(${ROOT_SELECTOR}, ${ROOT_SELECTOR} *, ${PORTAL_SELECTOR}, ${PORTAL_SELECTOR} *)`;
+// The root itself, standing in for the document's `html` and `body`. The page's
+// own furniture (its height, margin and background) is not the portal's.
 const IS_ROOT = `:where(${ROOT_SELECTOR})`;
+// The root and the portal container, standing in for `:root`: the custom
+// properties declared there are needed by whatever floats out of the root too.
+const IS_ROOT_OR_PORTAL = `:where(${ROOT_SELECTOR}, ${PORTAL_SELECTOR})`;
 
 /**
  * Confines a stylesheet to Element Call's root element, for the build of
@@ -45,27 +56,40 @@ const IS_ROOT = `:where(${ROOT_SELECTOR})`;
  * the host's document too. This rewrites every selector so that it matches only
  * the root or its descendants:
  *
- * - `html`, `body` and `:root` become the root element, which is what stands in
- *   for the document inside a host.
+ * - `html` and `body` become the root element, which is what stands in for the
+ *   document inside a host. `:root` becomes the root and the portal container
+ *   (see `PORTAL_SELECTOR`), so that its custom properties reach both.
  * - Everything else keeps its selector and gains `:where([data-element-call-root],
- *   [data-element-call-root] *)` on the element it styles.
- * - Selectors that already name the root are left alone, as are keyframe
- *   selectors and rules nested inside another rule, which are relative to it.
+ *   [data-element-call-root] *, [data-element-call-portal],
+ *   [data-element-call-portal] *)` on the element it styles, so that it applies
+ *   to the menus and tooltips Compound floats out of the root as well.
+ * - Selectors that already name the root or the portal container are left
+ *   alone, as are keyframe selectors and rules nested inside another rule,
+ *   which are relative to it.
  *
  * CSS modules are scoped by their class names already, so only their selectors
- * that would match by element alone — `pre` rather than `.pre` — are touched.
+ * without a class anywhere — `pre`, but neither `.pre` nor `.modal pre` — are
+ * touched. A module class on an ancestor confines a rule as well as one on the
+ * element it styles, and scoping such a rule would break it wherever Compound
+ * portals that part of Element Call out of the root, as it does menus.
  *
  * The root's custom properties are still inherited by everything inside it,
  * the way they were from `:root`. Compound's own stylesheet — the design
  * tokens, the component styles, the fonts — is not in this build at all: the
  * host supplies it, unscoped, along with its copy of Compound.
  */
-export function scopeStylesToRoot(): Plugin {
+interface Options {
+  /** Stylesheets left as they are: a host's own, which it doesn't scope. */
+  exclude?: RegExp[];
+}
+
+export function scopeStylesToRoot({ exclude = [] }: Options = {}): Plugin {
   return {
     postcssPlugin: "element-call-scope-styles-to-root",
     Once(root) {
-      const isModule =
-        root.source?.input.file?.endsWith(".module.css") ?? false;
+      const file = root.source?.input.file ?? "";
+      if (exclude.some((pattern) => pattern.test(file))) return;
+      const isModule = file.endsWith(".module.css");
       root.walkRules((rule) => {
         if (isRelative(rule)) return;
         rule.selector = (isModule ? scopeBare : scopeAll).processSync(
@@ -111,7 +135,8 @@ const scopeAll = processor(false);
 const scopeBare = processor(true);
 
 function scopeSelector(selector: Selector, isModule: boolean): void {
-  if (String(selector).includes(ROOT_SELECTOR)) return;
+  const text = String(selector);
+  if (text.includes(ROOT_SELECTOR) || text.includes(PORTAL_SELECTOR)) return;
 
   const compounds = splitCompounds(selector);
   if (compounds.length === 0) return;
@@ -119,12 +144,16 @@ function scopeSelector(selector: Selector, isModule: boolean): void {
   // Something said of the document is said of the root instead
   const document = compounds[0].find(isDocumentSelector);
   if (document !== undefined) {
-    document.replaceWith(pseudo(IS_ROOT));
+    document.replaceWith(
+      pseudo(document.value === ":root" ? IS_ROOT_OR_PORTAL : IS_ROOT),
+    );
     return;
   }
 
+  if (isModule && compounds.some((c) => c.some((n) => n.type === "class")))
+    return;
+
   const subject = compounds.at(-1)!;
-  if (isModule && subject.some((node) => node.type === "class")) return;
 
   // Pseudo-elements have to come last in a compound selector
   const pseudoElement = subject.find(isPseudoElement);

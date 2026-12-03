@@ -5,7 +5,7 @@
     "schedule:monthly",
     ":enableVulnerabilityAlertsWithLabel(security)"
   ],
-  "addLabels": ["dependencies"],
+  "labels": ["dependencies"],
   "minimumReleaseAge": "5 days",
   "packageRules": [
     {
@@ -16,7 +16,8 @@
     {
       "groupName": "GitHub Actions",
       "matchDepTypes": ["action"],
-      "pinDigests": true
+      "pinDigests": true,
+      "labels": ["PR-Task"]
     },
     {
       "description": "Disable Renovate for packages we want to monitor ourselves",
@@ -27,12 +28,14 @@
     {
       "groupName": "matrix-widget-api",
       "matchDepNames": ["matrix-widget-api"],
-      "extends": ["schedule:weekly"]
+      "extends": ["schedule:weekly"],
+      "minimumReleaseAge": null
     },
     {
       "groupName": "Compound",
       "matchPackageNames": ["@vector-im/compound-{/,}**"],
-      "extends": ["schedule:weekly"]
+      "extends": ["schedule:weekly"],
+      "minimumReleaseAge": null
     },
     {
       "groupName": "LiveKit client",
@@ -69,7 +72,8 @@
       "matchUpdateTypes": ["digest"],
       "schedule": ["* 0-3 * * *"],
       "minimumReleaseAge": null,
-      "automerge": true
+      "automerge": true,
+      "labels": ["PR-Task"]
     }
   ],
   "semanticCommits": "disabled",

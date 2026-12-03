@@ -12,7 +12,9 @@ Please see LICENSE in the repository root for full details.
  */
 
 import {
+  type RTCCallIntent,
   type RTCNotificationType,
+  type SlotDescription,
   type Transport,
 } from "matrix-js-sdk/lib/matrixrtc";
 import { type Observable } from "rxjs";
@@ -20,6 +22,7 @@ import { type Observable } from "rxjs";
 import { type Behavior } from "./reactive/Behavior";
 import {
   type LocalAudioMediaTrack,
+  type LocalMedia,
   type LocalMemberMedia,
   type LocalVideoMediaTrack,
   type MediaSource,
@@ -41,13 +44,9 @@ export { MatrixRTCError } from "./errors";
 // Slot
 
 export interface RTCSlotOptions {
-  /** The application the slot belongs to, as named in the membership. Default `m.call`. */
-  application?: string;
-  /** The application's slot in the room. Default `ROOM`. */
-  id?: string;
-  /** How memberships and keys in this slot are written. Resolved by the host. */
-  matrixRTCMode: MatrixRTCMode;
   encryptionSystem: EncryptionSystem;
+  /** Which slot of the room to join. Defaults to the room's call, `m.call#ROOM`. */
+  slotDescription?: SlotDescription;
 }
 
 /**
@@ -79,17 +78,32 @@ export interface RTCSlot {
   join(options: RTCParticipationOptions): RTCParticipation; // Maybe MediaSession,
 }
 
+/**
+ * The slot as its participation sees it: members, status and identity, without
+ * `join` and `participation$`, which belong to whoever joins.
+ */
+export type ParticipationSlot = Omit<RTCSlot, "join" | "participation$">;
+
 // ---------------------------------------------------------------------------
 // Participation
 
 export interface RTCParticipationOptions {
   /**
-   * Published at the join; `publish` on the participation adds to it from then
-   * on. Kept as an option, rather than only the method, because the LiveKit
-   * backend reads the initial requests to build the room's default capture
-   * options before the first connection exists.
+   * What the local member publishes at the join: requests the SDK captures
+   * itself, or the media a lobby captured ahead of the join, which the
+   * participation takes over (its tracks leave `media.tracks$`) and publishes
+   * in place of capturing. `publish` on the participation adds to either from
+   * then on. Kept as an option, rather than only the method, because the
+   * LiveKit backend reads it to build the room's default capture options
+   * before the first connection exists.
    */
-  publish: PublishRequest[];
+  publish: PublishRequest[] | LocalMedia;
+  /**
+   * How our membership and keys are written: the member id and whether the
+   * membership is a sticky event. Resolved by the host. Others' memberships
+   * are read whatever their mode.
+   */
+  matrixRTCMode: MatrixRTCMode;
   /**
    * LEGACY
    *
@@ -100,10 +114,13 @@ export interface RTCParticipationOptions {
    */
   sendNotificationType?: RTCNotificationType;
   /**
+   * The kind of call the local member intends to take part in: `"m.audio"`
+   * or `"m.video"`. Carried by the membership as a field of its own.
+   */
+  callIntent?: RTCCallIntent;
+  /**
    * Whatever the application wants to say about itself in the membership,
-   * under namespaced keys. Opaque to the SDK, apart from `m.call.intent`
-   * (`"audio"` or `"video"`), which the membership format carries as a
-   * field of its own.
+   * under namespaced keys. Opaque to the SDK.
    */
   applicationData?: Record<string, unknown>;
   /** Timings the host has configured; the defaults otherwise. */
@@ -158,7 +175,8 @@ export type ParticipationState =
 
 /** The span between our `join()` of a slot and our `leave()`. */
 export interface RTCParticipation {
-  readonly slot: RTCSlot;
+  /** Required slot information (no `join` fn and `participation`) */
+  readonly slot: ParticipationSlot;
   /** Sends the leave, tears the connections down and ends the participation. */
   leave(): void;
   state$: Behavior<ParticipationState>;
@@ -230,7 +248,7 @@ export interface DataMessage {
  * backend-specific developer panel and for connection diagnostics.
  */
 export interface TransportMetadata {
-  /** `"livekit"` today. */
+  /** `"m.livekit"` or `"livekit"` today. */
   type: string;
   /** Stable key, unique per transport in the slot: the raw transport, serialised with sorted keys. */
   id: string;
@@ -281,9 +299,15 @@ export interface RTCMember {
   deviceId: string;
   /** The membership's own id; what the Matrix 2.0 identity is derived from. */
   memberId: string;
+  /**
+   * The Matrix event currently carrying the membership, which events about
+   * it (reactions, raised hands) relate to. Changes when the membership is
+   * sent again while the member stays the same.
+   */
+  matrixEventId$: Behavior<string>;
   /** Which transport this member is on; undefined when the membership has none. */
   transport$: Behavior<TransportMetadata | undefined>;
-  /** What the member's application says about itself, e.g. `m.call.intent`. */
+  /** What the member's application says about itself, e.g. `intent`. */
   applicationData$: Behavior<Record<string, unknown>>;
 
   displayName$: Behavior<string>;

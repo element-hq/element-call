@@ -19,7 +19,14 @@ import {
 } from "@element-hq/matrixrtc-sdk";
 import { SyncState } from "matrix-js-sdk/lib/sync";
 import { BehaviorSubject, map, of, switchMap } from "rxjs";
-import { ClientEvent, type RoomMember, type MatrixClient } from "matrix-js-sdk";
+import {
+  ClientEvent,
+  KnownMembership,
+  type MatrixEvent,
+  type RoomMember,
+  type MatrixClient,
+  UNSTABLE_ELEMENT_FUNCTIONAL_USERS,
+} from "matrix-js-sdk";
 import EventEmitter from "events";
 
 import type { CallMembership } from "matrix-js-sdk/lib/matrixrtc";
@@ -29,9 +36,13 @@ import {
   createCallViewModel$,
   type CallViewModelOptions,
 } from "./CallViewModel";
-import { createSentCallNotification$ } from "./CallNotificationLifecycle";
+import {
+  createSentCallNotification$,
+  observeSentCallNotification$,
+} from "./CallNotificationLifecycle";
 import {
   mockConfig,
+  mockLiveTimeline,
   mockMatrixRoom,
   mockMatrixRoomMember,
   mockRTCParticipation,
@@ -74,6 +85,8 @@ export interface CallViewModelInputs {
   remoteParticipants$: Behavior<Participant[]>;
   rtcMembers$: Behavior<Partial<CallMembership>[]>;
   roomMembers: RoomMember[];
+  /** The user IDs the room marks as functional members (bots). */
+  functionalMembers: string[];
   /** Whether the local transport is connected. */
   connected$: Behavior<boolean>;
   speaking: Map<Participant, Behavior<boolean>>;
@@ -81,7 +94,7 @@ export interface CallViewModelInputs {
   sharingScreen: Map<Participant, Behavior<boolean>>;
   mediaDevices: MediaDevices;
   initialSyncState: SyncState;
-  windowSize$: Behavior<{ width: number; height: number }>;
+  viewSize$: Behavior<{ width: number; height: number }>;
 }
 
 export const localParticipant: Participant = { identity: "" };
@@ -100,13 +113,14 @@ export function withCallViewModel(mode: MatrixRTCMode) {
         dave,
         daveRTL,
       ],
+      functionalMembers = [],
       connected$ = constant(true),
       speaking = new Map(),
       videoEnabled = new Map(),
       sharingScreen = new Map(),
       mediaDevices = mockMediaDevices({}),
       initialSyncState = SyncState.Syncing,
-      windowSize$ = constant({ width: 1000, height: 800 }),
+      viewSize$ = constant({ width: 1000, height: 800 }),
     }: Partial<CallViewModelInputs> = {},
     continuation: (
       vm: CallViewModel,
@@ -145,7 +159,16 @@ export function withCallViewModel(mode: MatrixRTCMode) {
         }
       })() as Partial<MatrixClient> as MatrixClient,
       getMembers: () => roomMembers,
-      getMembersWithMembership: () => roomMembers,
+      getMembersWithMembership: (membership: string) =>
+        membership === KnownMembership.Join ? roomMembers : [],
+      getLiveTimeline: mockLiveTimeline((type, stateKey) =>
+        UNSTABLE_ELEMENT_FUNCTIONAL_USERS.matches(type) && stateKey === ""
+          ? ({
+              getContent: () => ({ service_members: functionalMembers }),
+            } as Partial<MatrixEvent> as MatrixEvent)
+          : null,
+      ),
+      _unstable_getStickyEvents: () => [],
     });
     const rtcSession = new MockRTCSession(room, []).withMemberships(
       rtcMembers$,
@@ -261,22 +284,25 @@ export function withCallViewModel(mode: MatrixRTCMode) {
 
     const vm = createCallViewModel$(
       scope,
-      rtcParticipation,
-      room,
-      mediaDevices,
-      muteStates,
       {
+        rtcParticipation,
+        matrixRoom: room,
+        client: room.client,
+        mediaDevices,
+        muteStates,
         encryptionSystem: { kind: E2eeType.PER_PARTICIPANT },
+        viewSize$,
+        handsRaisedSubject$: raisedHands$,
+        reactionsSubject$: reactions$,
+      },
+      {
         autoLeaveWhenOthersLeft: false,
         sentCallNotification$: createSentCallNotification$(
           scope,
-          rtcSession.asMockedSession(),
+          observeSentCallNotification$(rtcSession.asMockedSession()),
         ),
-        windowSize$,
         ...options,
       },
-      raisedHands$,
-      reactions$,
     );
     void mode;
 

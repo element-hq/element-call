@@ -7,7 +7,7 @@ Please see LICENSE in the repository root for full details.
 
 import { afterEach, describe, expect, it, type Mocked, vi } from "vitest";
 import fetchMock from "fetch-mock";
-import { ConnectionError, MatrixError } from "matrix-js-sdk";
+import { MatrixError } from "matrix-js-sdk";
 import { logger } from "matrix-js-sdk/lib/logger";
 import { type UnstableLivekitTransport } from "matrix-js-sdk/lib/matrixrtc";
 import { type CallMembershipIdentityParts } from "matrix-js-sdk/lib/matrixrtc/EncryptionManager";
@@ -20,7 +20,13 @@ import {
 } from "../../../utils/test-fixtures";
 import type * as csApi from "./csApi";
 import type * as openID from "./openID";
-import { chooseAuthFlow, delegateDelayedLeave, getSFUConfig } from ".";
+import {
+  type AuthFlow,
+  authenticateWithTransport,
+  chooseAuthFlow,
+  delegateDelayedLeave,
+  getSFUConfig,
+} from ".";
 
 const aliceId = `${aliceUserId}:${aliceDeviceId}`;
 const csApiJWTToken = createJWTToken(aliceId, "via CS API");
@@ -33,8 +39,8 @@ const client: Mocked<
     openID.ClientOpenIDParts
 > = {
   baseUrl: "https://matrix.example.org",
-  _unstable_getLivekitToken: vi.fn().mockResolvedValue({ jwt: csApiJWTToken }),
-  _unstable_delegateDelayedLeave: vi.fn().mockResolvedValue({}),
+  getLivekitToken: vi.fn().mockResolvedValue({ jwt: csApiJWTToken }),
+  delegateDelayedLeave: vi.fn().mockResolvedValue({}),
   getOpenIdToken: vi
     .fn()
     .mockResolvedValue({ access_token: "mock-openID-token" }),
@@ -66,6 +72,9 @@ const urlAndServiceUrlTransport: UnstableLivekitTransport = {
   ...urlTransport,
   ...serviceUrlTransport,
 };
+
+const viaCsApi: AuthFlow = { kind: "csApi", url: "wss://livekit.example.org" };
+const viaOpenID: AuthFlow = { kind: "openID", serviceUrl };
 
 /** The JWT service, answering each endpoint with a token that names it. */
 function mockJWTService(): void {
@@ -100,17 +109,15 @@ describe("getSFUConfig", () => {
     logger,
   };
 
-  it("uses CS API with url transport", async () => {
+  it("uses the CS API for the CS API flow", async () => {
     mockJWTService();
-    expect(
-      await getSFUConfig({ ...defaultParams, transport: urlTransport }),
-    ).toEqual(
+    expect(await getSFUConfig({ ...defaultParams, flow: viaCsApi })).toEqual(
       expect.objectContaining({
         jwt: csApiJWTToken,
         livekitAlias: "via CS API",
       }),
     );
-    expect(client._unstable_getLivekitToken).toHaveBeenCalledWith({
+    expect(client.getLivekitToken).toHaveBeenCalledWith({
       url: urlTransport.url,
       server_name: "example.org",
       room_id: roomId,
@@ -120,167 +127,163 @@ describe("getSFUConfig", () => {
     expect(jwtServiceCalls()).toEqual([]);
   });
 
-  it("does not fall back to OpenID with url transport", async () => {
+  it("reports the CS API missing where the homeserver lacks the endpoint, without falling back", async () => {
     mockJWTService();
-    client._unstable_getLivekitToken.mockRejectedValueOnce(unsupportedError);
+    client.getLivekitToken.mockRejectedValueOnce(unsupportedError);
     await expect(
-      getSFUConfig({ ...defaultParams, transport: urlTransport }),
+      getSFUConfig({ ...defaultParams, flow: viaCsApi }),
     ).rejects.toThrow(expect.any(NoMatrix2AuthorizationService));
-    expect(client._unstable_getLivekitToken).toHaveBeenCalled();
+    expect(client.getLivekitToken).toHaveBeenCalled();
     expect(jwtServiceCalls()).toEqual([]);
   });
 
-  it("uses OpenID with livekit_service_url transport", async () => {
+  it("uses the JWT service for the OpenID flow", async () => {
     mockJWTService();
-    expect(
-      await getSFUConfig({ ...defaultParams, transport: serviceUrlTransport }),
-    ).toEqual(
+    expect(await getSFUConfig({ ...defaultParams, flow: viaOpenID })).toEqual(
       expect.objectContaining({
         jwt: defaultJWTToken,
         livekitAlias: "via default endpoint",
       }),
     );
-    expect(client._unstable_getLivekitToken).not.toHaveBeenCalled();
+    expect(client.getLivekitToken).not.toHaveBeenCalled();
     expect(jwtServiceCalls()).toEqual(["/get_token"]);
   });
 
-  it("uses CS API when subscribing with url + livekit_service_url transport", async () => {
+  it("does not report the CS API missing where the homeserver refuses the request", async () => {
     mockJWTService();
-    expect(
-      await getSFUConfig({
-        ...defaultParams,
-        transport: urlAndServiceUrlTransport,
-      }),
-    ).toEqual(
-      expect.objectContaining({
-        jwt: csApiJWTToken,
-        livekitAlias: "via CS API",
-      }),
-    );
-    expect(client._unstable_getLivekitToken).toHaveBeenCalled();
-    expect(jwtServiceCalls()).toEqual([]);
-  });
-
-  it("falls back to OpenID with url + livekit_service_url transport", async () => {
-    mockJWTService();
-    client._unstable_getLivekitToken.mockRejectedValueOnce(unsupportedError);
-    expect(
-      await getSFUConfig({
-        ...defaultParams,
-        transport: urlAndServiceUrlTransport,
-      }),
-    ).toEqual(
-      expect.objectContaining({
-        jwt: defaultJWTToken,
-        livekitAlias: "via default endpoint",
-      }),
-    );
-    expect(client._unstable_getLivekitToken).toHaveBeenCalled();
-    expect(jwtServiceCalls()).toEqual(["/get_token"]);
-  });
-
-  it("falls back to OpenID when the widget host refuses the CS API", async () => {
-    mockJWTService();
-    // In widget mode a host without MSC4533 rejects the request before it
-    // reaches the homeserver, with a plain error rather than a Matrix error
-    client._unstable_getLivekitToken.mockRejectedValueOnce(
-      new Error(
-        "The rtc_livekit_get_token action is not supported by the client.",
-      ),
-    );
-    expect(
-      await getSFUConfig({
-        ...defaultParams,
-        transport: urlAndServiceUrlTransport,
-      }),
-    ).toEqual(expect.objectContaining({ jwt: defaultJWTToken }));
-    expect(jwtServiceCalls()).toEqual(["/get_token"]);
-  });
-
-  it("surfaces the widget host's refusal with url transport", async () => {
-    mockJWTService();
-    const error = new Error(
-      "The rtc_livekit_get_token action is not supported by the client.",
-    );
-    client._unstable_getLivekitToken.mockRejectedValueOnce(error);
+    const forbidden = new MatrixError({ errcode: "M_FORBIDDEN" }, 403);
+    client.getLivekitToken.mockRejectedValueOnce(forbidden);
     await expect(
-      getSFUConfig({ ...defaultParams, transport: urlTransport }),
-    ).rejects.toThrow(error);
+      getSFUConfig({ ...defaultParams, flow: viaCsApi }),
+    ).rejects.toThrow(forbidden);
     expect(jwtServiceCalls()).toEqual([]);
   });
 
-  it("uses CS API when publishing with url transport", async () => {
+  it("reports the CS API missing for another homeserver's transport", async () => {
     mockJWTService();
-    expect(
-      await getSFUConfig({
-        ...defaultParams,
-        transport: urlTransport,
-        role: "publisher",
-      }),
-    ).toEqual(expect.objectContaining({ jwt: csApiJWTToken }));
-    expect(client._unstable_getLivekitToken).toHaveBeenCalled();
-    expect(jwtServiceCalls()).toEqual([]);
-  });
-
-  it("does not fall back to OpenID when publishing", async () => {
-    mockJWTService();
-    client._unstable_getLivekitToken.mockRejectedValueOnce(unsupportedError);
+    client.getLivekitToken.mockRejectedValueOnce(
+      new MatrixError({ errcode: "M_UNRECOGNIZED" }, 404),
+    );
     await expect(
       getSFUConfig({
         ...defaultParams,
-        transport: urlTransport,
-        role: "publisher",
+        serverName: "elsewhere.org",
+        flow: viaCsApi,
       }),
     ).rejects.toThrow(expect.any(NoMatrix2AuthorizationService));
-    expect(client._unstable_getLivekitToken).toHaveBeenCalled();
     expect(jwtServiceCalls()).toEqual([]);
   });
 
-  it("uses the legacy OpenID endpoint when publishing with url + livekit_service_url transport", async () => {
+  it("reports the CS API missing where a widget host relays the homeserver's not found", async () => {
     mockJWTService();
-    // Subscribers predating MSC4195 expect a legacy participant identity from
-    // anyone advertising a membership, which only the JWT service assigns
+    // The widget API's WidgetApiResponseError arrives in a minified build.
+    const relayed = Object.assign(new Error("Unrecognized request"), {
+      name: "n",
+      data: {
+        matrix_api_error: {
+          http_status: 404,
+          response: { errcode: "M_UNRECOGNIZED" },
+        },
+      },
+    });
+    client.getLivekitToken.mockRejectedValueOnce(relayed);
+    await expect(
+      getSFUConfig({ ...defaultParams, flow: viaCsApi }),
+    ).rejects.toThrow(expect.any(NoMatrix2AuthorizationService));
+    expect(jwtServiceCalls()).toEqual([]);
+  });
+
+  it.each([
+    ["a token that does not decode", { jwt: "not a token" }],
+    ["an error of our own", new TypeError("oops")],
+  ])("does not judge the CS API by %s", async (_what, outcome) => {
+    mockJWTService();
+    if (outcome instanceof Error)
+      client.getLivekitToken.mockRejectedValueOnce(outcome);
+    else client.getLivekitToken.mockResolvedValueOnce(outcome);
+    await expect(
+      getSFUConfig({ ...defaultParams, flow: viaCsApi }),
+    ).rejects.not.toBeInstanceOf(NoMatrix2AuthorizationService);
+    expect(jwtServiceCalls()).toEqual([]);
+  });
+
+  it("uses the CS API when publishing through the CS API flow", async () => {
+    mockJWTService();
     expect(
       await getSFUConfig({
         ...defaultParams,
-        transport: urlAndServiceUrlTransport,
+        flow: viaCsApi,
         role: "publisher",
       }),
-    ).toEqual(
-      expect.objectContaining({
-        jwt: legacyJWTToken,
-        livekitAlias: "via legacy endpoint",
+    ).toEqual(expect.objectContaining({ jwt: csApiJWTToken }));
+    expect(client.getLivekitToken).toHaveBeenCalled();
+    expect(jwtServiceCalls()).toEqual([]);
+  });
+});
+
+describe("authenticateWithTransport", () => {
+  const defaultParams = {
+    client,
+    membership,
+    serverName: "example.org",
+    role: "subscriber" as const,
+    roomId,
+    slotId,
+    logger,
+  };
+
+  it("uses CS API with url + livekit_service_url transport", async () => {
+    mockJWTService();
+    expect(
+      await authenticateWithTransport({
+        ...defaultParams,
+        transport: urlAndServiceUrlTransport,
       }),
-    );
-    expect(client._unstable_getLivekitToken).not.toHaveBeenCalled();
-    expect(jwtServiceCalls()).toEqual(["/sfu/get"]);
+    ).toEqual(expect.objectContaining({ jwt: csApiJWTToken }));
+    expect(jwtServiceCalls()).toEqual([]);
   });
 
-  it("does not fall back to OpenID on connection error", async () => {
-    vi.useFakeTimers();
-    try {
+  it.each([
+    ["subscriber", "/get_token", defaultJWTToken],
+    ["publisher", "/sfu/get", legacyJWTToken],
+  ] as const)(
+    "falls back to OpenID as %s where the homeserver lacks the endpoint",
+    async (role, endpoint, jwt) => {
       mockJWTService();
-      const client_ = {
-        ...client,
-        _unstable_getLivekitToken: vi
-          .fn()
-          .mockRejectedValue(new ConnectionError("No connection")),
-      };
-      await Promise.all([
-        expect(
-          getSFUConfig({
-            ...defaultParams,
-            client: client_,
-            transport: urlAndServiceUrlTransport,
-          }),
-        ).rejects.toThrow(expect.any(ConnectionError)),
-        vi.runAllTimersAsync(), // Allow request to be retried
-      ]);
-      expect(client_._unstable_getLivekitToken).toHaveBeenCalled();
-      expect(jwtServiceCalls()).toEqual([]);
-    } finally {
-      vi.useRealTimers();
-    }
+      client.getLivekitToken.mockRejectedValueOnce(unsupportedError);
+      expect(
+        await authenticateWithTransport({
+          ...defaultParams,
+          transport: urlAndServiceUrlTransport,
+          role,
+        }),
+      ).toEqual(expect.objectContaining({ jwt }));
+      expect(client.getLivekitToken).toHaveBeenCalledTimes(1);
+      expect(jwtServiceCalls()).toEqual([endpoint]);
+    },
+  );
+
+  it("does not fall back with url transport", async () => {
+    mockJWTService();
+    client.getLivekitToken.mockRejectedValueOnce(unsupportedError);
+    await expect(
+      authenticateWithTransport({ ...defaultParams, transport: urlTransport }),
+    ).rejects.toThrow(expect.any(NoMatrix2AuthorizationService));
+    expect(client.getLivekitToken).toHaveBeenCalledTimes(1);
+    expect(jwtServiceCalls()).toEqual([]);
+  });
+
+  it("does not fall back where the homeserver refuses the request", async () => {
+    mockJWTService();
+    const forbidden = new MatrixError({ errcode: "M_FORBIDDEN" }, 403);
+    client.getLivekitToken.mockRejectedValueOnce(forbidden);
+    await expect(
+      authenticateWithTransport({
+        ...defaultParams,
+        transport: urlAndServiceUrlTransport,
+      }),
+    ).rejects.toThrow(forbidden);
+    expect(jwtServiceCalls()).toEqual([]);
   });
 });
 
@@ -305,10 +308,10 @@ describe("delegateDelayedLeave", () => {
     return { delay_id, delay_timeout, delay_cs_api_url };
   }
 
-  it("uses CS API with url transport", async () => {
+  it("uses the CS API for the CS API flow", async () => {
     mockJWTService();
-    await delegateDelayedLeave({ ...defaultParams, transport: urlTransport });
-    expect(client._unstable_delegateDelayedLeave).toHaveBeenCalledWith({
+    await delegateDelayedLeave({ ...defaultParams, flow: viaCsApi });
+    expect(client.delegateDelayedLeave).toHaveBeenCalledWith({
       url: urlTransport.url,
       room_id: roomId,
       slot_id: slotId,
@@ -318,40 +321,20 @@ describe("delegateDelayedLeave", () => {
     expect(jwtServiceCalls()).toEqual([]);
   });
 
-  it("does not fall back to OpenID with url transport", async () => {
+  it("does not fall back to the JWT service from the CS API flow", async () => {
     mockJWTService();
-    client._unstable_delegateDelayedLeave.mockRejectedValueOnce(
-      unsupportedError,
-    );
+    client.delegateDelayedLeave.mockRejectedValueOnce(unsupportedError);
     await expect(
-      delegateDelayedLeave({ ...defaultParams, transport: urlTransport }),
+      delegateDelayedLeave({ ...defaultParams, flow: viaCsApi }),
     ).rejects.toThrow();
-    expect(client._unstable_delegateDelayedLeave).toHaveBeenCalled();
+    expect(client.delegateDelayedLeave).toHaveBeenCalled();
     expect(jwtServiceCalls()).toEqual([]);
   });
 
-  it("uses OpenID with livekit_service_url transport", async () => {
+  it("uses the JWT service for the OpenID flow", async () => {
     mockJWTService();
-    await delegateDelayedLeave({
-      ...defaultParams,
-      transport: serviceUrlTransport,
-    });
-    expect(client._unstable_delegateDelayedLeave).not.toHaveBeenCalled();
-    expect(delegationViaJWTService()).toEqual({
-      delay_id: "delay123",
-      delay_timeout: 3_600_000,
-      delay_cs_api_url: client.baseUrl,
-    });
-  });
-
-  it("uses OpenID with url + livekit_service_url transport", async () => {
-    mockJWTService();
-    // Must match the flow that got the token, so the identities line up
-    await delegateDelayedLeave({
-      ...defaultParams,
-      transport: urlAndServiceUrlTransport,
-    });
-    expect(client._unstable_delegateDelayedLeave).not.toHaveBeenCalled();
+    await delegateDelayedLeave({ ...defaultParams, flow: viaOpenID });
+    expect(client.delegateDelayedLeave).not.toHaveBeenCalled();
     expect(delegationViaJWTService()).toEqual({
       delay_id: "delay123",
       delay_timeout: 3_600_000,
@@ -362,46 +345,16 @@ describe("delegateDelayedLeave", () => {
 
 describe("chooseAuthFlow", () => {
   it.each([
-    [
-      "url",
-      "publisher",
-      urlTransport,
-      { kind: "csApi", url: urlTransport.url },
-    ],
-    [
-      "url",
-      "subscriber",
-      urlTransport,
-      { kind: "csApi", url: urlTransport.url },
-    ],
-    [
-      "livekit_service_url",
-      "publisher",
-      serviceUrlTransport,
-      { kind: "openID", serviceUrl },
-    ],
-    [
-      "livekit_service_url",
-      "subscriber",
-      serviceUrlTransport,
-      { kind: "openID", serviceUrl },
-    ],
-    [
-      "url + livekit_service_url",
-      "publisher",
-      urlAndServiceUrlTransport,
-      { kind: "openID", serviceUrl },
-    ],
-    [
-      "url + livekit_service_url",
-      "subscriber",
-      urlAndServiceUrlTransport,
-      { kind: "csApi", url: urlTransport.url },
-    ],
+    ["url", urlTransport, true, viaCsApi],
+    ["url", urlTransport, false, viaCsApi],
+    ["livekit_service_url", serviceUrlTransport, true, viaOpenID],
+    ["livekit_service_url", serviceUrlTransport, false, viaOpenID],
+    ["url + livekit_service_url", urlAndServiceUrlTransport, true, viaCsApi],
+    ["url + livekit_service_url", urlAndServiceUrlTransport, false, viaOpenID],
   ] as const)(
-    "chooses the flow for a %s transport as %s",
-    (_shape, role, transport, flow) => {
-      expect(chooseAuthFlow(transport, role)).toEqual(flow);
+    "chooses the flow for a %s transport with the CS API usable: %s",
+    (_shape, transport, csApiUsable, flow) => {
+      expect(chooseAuthFlow(transport, csApiUsable)).toEqual(flow);
     },
   );
 });

@@ -25,10 +25,12 @@ Please see LICENSE in the repository root for full details.
  */
 
 import type { Ref } from "react";
-import type { MatrixClient } from "matrix-js-sdk";
+import type { Room } from "matrix-js-sdk";
 
 import type { UrlProperties } from "../src/UrlParams";
 import type { ElementCallHandle, ElementCallHostBridge } from "./host";
+import type { HostClientPart } from "./componentLocalJsClient";
+import type { SuppliedClient } from "../src/ClientContext";
 import {
   BackgroundStyle,
   configurationForIntent,
@@ -69,14 +71,44 @@ export {
 export type ElementCallConfiguration = Partial<UrlConfiguration> &
   Partial<Pick<UrlProperties, "background">>;
 
+/**
+ * Everything Element Call reads of the host's room. Listed here rather than
+ * taken from the call's backend, whose types a host cannot resolve.
+ *
+ * STOP GAP until the host passes an interface of our own instead of its `Room`.
+ */
+type HostRoomPart = Pick<
+  Room,
+  | "roomId"
+  | "on"
+  | "off"
+  | "getMembersWithMembership"
+  | "getLiveTimeline"
+  | "getVersion"
+  | "hasMembershipState"
+  | "_unstable_getStickyEvents"
+  | "name"
+  | "getMxcAvatarUrl"
+  | "getJoinRule"
+  | "relations"
+>;
+
 export interface ElementCallProps {
   /**
    * The client to place the call with. Element Call does not authenticate
    * anyone or manage a session of its own; this one is the host's.
+   *
+   * Typed with the host's own js-sdk, as only what Element Call calls on it: by
+   * the call's backend, and by the rest of the call through its context. A
+   * js-sdk too old for Element Call fails to type-check rather than failing
+   * once a call is shown.
    */
-  client: MatrixClient;
-  /** The room to call in. The host's client must already know about it. */
-  roomId: string;
+  client: HostClientPart & SuppliedClient;
+  /**
+   * The room to call in, from the host's client. Typed like `client`: only what
+   * Element Call reads of it.
+   */
+  room: HostRoomPart;
   /**
    * What the user asked for — whether they started the call or joined one that
    * was already running, and whether it is a call in a group or a DM. Element
@@ -124,8 +156,12 @@ export interface ElementCallProps {
   /**
    * Where the parts of Element Call that float above it — its menus and
    * tooltips, which Compound portals out of the call — are rendered. Left out,
-   * they go into the host document's body, as they do for any other component
-   * on the host's page.
+   * the host document's body.
+   *
+   * Element Call does not render them into this element directly: each mounted
+   * call adds its own `div[data-element-call-portal]` here and floats into
+   * that. The container carries the call's theme class, and Element Call's
+   * scoped stylesheets reach it just as they reach the call's root.
    *
    * A host that moves Element Call's DOM into another document, such as a
    * Document Picture-in-Picture window, passes that document's body here so

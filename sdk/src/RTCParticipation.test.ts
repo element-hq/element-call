@@ -8,9 +8,11 @@ Please see LICENSE in the repository root for full details.
 import { type MatrixClient, type Room, SyncState } from "matrix-js-sdk";
 import { logger } from "matrix-js-sdk/lib/logger";
 import {
+  type CallMembership,
   MatrixRTCSessionEvent,
   MembershipManagerEvent,
   type Transport,
+  type UnstableLivekitTransport,
 } from "matrix-js-sdk/lib/matrixrtc";
 import { BehaviorSubject, EMPTY, Subject } from "rxjs";
 import { describe, expect, it, type Mock, vi } from "vitest";
@@ -20,7 +22,6 @@ import {
   type ParticipationState,
   type RTCMember,
   type RTCParticipationOptions,
-  type RTCSlot,
   type TransportMetadata,
 } from "./api";
 import { defaultSessionTimings, MatrixRTCMode } from "./config";
@@ -38,13 +39,32 @@ import { constant } from "./reactive/Behavior";
 import { ObservableScope } from "./reactive/ObservableScope";
 import { createRTCParticipation } from "./RTCParticipation";
 import { transportId } from "./matrixrtc/Transports";
-import { flushPromises, mockEmitter, MockRTCSession } from "./utils/test";
+import {
+  flushPromises,
+  mockEmitter,
+  mockRtcMembership,
+  MockRTCSession,
+} from "./utils/test";
 
-const transport: Transport = {
+const transport: UnstableLivekitTransport = {
   type: "livekit",
   livekit_service_url: "https://lk.example.org",
 };
+
+const transportWithAlias: Transport = {
+  livekit_alias: "!room:example.org",
+  ...transport,
+};
+
 const userId = "@alice:example.org";
+/** A token with the publish grant, as a homeserver issues it for its own SFU. */
+const publisherJWT = [
+  {},
+  { sub: "identity", video: { room: "room", canPublish: true } },
+  {},
+]
+  .map((d) => global.btoa(JSON.stringify(d)))
+  .join(".");
 const deviceId = "AAAA";
 const legacyMemberId = `${userId}:${deviceId}`;
 
@@ -65,6 +85,7 @@ function member(
     rtcBackendIdentity: overrides.memberId,
     backendIdentities: [overrides.memberId],
     deviceId: "DEV",
+    matrixEventId$: constant(`$${overrides.memberId}`),
     transport$: constant(metadata(transport)),
     applicationData$: constant({}),
     displayName$: constant(overrides.userId),
@@ -90,7 +111,13 @@ interface FakeBackend {
 
 function setup(
   options: Partial<RTCParticipationOptions> = {},
-  slotOptions: { matrixRTCMode?: MatrixRTCMode } = {},
+  {
+    homeserverTransports = [transport],
+    memberships = [],
+  }: {
+    homeserverTransports?: Transport[];
+    memberships?: CallMembership[];
+  } = {},
 ): {
   scope: ObservableScope;
   participation: ReturnType<typeof createRTCParticipation>["participation"];
@@ -103,7 +130,7 @@ function setup(
 } {
   const scope = new ObservableScope();
   const room = { roomId: "!room:example.org" } as Room;
-  const session = new MockRTCSession(room);
+  const session = new MockRTCSession(room, memberships);
   const mockedSession = session.asMockedSession();
   const join = vi.spyOn(session, "join");
   const client = {
@@ -112,7 +139,8 @@ function setup(
     getDeviceId: () => deviceId,
     getDomain: () => "example.org",
     getSyncState: () => SyncState.Syncing,
-    _unstable_getRTCTransports: vi.fn().mockResolvedValue([transport]),
+    getRTCTransports: vi.fn().mockResolvedValue(homeserverTransports),
+    getLivekitToken: vi.fn().mockResolvedValue({ jwt: publisherJWT }),
   } as unknown as MatrixClient;
   const members$ = new BehaviorSubject<RTCMember[]>([]);
 
@@ -135,7 +163,7 @@ function setup(
     context: MediaBackendContext,
   ): MediaBackend => {
     const backend: MediaBackend = {
-      transportType: "livekit",
+      transportTypes: ["m.livekit", "livekit"],
       prepareLocalTransport: async () => fake.prepared.promise,
       delegateDelayedLeave: fake.delegateDelayedLeave,
       local: {
@@ -162,19 +190,24 @@ function setup(
     scope,
     {
       client,
-      room,
-      slot: {} as RTCSlot,
-      jsSdkSession: mockedSession,
-      members$: scope.behavior(members$),
-      transports: { get: metadata, connected$: constant([]) },
-      slotOptions: {
-        matrixRTCMode: MatrixRTCMode.Compatibility,
-        encryptionSystem: { kind: E2eeType.PER_PARTICIPANT },
-        ...slotOptions,
+      slot: {
+        roomId: room.roomId,
+        application: "m.call",
+        id: "ROOM",
+        status$: constant(undefined),
+        members$: scope.behavior(members$),
       },
+      jsSdkSession: mockedSession,
+      transports: { get: metadata, connected$: constant([]) },
+      slotOptions: { encryptionSystem: { kind: E2eeType.PER_PARTICIPANT } },
       logger,
     },
-    { publish: [], backend: backendFactory, ...options },
+    {
+      publish: [],
+      matrixRTCMode: MatrixRTCMode.Compatibility,
+      backend: backendFactory,
+      ...options,
+    },
   );
   const states: ParticipationState[] = [];
   participation.state$.subscribe((state) => states.push(state));
@@ -201,7 +234,7 @@ describe("createRTCParticipation", () => {
     await flushPromises();
     expect(join).toHaveBeenCalledWith(
       { userId, deviceId, memberId: legacyMemberId },
-      [transport],
+      [transportWithAlias],
       expect.objectContaining({
         manageMediaKeys: true,
         unstableSendStickyEvents: false,
@@ -218,6 +251,31 @@ describe("createRTCParticipation", () => {
       kind: "reconnecting",
       reason: "media",
     });
+  });
+
+  it("publishes on another member's SFU where the homeserver advertises none", async () => {
+    const bobOnSfu = mockRtcMembership("@bob:example.org", "BOB", {
+      fociPreferred: [{ type: "livekit", url: "wss://sfu.example.org" }],
+    });
+    const { join, fake } = setup(
+      {},
+      { homeserverTransports: [], memberships: [bobOnSfu] },
+    );
+    fake.prepared.resolve({ canDelegateDelayedLeave: false });
+    await flushPromises();
+    await flushPromises();
+
+    expect(join).toHaveBeenCalledWith(
+      expect.anything(),
+      [
+        {
+          type: "livekit",
+          url: "wss://sfu.example.org",
+          server_name: "example.org",
+        },
+      ],
+      expect.anything(),
+    );
   });
 
   it("publishes only while joined", async () => {
@@ -271,7 +329,7 @@ describe("createRTCParticipation", () => {
     await flushPromises();
     expect(join).toHaveBeenCalledWith(
       expect.anything(),
-      [transport],
+      [transportWithAlias],
       expect.objectContaining({ delayedLeaveEventDelayMs: 7_200_000 }),
     );
     expect(fake.delegateDelayedLeave).not.toHaveBeenCalled();
@@ -294,7 +352,7 @@ describe("createRTCParticipation", () => {
     });
     compatibility.scope.end();
 
-    const matrix2 = setup({}, { matrixRTCMode: MatrixRTCMode.Matrix_2_0 });
+    const matrix2 = setup({ matrixRTCMode: MatrixRTCMode.Matrix_2_0 });
     const { memberId } = matrix2.fake.context.ownMembershipIdentity;
     expect(memberId).not.toBe(legacyMemberId);
     expect(memberId).toMatch(/^[0-9a-f-]{36}$/);

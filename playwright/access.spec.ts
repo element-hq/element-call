@@ -62,8 +62,7 @@ test("Sign up a new account, then login, then logout", async ({ browser }) => {
 test("As a guest, create a call, share link and other join", async ({
   browser,
 }) => {
-  // Use reduce motion to disable animations that are making the tests a bit flaky
-  const creatorContext = await browser.newContext({ reducedMotion: "reduce" });
+  const creatorContext = await browser.newContext();
   const creatorPage = await creatorContext.newPage();
 
   await creatorPage.goto("/");
@@ -76,7 +75,8 @@ test("As a guest, create a call, share link and other join", async ({
   // join
   await creatorPage.getByTestId("lobby_joinCall").click();
   // Spotlight mode to make checking the test visually clearer
-  await creatorPage.getByRole("radio", { name: "Spotlight" }).check();
+  await creatorPage.getByRole("button", { name: "Adjust view" }).click();
+  await creatorPage.getByRole("menuitemradio", { name: "Spotlight" }).click();
 
   // Get the invite link
   const inviteLink = await SpaHelpers.getCallInviteLink(creatorPage);
@@ -84,9 +84,7 @@ test("As a guest, create a call, share link and other join", async ({
   // ========
   // ACT: The other user use the invite link to join the call as a guest
   // ========
-  const guestInviteeContext = await browser.newContext({
-    reducedMotion: "reduce",
-  });
+  const guestInviteeContext = await browser.newContext();
   const guestPage = await guestInviteeContext.newPage();
   await SpaHelpers.joinCallFromInviteLink(guestPage, inviteLink);
 

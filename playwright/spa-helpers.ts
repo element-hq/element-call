@@ -88,7 +88,8 @@ async function joinCallFromInviteLink(
   }
 
   await page.getByTestId("lobby_joinCall").click();
-  await page.getByRole("radio", { name: "Spotlight" }).check();
+  await page.getByRole("button", { name: "Adjust view" }).click();
+  await page.getByRole("menuitemradio", { name: "Spotlight" }).click();
 }
 
 async function setRtcModeFromSettings(
@@ -133,7 +134,7 @@ async function disableLeaveDelegation(page: Page): Promise<void> {
  * Expect a certain number of video tiles to be present and visible.
  */
 async function expectVideoTilesCount(page: Page, count: number): Promise<void> {
-  await expect(page.getByTestId("videoTile")).toHaveCount(2);
+  await expect(page.getByTestId("videoTile")).toHaveCount(count);
 
   // No one should be waiting for media
   await expect(page.getByText("Waiting for media...")).not.toBeVisible({

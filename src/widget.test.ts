@@ -6,12 +6,11 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { describe, expect, vi, it, beforeEach } from "vitest";
-import { createRoomWidgetClient, EventType } from "matrix-js-sdk";
+import { createRoomWidgetClient } from "matrix-js-sdk";
 
 import { getUrlParams } from "./UrlParams";
 import { initializeWidget } from "./widget";
 import { Config } from "./config/Config";
-import { ElementCallReactionEventType } from "./reactions";
 
 vi.mock("matrix-js-sdk", { spy: true });
 const createRoomWidgetClientSpy = vi.mocked(createRoomWidgetClient);
@@ -55,22 +54,17 @@ describe("widget", () => {
     });
     expect(widget).toBeDefined();
     expect(configInitSpy).toHaveBeenCalled();
-    const sendEvent = [
-      EventType.CallNotify, // Sent as a deprecated fallback
-      EventType.RTCNotification,
-    ];
+    const sendEvent = ["org.matrix.msc4075.rtc.notification"];
+    const receiveEvent = ["org.matrix.msc4310.rtc.decline"];
     const sendRecvEvent = [
       "org.matrix.rageshake_request",
-      EventType.CallEncryptionKeysPrefix,
-      EventType.Reaction,
-      EventType.RoomRedaction,
-      ElementCallReactionEventType,
-      EventType.RTCDecline,
-      EventType.RTCMembership,
+      "m.reaction",
+      "m.room.redaction",
+      "io.element.call.reaction",
+      "m.rtc.member",
     ];
 
     const sendState = [
-      { eventType: "org.matrix.msc3401.call.member", stateKey: "myYser" }, // Legacy call membership events
       {
         eventType: "org.matrix.msc3401.call.member",
         stateKey: `_myYser_AAAAA_ANYRTCAPP`,
@@ -81,36 +75,31 @@ describe("widget", () => {
       }, // The above with no leading underscore, for room versions whose auth rules allow it
     ];
     const receiveState = [
-      { eventType: EventType.RoomCreate },
-      { eventType: EventType.RoomName },
-      { eventType: EventType.RoomMember },
-      { eventType: EventType.RoomEncryption },
-      { eventType: EventType.GroupCallMemberPrefix },
+      { eventType: "m.room.create" },
+      { eventType: "m.room.name" },
+      { eventType: "m.room.member" },
+      { eventType: "m.room.encryption" },
+      { eventType: "io.element.functional_members" },
+      { eventType: "org.matrix.msc3401.call.member" },
+      { eventType: "org.matrix.msc4143.rtc.slot" },
     ];
 
     const sendRecvToDevice = [
-      EventType.CallInvite,
-      EventType.CallCandidates,
-      EventType.CallAnswer,
-      EventType.CallHangup,
-      EventType.CallReject,
-      EventType.CallSelectAnswer,
-      EventType.CallNegotiate,
-      EventType.CallSDPStreamMetadataChanged,
-      EventType.CallSDPStreamMetadataChangedPrefix,
-      EventType.CallReplaces,
-      EventType.CallEncryptionKeysPrefix,
+      "io.element.call.encryption_keys",
+      "m.rtc.encryption_key",
     ];
 
     expect(createRoomWidgetClientSpy.mock.calls[0][1]).toStrictEqual({
       sendEvent: [...sendEvent, ...sendRecvEvent],
-      receiveEvent: sendRecvEvent,
+      receiveEvent: [...receiveEvent, ...sendRecvEvent],
       sendState,
       receiveState,
       sendToDevice: sendRecvToDevice,
       receiveToDevice: sendRecvToDevice,
       turnServers: false,
       rtcTransports: true,
+      rtcLivekitGetToken: true,
+      rtcLivekitDelegateDelayedLeave: true,
       sendDelayedEvents: true,
       updateDelayedEvents: true,
       sendSticky: true,

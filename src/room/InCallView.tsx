@@ -18,7 +18,7 @@ import {
   type ReactNode,
 } from "react";
 import useMeasure from "react-use-measure";
-import { type MatrixRTCSession } from "matrix-js-sdk/lib/matrixrtc";
+import { type Observable } from "rxjs";
 import classNames from "classnames";
 import { logger as rootLogger } from "matrix-js-sdk/lib/logger";
 import { useTranslation } from "react-i18next";
@@ -31,7 +31,11 @@ import { useRootElement } from "../RootElementContext";
 import { observeElementSize$ } from "../utils/elementSize";
 import styles from "./InCallView.module.css";
 import { GridTile } from "../tile/GridTile";
-import { SettingsModal, defaultSettingsTab } from "../settings/SettingsModal";
+import {
+  SettingsModal,
+  type SettingsClientParts,
+  defaultSettingsTab,
+} from "../settings/SettingsModal";
 import { useRageshakeRequestModal } from "../settings/submit-rageshake";
 import { RageshakeRequestModal } from "./RageshakeRequestModal";
 import { useWakeLock } from "../useWakeLock";
@@ -50,7 +54,8 @@ import { Grid, type TileProps } from "../grid/Grid";
 import { SpotlightTile } from "../tile/SpotlightTile";
 import {
   type EncryptionSystem,
-  type MatrixRTCMode,
+  type LocalMedia,
+  MatrixRTCMode,
 } from "@element-hq/matrixrtc-sdk";
 import { E2eeType } from "../e2ee/e2eeType";
 import { makeGridLayout } from "../grid/GridLayout";
@@ -69,12 +74,10 @@ import { ReactionsAudioRenderer } from "./ReactionAudioRenderer";
 import { ReactionsOverlay } from "./ReactionsOverlay";
 import { CallEventAudioRenderer } from "./CallEventAudioRenderer";
 import {
-  createRTCSlot,
   type RTCParticipationOptions,
-  type RTCSlotOptions,
+  type RTCSlot,
   constant,
 } from "@element-hq/matrixrtc-sdk";
-import { map } from "rxjs";
 import {
   advancedCamera,
   advancedScreenShare,
@@ -94,7 +97,10 @@ import {
   screenShareResolution,
 } from "../settings/settings";
 import { Config } from "../config/Config";
-import { createSentCallNotification$ } from "../state/CallViewModel/CallNotificationLifecycle.ts";
+import {
+  type CallNotificationWrapper,
+  createSentCallNotification$,
+} from "../state/CallViewModel/CallNotificationLifecycle.ts";
 import { ReactionsReader } from "../reactions/ReactionsReader";
 import { MemberAudioRenderer } from "../tracks/MemberAudioRenderer.tsx";
 import { muteAllAudio$ } from "../state/MuteAllAudioModel.ts";
@@ -109,7 +115,7 @@ import { useBehavior } from "../useBehavior.ts";
 import { useValueBehavior } from "../useValueBehavior.ts";
 import { Toast } from "../Toast.tsx";
 import overlayStyles from "../Overlay.module.css";
-import { useTrackProcessorState$ } from "../tracks/TrackProcessorContext.tsx";
+import { useBackgroundEffectsState$ } from "../tracks/BackgroundEffectsContext";
 import { type Layout } from "../state/layout-types.ts";
 import { ObservableScope } from "../state/ObservableScope.ts";
 import { CallFooter, type FooterSnapshot } from "../components/CallFooter.tsx";
@@ -132,7 +138,64 @@ export interface ActiveCallProps extends Omit<
   InCallViewProps,
   "vm" | "footerVm" | "developerSettingsVm"
 > {
+  client: Pick<
+    MatrixClient,
+    // Our own identity: call view model, footer, settings
+    | "getUserId"
+    | "getDeviceId"
+    // Developer settings: the local transport and authenticating with it,
+    // `getOpenIdToken` for the JWT service flow, `getLivekitToken` for the
+    // client-server API flow (MSC4195)
+    | "getDomain"
+    | "getOpenIdToken"
+    | "getLivekitToken"
+    // Reactions and raised hands: sending, lowering, and decrypting
+    | "sendEvent"
+    | "redactEvent"
+    | "decryptEventIfNeeded"
+    // `on`/`off`, to listen for `MatrixEventEvent.Decrypted` (reactions once
+    // decrypted)
+    | "on"
+    | "off"
+    // Profile: display name and avatar, for the settings and the call ended view
+    | "getUser"
+    | "setDisplayName"
+    | "setAvatarUrl"
+    | "uploadContent"
+    // Developer settings
+    | "doesServerSupportUnstableFeature"
+    | "getCrypto"
+  >;
+  matrixRoom: Pick<
+    MatrixRoom,
+    // Call view model and reactions
+    | "roomId"
+    // Joined and invited members, for the call view model
+    | "getMembersWithMembership"
+    // Call notifications, for the call view model
+    | "_unstable_getStickyEvents"
+    // Functional members, for the call view model
+    | "getLiveTimeline"
+    // Raised hands already in the room, for the reactions reader
+    | "relations"
+    // `on`/`off`, to listen for:
+    // - `RoomStateEvent.Members` (call view model members)
+    // - `RoomStateEvent.Events` (call view model functional members)
+    // - `RoomEvent.Timeline` and `RoomStickyEventsEvent.Update` (call notifications)
+    // - `RoomEvent.Timeline`, `RoomEvent.Redaction` and
+    //   `RoomEvent.LocalEchoUpdated` (reactions and raised hands)
+    | "on"
+    | "off"
+  >;
+  /** The slot to join; the call leaves it again when it ends. */
+  slot: RTCSlot;
+  /** The call notifications sent with our join, so the call can show it ringing. */
+  sentCallNotification$: Observable<CallNotificationWrapper>;
   e2eeSystem: EncryptionSystem;
+  /** The tracks the lobby opened, for the join to publish. */
+  media: LocalMedia;
+  /** Whether the homeserver supports sticky events (MSC4354), which Matrix 2.0 needs. */
+  stickyEventsSupported: boolean;
   // TODO refactor those reasons into an enum
   onLeft: (
     reason: "user" | "timeout" | "decline" | "allOthersLeft" | "error",
@@ -150,63 +213,75 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
   const urlParams = useUrlParams();
   const hostBridge = useHostBridge();
   const mediaDevices = useMediaDevices();
-  const trackProcessorState$ = useTrackProcessorState$();
+  const backgroundEffectsState$ = useBackgroundEffectsState$();
   // The element we have to draw the call in: the page, or the container a host
   // gave us. Its size, not the window's, decides how the call is laid out.
   const rootElement = useRootElement();
   useEffect(() => {
     rootLogger.info("START CALL VIEW SCOPE");
     const scope = new ObservableScope();
-    const reactionsReader = new ReactionsReader(scope, props.rtcSession);
+    const reactionsReader = new ReactionsReader(
+      scope,
+      props.slot.members$,
+      props.matrixRoom,
+      props.client,
+    );
     const { autoLeaveWhenOthersLeft, waitForCallPickup, sendNotificationType } =
       urlParams;
 
     const capture = captureSettings();
-    const slot = createRTCSlot(
-      scope,
-      props.client,
-      props.matrixRoom,
-      rtcSlotOptions(props.e2eeSystem),
-    );
-    const rtcParticipation = slot.join({
-      ...rtcParticipationOptions(urlParams),
-      publish: initialPublishRequests(props.muteStates, mediaDevices, capture),
+    const rtcParticipation = props.slot.join({
+      ...rtcParticipationOptions(urlParams, props.stickyEventsSupported),
+      // Without a lobby nothing was captured and the join captures itself
+      publish:
+        props.media.requests.length > 0
+          ? props.media
+          : initialPublishRequests(
+              props.muteStates,
+              mediaDevices,
+              capture,
+              backgroundEffectsState$.value,
+            ),
     });
 
     const vm = createCallViewModel$(
       scope,
-      rtcParticipation,
-      props.matrixRoom,
-      mediaDevices,
-      props.muteStates,
+      {
+        rtcParticipation,
+        matrixRoom: props.matrixRoom,
+        client: props.client,
+        mediaDevices,
+        muteStates: props.muteStates,
+        encryptionSystem: props.e2eeSystem,
+        viewSize$: scope.behavior(observeElementSize$(rootElement)),
+        handsRaisedSubject$: reactionsReader.raisedHands$,
+        reactionsSubject$: reactionsReader.reactions$,
+      },
       {
         ...callViewModelOptionsFromParams(urlParams),
-        encryptionSystem: props.e2eeSystem,
         capture,
-        videoProcessor$: scope.behavior(
-          trackProcessorState$.pipe(map((state) => state.processor)),
-        ),
+        backgroundEffectsState$,
         hostBridge,
         autoLeaveWhenOthersLeft,
         waitForCallPickup: waitForCallPickup && sendNotificationType === "ring",
         sentCallNotification$: createSentCallNotification$(
           scope,
-          props.rtcSession,
+          props.sentCallNotification$,
         ),
-        windowSize$: scope.behavior(observeElementSize$(rootElement)),
       },
-      reactionsReader.raisedHands$,
-      reactionsReader.reactions$,
     );
     setVm(vm);
 
     vm.leave$.pipe(scope.bind()).subscribe(props.onLeft);
 
     return (): void => {
+      // The slot outlives the call, and joins again only once this has left
+      rtcParticipation.leave();
       scope.end();
     };
   }, [
-    props.rtcSession,
+    props.slot,
+    props.sentCallNotification$,
     props.matrixRoom,
     props.muteStates,
     props.e2eeSystem,
@@ -214,8 +289,10 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
     urlParams,
     hostBridge,
     mediaDevices,
-    trackProcessorState$,
+    backgroundEffectsState$,
     props.client,
+    props.media,
+    props.stickyEventsSupported,
     rootElement,
   ]);
 
@@ -228,6 +305,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
       vm,
       props.muteStates,
       mediaDevices,
+      backgroundEffectsState$,
       `${props.client.getUserId()}:${props.client.getDeviceId()}`,
       { showControls: urlParams.showControls, header: urlParams.header },
     );
@@ -238,14 +316,13 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
       scope.end();
     };
   }, [
-    props.rtcSession,
     props.matrixRoom,
     props.muteStates,
     props.e2eeSystem,
     props.onLeft,
     urlParams,
     mediaDevices,
-    trackProcessorState$,
+    backgroundEffectsState$,
     props.client,
     vm,
   ]);
@@ -255,7 +332,11 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
   if (developerSettingsVm === null) return null;
 
   return (
-    <ReactionsSenderProvider vm={vm} rtcSession={props.rtcSession}>
+    <ReactionsSenderProvider
+      vm={vm}
+      room={props.matrixRoom}
+      client={props.client}
+    >
       <InCallView
         {...props}
         vm={vm}
@@ -267,13 +348,12 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
 };
 
 export interface InCallViewProps {
-  client: MatrixClient;
+  client: SettingsClientParts;
   vm: CallViewModel;
   footerVm: ViewModel<FooterSnapshot>;
   developerSettingsVm: ViewModel<DeveloperSettingsSnapshot>;
   matrixInfo: MatrixInfo;
-  rtcSession: MatrixRTCSession;
-  matrixRoom: MatrixRoom;
+  matrixRoom: Pick<MatrixRoom, "roomId">;
   muteStates: MuteStates;
   onShareClick: (() => void) | null;
 }
@@ -336,7 +416,6 @@ export const InCallView: FC<InCallViewProps> = ({
   const screenShareError = useBehavior(vm.screenShareError$);
   const layout = useBehavior(vm.layout$);
   const edgeToEdge = useBehavior(vm.edgeToEdge$);
-  const overflowing = useBehavior(vm.overflowing$);
   const showNameTags = useBehavior(vm.showNameTags$);
   const showHeader = useBehavior(vm.showHeader$);
   const showModals = useBehavior(vm.showModals$);
@@ -559,7 +638,6 @@ export const InCallView: FC<InCallViewProps> = ({
             showRingingStatus={showRingingStatus}
             focusable={!contentObscured}
             className={classNames(className, styles.tile)}
-            itemClassName={styles.spotlightItem}
             style={style}
           />
         );
@@ -585,7 +663,6 @@ export const InCallView: FC<InCallViewProps> = ({
       return (
         <SpotlightTile
           className={styles.tile}
-          itemClassName={styles.spotlightItem}
           data-maximised
           vm={layout.spotlight}
           expanded
@@ -676,10 +753,6 @@ export const InCallView: FC<InCallViewProps> = ({
     />,
   );
 
-  // Only hide the settings button if we have an AppBar header and we are showing the header
-  const footer = footerVm !== null && (
-    <CallFooter className={styles.footer} ref={footerRef} vm={footerVm} />
-  );
   const connectedTransports = useBehavior(vm.connectedTransports$);
   const localMember = useBehavior(vm.localMember$);
   const localTransport = useBehavior(
@@ -691,9 +764,7 @@ export const InCallView: FC<InCallViewProps> = ({
     // and the footer is also viewable by moving focus into it, so this is fine.
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
-      className={classNames(styles.inRoom, {
-        [styles.overflowing]: overflowing,
-      })}
+      className={styles.inRoom}
       ref={containerRef}
       // Which layout the call has settled on, for tests and for anyone
       // wondering why the call looks the way it does at the size it was given
@@ -712,7 +783,7 @@ export const InCallView: FC<InCallViewProps> = ({
       {screenShareToast}
       {earpieceOverlay}
       <ReactionsOverlay vm={vm} />
-      {footer}
+      <CallFooter ref={footerRef} vm={footerVm} />
       {showModals && (
         <>
           <RageshakeRequestModal {...rageshakeRequestModalProps} />
@@ -737,8 +808,7 @@ export const InCallView: FC<InCallViewProps> = ({
 
 /**
  * How the tracks are captured and encoded, from Element Call's settings and
- * configuration. Shared with the legacy SDK bundle so that a widget built from
- * it behaves like the app.
+ * configuration.
  */
 export function captureSettings(): CaptureSettings {
   const config = Config.get();
@@ -785,35 +855,32 @@ export function captureSettings(): CaptureSettings {
 }
 
 /**
- * What the client needs from Element Call's configuration, settings and URL:
+ * What the join needs from Element Call's configuration, settings and URL:
  * the SDK reads none of them itself. What to publish depends on the mute
- * switches and the devices, so the caller adds that. Shared with the legacy
- * SDK bundle so that a widget built from it behaves like the app.
+ * switches and the devices, so the caller adds that.
  */
-export function rtcSlotOptions(
-  encryptionSystem: EncryptionSystem,
-): RTCSlotOptions {
-  return {
-    encryptionSystem,
-    // matrix_rtc_mode in config.json overrides the user's Developer Settings
-    // choice. We merely sample the current mode here, so the user would need
-    // to manually rejoin to switch to a different one.
-    matrixRTCMode:
-      (Config.get().matrix_rtc_mode as MatrixRTCMode | undefined) ??
-      matrixRTCModeSetting.value$.value,
-  };
-}
-
 export function rtcParticipationOptions(
   urlParams: ReturnType<typeof useUrlParams>,
+  stickyEventsSupported: boolean,
 ): Omit<RTCParticipationOptions, "publish"> {
   const config = Config.get();
   const session = config.matrix_rtc_session;
+  // matrix_rtc_mode in config.json overrides the user's Developer Settings
+  // choice. We merely sample the current mode here, so the user would need
+  // to manually rejoin to switch to a different one.
+  let matrixRTCMode =
+    (config.matrix_rtc_mode as MatrixRTCMode | undefined) ??
+    matrixRTCModeSetting.value$.value;
+  if (matrixRTCMode === MatrixRTCMode.Matrix_2_0 && !stickyEventsSupported) {
+    rootLogger.warn(
+      "Homeserver does not support sticky events (MSC4354), falling back from Matrix 2.0 to compatibility mode",
+    );
+    matrixRTCMode = MatrixRTCMode.Compatibility;
+  }
   return {
+    matrixRTCMode,
     sendNotificationType: urlParams.sendNotificationType,
-    applicationData: urlParams.callIntent
-      ? { "m.call.intent": urlParams.callIntent }
-      : undefined,
+    callIntent: urlParams.callIntent,
     timings: {
       syncDisconnectGracePeriodMs: config.sync_disconnect_grace_period_ms,
       networkErrorRetryMs: session.network_error_retry_ms,

@@ -12,25 +12,20 @@ import LogoMark from "../icons/LogoMark.svg?react";
 import LogoType from "../icons/LogoType.svg?react";
 import {
   EndCallButton,
-  MicButton,
-  VideoButton,
   ShareScreenButton,
   SettingsButton,
   ReactionToggleButton,
   LoudspeakerButton,
-  SettingsIconButton,
   type ReactionData,
 } from "../button";
 import styles from "./CallFooter.module.css";
-import {
-  MediaMuteAndSwitchButton,
-  type MenuOptions,
-} from "./MediaMuteAndSwitchButton";
 import { type Behavior } from "../state/Behavior";
 import { type ViewModel } from "../state/ViewModel";
 import { useBehavior } from "../useBehavior";
 import { type LayoutSwitchViewModel } from "../state/LayoutSwitchViewModel";
 import { LayoutSwitch } from "../room/LayoutSwitch";
+import { type MediaMenuViewModel } from "./MediaMenuViewModel";
+import { MediaMenuButton } from "./MediaMenuButton";
 
 export interface AudioOutputSwitcher {
   targetOutput: string;
@@ -41,35 +36,28 @@ export interface AudioOutputSwitcher {
  * The Snapshot combines all fields required to populate the view.
  *
  * It is a combination of Actions and State.
- * All Actions and State will be wrappen in behaviors.
- * This has the advantage, that actions can mutate.
- * (example: a device gets disconnected, the swicht action is not possible anymore, the actions becomes undefined)
- * With it being reactive we can use the existance of the action to update the rendering without
+ * All Actions and State will be wrapped in behaviors.
+ * This has the advantage that actions can mutate.
+ * (example: a device gets disconnected, the switch action is not possible anymore, the action becomes undefined)
+ * With it being reactive we can use the existence of the action to update the rendering without
  * requiring additional state.
  *
- * Comment: It might not make sense to seperate the two interfaces. Hence the seperation
+ * Comment: It might not make sense to separate the two interfaces. Hence the separation
  * just happens on the syntax level with the `type = ... & ...` notation.
  */
 export type FooterSnapshot = FooterActions & FooterState;
 export interface FooterActions {
-  /** Also controls if the audioMute button is disabled */
-  toggleAudio: (() => void) | undefined;
-  /** Also controls if the videoMute button is disabled */
-  toggleVideo: (() => void) | undefined;
-  toggleBlur: (() => void) | undefined;
   toggleScreenSharing: (() => void) | undefined;
   /** Also controls if the settings button is visible */
   openSettings: (() => void) | undefined;
   /** Also controls if the hangup button is visible */
   hangup: (() => void) | undefined;
 }
+
 // we do not use any ? optional properties so that the vm type is including all fields.
 export interface FooterState {
-  audioEnabled: boolean;
-  audioBusy: boolean;
-  videoEnabled: boolean;
-  videoBusy: boolean;
-  videoBlurEnabled: boolean;
+  audioMenuVm: MediaMenuViewModel;
+  cameraMenuVm: MediaMenuViewModel;
   showFooter: boolean;
 
   /* This is needed for WindowMode = "flat" */
@@ -96,19 +84,6 @@ export interface FooterState {
   // debug stuff
   debugTileLayout: boolean;
   tileStoreGeneration: number | undefined;
-
-  /** Providing no options `[]` or `undefined` will imply that we dont have a audio fast switcher */
-  audioOptions: MenuOptions[];
-  /** Output (speaker) devices. */
-  audioOutputOptions: MenuOptions[];
-  /** Providing no options `[]` or `undefined` will imply that we dont have a audio fast switcher */
-  videoOptions: MenuOptions[];
-  selectedAudio: string | undefined;
-  selectedAudioOutput: string | undefined;
-  selectedVideo: string | undefined;
-  selectAudioButtonOption: ((deviceId: string) => void) | undefined;
-  selectAudioOutputOption: ((deviceId: string) => void) | undefined;
-  selectVideoButtonOption: ((option: string) => void) | undefined;
 }
 
 export interface FooterProps {
@@ -117,6 +92,7 @@ export interface FooterProps {
   children?: JSX.Element | JSX.Element[] | false;
   vm: ViewModel<FooterSnapshot>;
 }
+
 export const CallFooter: FC<FooterProps> = ({
   className,
   ref,
@@ -128,13 +104,9 @@ export const CallFooter: FC<FooterProps> = ({
   const hideControls = useBehavior(vm.hideControls$);
   const showModals = useBehavior(vm.showModals$);
   const layoutSwitchVm = useBehavior(vm.layoutSwitchVm$);
+  const audioMenuVm = useBehavior(vm.audioMenuVm$);
+  const cameraMenuVm = useBehavior(vm.cameraMenuVm$);
   const openSettings = useBehavior(vm.openSettings$);
-  const audioEnabled = useBehavior(vm.audioEnabled$);
-  const audioBusy = useBehavior(vm.audioBusy$);
-  const videoEnabled = useBehavior(vm.videoEnabled$);
-  const videoBusy = useBehavior(vm.videoBusy$);
-  const toggleAudio = useBehavior(vm.toggleAudio$);
-  const toggleVideo = useBehavior(vm.toggleVideo$);
   const sharingScreen = useBehavior(vm.sharingScreen$);
   const toggleScreenSharing = useBehavior(vm.toggleScreenSharing$);
   const reactionIdentifier = useBehavior(vm.reactionIdentifier$);
@@ -142,95 +114,25 @@ export const CallFooter: FC<FooterProps> = ({
   const audioOutputSwitcher = useBehavior(vm.audioOutputSwitcher$);
   const hangup = useBehavior(vm.hangup$);
   const debugTileLayout = useBehavior(vm.debugTileLayout$);
-  const videoOptions = useBehavior(vm.videoOptions$);
-  const selectedVideo = useBehavior(vm.selectedVideo$);
-  const audioOptions = useBehavior(vm.audioOptions$);
-  const selectedAudio = useBehavior(vm.selectedAudio$);
-  const selectAudioButtonOption = useBehavior(vm.selectAudioButtonOption$);
-  const audioOutputOptions = useBehavior(vm.audioOutputOptions$);
-  const selectedAudioOutput = useBehavior(vm.selectedAudioOutput$);
-  const selectAudioOutputOption = useBehavior(vm.selectAudioOutputOption$);
-  const selectVideoButtonOption = useBehavior(vm.selectVideoButtonOption$);
-  const toggleBlur = useBehavior(vm.toggleBlur$);
-  const videoBlurEnabled = useBehavior(vm.videoBlurEnabled$);
   const buttonSize = useBehavior(vm.buttonSize$);
   const showLogo = useBehavior(vm.showLogo$);
 
   const buttons: JSX.Element[] = [];
 
-  if (openSettings !== undefined) {
-    // Add the settings button to the center group so it's visible on small
-    // screens. On larger screens the SettingsIconButton with
-    // showForScreenWidth="wide" in the settingsLogoContainer is used instead.
-    buttons.push(
-      <SettingsButton
-        key="settings"
-        showForScreenWidth="narrow"
-        onClick={openSettings}
-        data-testid="settings-bottom-center"
-      />,
-    );
-  }
-
-  if ((audioOptions?.length ?? 0) > 0) {
-    buttons.push(
-      <MediaMuteAndSwitchButton
-        key="audio"
-        iconsAndLabels="audio"
-        enabled={audioEnabled ?? false}
-        busy={audioBusy ?? false}
-        onMuteClick={toggleAudio}
-        data-testid="incall_mute"
-        options={audioOptions}
-        selectedOption={selectedAudio}
-        onSelect={selectAudioButtonOption}
-        outputOptions={audioOutputOptions}
-        selectedOutputOption={selectedAudioOutput}
-        onSelectOutput={selectAudioOutputOption}
-      />,
-    );
-  } else {
-    buttons.push(
-      <MicButton
-        size={buttonSize}
-        key="audio"
-        enabled={audioEnabled ?? false}
-        busy={audioBusy ?? false}
-        onClick={toggleAudio}
-        disabled={(audioBusy ?? false) || toggleAudio === undefined}
-        data-testid="incall_mute"
-      />,
-    );
-  }
-
-  if ((videoOptions?.length ?? 0) > 0) {
-    buttons.push(
-      <MediaMuteAndSwitchButton
-        key="video"
-        iconsAndLabels="video"
-        enabled={videoEnabled ?? false}
-        busy={videoBusy ?? false}
-        onMuteClick={toggleVideo}
-        options={videoOptions}
-        selectedOption={selectedVideo}
-        onSelect={selectVideoButtonOption}
-        videoBlurToggleClick={toggleBlur}
-        videoBlurEnabled={videoBlurEnabled}
-      />,
-    );
-  } else {
-    buttons.push(
-      <VideoButton
-        size={buttonSize}
-        key="video"
-        enabled={videoEnabled ?? false}
-        busy={videoBusy ?? false}
-        onClick={toggleVideo}
-        disabled={(videoBusy ?? false) || toggleVideo === undefined}
-        data-testid="incall_videomute"
-      />,
-    );
-  }
+  buttons.push(
+    <MediaMenuButton
+      key="audio"
+      kind="audio"
+      vm={audioMenuVm}
+      size={buttonSize}
+    />,
+    <MediaMenuButton
+      key="video"
+      kind="video"
+      vm={cameraMenuVm}
+      size={buttonSize}
+    />,
+  );
 
   if (toggleScreenSharing !== undefined) {
     buttons.push(
@@ -272,6 +174,28 @@ export const CallFooter: FC<FooterProps> = ({
 
   if (audioOutputButton) buttons.push(audioOutputButton);
 
+  if (layoutSwitchVm !== null) {
+    buttons.push(
+      <LayoutSwitch
+        key="layout"
+        vm={layoutSwitchVm}
+        className={styles.layout}
+        size={buttonSize}
+      />,
+    );
+  }
+
+  if (openSettings !== undefined) {
+    buttons.push(
+      <SettingsButton
+        size={buttonSize}
+        key="settings"
+        onClick={openSettings}
+        data-testid="settings-bottom"
+      />,
+    );
+  }
+
   if (hangup)
     buttons.push(
       <EndCallButton
@@ -304,28 +228,17 @@ export const CallFooter: FC<FooterProps> = ({
     <div
       ref={ref}
       data-testid="footer-container"
+      data-button-size={buttonSize}
       className={classNames(className, styles.footer, {
         [styles.overlay]: asOverlay,
         [styles.hidden]: !showFooter,
       })}
     >
-      <div className={styles.settingsLogoContainer}>
-        {openSettings !== undefined && (
-          <SettingsIconButton
-            key="settings"
-            kind="secondary"
-            showForScreenWidth="wide"
-            onClick={openSettings}
-            data-testid="settings-bottom-left"
-          />
-        )}
+      <div className={styles.logoContainer}>
         {children}
         {(showLogo || debugTileLayout) && logoDebugContainer}
       </div>
       {!hideControls && <div className={styles.buttons}>{buttons}</div>}
-      {!hideControls && layoutSwitchVm && (
-        <LayoutSwitch vm={layoutSwitchVm} className={styles.layout} />
-      )}
     </div>
   );
 };

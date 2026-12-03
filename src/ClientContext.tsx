@@ -142,10 +142,73 @@ interface Props {
    * itself — from the widget API, or by restoring or creating a session of its
    * own.
    */
-  client?: MatrixClient;
+  client?: SuppliedClient;
+  /**
+   * How Element Call finds a client when none is supplied: the standalone app
+   * restores or creates a session of its own. Stable, as a hook dependency.
+   * Left out along with the client, no one is signed in.
+   *
+   * A prop, rather than this module importing `utils/spa` itself, because:
+   * - This module is in the component build, and so is everything it imports,
+   *   dynamically or not: a dynamic import becomes a chunk in the package,
+   *   not a module left out of it.
+   * - Behind `utils/spa` sits `utils/initClient` and the client store worker,
+   *   which the bundler emits as soon as it loads the import (see there).
+   * - `App.tsx`, which the component never imports, is where the standalone
+   *   app passes the loader in; the component passes nothing, having the
+   *   host's client.
+   */
+  loadClient?: ClientLoader;
 }
 
-export const ClientProvider: FC<Props> = ({ children, client }) => {
+/**
+ * What is read of a supplied client under a call, and by this provider and
+ * analytics. Stable methods only, so a host's client, from the host's own copy
+ * of matrix-js-sdk, will do.
+ */
+export type SuppliedClient = Pick<
+  MatrixClient,
+  // The disconnected banner, and stopping a client opened elsewhere
+  | "on"
+  | "off"
+  | "stopClient"
+  // Analytics, through `window.matrixclient`
+  | "getCrypto"
+  | "isGuest"
+  | "getAccountDataFromServer"
+  | "setAccountData"
+  // The room's encryption system
+  | "getRoom"
+  // Avatars
+  | "mxcUrlToHttp"
+  | "getAccessToken"
+  // Rageshakes: who sends them, their crypto state, and asking others for theirs
+  | "getUserId"
+  | "getUser"
+  | "credentials"
+  | "deviceId"
+  | "secretStorage"
+  | "isKeyBackupKeyStored"
+  | "sendEvent"
+>;
+
+/**
+ * Restores or creates a session of Element Call's own, kept where the given
+ * functions keep it. Resolves to null when no one is signed in.
+ */
+export type ClientLoader = (
+  loadSession: () => Session | undefined,
+  clearSession: () => void,
+) => Promise<InitResult | null>;
+
+export const ClientProvider: FC<Props> = ({
+  children,
+  client: suppliedClient,
+  loadClient,
+}) => {
+  // STOP GAP: held as a whole client, as the standalone and widget pages need
+  // one. A component host's client is only read through `SuppliedClient`.
+  const client = suppliedClient as MatrixClient | undefined;
   const leaveToHome = useLeaveToHome();
   const hostBridge = useHostBridge();
 
@@ -179,9 +242,13 @@ export const ClientProvider: FC<Props> = ({ children, client }) => {
     // React does in strict mode), we need to make sure not to doubly initialize
     // the client.
     if (initializing.current) return;
+    if (loadClient === undefined) {
+      setInitClientState(null);
+      return;
+    }
     initializing.current = true;
 
-    loadClient()
+    loadClient(loadSession, clearSession)
       .then((initResult) => {
         setInitClientState(initResult);
         if (PosthogAnalytics.instance.isEnabled())
@@ -189,7 +256,7 @@ export const ClientProvider: FC<Props> = ({ children, client }) => {
       })
       .catch((err) => logger.error(err))
       .finally(() => (initializing.current = false));
-  }, [client]);
+  }, [client, loadClient]);
 
   const changePassword = useCallback(
     async (password: string) => {
@@ -343,7 +410,7 @@ export const ClientProvider: FC<Props> = ({ children, client }) => {
 
     return (): void => {
       if (initClientState.client) {
-        initClientState.client.removeListener(ClientEvent.Sync, onSync);
+        initClientState.client.off(ClientEvent.Sync, onSync);
       }
     };
   }, [initClientState, onSync, hostBridge]);
@@ -359,15 +426,6 @@ export type InitResult = {
   client: MatrixClient;
   passwordlessUser: boolean;
 };
-
-/**
- * Restores or creates a session of Element Call's own. Only reached when no
- * client was supplied for it to use.
- */
-async function loadClient(): Promise<InitResult | null> {
-  const { initSPA } = await import("./utils/spa");
-  return initSPA(loadSession, clearSession);
-}
 
 export interface Session {
   user_id: string;

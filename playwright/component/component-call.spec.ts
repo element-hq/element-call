@@ -30,15 +30,6 @@ import { SpaHelpers } from "../spa-helpers.ts";
 // are sized for that, so the tests have to be too
 test.describe.configure({ timeout: 180_000 });
 
-/** The settings button, whichever of the two the footer is currently showing. */
-function settingsButton(pane: Locator): Locator {
-  return pane
-    .getByTestId("settings-bottom-left")
-    .or(pane.getByTestId("settings-bottom-center"))
-    .filter({ visible: true })
-    .first();
-}
-
 test("holds a call between two components on one page", async ({ page }) => {
   const { username, roomId } = await createUserAndRoom("twocomponents");
   const panes = await startHarness(page, username, roomId);
@@ -81,7 +72,7 @@ test("keeps its modals inside the container it was given", async ({ page }) => {
   // rather than the container until it was made a containing block. The
   // settings dialog spilled over the host's interface; the reaction picker sat
   // at 82vh, which put it below the container entirely and so out of sight.
-  await settingsButton(pane).click();
+  await pane.getByTestId("settings-bottom").click();
   await expectWithin(pane.getByRole("dialog"), container);
   await pane.getByTestId("modal_close").click();
 
@@ -112,7 +103,8 @@ test("keeps the call inside the container, wherever the host put it", async ({
   // the container below a header of its own, so a grid offset measured from
   // the top of the page instead of from the root would land the tile on top of
   // the footer and out of the bottom of the container.
-  await pane.getByRole("radio", { name: "Spotlight" }).check();
+  await pane.getByRole("button", { name: "Adjust view" }).click();
+  await page.getByRole("menuitemradio", { name: "Spotlight" }).click();
   const tile = pane.getByTestId("videoTile").first();
   await expect(tile).toBeVisible({ timeout: 60_000 });
   await expectWithin(tile, container);
@@ -125,29 +117,73 @@ test("leaves the host's own page unstyled", async ({ page }) => {
     timeout: 60_000,
   });
 
-  // Element Call's stylesheet is written for a page of its own: normalize.css
-  // gives `html` a line height, Compound gives `body` its font and feature
-  // settings, and the design tokens live on `:root`. None of that may reach the
-  // host's document — the harness sets none of these itself, so anything other
-  // than the browser's defaults here came from us.
+  // Element Call's page-wide CSS (normalize.css and the tokens in base.css)
+  // should not reach the host's page. Compound CSS that gets loaded to EW (host)
+  // on the other hand should impact the host. So probe with styles only Element Call sets:
+  // - A fresh <sub> keeps the browser's `vertical-align: sub` unless
+  //   normalize.css leaked; it turns that into `baseline`.
+  // - `--font-scale` is Element Call's own token, so `:root` must not have it.
   const host = await page.evaluate(() => {
-    const html = getComputedStyle(document.documentElement);
-    const body = getComputedStyle(document.body);
+    const sub = document.body.appendChild(document.createElement("sub"));
+    const verticalAlign = getComputedStyle(sub).verticalAlign;
+    sub.remove();
     return {
-      lineHeight: html.lineHeight,
-      fontFeatureSettings: body.fontFeatureSettings,
-      token: html.getPropertyValue("--cpd-color-text-primary"),
+      verticalAlign,
+      token: getComputedStyle(document.documentElement).getPropertyValue(
+        "--font-scale",
+      ),
     };
   });
-  expect(host).toEqual({
-    lineHeight: "normal",
-    fontFeatureSettings: "normal",
-    token: "",
-  });
+  expect(host).toEqual({ verticalAlign: "sub", token: "" });
 
   // While inside the container, the same rules do apply
   const root = panes.first().locator("[data-element-call-root]");
   await expect(root).toHaveCSS("font-feature-settings", /"kern"/);
+});
+
+test("styles its tooltips as its own, outside the container", async ({
+  page,
+}) => {
+  const { username, roomId } = await createUserAndRoom("portalstyles");
+  const panes = await startHarness(page, username, roomId);
+  const pane = panes.first();
+  await expect(pane.getByTestId("lobby_joinCall")).toBeVisible({
+    timeout: 60_000,
+  });
+
+  const button = pane.getByTestId("settings-bottom");
+  await button.hover();
+  const labelId = await button.getAttribute("aria-labelledby");
+  const label = page.locator(`[id="${labelId}"]`);
+  await expect(label).toHaveText("Settings");
+
+  // The harness passes no portal root, so the tooltip floats out of the call's
+  // root into a container of Element Call's own in the page's body. Each of the
+  // harness's two calls has one, so pick the one holding this tooltip.
+  const portal = page
+    .locator("body > [data-element-call-portal]")
+    .filter({ has: page.locator(`[id="${labelId}"]`) });
+  await expect(portal).toHaveCount(1);
+  await expect(portal.locator(`[id="${labelId}"]`)).toBeVisible();
+  await expect(pane.locator(`[id="${labelId}"]`)).toHaveCount(0);
+
+  // That container carries the call's theme and platform, as the root does
+  await expect(portal).toHaveClass(/\bcpd-theme-dark\b/);
+  await expect(portal).toHaveAttribute("data-platform", "desktop");
+
+  // And Element Call's stylesheets reach it: `--font-scale` is declared on
+  // `:root` in base.css, which the component build turns into the root and
+  // this container. The host's page itself still has none of it.
+  expect(
+    await label.evaluate((element) =>
+      getComputedStyle(element).getPropertyValue("--font-scale").trim(),
+    ),
+  ).toBe("1");
+  expect(
+    await page.evaluate(() =>
+      getComputedStyle(document.body).getPropertyValue("--font-scale"),
+    ),
+  ).toBe("");
 });
 
 test("tells its host what it is doing", async ({ page }) => {

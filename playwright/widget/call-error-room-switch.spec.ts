@@ -50,7 +50,7 @@ widgetTest(
     await TestHelpers.expandRoomList(page);
     await TestHelpers.switchToRoomNamed(page, "Other Room");
     await expect(
-      page.getByRole("banner").getByRole("heading", { name: "Other Room" }),
+      page.getByRole("main").getByRole("heading", { name: "Other Room" }),
     ).toBeVisible();
 
     // The crashed call is gone and stays gone: no restart, no reconnect
@@ -58,7 +58,7 @@ widgetTest(
     await page.waitForTimeout(5000);
     await expect(call).toHaveCount(0);
     await expect(
-      page.getByRole("banner").getByRole("heading", { name: "Other Room" }),
+      page.getByRole("main").getByRole("heading", { name: "Other Room" }),
     ).toBeVisible();
   },
 );

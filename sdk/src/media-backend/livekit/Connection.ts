@@ -14,6 +14,7 @@ import {
   ConnectionError,
   ConnectionErrorReason,
   type ConnectionState as LivekitConnectionState,
+  getBrowser,
   type Participant,
   type RemoteParticipant,
   type RemoteTrackPublication,
@@ -31,6 +32,7 @@ import { type CallMembershipIdentityParts } from "matrix-js-sdk/lib/matrixrtc/En
 import {
   type ClientGetTokenParts,
   type ClientOpenIDParts,
+  type AuthFlow,
   type ConnectionRole,
   getSFUConfig,
   type SFUConfig,
@@ -41,6 +43,7 @@ import {
   MatrixRTCError,
   InsufficientCapacityError,
   LivekitConnectionError,
+  NoMatrix2AuthorizationService,
   PeerConnectionTimeoutError,
   SFURoomCreationRestrictedError,
   UnknownRTCError,
@@ -57,6 +60,13 @@ export interface ConnectionOpts {
   serverName: string;
   /** The Matrix client, for the token exchange. */
   client: ClientGetTokenParts & ClientOpenIDParts;
+  /** The flow to authenticate with. */
+  flow: AuthFlow;
+  /**
+   * Called when the client-server API flow finds the API missing while
+   * authenticating us as a publisher.
+   */
+  onCsApiMissing: () => void;
   /** The Matrix room the session is in. */
   roomId: string;
   /** The MatrixRTC slot the session is in. */
@@ -105,6 +115,9 @@ export class Connection {
   /** The homeserver the transport belongs to. */
   public readonly serverName: string;
 
+  /** The flow that issues this connection's tokens. */
+  public readonly flow: AuthFlow;
+
   public readonly livekitRoom: LivekitRoom;
 
   private scope: ObservableScope;
@@ -133,6 +146,7 @@ export class Connection {
   protected stopped = false;
 
   private readonly client: ClientGetTokenParts & ClientOpenIDParts;
+  private readonly onCsApiMissing: () => void;
   private readonly roomId: string;
   private readonly slotId: string;
   private readonly logger: Logger;
@@ -160,6 +174,8 @@ export class Connection {
     this.transport = transport;
     this.serverName = serverName;
     this.client = client;
+    this.flow = opts.flow;
+    this.onCsApiMissing = opts.onCsApiMissing;
 
     this.remoteParticipants$ = scope.behavior(
       // Only tracks remote participants
@@ -322,7 +338,7 @@ export class Connection {
 
       try {
         this.logger.info(`livekitRoom.connect ${url}`);
-        await this.livekitRoom.connect(url, jwt);
+        await this.connectLivekitRoom(url, jwt);
         this.logger.info(`livekitRoom.connect SUCCESS ${url}`);
       } catch (e) {
         this.logger.info(`livekitRoom.connect FAILED ${url}`, e);
@@ -382,17 +398,50 @@ export class Connection {
     }
   }
 
+  private async connectLivekitRoom(url: string, jwt: string): Promise<void> {
+    try {
+      await this.livekitRoom.connect(url, jwt);
+    } catch (e) {
+      // Behind a proxy, Firefox fails the first WebSocket to a host after trying
+      // it over HTTP/2, so a join that fails on the WebSocket gets a second try.
+      // https://bugzilla.mozilla.org/show_bug.cgi?id=2015411
+      const failedOnFirefoxWebSocket =
+        getBrowser()?.name === "Firefox" &&
+        e instanceof ConnectionError &&
+        e.reason === ConnectionErrorReason.WebSocket;
+      if (this.stopped || !failedOnFirefoxWebSocket) throw e;
+      this.logger.info(`livekitRoom.connect RETRY ${url}`, e);
+      await this.livekitRoom.connect(url, jwt);
+    }
+  }
+
   protected async getSFUConfig(): Promise<SFUConfig> {
-    return await getSFUConfig({
-      client: this.client,
-      membership: this.ownMembershipIdentity,
-      role: this.role,
-      transport: this.transport,
-      serverName: this.serverName,
-      roomId: this.roomId,
-      slotId: this.slotId,
-      logger: this.logger,
-    });
+    try {
+      return await getSFUConfig({
+        client: this.client,
+        membership: this.ownMembershipIdentity,
+        role: this.role,
+        flow: this.flow,
+        serverName: this.serverName,
+        roomId: this.roomId,
+        slotId: this.slotId,
+        logger: this.logger,
+      });
+    } catch (e) {
+      // If authenticating through the CS API failed and we are the publisher
+      // connection, trigger the callback before the error surfaces. If falling
+      // back to the OpenID flow is possible, the connection is stopped and
+      // replaced, so it never shows as failed.
+      //
+      // Subscriber connections are explicitly excluded here because the publishing
+      // connection may already have authenticated and delegated its delayed leave.
+      if (
+        e instanceof NoMatrix2AuthorizationService &&
+        this.role === "publisher"
+      )
+        this.onCsApiMissing();
+      throw e;
+    }
   }
 
   /**

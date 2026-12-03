@@ -19,6 +19,7 @@ import {
 } from "vitest";
 
 import { useTheme } from "./useTheme";
+import { PortalElementProvider } from "./RootElementContext";
 import { platform } from "./Platform";
 import { useUrlParams } from "./UrlParams";
 import {
@@ -101,6 +102,24 @@ describe("useTheme", () => {
     renderHook(() => useTheme(), { wrapper });
 
     expect(document.body.getAttribute("data-platform")).toBe(platform);
+  });
+
+  test("gives the portal container the theme and platform too", () => {
+    const portal = document.createElement("div");
+    const withPortal: FC<PropsWithChildren> = ({ children }) =>
+      createElement(
+        wrapper,
+        null,
+        createElement(PortalElementProvider, { value: portal }, children),
+      );
+    renderHook(() => useTheme(), { wrapper: withPortal });
+
+    expect(portal.classList.contains("cpd-theme-dark")).toBe(true);
+    expect(portal.getAttribute("data-platform")).toBe(platform);
+
+    act(() => themeChange$.next({ data: { name: "light" }, reply: vi.fn() }));
+    expect(portal.classList.contains("cpd-theme-dark")).toBe(false);
+    expect(portal.classList.contains("cpd-theme-light")).toBe(true);
   });
 
   test("theme changes in response to host requests", () => {

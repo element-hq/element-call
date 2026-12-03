@@ -21,6 +21,14 @@ import {
   type RTCCallIntent,
   type RTCNotificationType,
 } from "matrix-js-sdk/lib/matrixrtc";
+// Not from the `matrixrtc` index above. Those are not type imports,
+// So those two imports would add a whole copy of "matrix-js-sdk/lib/matrixrtc"
+// The "api.ts" file is meant to be the only thing loaded by EW on pageload.
+// Everything beyond it should be lazy loaded on first call start.
+import {
+  RTC_CALL_INTENT_AUDIO,
+  RTC_CALL_INTENT_VIDEO,
+} from "matrix-js-sdk/lib/matrixrtc/CallIntent";
 
 import { platform } from "./Platform";
 
@@ -33,6 +41,7 @@ export enum UserIntent {
   StartNewCallDMVoice = "start_call_dm_voice",
   JoinExistingCallDM = "join_existing_dm",
   JoinExistingCallDMVoice = "join_existing_dm_voice",
+  VideoRoom = "video_room",
   Unknown = "unknown",
 }
 
@@ -135,6 +144,18 @@ export interface UrlConfiguration {
    * Defaults to true.
    */
   noiseSuppression?: boolean;
+  /**
+   * Whether the user may start with the microphone on, whether or not the
+   * lobby is shown. Set by the intent, not a URL parameter.
+   * Defaults to true.
+   */
+  initialAudioEnabled?: boolean;
+  /**
+   * Whether the user may start with the camera on, whether or not the lobby is
+   * shown. Set by the intent, not a URL parameter.
+   * Defaults to true.
+   */
+  initialVideoEnabled?: boolean;
 
   callIntent?: RTCCallIntent;
 }
@@ -179,40 +200,48 @@ export function configurationForIntent(intent: UserIntent): UrlConfiguration {
   switch (intent) {
     case UserIntent.StartNewCall:
       preset.skipLobby = false;
-      preset.callIntent = "video";
+      preset.callIntent = RTC_CALL_INTENT_VIDEO;
       break;
     case UserIntent.JoinExistingCall:
       // On desktop this will be overridden based on which button was used to join the call
       preset.skipLobby = false;
-      preset.callIntent = "video";
+      preset.callIntent = RTC_CALL_INTENT_VIDEO;
       break;
     case UserIntent.StartNewCallVoice:
       preset.skipLobby = false;
-      preset.callIntent = "audio";
+      preset.callIntent = RTC_CALL_INTENT_AUDIO;
       break;
     case UserIntent.JoinExistingCallVoice:
       // On desktop this will be overridden based on which button was used to join the call
       preset.skipLobby = false;
-      preset.callIntent = "audio";
+      preset.callIntent = RTC_CALL_INTENT_AUDIO;
       break;
     case UserIntent.StartNewCallDMVoice:
-      preset.callIntent = "audio";
+      preset.callIntent = RTC_CALL_INTENT_AUDIO;
     // Fall through
     case UserIntent.StartNewCallDM:
       preset.skipLobby = true;
       preset.sendNotificationType = "ring";
       preset.autoLeaveWhenOthersLeft = true;
       preset.waitForCallPickup = true;
-      preset.callIntent = preset.callIntent ?? "video";
+      preset.callIntent = preset.callIntent ?? RTC_CALL_INTENT_VIDEO;
       break;
     case UserIntent.JoinExistingCallDMVoice:
-      preset.callIntent = "audio";
+      preset.callIntent = RTC_CALL_INTENT_AUDIO;
     // Fall through
     case UserIntent.JoinExistingCallDM:
       // On desktop this will be overridden based on which button was used to join the call
       preset.skipLobby = true;
       preset.autoLeaveWhenOthersLeft = true;
-      preset.callIntent = preset.callIntent ?? "video";
+      preset.callIntent = preset.callIntent ?? RTC_CALL_INTENT_VIDEO;
+      break;
+    case UserIntent.VideoRoom:
+      preset.skipLobby = false;
+      preset.returnToLobby = true;
+      preset.callIntent = RTC_CALL_INTENT_VIDEO;
+      // Opening the room should not turn on the user's microphone or camera.
+      preset.initialAudioEnabled = false;
+      preset.initialVideoEnabled = false;
       break;
     // Non widget usecase defaults
     default:

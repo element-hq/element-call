@@ -123,12 +123,16 @@ before using one further down the tree. */
 
 /* On Android and iOS, prefer native system fonts. The global.css file of
 Compound Web is where these variables ultimately get consumed to set the page's
-font-family. */
-[data-element-call-root][data-platform="android"] {
+font-family. Also on the container that menus and tooltips float into, which
+is outside the root in the component build. */
+:is(
+  [data-element-call-root],
+  [data-element-call-portal]
+)[data-platform="android"] {
   --cpd-font-family-sans: "Roboto", "Noto", "Inter", sans-serif;
 }
 
-[data-element-call-root][data-platform="ios"] {
+:is([data-element-call-root], [data-element-call-portal])[data-platform="ios"] {
   --cpd-font-family-sans:
     -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
 }

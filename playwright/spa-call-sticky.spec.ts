@@ -33,7 +33,7 @@ async function setupTwoUserSpaCall(
   await interceptEventSend(
     page,
     // This room is not encrypted, so the event is sent in clear
-    "org.matrix.msc4143.rtc.member",
+    "m.rtc.member",
     (req) => {
       androlHasSentStickyEvent =
         androlHasSentStickyEvent || isStickySend(req.url());
@@ -46,9 +46,7 @@ async function setupTwoUserSpaCall(
   const inviteLink = await SpaHelpers.getCallInviteLink(page);
 
   // Other
-  const guestInviteeContext = await browser.newContext({
-    reducedMotion: "reduce",
-  });
+  const guestInviteeContext = await browser.newContext();
   const guestPage = await guestInviteeContext.newPage();
 
   await guestPage.goto("/");
@@ -62,7 +60,7 @@ async function setupTwoUserSpaCall(
   await interceptEventSend(
     guestPage,
     // This room is not encrypted, so the event is sent in clear
-    "org.matrix.msc4143.rtc.member",
+    "m.rtc.member",
     (req) => {
       pevaraHasSentStickyEvent =
         pevaraHasSentStickyEvent || isStickySend(req.url());

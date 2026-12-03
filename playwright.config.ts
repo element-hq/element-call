@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 
 import { COMPONENT_HARNESS_URL } from "./playwright/component/harness.ts";
 import { SDK_HARNESS_URL } from "./playwright/sdk/harness.ts";
+import { WIDGET_RTC_SDK_URL } from "./playwright/widget/test-helpers.ts";
 
 const baseURL = process.env.USE_DOCKER
   ? "http://localhost:8080"
@@ -25,6 +26,26 @@ process.env.NODE_EXTRA_CA_CERTS = join(
   __dirname,
   "backend/dev_tls_local-ca.crt",
 );
+
+const commonDeviceOptions = {
+  // Disabling motion-based animations helps Playwright position the cursor
+  // correctly when clicking on menus etc.
+  reducedMotion: "reduce" as const,
+  ignoreHTTPSErrors: true,
+};
+
+const desktopChrome = {
+  ...devices["Desktop Chrome"],
+  ...commonDeviceOptions,
+  permissions: ["clipboard-write", "clipboard-read", "microphone", "camera"],
+  launchOptions: {
+    args: [
+      "--use-fake-ui-for-media-stream",
+      "--use-fake-device-for-media-stream",
+      "--mute-audio",
+    ],
+  },
+};
 
 /**
  * See https://playwright.dev/docs/test-configuration.
@@ -43,11 +64,11 @@ export default defineConfig({
    * Reporter to use. See https://playwright.dev/docs/test-reporters
    *
    * On CI, `list` prints a line per test as it finishes, which keeps the job
-   * log moving; `github` annotates failures on the PR; `html` is uploaded as
-   * an artifact and must never try to open a browser there.
+   * log moving; `github` annotates failures on the PR; the `blob` format is
+   * uploaded by sharded CI runs and combined into a HTML report by the workflow.
    */
   reporter: process.env.CI
-    ? [["list"], ["github"], ["html", { open: "never" }]]
+    ? [["list"], ["github"], ["blob"]]
     : [["list"], ["html"]],
   /* Stop a broken run early on CI instead of waiting out every retry. */
   maxFailures: process.env.CI ? 5 : undefined,
@@ -64,32 +85,45 @@ export default defineConfig({
   /* Configure projects for major browsers */
   projects: [
     {
+      // Builds the embedded package into the directory the other site's
+      // Element Web container serves it from (see docker-compose-playwright.yml).
+      name: "build-embedded",
+      testMatch: "**/widget/embedded/build.setup.ts",
+    },
+    {
+      // Builds the widget RTC SDK's example widget for its preview server
+      name: "build-widget-rtc-sdk",
+      testMatch: "**/widget/widget-rtc-sdk.setup.ts",
+    },
+    {
       name: "chromium",
-      testIgnore: "**/mobile/**",
-      use: {
-        ...devices["Desktop Chrome"],
-        permissions: [
-          "clipboard-write",
-          "clipboard-read",
-          "microphone",
-          "camera",
-        ],
-        ignoreHTTPSErrors: true,
-        launchOptions: {
-          args: [
-            "--use-fake-ui-for-media-stream",
-            "--use-fake-device-for-media-stream",
-            "--mute-audio",
-          ],
-        },
-      },
+      testIgnore: ["**/mobile/**", "**/widget/**"],
+      use: desktopChrome,
+    },
+    {
+      // Element Call as a widget in Element Web, on Chromium. This uses its
+      // own project so that it can be sharded on CI.
+      name: "widget",
+      dependencies: ["build-embedded"],
+      testMatch: "**/widget/**/*.@(spec|test).ts",
+      testIgnore: "**/widget/widget-rtc-sdk.spec.ts",
+      use: desktopChrome,
+    },
+    {
+      // The widget RTC SDK's example widget in Element Web. CI does not run
+      // this project; see widget-rtc-sdk/README.md for running it by hand.
+      name: "widget-rtc-sdk",
+      dependencies: ["build-widget-rtc-sdk"],
+      testMatch: "**/widget/widget-rtc-sdk.spec.ts",
+      use: desktopChrome,
     },
     {
       name: "firefox",
-      testIgnore: "**/mobile/**",
+      dependencies: ["build-embedded"],
+      testIgnore: ["**/mobile/**", "**/widget/widget-rtc-sdk.spec.ts"],
       use: {
         ...devices["Desktop Firefox"],
-        ignoreHTTPSErrors: true,
+        ...commonDeviceOptions,
         launchOptions: {
           firefoxUserPrefs: {
             "permissions.default.microphone": 1,
@@ -113,7 +147,7 @@ export default defineConfig({
       testMatch: "**/mobile/**",
       use: {
         ...devices["Pixel 7"],
-        ignoreHTTPSErrors: true,
+        ...commonDeviceOptions,
         permissions: [
           "clipboard-write",
           "clipboard-read",
@@ -164,6 +198,24 @@ export default defineConfig({
       // dev server for the same reason as the component's.
       command: "pnpm dev:sdk",
       url: SDK_HARNESS_URL,
+      reuseExistingServer: !process.env.CI,
+      ignoreHTTPSErrors: true,
+      gracefulShutdown: {
+        signal: "SIGTERM",
+        timeout: 500,
+      },
+    },
+    {
+      // The widget RTC SDK's example widget, which Element Web opens as a
+      // widget. Bundled rather than from the dev server: Firefox now and then
+      // stalls on the dev server's hundreds of module requests. Servers start
+      // before any project, so the build-widget-rtc-sdk project fills the
+      // directory later and only the projects that open the widget wait for
+      // it. Until then there is no page, hence the port rather than the url.
+      command:
+        "mkdir -p dist-widget-rtc-sdk-example && " +
+        "pnpm exec vite preview --config vite-widget-rtc-sdk-dev.config.ts",
+      port: Number(new URL(WIDGET_RTC_SDK_URL).port),
       reuseExistingServer: !process.env.CI,
       ignoreHTTPSErrors: true,
       gracefulShutdown: {

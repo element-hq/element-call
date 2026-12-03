@@ -31,7 +31,11 @@ interface Transport {
  */
 const shapes = {
   url: { type: "livekit", url: sfuUrl },
-  both: { type: "livekit", url: sfuUrl, livekit_service_url: serviceUrl },
+  "url+legacy": {
+    type: "livekit",
+    url: sfuUrl,
+    livekit_service_url: serviceUrl,
+  },
   legacy: null,
 } satisfies Record<string, Transport | null>;
 type Shape = keyof typeof shapes;
@@ -54,26 +58,34 @@ const cases: {
     guestFlows: ["cs-api"],
   },
   {
-    // Publishers keep the legacy participant identity that clients predating
-    // MSC4195 expect, which only the JWT service assigns.
-    hostShape: "both",
-    guestShape: "both",
-    hostFlows: ["service-legacy"],
-    guestFlows: ["service-legacy"],
+    // The client-server API is preferred wherever a transport names a url.
+    // Clients since 0.28.1 match such a publisher by either identity.
+    hostShape: "url+legacy",
+    guestShape: "url+legacy",
+    hostFlows: ["cs-api"],
+    guestFlows: ["cs-api"],
   },
   {
     // The MatrixRTC mode has no bearing on the choice.
-    hostShape: "both",
-    guestShape: "both",
+    hostShape: "url+legacy",
+    guestShape: "url+legacy",
     mode: "2_0",
-    hostFlows: ["service-legacy"],
-    guestFlows: ["service-legacy"],
+    hostFlows: ["cs-api"],
+    guestFlows: ["cs-api"],
   },
   {
     hostShape: "url",
     guestShape: "legacy",
     hostFlows: ["cs-api", "service-default"],
     guestFlows: ["service-legacy", "cs-api"],
+  },
+  {
+    // Both reach the SFU through the client-server API, under one identity
+    // each, so one connection serves the own and the other's transport.
+    hostShape: "url",
+    guestShape: "url+legacy",
+    hostFlows: ["cs-api"],
+    guestFlows: ["cs-api"],
   },
 ];
 
@@ -93,7 +105,7 @@ for (const { hostShape, guestShape, mode, hostFlows, guestFlows } of cases) {
     const inviteLink = await SpaHelpers.getCallInviteLink(page);
 
     // The guest joins.
-    const guestContext = await browser.newContext({ reducedMotion: "reduce" });
+    const guestContext = await browser.newContext();
     const guestPage = await guestContext.newPage();
     await advertiseTransport(guestPage, shapes[guestShape]);
     const guestRequests = recordAuthRequests(guestPage);
@@ -126,47 +138,6 @@ for (const { hostShape, guestShape, mode, hostFlows, guestFlows } of cases) {
   });
 }
 
-test("Subscriber falls back to the JWT service when the homeserver lacks MSC4195", async ({
-  browser,
-  page,
-  browserName,
-}) => {
-  skipOnFirefox(browserName);
-
-  // The host starts the call with both transport shapes.
-  await advertiseTransport(page, shapes.both);
-  await page.goto("/");
-  await SpaHelpers.createCall(page, "Androl", "HelloCall", true);
-  const inviteLink = await SpaHelpers.getCallInviteLink(page);
-
-  // The guest joins but their C-S requests fail.
-  const guestContext = await browser.newContext({ reducedMotion: "reduce" });
-  const guestPage = await guestContext.newPage();
-  await rejectCsApiTokens(guestPage);
-  const guestRequests = recordAuthRequests(guestPage);
-  await SpaHelpers.joinCallFromInviteLink(guestPage, inviteLink, "Pevara");
-
-  // Wait for the call to connect and render.
-  await SpaHelpers.expectVideoTilesCount(page, 2);
-  await SpaHelpers.expectVideoTilesCount(guestPage, 2);
-
-  // The guest ran through all flows.
-  expect(flowsOf(guestRequests)).toEqual(
-    new Set<Flow>(["cs-api", "service-legacy", "service-default"]),
-  );
-
-  // The C-S token requests failed.
-  for (const request of guestRequests) {
-    expect(request.status).toBe(request.flow === "cs-api" ? 404 : 200);
-  }
-
-  // The C-S token requests preceeded the fallback request.
-  const flows = guestRequests.map((r) => r.flow);
-  expect(flows.indexOf("service-default")).toBeGreaterThan(
-    flows.indexOf("cs-api"),
-  );
-});
-
 test("Publisher shows an error when the homeserver lacks MSC4195", async ({
   page,
   browserName,
@@ -191,14 +162,92 @@ test("Publisher shows an error when the homeserver lacks MSC4195", async ({
   ).toBeVisible();
 });
 
+test("Falls back to the JWT service for a url+legacy transport when the homeserver lacks MSC4195", async ({
+  browser,
+  page,
+  browserName,
+}) => {
+  skipOnFirefox(browserName);
+
+  // The host starts the call; its C-S requests fail.
+  await advertiseTransport(page, shapes["url+legacy"]);
+  await rejectCsApiTokens(page);
+  const hostRequests = recordAuthRequests(page);
+  await page.goto("/");
+  await SpaHelpers.createCall(page, "Androl", "HelloCall", true);
+  const inviteLink = await SpaHelpers.getCallInviteLink(page);
+
+  // The guest joins, and its C-S requests fail as well.
+  const guestContext = await browser.newContext();
+  const guestPage = await guestContext.newPage();
+  await advertiseTransport(guestPage, shapes["url+legacy"]);
+  await rejectCsApiTokens(guestPage);
+  const guestRequests = recordAuthRequests(guestPage);
+  await SpaHelpers.joinCallFromInviteLink(guestPage, inviteLink, "Pevara");
+
+  // The call connects all the same.
+  await SpaHelpers.expectVideoTilesCount(page, 2);
+  await SpaHelpers.expectVideoTilesCount(guestPage, 2);
+
+  for (const requests of [hostRequests, guestRequests]) {
+    // Each published through the JWT service, under the legacy identity, and
+    // subscribes to the other over that same connection.
+    expect(flowsOf(requests)).toEqual(
+      new Set<Flow>(["cs-api", "service-legacy"]),
+    );
+    // The homeserver is asked once. Nothing asks it again once the API is
+    // known to be missing.
+    expect(requests.filter(({ flow }) => flow === "cs-api")).toHaveLength(1);
+    for (const request of requests) {
+      if (request.flow === "cs-api") {
+        expect(request.status).toBe(404);
+      } else {
+        expect(request.status).toBe(200);
+        expect(request.identity).toMatch(legacyIdentity);
+      }
+    }
+  }
+});
+
+test("Group call with all possible transport shapes at once", async ({
+  browser,
+  page,
+  browserName,
+}) => {
+  test.slow();
+  skipOnFirefox(browserName);
+
+  // The host starts the call with a url transport.
+  await advertiseTransport(page, shapes.url);
+  await page.goto("/");
+  await SpaHelpers.createCall(page, "Alice", "HelloCall", true);
+  const inviteLink = await SpaHelpers.getCallInviteLink(page);
+
+  // The guest with a legacy transport joins.
+  const bobContext = await browser.newContext();
+  const bobPage = await bobContext.newPage();
+  await advertiseTransport(bobPage, shapes.legacy);
+  await SpaHelpers.joinCallFromInviteLink(bobPage, inviteLink, "Bob");
+
+  // The guest with a url+legacy transport joins.
+  const carolContext = await browser.newContext();
+  const carolPage = await carolContext.newPage();
+  await advertiseTransport(carolPage, shapes["url+legacy"]);
+  await SpaHelpers.joinCallFromInviteLink(carolPage, inviteLink, "Carol");
+
+  // Wait for the call to connect and render.
+  await SpaHelpers.expectVideoTilesCount(page, 3);
+  await SpaHelpers.expectVideoTilesCount(bobPage, 3);
+  await SpaHelpers.expectVideoTilesCount(carolPage, 3);
+});
+
 /**
- * Delegation follows the flow that authenticated the publisher: the homeserver
- * for a `url`-only transport, the JWT service wherever there is one.
+ * Delegation follows the flow that authenticated the publisher.
  */
 const delegationCases: { shape: Shape; via: Delegation["via"] }[] = [
   { shape: "url", via: "homeserver" },
   { shape: "legacy", via: "service" },
-  { shape: "both", via: "service" },
+  { shape: "url+legacy", via: "homeserver" },
 ];
 
 for (const { shape, via } of delegationCases) {
@@ -216,7 +265,7 @@ for (const { shape, via } of delegationCases) {
     const inviteLink = await SpaHelpers.getCallInviteLink(page);
 
     // The guest joins.
-    const guestContext = await browser.newContext({ reducedMotion: "reduce" });
+    const guestContext = await browser.newContext();
     const guestPage = await guestContext.newPage();
     await advertiseTransport(guestPage, shapes[shape]);
     const delayedLeave = recordDelayedLeave(guestPage);
@@ -227,10 +276,10 @@ for (const { shape, via } of delegationCases) {
     await SpaHelpers.expectVideoTilesCount(page, 2);
     await SpaHelpers.expectVideoTilesCount(guestPage, 2);
 
-    // The guest handed its delayed leave over, after probing for delegation
-    // support with bodiless requests, which count as supported unless they
-    // 404. The homeserver is always probed; the JWT service only when there
-    // is one.
+    // The guest handed its delayed leave over. A JWT service is first probed
+    // for delegation support with a bodiless request, which counts as
+    // supported unless it 404s. A homeserver that issued the token is not
+    // probed.
     await expect
       .poll(() => delegations.at(-1))
       .toEqual({
@@ -240,7 +289,9 @@ for (const { shape, via } of delegationCases) {
         ...(via === "homeserver" && { sfuUrl }),
       });
     const probes = delegations.slice(0, -1);
-    expect(probes.some((probe) => probe.via === via)).toBe(true);
+    expect(probes.map((probe) => probe.via)).toEqual(
+      via === "service" ? ["service"] : [],
+    );
     for (const probe of probes) {
       expect(probe.status).toBeGreaterThanOrEqual(400);
       expect(probe.status).not.toBe(404);
@@ -276,7 +327,7 @@ test("Subscribers get tokens for a remote homeserver's SFU over federation", asy
   const inviteLink = await SpaHelpers.getCallInviteLink(page);
 
   // The guest lives on the default homeserver and joins over federation.
-  const guestContext = await browser.newContext({ reducedMotion: "reduce" });
+  const guestContext = await browser.newContext();
   const guestPage = await guestContext.newPage();
   await advertiseTransport(guestPage, shapes.url);
   const guestRequests = recordAuthRequests(guestPage);
