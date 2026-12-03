@@ -25,11 +25,14 @@ import {
   OverflowVerticalIcon,
   VolumeOnSolidIcon,
   VolumeOffSolidIcon,
+  SettingsSolidIcon,
+  GridIcon,
+  SpotlightViewIcon,
 } from "@vector-im/compound-design-tokens/assets/web/icons";
 
 import styles from "./Button.module.css";
-import callFooterStyles from "../components/CallFooter.module.css";
 import { platform } from "../Platform";
+import { type LayoutMode } from "../state/LayoutSwitchViewModel";
 
 interface MicButtonProps extends ComponentPropsWithoutRef<"button"> {
   enabled: boolean;
@@ -149,6 +152,7 @@ interface LoudspeakerButtonProps extends ComponentPropsWithoutRef<"button"> {
   size?: "md" | "lg";
   loudspeakerModeEnabled: boolean;
 }
+
 export const LoudspeakerButton: FC<LoudspeakerButtonProps> = ({
   loudspeakerModeEnabled,
   ...props
@@ -171,36 +175,37 @@ export const LoudspeakerButton: FC<LoudspeakerButtonProps> = ({
   );
 };
 
-function classNamesForScreenWidth(
-  className?: string,
-  forScreenWidth?: "wide" | "narrow",
-): string {
-  return classNames(className, {
-    [callFooterStyles.settingsOnlyShowWide]: forScreenWidth === "wide",
-    [callFooterStyles.settingsOnlyShowNarrow]: forScreenWidth === "narrow",
-  });
+interface LayoutSwitchButtonProps extends ComponentPropsWithoutRef<"button"> {
+  layout: LayoutMode;
 }
 
-interface SettingsIconButtonProps extends ComponentPropsWithoutRef<"button"> {
-  /** If this buttons should be setup to be used in the app bar */
-  showForScreenWidth?: "wide" | "narrow";
-  kind?: "secondary" | "primary";
-}
-export const SettingsIconButton: FC<SettingsIconButtonProps> = ({
-  showForScreenWidth,
-  className,
+export const LayoutSwitchButton: FC<LayoutSwitchButtonProps> = ({
+  layout,
   ...props
 }) => {
   const { t } = useTranslation();
-  const Icon =
-    platform === "android" ? OverflowVerticalIcon : OverflowHorizontalIcon;
+  return (
+    <Tooltip label={t("action.adjust_view")}>
+      <CpdButton
+        iconOnly
+        Icon={layout === "grid" ? GridIcon : SpotlightViewIcon}
+        kind="secondary"
+        {...props}
+      />
+    </Tooltip>
+  );
+};
+
+interface SettingsIconButtonProps extends ComponentPropsWithoutRef<"button"> {
+  kind?: "secondary" | "primary";
+}
+
+export const SettingsIconButton: FC<SettingsIconButtonProps> = (props) => {
+  const { t } = useTranslation();
   return (
     <Tooltip label={t("common.settings")}>
-      <IconButton
-        className={classNamesForScreenWidth(className, showForScreenWidth)}
-        {...props}
-      >
-        <Icon aria-hidden />
+      <IconButton {...props}>
+        <SettingsSolidIcon aria-hidden />
       </IconButton>
     </Tooltip>
   );
@@ -208,19 +213,13 @@ export const SettingsIconButton: FC<SettingsIconButtonProps> = ({
 
 interface SettingsButtonProps extends ComponentPropsWithoutRef<"button"> {
   size?: "md" | "lg";
-  /** If this buttons should be setup to be used in the app bar */
-  showForScreenWidth?: "wide" | "narrow";
 }
-export const SettingsButton: FC<SettingsButtonProps> = ({
-  showForScreenWidth,
-  className,
-  ...props
-}) => {
+
+export const SettingsButton: FC<SettingsButtonProps> = (props) => {
   const { t } = useTranslation();
   return (
     <Tooltip label={t("common.settings")}>
       <CpdButton
-        className={classNamesForScreenWidth(className, showForScreenWidth)}
         iconOnly
         Icon={
           platform === "android" ? OverflowVerticalIcon : OverflowHorizontalIcon

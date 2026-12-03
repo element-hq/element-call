@@ -27,10 +27,17 @@ process.env.NODE_EXTRA_CA_CERTS = join(
   "backend/dev_tls_local-ca.crt",
 );
 
+const commonDeviceOptions = {
+  // Disabling motion-based animations helps Playwright position the cursor
+  // correctly when clicking on menus etc.
+  reducedMotion: "reduce" as const,
+  ignoreHTTPSErrors: true,
+};
+
 const desktopChrome = {
   ...devices["Desktop Chrome"],
+  ...commonDeviceOptions,
   permissions: ["clipboard-write", "clipboard-read", "microphone", "camera"],
-  ignoreHTTPSErrors: true,
   launchOptions: {
     args: [
       "--use-fake-ui-for-media-stream",
@@ -116,7 +123,7 @@ export default defineConfig({
       testIgnore: ["**/mobile/**", "**/widget/widget-rtc-sdk.spec.ts"],
       use: {
         ...devices["Desktop Firefox"],
-        ignoreHTTPSErrors: true,
+        ...commonDeviceOptions,
         launchOptions: {
           firefoxUserPrefs: {
             "permissions.default.microphone": 1,
@@ -140,7 +147,7 @@ export default defineConfig({
       testMatch: "**/mobile/**",
       use: {
         ...devices["Pixel 7"],
-        ignoreHTTPSErrors: true,
+        ...commonDeviceOptions,
         permissions: [
           "clipboard-write",
           "clipboard-read",

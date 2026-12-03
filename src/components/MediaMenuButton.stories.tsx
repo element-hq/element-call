@@ -26,7 +26,7 @@ function MediaMenuButtonStoryWrapper({
   ...snapshot
 }: MediaMenuSnapshot & { kind: "audio" | "video" }): ReactNode {
   const vm = useStaticViewModel(snapshot);
-  return <MediaMenuButton kind={kind} vm={vm} size="lg" />;
+  return <MediaMenuButton kind={kind} vm={vm} size="md" />;
 }
 
 const meta = {

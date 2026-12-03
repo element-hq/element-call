@@ -46,9 +46,7 @@ async function setupTwoUserSpaCall(
   const inviteLink = await SpaHelpers.getCallInviteLink(page);
 
   // Other
-  const guestInviteeContext = await browser.newContext({
-    reducedMotion: "reduce",
-  });
+  const guestInviteeContext = await browser.newContext();
   const guestPage = await guestInviteeContext.newPage();
 
   await guestPage.goto("/");

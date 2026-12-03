@@ -30,15 +30,6 @@ import { SpaHelpers } from "../spa-helpers.ts";
 // are sized for that, so the tests have to be too
 test.describe.configure({ timeout: 180_000 });
 
-/** The settings button, whichever of the two the footer is currently showing. */
-function settingsButton(pane: Locator): Locator {
-  return pane
-    .getByTestId("settings-bottom-left")
-    .or(pane.getByTestId("settings-bottom-center"))
-    .filter({ visible: true })
-    .first();
-}
-
 test("holds a call between two components on one page", async ({ page }) => {
   const { username, roomId } = await createUserAndRoom("twocomponents");
   const panes = await startHarness(page, username, roomId);
@@ -81,7 +72,7 @@ test("keeps its modals inside the container it was given", async ({ page }) => {
   // rather than the container until it was made a containing block. The
   // settings dialog spilled over the host's interface; the reaction picker sat
   // at 82vh, which put it below the container entirely and so out of sight.
-  await settingsButton(pane).click();
+  await pane.getByTestId("settings-bottom").click();
   await expectWithin(pane.getByRole("dialog"), container);
   await pane.getByTestId("modal_close").click();
 
@@ -112,7 +103,8 @@ test("keeps the call inside the container, wherever the host put it", async ({
   // the container below a header of its own, so a grid offset measured from
   // the top of the page instead of from the root would land the tile on top of
   // the footer and out of the bottom of the container.
-  await pane.getByRole("radio", { name: "Spotlight" }).check();
+  await pane.getByRole("button", { name: "Adjust view" }).click();
+  await page.getByRole("menuitemradio", { name: "Spotlight" }).click();
   const tile = pane.getByTestId("videoTile").first();
   await expect(tile).toBeVisible({ timeout: 60_000 });
   await expectWithin(tile, container);

@@ -416,7 +416,6 @@ export const InCallView: FC<InCallViewProps> = ({
   const screenShareError = useBehavior(vm.screenShareError$);
   const layout = useBehavior(vm.layout$);
   const edgeToEdge = useBehavior(vm.edgeToEdge$);
-  const overflowing = useBehavior(vm.overflowing$);
   const showNameTags = useBehavior(vm.showNameTags$);
   const showHeader = useBehavior(vm.showHeader$);
   const showModals = useBehavior(vm.showModals$);
@@ -639,7 +638,6 @@ export const InCallView: FC<InCallViewProps> = ({
             showRingingStatus={showRingingStatus}
             focusable={!contentObscured}
             className={classNames(className, styles.tile)}
-            itemClassName={styles.spotlightItem}
             style={style}
           />
         );
@@ -665,7 +663,6 @@ export const InCallView: FC<InCallViewProps> = ({
       return (
         <SpotlightTile
           className={styles.tile}
-          itemClassName={styles.spotlightItem}
           data-maximised
           vm={layout.spotlight}
           expanded
@@ -756,10 +753,6 @@ export const InCallView: FC<InCallViewProps> = ({
     />,
   );
 
-  // Only hide the settings button if we have an AppBar header and we are showing the header
-  const footer = footerVm !== null && (
-    <CallFooter className={styles.footer} ref={footerRef} vm={footerVm} />
-  );
   const connectedTransports = useBehavior(vm.connectedTransports$);
   const localMember = useBehavior(vm.localMember$);
   const localTransport = useBehavior(
@@ -771,9 +764,7 @@ export const InCallView: FC<InCallViewProps> = ({
     // and the footer is also viewable by moving focus into it, so this is fine.
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
-      className={classNames(styles.inRoom, {
-        [styles.overflowing]: overflowing,
-      })}
+      className={styles.inRoom}
       ref={containerRef}
       // Which layout the call has settled on, for tests and for anyone
       // wondering why the call looks the way it does at the size it was given
@@ -792,7 +783,7 @@ export const InCallView: FC<InCallViewProps> = ({
       {screenShareToast}
       {earpieceOverlay}
       <ReactionsOverlay vm={vm} />
-      {footer}
+      <CallFooter ref={footerRef} vm={footerVm} />
       {showModals && (
         <>
           <RageshakeRequestModal {...rageshakeRequestModalProps} />

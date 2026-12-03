@@ -88,7 +88,8 @@ async function joinCallFromInviteLink(
   }
 
   await page.getByTestId("lobby_joinCall").click();
-  await page.getByRole("radio", { name: "Spotlight" }).check();
+  await page.getByRole("button", { name: "Adjust view" }).click();
+  await page.getByRole("menuitemradio", { name: "Spotlight" }).click();
 }
 
 async function setRtcModeFromSettings(

@@ -80,9 +80,7 @@ export function createCallFooterViewModel(
     hideControls$: constant(!showControls),
     showModals$: callModel.showModals$,
     asOverlay$: callModel.edgeToEdge$,
-    buttonSize$: scope.behavior(
-      isPip$.pipe(map<boolean, "md" | "lg">((pip) => (pip ? "md" : "lg"))),
-    ),
+    buttonSize$: constant(platform === "desktop" ? "md" : "lg"),
 
     openSettings$: scope.behavior(
       combineLatest([
@@ -162,7 +160,7 @@ export function createLobbyFooterViewModel(
     hideControls: false,
     asOverlay: false,
     showModals: true,
-    buttonSize: "lg",
+    buttonSize: platform === "desktop" ? "md" : "lg",
     openSettings,
     hangup,
     debugTileLayout: false,
