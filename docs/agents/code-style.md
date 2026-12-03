@@ -97,8 +97,11 @@ its caller? If not, cut it.
 - Style `[data-element-call-root]`, never `body` or `:root`. Nothing rewrites
   selectors at build time, so a rule without a module class reaches the host's
   page: in `src/base.css` it takes
-  `:where([data-element-call-root], [data-element-call-portal])` as a prefix,
-  and `src/base.css.test.ts` fails on one anywhere else.
+  `:where([data-element-call-root], [data-element-call-portal])` as a prefix.
+  Two checks catch one that does not: `src/base.css.test.ts` reads the source,
+  and `pnpm build:component` (run on every PR) fails if a selector in the built
+  stylesheet can match outside Element Call — say a bare `h2`, a sibling of the
+  root, or `.cpd-theme-dark h3` (`scripts/check-component-bundle.mjs`).
 
 ## Strings and a11y
 
