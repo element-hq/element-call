@@ -133,8 +133,8 @@ importers:
         specifier: ^11.0.0
         version: 11.3.1(@types/react@19.3.3)(react@19.3.1)
       '@vector-im/compound-web':
-        specifier: ^10.5.0
-        version: 10.7.0(@fontsource/inconsolata@5.3.0)(@fontsource/inter@5.3.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(@vector-im/compound-design-tokens@11.3.1(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        specifier: ^10.8.0
+        version: 10.8.0(@fontsource/inconsolata@5.3.0)(@fontsource/inter@5.3.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(@vector-im/compound-design-tokens@11.3.1(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@vitejs/plugin-react':
         specifier: ^6.0.2
         version: 6.3.0(@rolldown/plugin-babel@0.3.1(@babel/core@7.29.16(supports-color@7.2.0))(@babel/runtime@8.0.8)(rolldown@1.2.19)(vite@8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.46.1)(yaml@2.9.1)))(babel-plugin-react-compiler@1.0.0)(vite@8.3.8(@types/node@26.6.11)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.108.2)(terser@5.46.1)(yaml@2.9.1))
@@ -3273,8 +3273,8 @@ packages:
       react:
         optional: true
 
-  '@vector-im/compound-web@10.7.0':
-    resolution: {integrity: sha512-WP6/TcfxD2tuD8bw9FVAWIIGUti1WHKdojnble3MJmkC6fGRuEtl0p4Cz8ctmHY4XNkNKGGp5Nlax/Csry86IQ==}
+  '@vector-im/compound-web@10.8.0':
+    resolution: {integrity: sha512-DSrAiTVAtrg0+3IwY5oguhWDdZ1m+96O/bySxF0St7+TNP7L6fvzc80QFNUmJtNUTMSgNFcbvEEPtvksi0w3fQ==}
     peerDependencies:
       '@fontsource/inconsolata': ^5
       '@fontsource/inter': ^5
@@ -8623,7 +8623,7 @@ snapshots:
       '@types/react': 19.3.3
       react: 19.3.1
 
-  '@vector-im/compound-web@10.7.0(@fontsource/inconsolata@5.3.0)(@fontsource/inter@5.3.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(@vector-im/compound-design-tokens@11.3.1(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
+  '@vector-im/compound-web@10.8.0(@fontsource/inconsolata@5.3.0)(@fontsource/inter@5.3.0)(@types/react-dom@19.3.0(@types/react@19.3.3))(@types/react@19.3.3)(@vector-im/compound-design-tokens@11.3.1(@types/react@19.3.3)(react@19.3.1))(react-dom@19.3.1(react@19.3.1))(react@19.3.1)':
     dependencies:
       '@floating-ui/react': 0.27.20(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@floating-ui/react-dom': 2.1.9(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
