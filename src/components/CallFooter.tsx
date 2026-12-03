@@ -36,13 +36,13 @@ export interface AudioOutputSwitcher {
  * The Snapshot combines all fields required to populate the view.
  *
  * It is a combination of Actions and State.
- * All Actions and State will be wrappen in behaviors.
- * This has the advantage, that actions can mutate.
- * (example: a device gets disconnected, the swicht action is not possible anymore, the actions becomes undefined)
- * With it being reactive we can use the existance of the action to update the rendering without
+ * All Actions and State will be wrapped in behaviors.
+ * This has the advantage that actions can mutate.
+ * (example: a device gets disconnected, the switch action is not possible anymore, the action becomes undefined)
+ * With it being reactive we can use the existence of the action to update the rendering without
  * requiring additional state.
  *
- * Comment: It might not make sense to seperate the two interfaces. Hence the seperation
+ * Comment: It might not make sense to separate the two interfaces. Hence the separation
  * just happens on the syntax level with the `type = ... & ...` notation.
  */
 export type FooterSnapshot = FooterActions & FooterState;
