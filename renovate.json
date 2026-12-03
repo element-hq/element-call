@@ -66,14 +66,31 @@
       "matchDepNames": ["pnpm"]
     },
     {
-      "description": "Update the element-web image digest daily, in its own PR",
+      "description": "Update the element-web image digest and the develop commit the component is built into daily, in their own PR",
       "groupName": "Element Web",
-      "matchPackageNames": ["ghcr.io/element-hq/element-web"],
+      "matchPackageNames": [
+        "ghcr.io/element-hq/element-web",
+        "https://github.com/element-hq/element-web"
+      ],
       "matchUpdateTypes": ["digest"],
       "schedule": ["* 0-3 * * *"],
       "minimumReleaseAge": null,
       "automerge": true,
       "labels": ["PR-Task"]
+    }
+  ],
+  "customManagers": [
+    {
+      "description": "The Element Web develop commit build-element-web.yaml builds the component into",
+      "customType": "regex",
+      "managerFilePatterns": ["/^\\.github/element-web\\.yaml$/"],
+      "matchStrings": [
+        "element_web_develop:\\s*\"?(?<currentDigest>[0-9a-f]{40})\"?"
+      ],
+      "depNameTemplate": "element-web-develop",
+      "packageNameTemplate": "https://github.com/element-hq/element-web",
+      "datasourceTemplate": "git-refs",
+      "currentValueTemplate": "develop"
     }
   ],
   "semanticCommits": "disabled",

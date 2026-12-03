@@ -1,5 +1,6 @@
-# Element Web develop with this commit's component in place of the npm release
-# it pins, and the component embedding forced on. Deployed to
+# Element Web, at the commit pinned in .github/element-web.yaml, with this
+# commit's component in place of the npm release it pins, and the component
+# embedding forced on. Deployed to
 # element-web--element-call.netlify.app by deploy_element_web_with_ec_component
 # for main, and to pr<N>-element-web--element-call.netlify.app by pr-deploy.yaml.
 #
@@ -44,10 +45,32 @@ jobs:
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
+  read_element_web_pins:
+    # The pins in .github/element-web.yaml, which the Element Web checkout needs
+    if: github.event.action != 'labeled' || github.event.label.name == 'development build'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    outputs:
+      element_web: ${{ steps.pins.outputs.element_web }}
+      js_sdk_override: ${{ steps.pins.outputs.js_sdk_override }}
+    steps:
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/element-web.yaml
+          sparse-checkout-cone-mode: false
+      - id: pins
+        run: |
+          echo "element_web=$(yq '.element_web_override // .element_web_develop' .github/element-web.yaml)" >> "$GITHUB_OUTPUT"
+          echo "js_sdk_override=$(yq '.matrix_js_sdk_override | select(. != null)' .github/element-web.yaml)" >> "$GITHUB_OUTPUT"
+
   build_element_web_with_ec_component:
-    # The steps follow the prepare job of Element Web's build-and-test.yaml.
+    # The steps follow the prepare job of Element Web's build-and-test.yaml,
+    # with a lockfile install in place of layered.sh, so that matrix-js-sdk is
+    # the commit Element Web locks rather than develop's head.
     name: Build Element Web with the Element Call component
-    needs: build_component_element_call
+    needs: [build_component_element_call, read_element_web_pins]
     runs-on: ubuntu-24.04
     permissions:
       contents: read
@@ -56,7 +79,7 @@ jobs:
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           repository: element-hq/element-web
-          ref: develop
+          ref: ${{ needs.read_element_web_pins.outputs.element_web }}
           persist-credentials: false
       # Also installs the Node of Element Web's .node-version
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
@@ -64,10 +87,15 @@ jobs:
           cache: true
           save-cache: false
           install: false
-      - name: Fetch layered build
-        id: layered
+      - name: Install
+        id: install
+        env:
+          JS_SDK_OVERRIDE: ${{ needs.read_element_web_pins.outputs.js_sdk_override }}
         run: |
-          ./scripts/layered.sh
+          pnpm install --frozen-lockfile
+          if [ -n "$JS_SDK_OVERRIDE" ]; then
+            pnpm -C apps/web install "github:matrix-org/matrix-js-sdk#$JS_SDK_OVERRIDE"
+          fi
           VERSION=$(scripts/get-version-from-git.sh)
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
       - name: Download the component
@@ -76,8 +104,15 @@ jobs:
           name: build-output-component
           path: ec-component
       - name: Install the component
-        # The same tarball install Element Web's layered.sh does for matrix-js-sdk
+        # A tarball install, as Element Web's layered.sh does for matrix-js-sdk
         run: pnpm -C apps/web install "$PWD"/ec-component/*.tgz
+      - name: Summary
+        run: |
+          {
+            echo "Element Web: $(git rev-parse HEAD)"
+            echo
+            echo "matrix-js-sdk: $(yq 'select(.importers["apps/web"]) | .importers["apps/web"].dependencies["matrix-js-sdk"].version' pnpm-lock.yaml)"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Write config
         # The setting prefers the config's value, so this forces it on
         working-directory: apps/web
@@ -85,7 +120,7 @@ jobs:
       - name: Build
         env:
           CI_PACKAGE: true
-          VERSION: ${{ steps.layered.outputs.version }}
+          VERSION: ${{ steps.install.outputs.version }}
         working-directory: apps/web
         run: pnpm run build
       - name: Upload Artifact
