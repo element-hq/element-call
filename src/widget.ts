@@ -68,7 +68,7 @@ export interface WidgetHelpers {
  * @returns A point of access to the widget API, or null if Element Call is not
  *   running as a widget.
  */
-// this needs to be a seperate call and cannot be done on import to allow us to spy on methods in here before
+// this needs to be a separate call and cannot be done on import to allow us to spy on methods in here before
 // execution.
 export const initializeWidget = (
   rtcApplication: string = "m.call",
