@@ -40,6 +40,8 @@ export function useMuteStates(): MuteStates | null {
           urlParams.skipLobby,
           urlParams.callIntent,
           hostBridge.allowJoinUnmutedViaIntent,
+          urlParams.initialAudioEnabled ?? true,
+          urlParams.initialVideoEnabled ?? true,
         ),
         hostBridge,
       ),
