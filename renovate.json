@@ -28,12 +28,14 @@
     {
       "groupName": "matrix-widget-api",
       "matchDepNames": ["matrix-widget-api"],
-      "extends": ["schedule:weekly"]
+      "extends": ["schedule:weekly"],
+      "minimumReleaseAge": null
     },
     {
       "groupName": "Compound",
       "matchPackageNames": ["@vector-im/compound-{/,}**"],
-      "extends": ["schedule:weekly"]
+      "extends": ["schedule:weekly"],
+      "minimumReleaseAge": null
     },
     {
       "groupName": "LiveKit client",

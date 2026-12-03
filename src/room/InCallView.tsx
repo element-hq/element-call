@@ -55,7 +55,7 @@ import { SpotlightTile } from "../tile/SpotlightTile";
 import {
   type EncryptionSystem,
   type LocalMedia,
-  type MatrixRTCMode,
+  MatrixRTCMode,
 } from "@element-hq/matrixrtc-sdk";
 import { E2eeType } from "../e2ee/e2eeType";
 import { makeGridLayout } from "../grid/GridLayout";
@@ -194,6 +194,8 @@ export interface ActiveCallProps extends Omit<
   e2eeSystem: EncryptionSystem;
   /** The tracks the lobby opened, for the join to publish. */
   media: LocalMedia;
+  /** Whether the homeserver supports sticky events (MSC4354), which Matrix 2.0 needs. */
+  stickyEventsSupported: boolean;
   // TODO refactor those reasons into an enum
   onLeft: (
     reason: "user" | "timeout" | "decline" | "allOthersLeft" | "error",
@@ -229,7 +231,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
 
     const capture = captureSettings();
     const rtcParticipation = props.slot.join({
-      ...rtcParticipationOptions(urlParams),
+      ...rtcParticipationOptions(urlParams, props.stickyEventsSupported),
       // Without a lobby nothing was captured and the join captures itself
       publish:
         props.media.requests.length > 0
@@ -290,6 +292,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
     backgroundEffectsState$,
     props.client,
     props.media,
+    props.stickyEventsSupported,
     rootElement,
   ]);
 
@@ -413,7 +416,6 @@ export const InCallView: FC<InCallViewProps> = ({
   const screenShareError = useBehavior(vm.screenShareError$);
   const layout = useBehavior(vm.layout$);
   const edgeToEdge = useBehavior(vm.edgeToEdge$);
-  const overflowing = useBehavior(vm.overflowing$);
   const showNameTags = useBehavior(vm.showNameTags$);
   const showHeader = useBehavior(vm.showHeader$);
   const showModals = useBehavior(vm.showModals$);
@@ -636,7 +638,6 @@ export const InCallView: FC<InCallViewProps> = ({
             showRingingStatus={showRingingStatus}
             focusable={!contentObscured}
             className={classNames(className, styles.tile)}
-            itemClassName={styles.spotlightItem}
             style={style}
           />
         );
@@ -662,7 +663,6 @@ export const InCallView: FC<InCallViewProps> = ({
       return (
         <SpotlightTile
           className={styles.tile}
-          itemClassName={styles.spotlightItem}
           data-maximised
           vm={layout.spotlight}
           expanded
@@ -753,10 +753,6 @@ export const InCallView: FC<InCallViewProps> = ({
     />,
   );
 
-  // Only hide the settings button if we have an AppBar header and we are showing the header
-  const footer = footerVm !== null && (
-    <CallFooter className={styles.footer} ref={footerRef} vm={footerVm} />
-  );
   const connectedTransports = useBehavior(vm.connectedTransports$);
   const localMember = useBehavior(vm.localMember$);
   const localTransport = useBehavior(
@@ -768,9 +764,7 @@ export const InCallView: FC<InCallViewProps> = ({
     // and the footer is also viewable by moving focus into it, so this is fine.
     // eslint-disable-next-line jsx-a11y/no-static-element-interactions
     <div
-      className={classNames(styles.inRoom, {
-        [styles.overflowing]: overflowing,
-      })}
+      className={styles.inRoom}
       ref={containerRef}
       // Which layout the call has settled on, for tests and for anyone
       // wondering why the call looks the way it does at the size it was given
@@ -789,7 +783,7 @@ export const InCallView: FC<InCallViewProps> = ({
       {screenShareToast}
       {earpieceOverlay}
       <ReactionsOverlay vm={vm} />
-      {footer}
+      <CallFooter ref={footerRef} vm={footerVm} />
       {showModals && (
         <>
           <RageshakeRequestModal {...rageshakeRequestModalProps} />
@@ -867,16 +861,24 @@ export function captureSettings(): CaptureSettings {
  */
 export function rtcParticipationOptions(
   urlParams: ReturnType<typeof useUrlParams>,
+  stickyEventsSupported: boolean,
 ): Omit<RTCParticipationOptions, "publish"> {
   const config = Config.get();
   const session = config.matrix_rtc_session;
+  // matrix_rtc_mode in config.json overrides the user's Developer Settings
+  // choice. We merely sample the current mode here, so the user would need
+  // to manually rejoin to switch to a different one.
+  let matrixRTCMode =
+    (config.matrix_rtc_mode as MatrixRTCMode | undefined) ??
+    matrixRTCModeSetting.value$.value;
+  if (matrixRTCMode === MatrixRTCMode.Matrix_2_0 && !stickyEventsSupported) {
+    rootLogger.warn(
+      "Homeserver does not support sticky events (MSC4354), falling back from Matrix 2.0 to compatibility mode",
+    );
+    matrixRTCMode = MatrixRTCMode.Compatibility;
+  }
   return {
-    // matrix_rtc_mode in config.json overrides the user's Developer Settings
-    // choice. We merely sample the current mode here, so the user would need
-    // to manually rejoin to switch to a different one.
-    matrixRTCMode:
-      (config.matrix_rtc_mode as MatrixRTCMode | undefined) ??
-      matrixRTCModeSetting.value$.value,
+    matrixRTCMode,
     sendNotificationType: urlParams.sendNotificationType,
     callIntent: urlParams.callIntent,
     timings: {

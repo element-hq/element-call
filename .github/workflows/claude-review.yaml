@@ -14,6 +14,8 @@ jobs:
     # Only run on labelling and skip forks.
     if: github.event.label.name == 'Claude-Review' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
+    # The turn limit below is generous, so bound the job by time instead.
+    timeout-minutes: 30
     steps:
       - name: Checkout code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -98,7 +100,8 @@ jobs:
 
             Use Markdown links for anything that can be navigated to on GitHub such
             as files, commits, issues, pull requests, workflow runs, etc.
+          # Set a generous turn limit. It's bounded by timeout-minutes above.
           claude_args: |
             --model claude-fable-5-1
             --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(git log:*),Bash(git diff:*),Bash(git show:*)"
-            --max-turns 50
+            --max-turns 150

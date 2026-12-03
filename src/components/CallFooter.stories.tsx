@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 import { BehaviorSubject } from "rxjs";
 import { type JSX, type ReactNode } from "react";
 import { Link } from "@vector-im/compound-web";
@@ -172,7 +172,7 @@ export const Default: Story = {
     openSettings: fn(),
     toggleScreenSharing: fn(),
     hangup: fn(),
-    buttonSize: "lg",
+    buttonSize: "md",
     showFooter: true,
     hideControls: false,
     asOverlay: false,
@@ -202,8 +202,11 @@ export const StaysWhileAMenuIsOpen: Story = {
     const footer = canvasElement.querySelector<HTMLElement>(
       '[data-testid="footer-container"]',
     )!;
-    await userEvent.click(
-      within(canvasElement).getByRole("button", { name: "Microphone" }),
+    // Open microphone menu once footer becomes interactive
+    await waitFor(async () =>
+      userEvent.click(
+        within(canvasElement).getByRole("button", { name: "Microphone" }),
+      ),
     );
     await expect(document.body.querySelector('[role="menu"]')).not.toBeNull();
 
@@ -232,8 +235,9 @@ export const SpotlightMode: Story = {
     layout: "spotlight",
   },
   play: async ({ args, canvasElement }) => {
-    const canvas = within(canvasElement);
-    await userEvent.click(canvas.getByRole("radio", { name: "Grid" }));
+    const canvas = within(canvasElement.parentElement!);
+    await userEvent.click(canvas.getByRole("button", { name: "Adjust view" }));
+    await userEvent.click(canvas.getByRole("menuitemradio", { name: "Grid" }));
     await expect(args.setLayout).toHaveBeenCalledWith("grid");
     await userEvent.click(canvas.getByRole("switch", { name: "Share screen" }));
     await expect(args.toggleScreenSharing).toHaveBeenCalled();
@@ -269,12 +273,11 @@ export const Pip: Story = {
   ...Default,
   args: {
     ...Default.args,
-    buttonSize: "md",
     layout: null,
   },
   play: async ({ canvasElement }) => {
     await expect(
-      within(canvasElement).queryByRole("radio", { name: "Spotlight" }),
+      within(canvasElement).queryByRole("button", { name: "Adjust view" }),
     ).not.toBeInTheDocument();
   },
 };
@@ -301,6 +304,7 @@ export const MobileLayout: Story = {
   args: {
     ...Default.args,
     showLogo: false,
+    buttonSize: "lg",
 
     audioOutputSwitcher: { targetOutput: "speaker", switch: fn() },
   },
@@ -332,6 +336,7 @@ export const LobbyRecentButtonMobile: Story = {
     ...Default.args,
     children: <Link>Back To Recents</Link>,
     showLogo: false,
+    buttonSize: "lg",
     layout: null,
     toggleScreenSharing: undefined,
   },

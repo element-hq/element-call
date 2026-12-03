@@ -7,6 +7,7 @@ Please see LICENSE in the repository root for full details.
 */
 
 import {
+  afterEach,
   beforeEach,
   describe,
   expect,
@@ -20,8 +21,10 @@ import { BrowserRouter } from "react-router-dom";
 import { TooltipProvider } from "@vector-im/compound-web";
 import userEvent from "@testing-library/user-event";
 
-import { ActiveCall, InCallView } from "./InCallView";
+import { ActiveCall, InCallView, rtcParticipationOptions } from "./InCallView";
+import { getUrlParams } from "../UrlParams";
 import {
+  mockConfig,
   mockMediaDevices,
   mockMuteStates,
   mockRtcMembership,
@@ -43,7 +46,11 @@ import { ReactionsSenderProvider } from "../reactions/useReactionsSender";
 import { useRoomEncryptionSystem } from "../e2ee/sharedKeyManagement";
 import { MemberAudioRenderer } from "../tracks/MemberAudioRenderer";
 import type * as MatrixRTCSdk from "@element-hq/matrixrtc-sdk";
-import { constant, type RTCSlot } from "@element-hq/matrixrtc-sdk";
+import {
+  constant,
+  MatrixRTCMode,
+  type RTCSlot,
+} from "@element-hq/matrixrtc-sdk";
 import { MediaDevicesContext } from "../MediaDevicesContext";
 import { type MediaDevices as ECMediaDevices } from "../state/MediaDevices";
 import { AppBar } from "../AppBar";
@@ -246,6 +253,7 @@ function renderActiveCall(slot: RTCSlot): RenderResult {
               onShareClick={null}
               e2eeSystem={{ kind: E2eeType.NONE }}
               media={fakeLocalMedia()}
+              stickyEventsSupported
               onLeft={(): void => {}}
             />
           </TooltipProvider>
@@ -254,6 +262,32 @@ function renderActiveCall(slot: RTCSlot): RenderResult {
     </BrowserRouter>,
   );
 }
+
+describe("rtcParticipationOptions", () => {
+  const urlParams = getUrlParams("", "");
+  afterEach(() => vi.restoreAllMocks());
+
+  it("joins in Matrix 2.0 mode when the homeserver supports sticky events", () => {
+    mockConfig({ matrix_rtc_mode: MatrixRTCMode.Matrix_2_0 });
+    expect(rtcParticipationOptions(urlParams, true).matrixRTCMode).toBe(
+      MatrixRTCMode.Matrix_2_0,
+    );
+  });
+
+  it("falls back to compatibility mode when the homeserver lacks sticky events", () => {
+    mockConfig({ matrix_rtc_mode: MatrixRTCMode.Matrix_2_0 });
+    expect(rtcParticipationOptions(urlParams, false).matrixRTCMode).toBe(
+      MatrixRTCMode.Compatibility,
+    );
+  });
+
+  it("keeps compatibility mode when the homeserver lacks sticky events", () => {
+    mockConfig({ matrix_rtc_mode: MatrixRTCMode.Compatibility });
+    expect(rtcParticipationOptions(urlParams, false).matrixRTCMode).toBe(
+      MatrixRTCMode.Compatibility,
+    );
+  });
+});
 
 describe("ActiveCall", () => {
   it("creates the view models and renders the call", async () => {
@@ -315,6 +349,7 @@ describe("ActiveCall", () => {
                     onShareClick={null}
                     e2eeSystem={{ kind: E2eeType.NONE }}
                     media={fakeLocalMedia()}
+                    stickyEventsSupported
                     onLeft={(): void => {}}
                   />
                 </TooltipProvider>

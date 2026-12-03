@@ -1,22 +1,14 @@
 name: Prevent blocked
 on:
-  # zizmor: ignore[dangerous-triggers]
-  # Reason: This workflow does not checkout code or use secrets.
-  # It only reads labels to set a failure status on the PR.
-  pull_request_target:
+  pull_request:
     types: [opened, labeled, unlabeled, synchronize]
 
-permissions:
-  pull-requests: read
-  # Required to fail the check on the PR
-  statuses: write
+permissions: {}
 
 jobs:
   prevent-blocked:
     name: Prevent blocked
     runs-on: ubuntu-24.04
-    permissions:
-      pull-requests: read
     steps:
       - name: Add notice
         uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7

@@ -13,7 +13,12 @@ import {
   useMemo,
   useState,
 } from "react";
-import { type MatrixClient, JoinRule, type Room } from "matrix-js-sdk";
+import {
+  type MatrixClient,
+  JoinRule,
+  type Room,
+  UNSTABLE_MSC4354_STICKY_EVENTS,
+} from "matrix-js-sdk";
 import {
   Room as LivekitRoom,
   isE2EESupported as isE2EESupportedBrowser,
@@ -166,7 +171,35 @@ export const CallView: FC<Props> = ({
     return (): void => scope.end();
   }, [backend, e2eeSystem, externalRtcSession]);
 
-  if (muteStates === null || slot === null) return null;
+  // Known before the call renders, so a join without a lobby picks the right
+  // Matrix RTC mode
+  const [stickyEventsSupported, setStickyEventsSupported] = useState<
+    boolean | null
+  >(null);
+  useEffect(() => {
+    let cancelled = false;
+    void backend
+      .doesServerSupportUnstableFeature(UNSTABLE_MSC4354_STICKY_EVENTS)
+      .catch((e) => {
+        // This will also fail in embedded mode if the HS does not
+        // set `Access-Control-Allow-Origin: *`:
+        // The page is loaded from a file url (origin=null) + widget api does not handle this
+        // -> a raw http request will be used -> CORS errors due to origin=null
+        // The conclusion is: matrix 2.0 mode will always fall back in widget mode on mobile.
+        // This is acceptable as we plan to not extend the widget api for full 2.0 mode support.
+        logger.warn("Failed to check if sticky events are supported", e);
+        return false;
+      })
+      .then((supported) => {
+        if (!cancelled) setStickyEventsSupported(supported);
+      });
+    return (): void => {
+      cancelled = true;
+    };
+  }, [backend]);
+
+  if (muteStates === null || slot === null || stickyEventsSupported === null)
+    return null;
 
   return (
     <LoadedCallView
@@ -180,6 +213,7 @@ export const CallView: FC<Props> = ({
       joined={joined}
       setJoined={setJoined}
       muteStates={muteStates}
+      stickyEventsSupported={stickyEventsSupported}
     />
   );
 };
@@ -249,6 +283,8 @@ interface LoadedProps extends Omit<Props, "rtcSession" | "backend"> {
   joined: boolean;
   setJoined: (value: boolean) => void;
   muteStates: MuteStates;
+  /** Whether the homeserver supports sticky events (MSC4354), which Matrix 2.0 needs. */
+  stickyEventsSupported: boolean;
 }
 
 /**
@@ -281,6 +317,7 @@ const LoadedCallView: FC<LoadedProps> = ({
   joined,
   setJoined,
   muteStates,
+  stickyEventsSupported,
 }) => {
   // Used to thread through any errors that occur outside the error boundary
   const [externalError, setExternalError] = useState<ElementCallError | null>(
@@ -619,6 +656,7 @@ const LoadedCallView: FC<LoadedProps> = ({
           media={media}
           muteStates={muteStates}
           e2eeSystem={e2eeSystem}
+          stickyEventsSupported={stickyEventsSupported}
           //otelGroupCallMembership={otelGroupCallMembership}
           onShareClick={onShareClick}
         />

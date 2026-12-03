@@ -86,7 +86,11 @@ widgetTest("Sharing screen in group call", async ({ addUser, browserName }) => {
     const frame = alice.page
       .locator('iframe[title="Element Call"]')
       .contentFrame();
-    await expect(frame.getByRole("radio", { name: "Grid" })).toBeChecked();
+    await frame.getByRole("button", { name: "Adjust view" }).click();
+    await expect(
+      frame.getByRole("menuitemradio", { name: "Grid" }),
+    ).toBeChecked();
+    await frame.getByRole("menu").press("Escape");
   }
 
   // Others should have switched to spotlight
@@ -95,7 +99,11 @@ widgetTest("Sharing screen in group call", async ({ addUser, browserName }) => {
       .locator('iframe[title="Element Call"]')
       .contentFrame();
 
-    await expect(frame.getByRole("radio", { name: "Spotlight" })).toBeChecked();
+    await frame.getByRole("button", { name: "Adjust view" }).click();
+    await expect(
+      frame.getByRole("menuitemradio", { name: "Spotlight" }),
+    ).toBeChecked();
+    await frame.getByRole("menu").press("Escape");
   }
   // await alice.page.pause();
   // await bob.page.pause();

@@ -41,6 +41,7 @@ export enum UserIntent {
   StartNewCallDMVoice = "start_call_dm_voice",
   JoinExistingCallDM = "join_existing_dm",
   JoinExistingCallDMVoice = "join_existing_dm_voice",
+  VideoRoom = "video_room",
   Unknown = "unknown",
 }
 
@@ -143,6 +144,18 @@ export interface UrlConfiguration {
    * Defaults to true.
    */
   noiseSuppression?: boolean;
+  /**
+   * Whether the user may start with the microphone on, whether or not the
+   * lobby is shown. Set by the intent, not a URL parameter.
+   * Defaults to true.
+   */
+  initialAudioEnabled?: boolean;
+  /**
+   * Whether the user may start with the camera on, whether or not the lobby is
+   * shown. Set by the intent, not a URL parameter.
+   * Defaults to true.
+   */
+  initialVideoEnabled?: boolean;
 
   callIntent?: RTCCallIntent;
 }
@@ -221,6 +234,14 @@ export function configurationForIntent(intent: UserIntent): UrlConfiguration {
       preset.skipLobby = true;
       preset.autoLeaveWhenOthersLeft = true;
       preset.callIntent = preset.callIntent ?? RTC_CALL_INTENT_VIDEO;
+      break;
+    case UserIntent.VideoRoom:
+      preset.skipLobby = false;
+      preset.returnToLobby = true;
+      preset.callIntent = RTC_CALL_INTENT_VIDEO;
+      // Opening the room should not turn on the user's microphone or camera.
+      preset.initialAudioEnabled = false;
+      preset.initialVideoEnabled = false;
       break;
     // Non widget usecase defaults
     default:

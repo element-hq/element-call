@@ -304,7 +304,6 @@ const showFooterMs = 4000;
 
 interface LayoutScanState {
   layout: Layout | null;
-  overflowing: boolean;
   tiles: TileStore;
 }
 
@@ -457,10 +456,6 @@ export interface CallViewModel {
    * and header as overlays.
    */
   edgeToEdge$: Behavior<boolean>;
-  /**
-   * Whether the call layout is overflowing the interface (causing it to scroll).
-   */
-  overflowing$: Behavior<boolean>;
 
   /**
    * Whether modals such as settings and reactions should be accessible at all.
@@ -1341,7 +1336,6 @@ export function createCallViewModel$(
           let layout: Layout;
           let newTiles: TileStore;
           let pip: GridTileViewModel | undefined;
-          let overflowing = false;
           switch (media.type) {
             case "grid":
             case "spotlight-landscape":
@@ -1353,7 +1347,6 @@ export function createCallViewModel$(
                 setVisibleTiles,
                 prevTiles,
               );
-              overflowing = newTiles.gridTiles.length > visibleTiles;
               break;
             case "spotlight-expanded":
               [layout, newTiles] = spotlightExpandedLayout(
@@ -1387,9 +1380,9 @@ export function createCallViewModel$(
             tile.setShowOutline(tile === pip);
           }
 
-          return { layout, overflowing, tiles: newTiles };
+          return { layout, tiles: newTiles };
         },
-        { layout: null, overflowing: false, tiles: TileStore.empty() },
+        { layout: null, tiles: TileStore.empty() },
       ),
     ),
   );
@@ -1403,10 +1396,6 @@ export function createCallViewModel$(
       // Drop redundant layout updates before they would hit React.
       distinctUntilChanged(layoutShallowEquals),
     ),
-  );
-
-  const overflowing$ = scope.behavior<boolean>(
-    layoutInternals$.pipe(map(({ overflowing }) => overflowing)),
   );
 
   /**
@@ -1652,7 +1641,6 @@ export function createCallViewModel$(
     settingsOpen$: settingsOpen$,
     setSettingsOpen$: setSettingsOpen$,
     edgeToEdge$,
-    overflowing$,
     earpieceMode$: earpieceMode$,
     audioOutputSwitcher$: audioOutputSwitcher$,
     reconnecting$,

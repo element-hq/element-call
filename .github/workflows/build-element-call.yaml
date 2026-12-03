@@ -7,7 +7,7 @@ on:
         type: string
       package:
         type: string # This would ideally be a `choice` type, but that isn't supported yet
-        description: The package type to be built. Must be one of 'full', 'embedded', or 'widget-rtc-sdk'
+        description: The package type to be built. Must be one of 'full', 'embedded', 'widget-rtc-sdk' or 'component'
         required: true
       build_mode:
         type: string # This would ideally be a `choice` type, but that isn't supported yet
@@ -59,11 +59,21 @@ jobs:
           NODE_OPTIONS: "--max-old-space-size=4096"
           PACKAGE: ${{ inputs.package }}
           BUILD_MODE: ${{ inputs.build_mode }}
+      - name: Pack component
+        # A tarball a host installs like the npm release. Stripped as in
+        # publish-component.yaml, so the install does not run `prepare` and
+        # rebuild it.
+        if: inputs.package == 'component'
+        working-directory: component
+        run: |
+          jq 'del(.devEngines, .scripts)' package.json > package.json.tmp && mv package.json.tmp package.json
+          mkdir -p ../component-pack
+          npm pack --pack-destination ../component-pack
       - name: Upload Artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: build-output-${{ inputs.package }}
-          path: dist
+          path: ${{ inputs.package == 'component' && 'component-pack' || 'dist' }}
           if-no-files-found: error
           # We'll only use this in a triggered job, then we're done with it
           retention-days: 1

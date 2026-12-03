@@ -146,7 +146,10 @@ export const DeveloperSettingsTab: FC<Props> = ({
     debugTileLayoutSetting,
   );
 
-  const [stickyEventsSupported, setStickyEventsSupported] = useState(false);
+  // null until the homeserver has answered
+  const [stickyEventsSupported, setStickyEventsSupported] = useState<
+    boolean | null
+  >(null);
   useEffect(() => {
     client
       .doesServerSupportUnstableFeature(UNSTABLE_MSC4354_STICKY_EVENTS)
@@ -155,6 +158,8 @@ export const DeveloperSettingsTab: FC<Props> = ({
       })
       .catch((ex) => {
         logger.warn("Failed to check if sticky events are supported", ex);
+        // As the call does
+        setStickyEventsSupported(false);
       });
   }, [client]);
 
@@ -170,7 +175,13 @@ export const DeveloperSettingsTab: FC<Props> = ({
     | MatrixRTCMode
     | undefined;
   const matrixRTCModeForced = configMatrixRTCMode !== undefined;
-  const effectiveMatrixRTCMode = configMatrixRTCMode ?? matrixRTCMode;
+  // The call joins in compatibility mode instead, see `rtcParticipationOptions`
+  const stickyFallback =
+    configMatrixRTCMode === MatrixRTCMode.Matrix_2_0 &&
+    stickyEventsSupported === false;
+  const effectiveMatrixRTCMode = stickyFallback
+    ? MatrixRTCMode.Compatibility
+    : (configMatrixRTCMode ?? matrixRTCMode);
 
   const [showConnectionStats, setShowConnectionStats] = useSetting(
     showConnectionStatsSetting,
@@ -569,6 +580,12 @@ export const DeveloperSettingsTab: FC<Props> = ({
         {t("developer_mode.matrixRTCMode.title")}
       </Heading>
       {matrixRTCModeForced && <p>Your deployment overrides the mode.</p>}
+      {stickyFallback && (
+        <p>
+          Your homeserver does not support sticky events (MSC4354), so calls
+          fall back to compatibility mode.
+        </p>
+      )}
       <Form>
         <InlineField
           name={matrixRTCModeRadioGroup}
@@ -592,7 +609,7 @@ export const DeveloperSettingsTab: FC<Props> = ({
             <RadioControl
               checked={effectiveMatrixRTCMode === MatrixRTCMode.Matrix_2_0}
               value={MatrixRTCMode.Matrix_2_0}
-              disabled={matrixRTCModeForced || !stickyEventsSupported}
+              disabled={matrixRTCModeForced || stickyEventsSupported !== true}
               onChange={onMatrixRTCModeChange}
             />
           }
