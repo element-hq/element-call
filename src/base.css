@@ -30,7 +30,7 @@ the app and for the component build. */
 
 @layer normalize, compound-legacy, compound;
 
-@import url("normalize.css/normalize.css") layer(normalize);
+@import url("./normalize.css") layer(normalize);
 
 :root {
   --font-scale: 1;
