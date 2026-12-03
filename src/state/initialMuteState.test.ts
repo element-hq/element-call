@@ -31,8 +31,8 @@ test.each<{
       false,
       callIntent,
       allowJoinUnmutedViaIntent,
-      false,
-      false,
+      true,
+      true,
     );
     expect(audioEnabled).toBe(true);
     expect(videoEnabled).toBe(callIntent !== RTC_CALL_INTENT_AUDIO);
@@ -52,8 +52,8 @@ test.each<{
       true,
       callIntent,
       false,
-      false,
-      false,
+      true,
+      true,
     );
     expect(audioEnabled).toBe(false);
     expect(videoEnabled).toBe(false);
@@ -73,8 +73,8 @@ test.each<{
       true,
       callIntent,
       true,
-      false,
-      false,
+      true,
+      true,
     );
     expect(audioEnabled).toBe(true);
     expect(videoEnabled).toBe(callIntent !== RTC_CALL_INTENT_AUDIO);
@@ -82,23 +82,23 @@ test.each<{
 );
 
 test.each<{
-  startAudioMuted: boolean;
-  startVideoMuted: boolean;
+  initialAudioEnabled: boolean;
+  initialVideoEnabled: boolean;
 }>([
-  { startAudioMuted: true, startVideoMuted: false },
-  { startAudioMuted: false, startVideoMuted: true },
-  { startAudioMuted: true, startVideoMuted: true },
+  { initialAudioEnabled: false, initialVideoEnabled: true },
+  { initialAudioEnabled: true, initialVideoEnabled: false },
+  { initialAudioEnabled: false, initialVideoEnabled: false },
 ])(
-  "Should start the devices the host asks for muted, even if allowed unmuted (startAudioMuted: $startAudioMuted, startVideoMuted: $startVideoMuted)",
-  ({ startAudioMuted, startVideoMuted }) => {
+  "Should start the devices the intent disables muted, even if allowed unmuted (initialAudioEnabled: $initialAudioEnabled, initialVideoEnabled: $initialVideoEnabled)",
+  ({ initialAudioEnabled, initialVideoEnabled }) => {
     const { audioEnabled, videoEnabled } = calculateInitialMuteState(
       false,
       RTC_CALL_INTENT_VIDEO,
       true,
-      startAudioMuted,
-      startVideoMuted,
+      initialAudioEnabled,
+      initialVideoEnabled,
     );
-    expect(audioEnabled).toBe(!startAudioMuted);
-    expect(videoEnabled).toBe(!startVideoMuted);
+    expect(audioEnabled).toBe(initialAudioEnabled);
+    expect(videoEnabled).toBe(initialVideoEnabled);
   },
 );

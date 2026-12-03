@@ -145,17 +145,17 @@ export interface UrlConfiguration {
    */
   noiseSuppression?: boolean;
   /**
-   * Whether the user starts with the microphone off, whether or not the lobby
-   * is shown.
-   * Defaults to false.
+   * Whether the user may start with the microphone on, whether or not the
+   * lobby is shown. Set by the intent, not a URL parameter.
+   * Defaults to true.
    */
-  startAudioMuted?: boolean;
+  initialAudioEnabled?: boolean;
   /**
-   * Whether the user starts with the camera off, whether or not the lobby is
-   * shown.
-   * Defaults to false.
+   * Whether the user may start with the camera on, whether or not the lobby is
+   * shown. Set by the intent, not a URL parameter.
+   * Defaults to true.
    */
-  startVideoMuted?: boolean;
+  initialVideoEnabled?: boolean;
 
   callIntent?: RTCCallIntent;
 }
@@ -240,8 +240,8 @@ export function configurationForIntent(intent: UserIntent): UrlConfiguration {
       preset.returnToLobby = true;
       preset.callIntent = RTC_CALL_INTENT_VIDEO;
       // Opening the room should not turn on the user's microphone or camera.
-      preset.startAudioMuted = true;
-      preset.startVideoMuted = true;
+      preset.initialAudioEnabled = false;
+      preset.initialVideoEnabled = false;
       break;
     // Non widget usecase defaults
     default:

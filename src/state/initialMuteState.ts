@@ -21,20 +21,20 @@ import {
  * @param allowJoinUnmutedViaIntent Whether the host vouches for the intent
  *   enough to start the user unmuted without a lobby (see
  *   `HostBridge.allowJoinUnmutedViaIntent`).
- * @param startAudioMuted Whether the intent starts the microphone off (see
- *   `UrlConfiguration.startAudioMuted`). Only ever turns it off.
- * @param startVideoMuted Whether the intent starts the camera off (see
- *   `UrlConfiguration.startVideoMuted`). Only ever turns it off.
+ * @param initialAudioEnabled Whether the intent lets the microphone start on
+ *   (see `UrlConfiguration.initialAudioEnabled`). Only ever turns it off.
+ * @param initialVideoEnabled Whether the intent lets the camera start on (see
+ *   `UrlConfiguration.initialVideoEnabled`). Only ever turns it off.
  */
 export function calculateInitialMuteState(
   skipLobby: boolean,
   callIntent: RTCCallIntent | undefined,
   allowJoinUnmutedViaIntent: boolean,
-  startAudioMuted: boolean,
-  startVideoMuted: boolean,
+  initialAudioEnabled: boolean,
+  initialVideoEnabled: boolean,
 ): { audioEnabled: boolean; videoEnabled: boolean } {
   logger.debug(
-    `calculateInitialMuteState: skipLobby=${skipLobby}, callIntent=${callIntent} allowJoinUnmutedViaIntent=${allowJoinUnmutedViaIntent} startAudioMuted=${startAudioMuted} startVideoMuted=${startVideoMuted}`,
+    `calculateInitialMuteState: skipLobby=${skipLobby}, callIntent=${callIntent} allowJoinUnmutedViaIntent=${allowJoinUnmutedViaIntent} initialAudioEnabled=${initialAudioEnabled} initialVideoEnabled=${initialVideoEnabled}`,
   );
 
   if (skipLobby && !allowJoinUnmutedViaIntent) {
@@ -50,9 +50,9 @@ export function calculateInitialMuteState(
   // A host that vouches for the intent is a trusted environment, so it allows
   // unmuted by default. Same for when showing a lobby, as users can adjust
   // their settings there. Additionally, if the call intent is "m.audio", we
-  // disable video by default. The host can still ask for either to start off.
+  // disable video by default. The intent can still start either off.
   return {
-    audioEnabled: !startAudioMuted,
-    videoEnabled: !startVideoMuted && callIntent != RTC_CALL_INTENT_AUDIO,
+    audioEnabled: initialAudioEnabled,
+    videoEnabled: initialVideoEnabled && callIntent != RTC_CALL_INTENT_AUDIO,
   };
 }

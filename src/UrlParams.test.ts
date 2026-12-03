@@ -327,8 +327,8 @@ describe("UrlParams", () => {
         ...joinExistingCallDefaults("desktop"),
         returnToLobby: true,
         callIntent: RTC_CALL_INTENT_VIDEO,
-        startAudioMuted: true,
-        startVideoMuted: true,
+        initialAudioEnabled: false,
+        initialVideoEnabled: false,
       });
     });
 
@@ -422,13 +422,13 @@ describe("UrlParams", () => {
     });
   });
 
-  describe.each(["startAudioMuted", "startVideoMuted"] as const)(
+  describe.each(["initialAudioEnabled", "initialVideoEnabled"] as const)(
     "%s",
     (name) => {
       it("is not read from the URL", () => {
         expect(
           computeUrlParams(
-            `?${name}=true&intent=join_existing&widgetId=1234&parentUrl=parent.org`,
+            `?${name}=false&intent=join_existing&widgetId=1234&parentUrl=parent.org`,
           )[name],
         ).toBeUndefined();
       });
