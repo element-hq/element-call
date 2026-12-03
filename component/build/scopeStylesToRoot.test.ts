@@ -8,10 +8,15 @@ Please see LICENSE in the repository root for full details.
 import { describe, expect, it } from "vitest";
 import postcss from "postcss";
 
-import { ROOT_SELECTOR, scopeStylesToRoot } from "./scopeStylesToRoot";
+import {
+  PORTAL_SELECTOR,
+  ROOT_SELECTOR,
+  scopeStylesToRoot,
+} from "./scopeStylesToRoot";
 
-const inRoot = `:where(${ROOT_SELECTOR}, ${ROOT_SELECTOR} *)`;
+const inRoot = `:where(${ROOT_SELECTOR}, ${ROOT_SELECTOR} *, ${PORTAL_SELECTOR}, ${PORTAL_SELECTOR} *)`;
 const isRoot = `:where(${ROOT_SELECTOR})`;
+const isRootOrPortal = `:where(${ROOT_SELECTOR}, ${PORTAL_SELECTOR})`;
 
 async function scope(css: string, file = "base.css"): Promise<string> {
   const result = await postcss([scopeStylesToRoot()]).process(css, {
@@ -26,7 +31,10 @@ describe("scopeStylesToRoot", () => {
       `${isRoot} { line-height: 1.15 }`,
     );
     expect(await scope("body { margin: 0 }")).toBe(`${isRoot} { margin: 0 }`);
-    expect(await scope(":root { --a: 1 }")).toBe(`${isRoot} { --a: 1 }`);
+    // The custom properties are needed by what floats out of the root too
+    expect(await scope(":root { --a: 1 }")).toBe(
+      `${isRootOrPortal} { --a: 1 }`,
+    );
     expect(await scope("body.no-scroll-body { position: fixed }")).toBe(
       `${isRoot}.no-scroll-body { position: fixed }`,
     );
@@ -66,9 +74,11 @@ describe("scopeStylesToRoot", () => {
     );
   });
 
-  it("leaves alone what already names the root", async () => {
+  it("leaves alone what already names the root or the portal", async () => {
     const css = `${ROOT_SELECTOR}[data-platform="ios"] { --a: 1 }`;
     expect(await scope(css)).toBe(css);
+    const portal = `${PORTAL_SELECTOR}[data-platform="ios"] { --a: 1 }`;
+    expect(await scope(portal)).toBe(portal);
   });
 
   it("reaches into layers and media queries", async () => {
@@ -99,8 +109,8 @@ describe("scopeStylesToRoot", () => {
     expect(await scope("pre { font-size: 1px }", file)).toBe(
       `pre${inRoot} { font-size: 1px }`,
     );
-    expect(await scope(".modal pre { font-size: 1px }", file)).toBe(
-      `.modal pre${inRoot} { font-size: 1px }`,
+    expect(await scope("[data-x] pre { font-size: 1px }", file)).toBe(
+      `[data-x] pre${inRoot} { font-size: 1px }`,
     );
     expect(await scope(".box_abc12 { border: 0 }", file)).toBe(
       ".box_abc12 { border: 0 }",
@@ -108,6 +118,14 @@ describe("scopeStylesToRoot", () => {
     expect(await scope(".a .b_abc12:hover { border: 0 }", file)).toBe(
       ".a .b_abc12:hover { border: 0 }",
     );
+    // Confined by the class on an ancestor: these must still match in a menu
+    // that Compound portals out of the root
+    expect(await scope(".preview_abc12>video { inset: 0 }", file)).toBe(
+      ".preview_abc12>video { inset: 0 }",
+    );
+    expect(
+      await scope(".menu_abc12 [role^=menuitem]:focus { outline: 0 }", file),
+    ).toBe(".menu_abc12 [role^=menuitem]:focus { outline: 0 }");
   });
 
   it("leaves an excluded stylesheet as it is", async () => {

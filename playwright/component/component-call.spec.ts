@@ -141,6 +141,51 @@ test("leaves the host's own page unstyled", async ({ page }) => {
   await expect(root).toHaveCSS("font-feature-settings", /"kern"/);
 });
 
+test("styles its tooltips as its own, outside the container", async ({
+  page,
+}) => {
+  const { username, roomId } = await createUserAndRoom("portalstyles");
+  const panes = await startHarness(page, username, roomId);
+  const pane = panes.first();
+  await expect(pane.getByTestId("lobby_joinCall")).toBeVisible({
+    timeout: 60_000,
+  });
+
+  const button = pane.getByTestId("settings-bottom");
+  await button.hover();
+  const labelId = await button.getAttribute("aria-labelledby");
+  const label = page.locator(`[id="${labelId}"]`);
+  await expect(label).toHaveText("Settings");
+
+  // The harness passes no portal root, so the tooltip floats out of the call's
+  // root into a container of Element Call's own in the page's body. Each of the
+  // harness's two calls has one, so pick the one holding this tooltip.
+  const portal = page
+    .locator("body > [data-element-call-portal]")
+    .filter({ has: page.locator(`[id="${labelId}"]`) });
+  await expect(portal).toHaveCount(1);
+  await expect(portal.locator(`[id="${labelId}"]`)).toBeVisible();
+  await expect(pane.locator(`[id="${labelId}"]`)).toHaveCount(0);
+
+  // That container carries the call's theme and platform, as the root does
+  await expect(portal).toHaveClass(/\bcpd-theme-dark\b/);
+  await expect(portal).toHaveAttribute("data-platform", "desktop");
+
+  // And Element Call's stylesheets reach it: `--font-scale` is declared on
+  // `:root` in base.css, which the component build turns into the root and
+  // this container. The host's page itself still has none of it.
+  expect(
+    await label.evaluate((element) =>
+      getComputedStyle(element).getPropertyValue("--font-scale").trim(),
+    ),
+  ).toBe("1");
+  expect(
+    await page.evaluate(() =>
+      getComputedStyle(document.body).getPropertyValue("--font-scale"),
+    ),
+  ).toBe("");
+});
+
 test("tells its host what it is doing", async ({ page }) => {
   const { username, roomId } = await createUserAndRoom("hostbridge");
   const panes = await startHarness(page, username, roomId);

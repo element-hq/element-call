@@ -25,10 +25,11 @@ Please see LICENSE in the repository root for full details.
 //
 // Compound is not in here. The component uses the host's copy of it (a peer
 // dependency, left external by the build), and the host loads Compound's
-// stylesheet, design tokens and fonts along with it: what Compound floats into
-// the host's body — tooltips, menus — is then styled by the same stylesheet as
-// everything else there, and Element Call's root takes the tokens and fonts of
-// the theme class it carries, as any element on the host's page would.
+// stylesheet, design tokens and fonts along with it. Element Call's root takes
+// the tokens and fonts of the theme class it carries, as any element on the
+// host's page would. What Compound floats out of the root — tooltips, menus —
+// goes into Element Call's portal container (see CallPortalRoot), which carries
+// the same theme class and is reached by the same scoped stylesheets.
 //
 // Where these land relative to the component stylesheets is the bundler's
 // choice — the standalone app puts them first, this build puts them in the
