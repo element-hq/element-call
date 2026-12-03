@@ -16,13 +16,18 @@ Call shares the host's copy of Compound (it is a peer dependency, so that what
 Compound floats into the host's body, tooltips and menus, is styled by the
 host's stylesheet), and index.css loads it for the page.
 
-What remains here still speaks of the document — normalize.css and the
-typography below use bare element selectors, and the custom properties are
-declared on `:root` — which is right for the page, and is why the component
-build rewrites it: there every selector is confined to Element Call's root
-element (see component/build/scopeStylesToRoot.ts), with `html`, `body` and
-`:root` becoming that element. Nothing needs to be written differently here for
-that to work, but nothing here may rely on reaching the host's document either.
+Everything here is written against Element Call's own elements rather than the
+document: its root (`data-element-call-root`) and, in the component build, the
+container Compound floats its menus and tooltips into, outside the root
+(`data-element-call-portal`, see component/CallPortalRoot.tsx). The custom
+properties are declared on those rather than on `:root`, and the element
+defaults — the normalize.css next to this file, and the typography below — take
+them as a prefix. The prefix is in `:where()`, so each rule weighs what it would
+unscoped. For the standalone page the root is the body, so this means what the
+unscoped rules did; for a component the host's document is left as it was.
+The component build still rewrites a selector that names neither (see
+component/build/scopeStylesToRoot.ts); base.css.test.ts checks that nothing
+here relies on that.
 
 Nothing here should depend on where it lands relative to Element Call's
 component stylesheets: the bundler decides that, and it decides differently for
@@ -32,7 +37,7 @@ the app and for the component build. */
 
 @import url("./normalize.css") layer(normalize);
 
-:root {
+:where([data-element-call-root], [data-element-call-portal]) {
   --font-scale: 1;
   --font-size-micro: calc(10px * var(--font-scale));
   --font-size-caption: calc(12px * var(--font-scale));
@@ -69,8 +74,9 @@ the app and for the component build. */
   --call-view-header-footer-layer: 2;
 }
 
-:root,
-[class*="cpd-theme-"] {
+:where([data-element-call-root], [data-element-call-portal]),
+:where([data-element-call-root], [data-element-call-portal])
+  [class*="cpd-theme-"] {
   --video-tile-background: var(--cpd-color-bg-subtle-secondary);
 }
 
@@ -89,7 +95,8 @@ before using one further down the tree. */
   container: element-call / size;
 }
 
-.cpd-theme-dark {
+:where([data-element-call-root], [data-element-call-portal]).cpd-theme-dark,
+:where([data-element-call-root], [data-element-call-portal]) .cpd-theme-dark {
   --cpd-color-border-accent: var(--cpd-color-green-1100);
   --stopgap-color-on-solid-accent: var(--cpd-color-text-primary);
   --stopgap-background-85: rgba(16, 19, 23, 0.85);
@@ -116,11 +123,6 @@ before using one further down the tree. */
   }
 }
 
-/* We use this to not render the page at all until we know the theme.*/
-.no-theme {
-  opacity: 0;
-}
-
 /* On Android and iOS, prefer native system fonts. The global.css file of
 Compound Web is where these variables ultimately get consumed to set the page's
 font-family. Also on the container that menus and tooltips float into, which
@@ -138,54 +140,46 @@ is outside the root in the component build. */
 }
 
 @layer compound-legacy {
-  h1,
-  h2,
-  h3,
-  h4,
-  h5,
-  h6,
-  p,
-  a {
+  :where([data-element-call-root], [data-element-call-portal])
+    :is(h1, h2, h3, h4, h5, h6, p, a) {
     margin-top: 0;
   }
 
   /* Headline Semi Bold */
-  h1 {
+  :where([data-element-call-root], [data-element-call-portal]) h1 {
     font-weight: 600;
     font-size: var(--font-size-headline);
   }
 
   /* Title */
-  h2 {
+  :where([data-element-call-root], [data-element-call-portal]) h2 {
     font-weight: 600;
     font-size: var(--font-size-title);
   }
 
   /* Subtitle */
-  h3 {
+  :where([data-element-call-root], [data-element-call-portal]) h3 {
     font-weight: 600;
     font-size: var(--font-size-subtitle);
   }
 
   /* Body Semi Bold */
-  h4 {
+  :where([data-element-call-root], [data-element-call-portal]) h4 {
     font-weight: 600;
     font-size: var(--font-size-body);
   }
 
-  h1,
-  h2,
-  h3 {
+  :where([data-element-call-root], [data-element-call-portal]) :is(h1, h2, h3) {
     line-height: 1.2;
   }
 
   /* Body */
-  p {
+  :where([data-element-call-root], [data-element-call-portal]) p {
     font-size: var(--font-size-body);
     line-height: var(--font-size-title);
   }
 
-  hr {
+  :where([data-element-call-root], [data-element-call-portal]) hr {
     width: calc(100% - 24px);
     border: none;
     border-top: 1px solid var(--cpd-color-border-interactive-secondary);
@@ -199,15 +193,19 @@ is outside the root in the component build. */
     margin: 0 12px;
   }
 
-  summary {
+  :where([data-element-call-root], [data-element-call-portal]) summary {
     font-size: var(--font-size-body);
   }
 
-  details > :not(summary) {
+  :where([data-element-call-root], [data-element-call-portal])
+    details
+    > :not(summary) {
     margin-left: var(--font-size-body);
   }
 
-  details[open] > summary {
+  :where([data-element-call-root], [data-element-call-portal])
+    details[open]
+    > summary {
     margin-bottom: var(--font-size-body);
   }
 }
@@ -215,9 +213,13 @@ is outside the root in the component build. */
 /* normalize.css sets the focus rings on buttons in Firefox to an unusual custom
 outline, which is inconsistent with our other components and is not sufficiently
 visible to be accessible. This resets it back to 'auto'. */
-button:-moz-focusring,
-[type="button"]:-moz-focusring,
-[type="reset"]:-moz-focusring,
-[type="submit"]:-moz-focusring {
+:where([data-element-call-root], [data-element-call-portal])
+  button:-moz-focusring,
+:where([data-element-call-root], [data-element-call-portal])
+  [type="button"]:-moz-focusring,
+:where([data-element-call-root], [data-element-call-portal])
+  [type="reset"]:-moz-focusring,
+:where([data-element-call-root], [data-element-call-portal])
+  [type="submit"]:-moz-focusring {
   outline: auto;
 }

@@ -1,5 +1,17 @@
 /*! normalize.css v8.0.1 | MIT License | github.com/necolas/normalize.css */
 
+/* normalize.css, written against Element Call's own elements instead of the
+document (see base.css). Upstream's rules are kept word for word, with `html`
+replaced by `:where([data-element-call-root])` and every other selector
+prefixed with `:where([data-element-call-root], [data-element-call-portal])`,
+so that as a component Element Call normalizes only its root and what Compound
+floats out of it, and each rule weighs what upstream's does. For the standalone
+page the root is the body, so this means what the unscoped stylesheet did.
+Upstream's `body` margin is left out: the page's margin is index.css's
+business, and a host's container is not ours to reset.
+
+Diff against upstream's normalize.css to see the changes. */
+
 /* Document
    ========================================================================== */
 
@@ -8,7 +20,7 @@
  * 2. Prevent adjustments of font size after orientation changes in iOS.
  */
 
-html {
+:where([data-element-call-root]) {
   line-height: 1.15; /* 1 */
   -webkit-text-size-adjust: 100%; /* 2 */
 }
@@ -17,18 +29,10 @@ html {
    ========================================================================== */
 
 /**
- * Remove the margin in all browsers.
- */
-
-body {
-  margin: 0;
-}
-
-/**
  * Render the `main` element consistently in IE.
  */
 
-main {
+:where([data-element-call-root], [data-element-call-portal]) main {
   display: block;
 }
 
@@ -37,7 +41,7 @@ main {
  * `article` contexts in Chrome, Firefox, and Safari.
  */
 
-h1 {
+:where([data-element-call-root], [data-element-call-portal]) h1 {
   font-size: 2em;
   margin: 0.67em 0;
 }
@@ -50,7 +54,7 @@ h1 {
  * 2. Show the overflow in Edge and IE.
  */
 
-hr {
+:where([data-element-call-root], [data-element-call-portal]) hr {
   box-sizing: content-box; /* 1 */
   height: 0; /* 1 */
   overflow: visible; /* 2 */
@@ -61,7 +65,7 @@ hr {
  * 2. Correct the odd `em` font sizing in all browsers.
  */
 
-pre {
+:where([data-element-call-root], [data-element-call-portal]) pre {
   font-family: monospace, monospace; /* 1 */
   font-size: 1em; /* 2 */
 }
@@ -73,7 +77,7 @@ pre {
  * Remove the gray background on active links in IE 10.
  */
 
-a {
+:where([data-element-call-root], [data-element-call-portal]) a {
   background-color: transparent;
 }
 
@@ -82,7 +86,7 @@ a {
  * 2. Add the correct text decoration in Chrome, Edge, IE, Opera, and Safari.
  */
 
-abbr[title] {
+:where([data-element-call-root], [data-element-call-portal]) abbr[title] {
   border-bottom: none; /* 1 */
   text-decoration: underline; /* 2 */
   text-decoration: underline dotted; /* 2 */
@@ -92,8 +96,8 @@ abbr[title] {
  * Add the correct font weight in Chrome, Edge, and Safari.
  */
 
-b,
-strong {
+:where([data-element-call-root], [data-element-call-portal]) b,
+:where([data-element-call-root], [data-element-call-portal]) strong {
   font-weight: bolder;
 }
 
@@ -102,9 +106,9 @@ strong {
  * 2. Correct the odd `em` font sizing in all browsers.
  */
 
-code,
-kbd,
-samp {
+:where([data-element-call-root], [data-element-call-portal]) code,
+:where([data-element-call-root], [data-element-call-portal]) kbd,
+:where([data-element-call-root], [data-element-call-portal]) samp {
   font-family: monospace, monospace; /* 1 */
   font-size: 1em; /* 2 */
 }
@@ -113,7 +117,7 @@ samp {
  * Add the correct font size in all browsers.
  */
 
-small {
+:where([data-element-call-root], [data-element-call-portal]) small {
   font-size: 80%;
 }
 
@@ -122,19 +126,19 @@ small {
  * all browsers.
  */
 
-sub,
-sup {
+:where([data-element-call-root], [data-element-call-portal]) sub,
+:where([data-element-call-root], [data-element-call-portal]) sup {
   font-size: 75%;
   line-height: 0;
   position: relative;
   vertical-align: baseline;
 }
 
-sub {
+:where([data-element-call-root], [data-element-call-portal]) sub {
   bottom: -0.25em;
 }
 
-sup {
+:where([data-element-call-root], [data-element-call-portal]) sup {
   top: -0.5em;
 }
 
@@ -145,7 +149,7 @@ sup {
  * Remove the border on images inside links in IE 10.
  */
 
-img {
+:where([data-element-call-root], [data-element-call-portal]) img {
   border-style: none;
 }
 
@@ -157,11 +161,11 @@ img {
  * 2. Remove the margin in Firefox and Safari.
  */
 
-button,
-input,
-optgroup,
-select,
-textarea {
+:where([data-element-call-root], [data-element-call-portal]) button,
+:where([data-element-call-root], [data-element-call-portal]) input,
+:where([data-element-call-root], [data-element-call-portal]) optgroup,
+:where([data-element-call-root], [data-element-call-portal]) select,
+:where([data-element-call-root], [data-element-call-portal]) textarea {
   font-family: inherit; /* 1 */
   font-size: 100%; /* 1 */
   line-height: 1.15; /* 1 */
@@ -173,8 +177,8 @@ textarea {
  * 1. Show the overflow in Edge.
  */
 
-button,
-input {
+:where([data-element-call-root], [data-element-call-portal]) button,
+:where([data-element-call-root], [data-element-call-portal]) input {
   /* 1 */
   overflow: visible;
 }
@@ -184,8 +188,8 @@ input {
  * 1. Remove the inheritance of text transform in Firefox.
  */
 
-button,
-select {
+:where([data-element-call-root], [data-element-call-portal]) button,
+:where([data-element-call-root], [data-element-call-portal]) select {
   /* 1 */
   text-transform: none;
 }
@@ -194,10 +198,10 @@ select {
  * Correct the inability to style clickable types in iOS and Safari.
  */
 
-button,
-[type="button"],
-[type="reset"],
-[type="submit"] {
+:where([data-element-call-root], [data-element-call-portal]) button,
+:where([data-element-call-root], [data-element-call-portal]) [type="button"],
+:where([data-element-call-root], [data-element-call-portal]) [type="reset"],
+:where([data-element-call-root], [data-element-call-portal]) [type="submit"] {
   -webkit-appearance: button;
 }
 
@@ -205,10 +209,14 @@ button,
  * Remove the inner border and padding in Firefox.
  */
 
-button::-moz-focus-inner,
-[type="button"]::-moz-focus-inner,
-[type="reset"]::-moz-focus-inner,
-[type="submit"]::-moz-focus-inner {
+:where([data-element-call-root], [data-element-call-portal])
+  button::-moz-focus-inner,
+:where([data-element-call-root], [data-element-call-portal])
+  [type="button"]::-moz-focus-inner,
+:where([data-element-call-root], [data-element-call-portal])
+  [type="reset"]::-moz-focus-inner,
+:where([data-element-call-root], [data-element-call-portal])
+  [type="submit"]::-moz-focus-inner {
   border-style: none;
   padding: 0;
 }
@@ -217,10 +225,14 @@ button::-moz-focus-inner,
  * Restore the focus styles unset by the previous rule.
  */
 
-button:-moz-focusring,
-[type="button"]:-moz-focusring,
-[type="reset"]:-moz-focusring,
-[type="submit"]:-moz-focusring {
+:where([data-element-call-root], [data-element-call-portal])
+  button:-moz-focusring,
+:where([data-element-call-root], [data-element-call-portal])
+  [type="button"]:-moz-focusring,
+:where([data-element-call-root], [data-element-call-portal])
+  [type="reset"]:-moz-focusring,
+:where([data-element-call-root], [data-element-call-portal])
+  [type="submit"]:-moz-focusring {
   outline: 1px dotted ButtonText;
 }
 
@@ -228,7 +240,7 @@ button:-moz-focusring,
  * Correct the padding in Firefox.
  */
 
-fieldset {
+:where([data-element-call-root], [data-element-call-portal]) fieldset {
   padding: 0.35em 0.75em 0.625em;
 }
 
@@ -239,7 +251,7 @@ fieldset {
  *    `fieldset` elements in all browsers.
  */
 
-legend {
+:where([data-element-call-root], [data-element-call-portal]) legend {
   box-sizing: border-box; /* 1 */
   color: inherit; /* 2 */
   display: table; /* 1 */
@@ -252,7 +264,7 @@ legend {
  * Add the correct vertical alignment in Chrome, Firefox, and Opera.
  */
 
-progress {
+:where([data-element-call-root], [data-element-call-portal]) progress {
   vertical-align: baseline;
 }
 
@@ -260,7 +272,7 @@ progress {
  * Remove the default vertical scrollbar in IE 10+.
  */
 
-textarea {
+:where([data-element-call-root], [data-element-call-portal]) textarea {
   overflow: auto;
 }
 
@@ -269,8 +281,8 @@ textarea {
  * 2. Remove the padding in IE 10.
  */
 
-[type="checkbox"],
-[type="radio"] {
+:where([data-element-call-root], [data-element-call-portal]) [type="checkbox"],
+:where([data-element-call-root], [data-element-call-portal]) [type="radio"] {
   box-sizing: border-box; /* 1 */
   padding: 0; /* 2 */
 }
@@ -279,8 +291,10 @@ textarea {
  * Correct the cursor style of increment and decrement buttons in Chrome.
  */
 
-[type="number"]::-webkit-inner-spin-button,
-[type="number"]::-webkit-outer-spin-button {
+:where([data-element-call-root], [data-element-call-portal])
+  [type="number"]::-webkit-inner-spin-button,
+:where([data-element-call-root], [data-element-call-portal])
+  [type="number"]::-webkit-outer-spin-button {
   height: auto;
 }
 
@@ -289,7 +303,7 @@ textarea {
  * 2. Correct the outline style in Safari.
  */
 
-[type="search"] {
+:where([data-element-call-root], [data-element-call-portal]) [type="search"] {
   -webkit-appearance: textfield; /* 1 */
   outline-offset: -2px; /* 2 */
 }
@@ -298,7 +312,8 @@ textarea {
  * Remove the inner padding in Chrome and Safari on macOS.
  */
 
-[type="search"]::-webkit-search-decoration {
+:where([data-element-call-root], [data-element-call-portal])
+  [type="search"]::-webkit-search-decoration {
   -webkit-appearance: none;
 }
 
@@ -307,7 +322,8 @@ textarea {
  * 2. Change font properties to `inherit` in Safari.
  */
 
-::-webkit-file-upload-button {
+:where([data-element-call-root], [data-element-call-portal])
+  ::-webkit-file-upload-button {
   -webkit-appearance: button; /* 1 */
   font: inherit; /* 2 */
 }
@@ -319,7 +335,7 @@ textarea {
  * Add the correct display in Edge, IE 10+, and Firefox.
  */
 
-details {
+:where([data-element-call-root], [data-element-call-portal]) details {
   display: block;
 }
 
@@ -327,7 +343,7 @@ details {
  * Add the correct display in all browsers.
  */
 
-summary {
+:where([data-element-call-root], [data-element-call-portal]) summary {
   display: list-item;
 }
 
@@ -338,7 +354,7 @@ summary {
  * Add the correct display in IE 10+.
  */
 
-template {
+:where([data-element-call-root], [data-element-call-portal]) template {
   display: none;
 }
 
@@ -346,6 +362,6 @@ template {
  * Add the correct display in IE 10.
  */
 
-[hidden] {
+:where([data-element-call-root], [data-element-call-portal]) [hidden] {
   display: none;
 }
