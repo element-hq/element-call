@@ -368,7 +368,6 @@ export const MediaMuteAndSwitchButton: FC<MediaMuteAndSwitchButtonProps> = ({
       <MenuItem
         // A radio input may not sit inside a button.
         as="div"
-        hideChevron
         disabled={disabled}
         label={labelText(label, numbered)}
         Icon={
