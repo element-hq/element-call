@@ -26,7 +26,14 @@ import {
   type TrackPublication,
 } from "livekit-client";
 import { type UnstableLivekitTransport } from "matrix-js-sdk/lib/matrixrtc";
-import { BehaviorSubject, distinctUntilChanged, skip } from "rxjs";
+import {
+  BehaviorSubject,
+  distinctUntilChanged,
+  fromEvent,
+  map,
+  merge,
+  skip,
+} from "rxjs";
 import { type Logger } from "matrix-js-sdk/lib/logger";
 import { type CallMembershipIdentityParts } from "matrix-js-sdk/lib/matrixrtc/EncryptionManager";
 
@@ -190,7 +197,7 @@ export class Connection {
       connectedParticipantsObserver(this.livekitRoom),
     );
     this.logRemoteTrackEvents();
-    this.applyReceivePolicy();
+    this.startReceivePolicyObserver();
 
     scope.onEnd(() => {
       this.logger.info(`Connection scope ended, stopping connection`);
@@ -205,7 +212,7 @@ export class Connection {
    * room are not emitted while it connects, so the whole room is swept again
    * on `Connected` and `Reconnected`.
    */
-  private applyReceivePolicy(): void {
+  private startReceivePolicyObserver(): void {
     const room = this.livekitRoom;
     const reconcile = (publication: RemoteTrackPublication): void => {
       const wanted =
@@ -213,28 +220,27 @@ export class Connection {
       // Every call sends a subscription update, wanted or not
       if (publication.isDesired !== wanted) publication.setSubscribed(wanted);
     };
-    const reconcileParticipant = (participant: RemoteParticipant): void =>
-      participant.trackPublications.forEach(reconcile);
-    const reconcileAll = (): void =>
-      room.remoteParticipants.forEach(reconcileParticipant);
-    const onTrackPublished = (publication: RemoteTrackPublication): void =>
-      reconcile(publication);
+    const publicationsOf = (
+      participant: RemoteParticipant,
+    ): RemoteTrackPublication[] => [...participant.trackPublications.values()];
+    const allPublications = (): RemoteTrackPublication[] =>
+      [...room.remoteParticipants.values()].flatMap(publicationsOf);
 
-    room
-      .on(RoomEvent.TrackPublished, onTrackPublished)
-      .on(RoomEvent.ParticipantConnected, reconcileParticipant)
-      .on(RoomEvent.Connected, reconcileAll)
-      .on(RoomEvent.Reconnected, reconcileAll);
-    this.receiveVideo$
-      .pipe(distinctUntilChanged(), skip(1), this.scope.bind())
-      .subscribe(reconcileAll);
-    this.scope.onEnd(() => {
-      room
-        .off(RoomEvent.TrackPublished, onTrackPublished)
-        .off(RoomEvent.ParticipantConnected, reconcileParticipant)
-        .off(RoomEvent.Connected, reconcileAll)
-        .off(RoomEvent.Reconnected, reconcileAll);
-    });
+    merge(
+      fromEvent(
+        room,
+        RoomEvent.TrackPublished,
+        (publication: RemoteTrackPublication) => [publication],
+      ),
+      fromEvent(room, RoomEvent.ParticipantConnected, publicationsOf),
+      merge(
+        fromEvent(room, RoomEvent.Connected),
+        fromEvent(room, RoomEvent.Reconnected),
+        this.receiveVideo$.pipe(distinctUntilChanged(), skip(1)),
+      ).pipe(map(allPublications)),
+    )
+      .pipe(this.scope.bind())
+      .subscribe((publications) => publications.forEach(reconcile));
   }
 
   /**
