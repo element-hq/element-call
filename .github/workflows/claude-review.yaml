@@ -24,6 +24,8 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
       - name: Review
+        # The review is advisory: a failed run must not show the PR as failing.
+        continue-on-error: true
         uses: anthropics/claude-code-action@6fed3ca145920b639991cb756090506e1bcaf515 # v1.0.245
         with:
           anthropic_federation_rule_id: fdrl_01XQmWo4nka1ZTqZdsdeScyr
