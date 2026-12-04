@@ -131,6 +131,5 @@ Code that builds in only one is a bug.
   the `element-web` / `pr<N>-element-web` Netlify preview. The Element Web
   commit is pinned in that workflow's `env`; Renovate bumps it to develop.
   matrix-js-sdk is the commit Element Web's lockfile resolves at that commit. A
-  change that needs unmerged Element Web or js-sdk work sets
-  `ELEMENT_WEB_OVERRIDE` / `MATRIX_JS_SDK_OVERRIDE` to the sha of that work;
-  remove it by hand once the work has landed.
+  change that needs unmerged Element Web work sets `ELEMENT_WEB_OVERRIDE` to
+  the sha of that work; remove it by hand once the work has landed.

@@ -26,9 +26,6 @@ env:
   # is not on develop yet. Remove it once develop contains it.
   # https://github.com/element-hq/element-web/pull/36129
   ELEMENT_WEB_OVERRIDE: "ff4615406082333b10b913cfdcfa4ccbbb505d6b"
-  # A matrix-js-sdk commit to build with instead of the one Element Web locks.
-  # Remove it once Element Web's lockfile contains it.
-  MATRIX_JS_SDK_OVERRIDE: ""
 
 # A newer push to a PR cancels its running build. A label event that builds
 # nothing gets a group of its own: concurrency applies before the jobs' `if`,
@@ -82,9 +79,6 @@ jobs:
         id: install
         run: |
           pnpm install --frozen-lockfile
-          if [ -n "$MATRIX_JS_SDK_OVERRIDE" ]; then
-            pnpm -C apps/web install "github:matrix-org/matrix-js-sdk#$MATRIX_JS_SDK_OVERRIDE"
-          fi
           VERSION=$(scripts/get-version-from-git.sh)
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
       - name: Download the component
