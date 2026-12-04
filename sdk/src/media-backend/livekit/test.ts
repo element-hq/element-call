@@ -32,6 +32,7 @@ export function mockRemoteParticipant(
       ({}) as Partial<RemoteTrackPublication> as RemoteTrackPublication,
     // this will only get used for `getTrackPublications().length`
     getTrackPublications: () => [0],
+    trackPublications: new Map(),
     ...mockEmitter(),
     ...participant,
   } as RemoteParticipant;

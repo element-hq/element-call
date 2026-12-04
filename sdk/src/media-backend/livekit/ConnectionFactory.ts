@@ -109,6 +109,7 @@ export class LivekitConnectionFactory implements ConnectionFactory {
     private readonly slotId: string,
     private readonly publish: PublishRequest[],
     private readonly audioOutputDeviceId$: Behavior<string | undefined>,
+    private readonly receiveVideo$: Behavior<boolean>,
     private readonly keyProvider: BaseKeyProvider | undefined,
     private readonly mediaQuality: MediaQuality | undefined,
   ) {}
@@ -133,6 +134,7 @@ export class LivekitConnectionFactory implements ConnectionFactory {
         client: this.client,
         onCsApiMissing: this.onCsApiMissing,
         scope,
+        receiveVideo$: this.receiveVideo$,
         livekitRoomFactory: () =>
           new LivekitRoom(
             roomOptions(
