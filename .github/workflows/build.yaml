@@ -10,17 +10,19 @@ on:
 
 permissions: {}
 
-# Of the labels only `development build`, `storybook build` and `docker build`
-# change what this workflow builds or what pr-deploy.yaml does with it. Any
-# other label skips every job, so the run ends as skipped and pr-deploy.yaml
-# does not deploy the previews again. The Element Call builds skip through
-# build-element-call.yaml's `skip` input, not a job `if`, so that their
-# required checks still report under the names the ruleset expects.
-# A newer push to a PR cancels its running build. A label event that builds
-# nothing gets a group of its own: concurrency applies before the jobs' `if`,
-# so in the PR's group it would cancel a real build and then skip.
+# Of the labels only `development build` and `docker build` rebuild Element
+# Call, and `storybook build` builds only Storybook. Any other label skips
+# every job, so the run ends as skipped and pr-deploy.yaml does not deploy the
+# previews again. A Storybook-only run uploads no Element Call build, which
+# pr-deploy.yaml checks before it deploys those previews. The Element Call
+# builds skip through build-element-call.yaml's `skip` input, not a job `if`,
+# so that their required checks still report under the names the ruleset
+# expects.
+# A newer push to a PR cancels its running build. A label event that does not
+# rebuild Element Call gets a group of its own: concurrency applies before the
+# jobs' `if`, so in the PR's group it would cancel a real build.
 concurrency:
-  group: ${{ github.workflow }}-${{ (github.event.action == 'labeled' && !contains(fromJSON('["development build", "storybook build", "docker build"]'), github.event.label.name)) && github.run_id || github.event.pull_request.number || github.sha }}
+  group: ${{ github.workflow }}-${{ (github.event.action == 'labeled' && !contains(fromJSON('["development build", "docker build"]'), github.event.label.name)) && github.run_id || github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -30,7 +32,7 @@ jobs:
       contents: read
     uses: $/.github/workflows/build-element-call.yaml
     with:
-      skip: ${{ github.event.action == 'labeled' && !contains(fromJSON('["development build", "storybook build", "docker build"]'), github.event.label.name) }}
+      skip: ${{ github.event.action == 'labeled' && !contains(fromJSON('["development build", "docker build"]'), github.event.label.name) }}
       package: full
       vite_app_version: ${{ github.event.release.tag_name || github.sha }}
       build_mode: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'development build') && 'development' || 'production' }}
@@ -86,7 +88,7 @@ jobs:
       contents: read
     uses: $/.github/workflows/build-element-call.yaml
     with:
-      skip: ${{ github.event.action == 'labeled' && !contains(fromJSON('["development build", "storybook build", "docker build"]'), github.event.label.name) }}
+      skip: ${{ github.event.action == 'labeled' && !contains(fromJSON('["development build", "docker build"]'), github.event.label.name) }}
       package: embedded
       vite_app_version: ${{ github.event.release.tag_name || github.sha }}
       build_mode: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'development build') && 'development' || 'production' }}
@@ -104,7 +106,7 @@ jobs:
       contents: read
     uses: $/.github/workflows/build-element-call.yaml
     with:
-      skip: ${{ github.event.action == 'labeled' && !contains(fromJSON('["development build", "storybook build", "docker build"]'), github.event.label.name) }}
+      skip: ${{ github.event.action == 'labeled' && !contains(fromJSON('["development build", "docker build"]'), github.event.label.name) }}
       package: widget-rtc-sdk
       vite_app_version: ${{ github.event.release.tag_name || github.sha }}
       build_mode: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'development build') && 'development' || 'production' }}
