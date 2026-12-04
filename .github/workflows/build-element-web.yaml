@@ -26,7 +26,7 @@ env:
   # https://github.com/element-hq/element-web/pull/36129
   ELEMENT_WEB_BRANCH: toger5/bump-ec-0.30.0
   # Renovate keeps this at the head of ELEMENT_WEB_BRANCH.
-  ELEMENT_WEB_SHA: "ff4615406082333b10b913cfdcfa4ccbbb505d6b"
+  ELEMENT_WEB_SHA: "3243d31e1d6f9de1d45dbb957696a854aa3087b1"
 
 # A newer push to a PR cancels its running build. A label event that builds
 # nothing gets a group of its own: concurrency applies before the jobs' `if`,
