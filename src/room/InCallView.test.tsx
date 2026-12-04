@@ -15,7 +15,7 @@ import {
   type MockedFunction,
   vi,
 } from "vitest";
-import { act, render, type RenderResult } from "@testing-library/react";
+import { act, render, type RenderResult, screen } from "@testing-library/react";
 import { BehaviorSubject, NEVER } from "rxjs";
 import { BrowserRouter } from "react-router-dom";
 import { TooltipProvider } from "@vector-im/compound-web";
@@ -23,7 +23,10 @@ import userEvent from "@testing-library/user-event";
 
 import { ActiveCall, InCallView, rtcParticipationOptions } from "./InCallView";
 import { getUrlParams } from "../UrlParams";
-import { createLowBandwidthMode } from "../state/LowBandwidthMode";
+import {
+  createLowBandwidthMode,
+  type LowBandwidthMode,
+} from "../state/LowBandwidthMode";
 import {
   mockConfig,
   mockMediaDevices,
@@ -135,6 +138,7 @@ interface CreateInCallViewArgs {
 }
 function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
   vm: CallViewModel;
+  lowBandwidthMode: LowBandwidthMode;
 } {
   const mediaDevices = args.mediaDevices ?? mockMediaDevices({});
   const muteState = mockMuteStates();
@@ -143,6 +147,8 @@ function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
     footerVm,
     developerSettingsVm,
     lowBandwidthModeVm,
+    lowBandwidthIndicatorVm,
+    lowBandwidthMode,
     matrixRoom,
     client,
   } = getBasicCallViewModelEnvironment(
@@ -160,6 +166,7 @@ function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
       footerVm={footerVm}
       developerSettingsVm={developerSettingsVm}
       lowBandwidthModeVm={lowBandwidthModeVm}
+      lowBandwidthIndicatorVm={lowBandwidthIndicatorVm}
       matrixInfo={matrixInfo}
       matrixRoom={matrixRoom}
       onShareClick={null}
@@ -180,6 +187,7 @@ function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
   return {
     ...renderResult,
     vm,
+    lowBandwidthMode,
   };
 }
 
@@ -188,6 +196,45 @@ describe("InCallView", () => {
     it("renders", () => {
       const { container } = createInCallView();
       expect(container).toMatchSnapshot();
+    });
+  });
+
+  describe("the camera shortcut in low bandwidth mode", () => {
+    it("says why the camera stays off, as the camera button does", async () => {
+      const user = userEvent.setup();
+      const { container, lowBandwidthMode } = createInCallView();
+      act(() => lowBandwidthMode.setEnabled(true));
+
+      await user.keyboard("v");
+
+      const explanation =
+        "You can't turn on your camera while Low bandwidth mode is on. To turn it off, select Cancel on the Low bandwidth mode banner, or use Video settings.";
+      const regions = [
+        ...container.querySelectorAll('[aria-live="polite"]'),
+      ].map((region) => region.textContent);
+      expect(regions).toContain(explanation);
+      // Said by the call, not by a tooltip that focus is not on
+      expect(document.querySelector('[role="tooltip"]')).toBeNull();
+    });
+  });
+
+  describe("the Low bandwidth mode indicator", () => {
+    it("shows while the mode is on, and Cancel turns the mode off", async () => {
+      const user = userEvent.setup();
+      const { container, lowBandwidthMode } = createInCallView();
+      const cancel = (): HTMLElement | null =>
+        screen.queryByRole("button", { name: "Cancel Low bandwidth mode" });
+      expect(cancel()).toBeNull();
+
+      act(() => lowBandwidthMode.setEnabled(true));
+      const regions = [
+        ...container.querySelectorAll('[aria-live="polite"]'),
+      ].map((region) => region.textContent);
+      expect(regions).toContain("Low bandwidth mode on");
+
+      await user.click(cancel()!);
+      expect(lowBandwidthMode.enabled$.value).toBe(false);
+      expect(cancel()).toBeNull();
     });
   });
 
@@ -257,7 +304,7 @@ function renderActiveCall(slot: RTCSlot): RenderResult {
               sentCallNotification$={NEVER}
               matrixRoom={matrixRoom}
               muteStates={mockMuteStates()}
-              lowBandwidthMode={createLowBandwidthMode()}
+              lowBandwidthMode={createLowBandwidthMode(testScope())}
               matrixInfo={matrixInfo}
               onShareClick={null}
               e2eeSystem={{ kind: E2eeType.NONE }}
@@ -354,7 +401,7 @@ describe("ActiveCall", () => {
                     sentCallNotification$={NEVER}
                     matrixRoom={matrixRoom}
                     muteStates={mockMuteStates()}
-                    lowBandwidthMode={createLowBandwidthMode()}
+                    lowBandwidthMode={createLowBandwidthMode(testScope())}
                     matrixInfo={matrixInfo}
                     onShareClick={null}
                     e2eeSystem={{ kind: E2eeType.NONE }}

@@ -7,6 +7,7 @@ Please see LICENSE in the repository root for full details.
 
 import { type FC, type JSX, type Ref, useMemo } from "react";
 import classNames from "classnames";
+import { useTranslation } from "react-i18next";
 
 import LogoMark from "../icons/LogoMark.svg?react";
 import LogoType from "../icons/LogoType.svg?react";
@@ -74,6 +75,8 @@ export interface FooterState {
   layoutSwitchVm: LayoutSwitchViewModel | null;
 
   sharingScreen: boolean;
+  /** Whether starting a screen share is unavailable, and explained instead. */
+  screenShareUnavailable: boolean;
 
   /** Also controls if the audio output button is visible */
   audioOutputSwitcher: AudioOutputSwitcher | undefined;
@@ -89,6 +92,8 @@ export interface FooterState {
 export interface FooterProps {
   className?: string;
   ref?: Ref<HTMLDivElement>;
+  /** The camera's mute button, for focus to be moved to it. */
+  cameraButtonRef?: Ref<HTMLButtonElement>;
   children?: JSX.Element | JSX.Element[] | false;
   vm: ViewModel<FooterSnapshot>;
 }
@@ -96,9 +101,11 @@ export interface FooterProps {
 export const CallFooter: FC<FooterProps> = ({
   className,
   ref,
+  cameraButtonRef,
   children,
   vm,
 }) => {
+  const { t } = useTranslation();
   const asOverlay = useBehavior(vm.asOverlay$);
   const showFooter = useBehavior(vm.showFooter$);
   const hideControls = useBehavior(vm.hideControls$);
@@ -109,6 +116,7 @@ export const CallFooter: FC<FooterProps> = ({
   const openSettings = useBehavior(vm.openSettings$);
   const sharingScreen = useBehavior(vm.sharingScreen$);
   const toggleScreenSharing = useBehavior(vm.toggleScreenSharing$);
+  const screenShareUnavailable = useBehavior(vm.screenShareUnavailable$);
   const reactionIdentifier = useBehavior(vm.reactionIdentifier$);
   const reactionData = useBehavior(vm.reactionData$);
   const audioOutputSwitcher = useBehavior(vm.audioOutputSwitcher$);
@@ -131,6 +139,7 @@ export const CallFooter: FC<FooterProps> = ({
       kind="video"
       vm={cameraMenuVm}
       size={buttonSize}
+      buttonRef={cameraButtonRef}
     />,
   );
 
@@ -142,6 +151,11 @@ export const CallFooter: FC<FooterProps> = ({
         className={styles.shareScreen}
         enabled={sharingScreen ?? false}
         onClick={toggleScreenSharing}
+        unavailable={
+          screenShareUnavailable
+            ? { description: t("low_bandwidth_mode.screen_share_unavailable") }
+            : undefined
+        }
         data-testid="incall_screenshare"
       />,
     );

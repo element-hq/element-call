@@ -126,7 +126,7 @@ export function withCallViewModel(mode: MatrixRTCMode) {
       mediaDevices = mockMediaDevices({}),
       initialSyncState = SyncState.Syncing,
       viewSize$ = constant({ width: 1000, height: 800 }),
-      lowBandwidthMode = createLowBandwidthMode(),
+      lowBandwidthMode = createLowBandwidthMode(testScope()),
     }: Partial<CallViewModelInputs> = {},
     continuation: (
       vm: CallViewModel,
