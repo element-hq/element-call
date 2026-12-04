@@ -43,7 +43,8 @@ side effect.
 - **Suites.** Test cases first, helpers below. Older suites invert this; follow the
   rule in new ones, don't reorder old ones.
 - **Names.** What a thing means, not what it is made of: `naturalLayout$`, not
-  `computedLayout$`.
+  `computedLayout$`. A method that starts something running for its scope's
+  lifetime says so: `startReceivePolicyObserver()`, not `applyReceivePolicy()`.
 
 ## Comments
 
@@ -71,6 +72,9 @@ its caller? If not, cut it.
 - Hooks stay unconditional at the top of a component.
 - `useCallback` / `useMemo` dependency arrays sometimes force inlining.
 - An RxJS pipeline stays one expression. Name the behavior, not each operator.
+- Listen to an emitter with `fromEvent` piped through `scope.bind()`, not paired
+  `on` / `off` calls with an `onEnd` cleanup. Several triggers for one reaction
+  are one `merge`. Existing `on` / `off` pairs are not a pattern to extend.
 - A long factory is fine when it reads as a list of named behaviors.
   `CallViewModel.ts` is long because the domain is.
 - Marble test tables are dense on purpose.
