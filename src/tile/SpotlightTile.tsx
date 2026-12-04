@@ -359,7 +359,6 @@ const ScreenShareVolumeButton: FC<ScreenShareVolumeButtonProps> = ({ vm }) => {
           className={styles.volumeMenuItem}
           onSelect={null}
           label={null}
-          hideChevron={true}
         >
           <button className={styles.menuMuteButton} onClick={onMuteButtonClick}>
             <VolumeIcon aria-hidden width={24} height={24} />
