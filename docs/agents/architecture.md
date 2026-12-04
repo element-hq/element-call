@@ -128,8 +128,10 @@ Code that builds in only one is a bug.
   `configurationForIntent`, for a host that must not load the component). `api.ts`
   may only reach types and constants — `src/UrlConfiguration.ts`, not `UrlParams`.
   CI builds it into Element Web (`build-element-web.yaml`) and deploys that as
-  the `element-web` / `pr<N>-element-web` Netlify preview. The Element Web
-  commit is pinned in that workflow's `env`; Renovate bumps it to develop.
+  the `element-web` / `pr<N>-element-web` Netlify preview. That workflow's `env`
+  names an Element Web branch (`ELEMENT_WEB_BRANCH`) and pins a commit on it
+  (`ELEMENT_WEB_SHA`); Renovate bumps the commit to the branch's head daily.
   matrix-js-sdk is the commit Element Web's lockfile resolves at that commit. A
-  change that needs unmerged Element Web work sets `ELEMENT_WEB_OVERRIDE` to
-  the sha of that work; remove it by hand once the work has landed.
+  change that needs unmerged Element Web work points `ELEMENT_WEB_BRANCH` at that
+  work's element-hq/element-web branch; once the branch is deleted the build
+  fails, and `ELEMENT_WEB_BRANCH` goes back to `develop` by hand.

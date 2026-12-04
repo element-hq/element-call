@@ -20,12 +20,13 @@ on:
 permissions: {}
 
 env:
-  # Renovate keeps this at the head of element-hq/element-web develop.
-  ELEMENT_WEB_DEVELOP: "76d4b61b176ebf418dc7ec1fb0b44033c47203a2"
-  # An Element Web commit to build instead, for a change Element Call needs that
-  # is not on develop yet. Remove it once develop contains it.
+  # The element-hq/element-web branch to build: develop, or the branch of a
+  # change Element Call needs that is not on develop yet. The build fails once
+  # that branch is deleted, the signal to switch back to develop.
   # https://github.com/element-hq/element-web/pull/36129
-  ELEMENT_WEB_OVERRIDE: "ff4615406082333b10b913cfdcfa4ccbbb505d6b"
+  ELEMENT_WEB_BRANCH: toger5/bump-ec-0.30.0
+  # Renovate keeps this at the head of ELEMENT_WEB_BRANCH.
+  ELEMENT_WEB_SHA: "ff4615406082333b10b913cfdcfa4ccbbb505d6b"
 
 # A newer push to a PR cancels its running build. A label event that builds
 # nothing gets a group of its own: concurrency applies before the jobs' `if`,
@@ -63,11 +64,17 @@ jobs:
     permissions:
       contents: read
     steps:
+      - name: Check the Element Web branch exists
+        run: |
+          if ! git ls-remote --exit-code --heads https://github.com/element-hq/element-web "$ELEMENT_WEB_BRANCH" > /dev/null; then
+            echo "::error::Element Web branch $ELEMENT_WEB_BRANCH is gone. Set ELEMENT_WEB_BRANCH back to develop and ELEMENT_WEB_SHA to develop's head."
+            exit 1
+          fi
       - name: Checkout Element Web
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           repository: element-hq/element-web
-          ref: ${{ env.ELEMENT_WEB_OVERRIDE || env.ELEMENT_WEB_DEVELOP }}
+          ref: ${{ env.ELEMENT_WEB_SHA }}
           persist-credentials: false
       # Also installs the Node of Element Web's .node-version
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
