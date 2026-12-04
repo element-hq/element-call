@@ -26,6 +26,8 @@ jobs:
           persist-credentials: false
       # Pre-download job logs and artifacts of failed runs so that Claude doesn't spend cycles on it.
       - name: Download logs and artifacts of failed workflow runs
+        # The analysis is advisory: a failed run must not show the PR as failing.
+        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
@@ -52,6 +54,7 @@ jobs:
 
           find "$dir" -maxdepth 3 -type d
       - name: Analyse
+        continue-on-error: true
         uses: anthropics/claude-code-action@6fed3ca145920b639991cb756090506e1bcaf515 # v1.0.245
         with:
           anthropic_federation_rule_id: fdrl_01XQmWo4nka1ZTqZdsdeScyr
