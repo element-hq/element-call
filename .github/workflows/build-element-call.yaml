@@ -14,6 +14,14 @@ on:
         description: The build mode for vite. Must be either 'development' or 'production'
         required: false
         default: production
+      skip:
+        type: boolean
+        description: >
+          Skip the build. A caller skips here rather than with its own `if`: a
+          skipped caller job reports its check as `<job>` alone, while required
+          checks are named `<job> / Build Element Call`.
+        required: false
+        default: false
     secrets:
       SENTRY_ORG:
         required: true
@@ -29,6 +37,7 @@ on:
 jobs:
   build:
     name: Build Element Call
+    if: ${{ !inputs.skip }}
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout code
