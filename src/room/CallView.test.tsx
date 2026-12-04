@@ -59,7 +59,7 @@ import {
 } from "../utils/errors";
 import {
   BackgroundEffectsProvider,
-  createAppBackgroundEffects,
+  createAppBackgroundEffects$,
 } from "../tracks/BackgroundEffectsContext";
 import { MediaDevicesContext } from "../MediaDevicesContext";
 import { constant } from "../state/Behavior";
@@ -169,6 +169,7 @@ async function createCallView(
     getMembersWithMembership: () => [carol],
     getMxcAvatarUrl: () => null,
     getJoinRule: () => JoinRule.Invite,
+    hasEncryptionStateEvent: () => false,
   });
   const rtcSession = new MockRTCSession(room, []).withMemberships(
     constant([localRtcMember]),
@@ -180,7 +181,7 @@ async function createCallView(
         <TooltipProvider>
           <MediaDevicesContext value={mockMediaDevices({})}>
             <BackgroundEffectsProvider
-              effects={createAppBackgroundEffects(testScope())}
+              effects={createAppBackgroundEffects$(testScope())}
             >
               <CallView
                 backend={

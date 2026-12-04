@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { afterEach, describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { E2eeType } from "@element-hq/matrixrtc-sdk";
 
@@ -15,14 +15,9 @@ import {
   useRoomEncryptionSystem,
 } from "./sharedKeyManagement";
 
-vi.mock("../ClientContext", () => {
-  const room = { hasEncryptionStateEvent: (): boolean => false };
-  const client = { getRoom: (): typeof room => room };
-  return { useClient: (): { client: typeof client } => ({ client }) };
-});
-
 const roomId = "!room:example.org";
 const otherRoomId = "!other:example.org";
+const room = { roomId, hasEncryptionStateEvent: (): boolean => false };
 
 describe("getKeyForRoom", () => {
   afterEach(() => {
@@ -67,8 +62,17 @@ describe("useRoomEncryptionSystem", () => {
     localStorage.clear();
   });
 
+  test("encrypts per participant in an encrypted room without a key", () => {
+    const encryptedRoom = {
+      roomId,
+      hasEncryptionStateEvent: (): boolean => true,
+    };
+    const { result } = renderHook(() => useRoomEncryptionSystem(encryptedRoom));
+    expect(result.current).toEqual({ kind: E2eeType.PER_PARTICIPANT });
+  });
+
   test("picks up a key saved for the room after it rendered", () => {
-    const { result } = renderHook(() => useRoomEncryptionSystem(roomId));
+    const { result } = renderHook(() => useRoomEncryptionSystem(room));
     expect(result.current).toEqual({ kind: E2eeType.NONE });
 
     act(() => saveKeyForRoom(roomId, "stored"));
@@ -82,7 +86,7 @@ describe("useRoomEncryptionSystem", () => {
   test("stores a key from the parameters under the room's key only", () => {
     window.location.hash = `#?roomId=${encodeURIComponent(roomId)}&password=from-the-link`;
 
-    renderHook(() => useRoomEncryptionSystem(roomId));
+    renderHook(() => useRoomEncryptionSystem(room));
 
     expect(Object.keys(localStorage)).toEqual([`room-shared-key-${roomId}`]);
     expect(getKeyForRoom(roomId)).toBe("from-the-link");
@@ -92,7 +96,7 @@ describe("useRoomEncryptionSystem", () => {
     saveKeyForRoom(roomId, "stored");
     window.location.hash = `#?roomId=${encodeURIComponent(otherRoomId)}&password=other-room`;
 
-    const { result } = renderHook(() => useRoomEncryptionSystem(roomId));
+    const { result } = renderHook(() => useRoomEncryptionSystem(room));
 
     expect(result.current).toEqual({
       kind: E2eeType.SHARED_KEY,

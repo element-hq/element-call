@@ -26,6 +26,10 @@ vi.mock("../src/state/AppViewModel", () => ({
   AppViewModel: class {
     public mediaDevices = {};
     public backgroundEffects = {};
+    public clientSession: unknown;
+    public constructor(_scope: unknown, _options: unknown, session: unknown) {
+      this.clientSession = session;
+    }
   },
 }));
 
@@ -43,6 +47,7 @@ beforeEach(() => {
     _unstable_getStickyEvents: vi.fn(),
     getMxcAvatarUrl: vi.fn(),
     getJoinRule: vi.fn(),
+    hasEncryptionStateEvent: vi.fn(),
   });
 });
 

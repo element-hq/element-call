@@ -12,7 +12,6 @@ import posthog, {
   type Properties,
 } from "posthog-js";
 import { logger } from "matrix-js-sdk/lib/logger";
-import { type MatrixClient } from "matrix-js-sdk";
 import { type Subscription } from "rxjs";
 
 import {
@@ -343,7 +342,7 @@ export class PosthogAnalytics {
   }
 
   private async getAnalyticsId(): Promise<string | null> {
-    const client: MatrixClient = window.matrixclient;
+    const client = window.matrixclient;
     if (this.config.matrixBackend === "embedded") {
       return this.config.hostAnalyticsId ?? null;
     } else {

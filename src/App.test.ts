@@ -7,31 +7,33 @@ Please see LICENSE in the repository root for full details.
 
 import { afterEach, expect, test, vi } from "vitest";
 
-const initSPA = vi.hoisted(() => vi.fn());
-vi.mock("./utils/spa", () => ({ initSPA }));
+import { testScope } from "./utils/test";
+
+const createStandaloneClientSession$ = vi.hoisted(() => vi.fn());
+vi.mock("./state/StandaloneClientSession", () => ({
+  createStandaloneClientSession$,
+}));
 
 afterEach(() => {
   vi.unstubAllEnvs();
   vi.resetModules();
-  initSPA.mockReset();
+  createStandaloneClientSession$.mockReset();
 });
 
 test("the app restores its own session", async () => {
   vi.stubEnv("VITE_PACKAGE", "full");
-  const { loadStandaloneClient } = await import("./App");
-  const loadSession = vi.fn();
-  const clearSession = vi.fn();
-  initSPA.mockResolvedValue(null);
+  const { loadStandaloneClientSession } = await import("./App");
+  const scope = testScope();
+  const session = {};
+  createStandaloneClientSession$.mockReturnValue(session);
 
-  await expect(loadStandaloneClient!(loadSession, clearSession)).resolves.toBe(
-    null,
-  );
-  expect(initSPA).toHaveBeenCalledWith(loadSession, clearSession);
+  await expect(loadStandaloneClientSession!(scope)).resolves.toBe(session);
+  expect(createStandaloneClientSession$).toHaveBeenCalledWith(scope);
 });
 
 test("the embedded package has no session of its own", async () => {
   vi.stubEnv("VITE_PACKAGE", "embedded");
-  const { loadStandaloneClient } = await import("./App");
+  const { loadStandaloneClientSession } = await import("./App");
 
-  expect(loadStandaloneClient).toBeUndefined();
+  expect(loadStandaloneClientSession).toBeUndefined();
 });

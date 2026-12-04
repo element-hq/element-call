@@ -30,7 +30,7 @@ import type { Room } from "matrix-js-sdk";
 import type { UrlProperties } from "../src/UrlParams";
 import type { ElementCallHandle, ElementCallHostBridge } from "./host";
 import type { HostClientPart } from "./componentLocalJsClient";
-import type { SuppliedClient } from "../src/ClientContext";
+import type { SuppliedClient } from "../src/state/ClientSession";
 import {
   BackgroundStyle,
   configurationForIntent,
@@ -91,6 +91,7 @@ type HostRoomPart = Pick<
   | "getMxcAvatarUrl"
   | "getJoinRule"
   | "relations"
+  | "hasEncryptionStateEvent"
 >;
 
 export interface ElementCallProps {
