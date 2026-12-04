@@ -21,7 +21,8 @@ document: its root (`data-element-call-root`) and, in the component build, the
 container Compound floats its menus and tooltips into, outside the root
 (`data-element-call-portal`, see component/CallPortalRoot.tsx). The custom
 properties are declared on those rather than on `:root`, and the element
-defaults — the form controls and the typography below — take them as a prefix. The prefix is in `:where()`, so each rule weighs what it would
+defaults — the form controls and the typography below — take them as a prefix.
+The prefix is in `:where()`, so each rule weighs what it would
 unscoped. For the standalone page the root is the body, so this means what the
 unscoped rules did; for a component the host's document is left as it was.
 Nothing rewrites selectors at build time, so a bare `h1` or `.theme` here would
