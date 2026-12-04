@@ -269,8 +269,7 @@ export class Publisher {
     this.shouldPublish = true;
     // Enabling a track does not resume an upstream that was paused while it
     // was already enabled, so it is done explicitly
-    for (const { track } of this.publications())
-      if (track?.isUpstreamPaused) await track.resumeUpstream();
+    await this.setUpstreamsPaused(false);
   }
 
   public async stopPublishing(): Promise<void> {
@@ -291,8 +290,29 @@ export class Publisher {
   }
 
   private async pauseUpstreams(): Promise<void> {
-    for (const { track } of this.publications())
-      if (track && !track.isUpstreamPaused) await track.pauseUpstream();
+    await this.setUpstreamsPaused(true);
+  }
+
+  /**
+   * Pauses or resumes the upstream of every published track.
+   *
+   * Every track gets the call, even one that already looks right, because
+   * `isUpstreamPaused` can be out of date: LiveKit queues each track's pauses
+   * and resumes in order, and changes the flag only when a call's turn comes.
+   * If a resume were skipped because a queued pause had not shown yet, that
+   * pause would win and the track would stay paused after the member started
+   * publishing. Sent anyway, the resume runs after the pause. LiveKit ignores
+   * a call that finds the track already as asked.
+   *
+   * The tracks are handled in parallel, so one slow track does not hold up
+   * the others.
+   */
+  private async setUpstreamsPaused(paused: boolean): Promise<void> {
+    await Promise.all(
+      this.publications().map(async ({ track }) =>
+        paused ? track?.pauseUpstream() : track?.resumeUpstream(),
+      ),
+    );
   }
 
   private publications(): LocalTrackPublication[] {
