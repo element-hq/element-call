@@ -8,7 +8,15 @@ Please see LICENSE in the repository root for full details.
 import { type ChangeEvent, type FC, useCallback } from "react";
 import { secureRandomString } from "matrix-js-sdk/lib/randomstring";
 import { Trans, useTranslation } from "react-i18next";
-import { Button, Text } from "@vector-im/compound-web";
+import {
+  Button,
+  CheckboxControl,
+  HelpMessage,
+  InlineField,
+  Label,
+  Root as Form,
+  Text,
+} from "@vector-im/compound-web";
 import { logger } from "matrix-js-sdk/lib/logger";
 
 import { FieldRow, InputField, ErrorMessage } from "../input/Input";
@@ -57,14 +65,12 @@ export const FeedbackSettingsTab: FC<Props> = ({ roomId }) => {
 
   const [optInAnalytics, setOptInAnalytics] = useOptInAnalytics();
   const optInDescription = (
-    <Text size="sm" as="span">
-      <Trans i18nKey="settings.opt_in_description">
-        <AnalyticsNotice />
-        <br />
-        You may withdraw consent by unchecking this box. If you are currently in
-        a call, this setting will take effect at the end of the call.
-      </Trans>
-    </Text>
+    <Trans i18nKey="settings.opt_in_description">
+      <AnalyticsNotice />
+      <br />
+      You may withdraw consent by unchecking this box. If you are currently in a
+      call, this setting will take effect at the end of the call.
+    </Trans>
   );
 
   // in the embedded package the widget host is responsible for analytics consent
@@ -72,17 +78,21 @@ export const FeedbackSettingsTab: FC<Props> = ({ roomId }) => {
     import.meta.env.VITE_PACKAGE === "embedded" ? null : (
       <>
         <h4>{t("common.analytics")}</h4>
-        <FieldRow>
-          <InputField
-            id="optInAnalytics"
-            type="checkbox"
-            checked={optInAnalytics ?? undefined}
-            description={optInDescription}
-            onChange={(event: ChangeEvent<HTMLInputElement>): void => {
-              setOptInAnalytics?.(event.target.checked);
-            }}
-          />
-        </FieldRow>
+        <Form>
+          <InlineField
+            name="optInAnalytics"
+            control={
+              <CheckboxControl
+                checked={optInAnalytics ?? undefined}
+                onChange={(event: ChangeEvent<HTMLInputElement>): void => {
+                  setOptInAnalytics?.(event.target.checked);
+                }}
+              />
+            }
+          >
+            <HelpMessage>{optInDescription}</HelpMessage>
+          </InlineField>
+        </Form>
       </>
     );
 
@@ -90,7 +100,7 @@ export const FeedbackSettingsTab: FC<Props> = ({ roomId }) => {
     <>
       <h4>{t("settings.feedback_tab_h4")}</h4>
       <Text>{t("settings.feedback_tab_body")}</Text>
-      <form onSubmit={onSubmitFeedback}>
+      <Form onSubmit={onSubmitFeedback}>
         <FieldRow>
           <InputField
             className={feedbackStyles.feedback}
@@ -104,13 +114,13 @@ export const FeedbackSettingsTab: FC<Props> = ({ roomId }) => {
         </FieldRow>
         {!sent && (
           <FieldRow>
-            <InputField
-              id="sendLogs"
+            <InlineField
+              className={feedbackStyles.sendLogs}
               name="sendLogs"
-              label={t("settings.feedback_tab_send_logs_label")}
-              type="checkbox"
-              defaultChecked
-            />
+              control={<CheckboxControl defaultChecked />}
+            >
+              <Label>{t("settings.feedback_tab_send_logs_label")}</Label>
+            </InlineField>
             <Button type="submit" disabled={sending}>
               {sending ? t("submitting") : t("action.submit")}
             </Button>
@@ -120,7 +130,7 @@ export const FeedbackSettingsTab: FC<Props> = ({ roomId }) => {
           {error && <ErrorMessage error={error} />}
           {sent && <Text>{t("settings.feedback_tab_thank_you")}</Text>}
         </FieldRow>
-      </form>
+      </Form>
     </>
   ) : null;
 
