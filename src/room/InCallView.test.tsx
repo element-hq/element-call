@@ -23,6 +23,7 @@ import userEvent from "@testing-library/user-event";
 
 import { ActiveCall, InCallView, rtcParticipationOptions } from "./InCallView";
 import { getUrlParams } from "../UrlParams";
+import { createLowBandwidthMode } from "../state/LowBandwidthMode";
 import {
   mockConfig,
   mockMediaDevices,
@@ -137,13 +138,19 @@ function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
 } {
   const mediaDevices = args.mediaDevices ?? mockMediaDevices({});
   const muteState = mockMuteStates();
-  const { vm, footerVm, developerSettingsVm, matrixRoom, client } =
-    getBasicCallViewModelEnvironment(
-      [local, alice],
-      undefined,
-      mediaDevices,
-      args.callViewModelOptions,
-    );
+  const {
+    vm,
+    footerVm,
+    developerSettingsVm,
+    lowBandwidthModeVm,
+    matrixRoom,
+    client,
+  } = getBasicCallViewModelEnvironment(
+    [local, alice],
+    undefined,
+    mediaDevices,
+    args.callViewModelOptions,
+  );
 
   const inCallView = (
     <InCallView
@@ -152,6 +159,7 @@ function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
       vm={vm}
       footerVm={footerVm}
       developerSettingsVm={developerSettingsVm}
+      lowBandwidthModeVm={lowBandwidthModeVm}
       matrixInfo={matrixInfo}
       matrixRoom={matrixRoom}
       onShareClick={null}
@@ -249,6 +257,7 @@ function renderActiveCall(slot: RTCSlot): RenderResult {
               sentCallNotification$={NEVER}
               matrixRoom={matrixRoom}
               muteStates={mockMuteStates()}
+              lowBandwidthMode={createLowBandwidthMode()}
               matrixInfo={matrixInfo}
               onShareClick={null}
               e2eeSystem={{ kind: E2eeType.NONE }}
@@ -345,6 +354,7 @@ describe("ActiveCall", () => {
                     sentCallNotification$={NEVER}
                     matrixRoom={matrixRoom}
                     muteStates={mockMuteStates()}
+                    lowBandwidthMode={createLowBandwidthMode()}
                     matrixInfo={matrixInfo}
                     onShareClick={null}
                     e2eeSystem={{ kind: E2eeType.NONE }}
