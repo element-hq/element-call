@@ -117,24 +117,26 @@ test("leaves the host's own page unstyled", async ({ page }) => {
     timeout: 60_000,
   });
 
-  // Element Call's page-wide CSS (normalize.css and the tokens in base.css)
-  // should not reach the host's page. Compound CSS that gets loaded to EW (host)
-  // on the other hand should impact the host. So probe with styles only Element Call sets:
-  // - A fresh <sub> keeps the browser's `vertical-align: sub` unless
-  //   normalize.css leaked; it turns that into `baseline`.
+  // Element Call's element defaults and tokens in base.css should not reach
+  // the host's page. Compound CSS that gets loaded to EW (host) on the other
+  // hand should impact the host. So probe with styles only Element Call sets:
+  // - A fresh <textarea> keeps the browser's `monospace` font unless the form
+  //   control defaults leaked; they make it inherit the page's font.
   // - `--font-scale` is Element Call's own token, so `:root` must not have it.
   const host = await page.evaluate(() => {
-    const sub = document.body.appendChild(document.createElement("sub"));
-    const verticalAlign = getComputedStyle(sub).verticalAlign;
-    sub.remove();
+    const textarea = document.body.appendChild(
+      document.createElement("textarea"),
+    );
+    const fontFamily = getComputedStyle(textarea).fontFamily;
+    textarea.remove();
     return {
-      verticalAlign,
+      fontFamily,
       token: getComputedStyle(document.documentElement).getPropertyValue(
         "--font-scale",
       ),
     };
   });
-  expect(host).toEqual({ verticalAlign: "sub", token: "" });
+  expect(host).toEqual({ fontFamily: "monospace", token: "" });
 
   // While inside the container, the same rules do apply
   const root = panes.first().locator("[data-element-call-root]");
@@ -171,9 +173,9 @@ test("styles its tooltips as its own, outside the container", async ({
   await expect(portal).toHaveClass(/\bcpd-theme-dark\b/);
   await expect(portal).toHaveAttribute("data-platform", "desktop");
 
-  // And Element Call's stylesheets reach it: `--font-scale` is declared on
-  // `:root` in base.css, which the component build turns into the root and
-  // this container. The host's page itself still has none of it.
+  // And Element Call's stylesheets reach it: base.css declares `--font-scale`
+  // on the root and on this container. The host's page itself still has none
+  // of it.
   expect(
     await label.evaluate((element) =>
       getComputedStyle(element).getPropertyValue("--font-scale").trim(),

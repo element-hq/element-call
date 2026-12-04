@@ -10,7 +10,6 @@ import { posix } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { vitePluginsConfig, withoutMatrixCrypto } from "./vite.config.ts";
-import { scopeStylesToRoot } from "./component/build/scopeStylesToRoot.ts";
 
 // Config for Element Call as a React component, to be imported by an
 // application embedding it rather than served as a page of its own.
@@ -62,9 +61,6 @@ export default defineConfig(({ mode }) => {
         };
       },
     },
-    // A host's document is not ours to style: everything in the stylesheet is
-    // confined to the element Element Call is mounted in
-    css: { postcss: { plugins: [scopeStylesToRoot()] } },
     build: {
       // Into the package directory, so that `component/package.json` describes
       // what sits next to it and the directory can be installed as a package
