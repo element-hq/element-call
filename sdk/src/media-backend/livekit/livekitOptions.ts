@@ -17,6 +17,13 @@ import {
 
 import { defaultMediaQuality, type MediaQuality } from "../../config";
 
+const lowBandwidthScreenShareLayer = new VideoPresetClass(
+  960,
+  540,
+  625_000,
+  15,
+);
+
 /**
  * Find the closest matching VideoPreset for a given height.
  */
@@ -71,7 +78,7 @@ function buildPublishOptions(
   };
 
   // Screen share simulcast layers
-  let screenShareSimulcastLayers: VideoPreset[] | undefined;
+  let screenShareSimulcastLayers: VideoPreset[];
   if (screenConf?.simulcast_layers) {
     screenShareSimulcastLayers = screenConf.simulcast_layers.map(
       (layer) =>
@@ -82,6 +89,8 @@ function buildPublishOptions(
           layer.framerate ?? screenConf?.max_framerate ?? 30,
         ),
     );
+  } else {
+    screenShareSimulcastLayers = [lowBandwidthScreenShareLayer];
   }
 
   return {
@@ -94,9 +103,7 @@ function buildPublishOptions(
     simulcast: true,
     videoSimulcastLayers: videoSimulcastLayers as VideoPreset[],
     screenShareEncoding,
-    ...(screenShareSimulcastLayers && {
-      screenShareSimulcastLayers: screenShareSimulcastLayers as VideoPreset[],
-    }),
+    screenShareSimulcastLayers,
     stopMicTrackOnMute: false,
     videoCodec: codec,
     videoEncoding,
