@@ -57,8 +57,9 @@ function isConfined(rule: Rule): boolean {
   );
 }
 
-describe.each(["src/base.css", "src/normalize.css"])("%s", (file) => {
+describe("src/base.css", () => {
   it("starts every rule with Element Call's root or portal container", async () => {
+    const file = "src/base.css";
     const root = postcss.parse(await readFile(file, "utf8"), { from: file });
     const unscoped: string[] = [];
     root.walkRules((rule) => {

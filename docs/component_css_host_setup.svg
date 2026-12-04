@@ -105,7 +105,7 @@
     <circle cx="637" cy="271" r="10" fill="#0b8a4e"/><text x="637" y="276" class="s b white" text-anchor="middle">2</text><text x="654" y="276" class="t b">Element defaults: prefix with root and portal</text>
     <text x="626" y="302" class="code c ec">:where([data-element-call-root],</text>
     <text x="626" y="320" class="code c ec" xml:space="preserve">       [data-element-call-portal]) <tspan fill="#1b1d22">h1 { … }</tspan></text>
-    <text x="626" y="346" class="s">base.css and normalize.css. :where() weighs nothing, so</text>
+    <text x="626" y="346" class="s">base.css. :where() weighs nothing, so</text>
     <text x="626" y="364" class="s">specificity is unchanged. Custom properties go here, not :root.</text>
   </g>
 

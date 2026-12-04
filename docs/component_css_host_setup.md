@@ -15,11 +15,11 @@ stylesheet must not touch the host, and the host's must not break Element Call.
   - CSS modules are confined by their own class names. Where one depends on a
     global class, such as a `cpd-theme-*` class, it names Element Call's
     elements too, since the host's page carries those classes as well.
-  - `src/base.css` and its `src/normalize.css` name Element Call's elements
-    where a page would name the document. The custom properties go on
+  - `src/base.css` names Element Call's elements where a page would name the
+    document. The custom properties go on
     `:where([data-element-call-root], [data-element-call-portal])` instead of
-    `:root`, normalize's `html` rule on `:where([data-element-call-root])`,
-    and every element default takes
+    `:root`, the root's own defaults on `:where([data-element-call-root])`
+    instead of `html`, and every element default takes
     `:where([data-element-call-root], [data-element-call-portal])` as a prefix.
 
   `:where()` adds no specificity, so each rule weighs what it would unscoped.
@@ -50,18 +50,19 @@ stylesheet must not touch the host, and the host's must not break Element Call.
    @layer normalize, compound-legacy, compound-tokens, compound-web, shared-components, app-web;
    ```
 
-   For example, a Compound `<Button>` inside the call, such as the lobby's join
-   button, meets two rules of equal specificity:
+   For example, an `<input>` inside the call meets two rules of equal
+   specificity:
 
-   | Rule                                                       | From                | Layer          |
-   | ---------------------------------------------------------- | ------------------- | -------------- |
-   | `:where(…) [type="button"] { -webkit-appearance: button }` | `src/normalize.css` | `normalize`    |
-   | `._button_… { appearance: none; font: var(--cpd-font-…) }` | Compound            | `compound-web` |
+   | Rule                                                                     | From           | Layer          |
+   | ------------------------------------------------------------------------ | -------------- | -------------- |
+   | `:where(…) :is(button, input, …) { font-size: 100%; line-height: 1.15 }` | `src/base.css` | `normalize`    |
+   | `html, body, input { font: var(--cpd-font-body-md-regular) }`            | Compound       | `compound-web` |
 
    Without layers they tie, so the one loaded last wins: Element Call's
-   stylesheet, loaded after the host's, and the button looks native (no styling). With
-   them, `compound-web` beats `normalize` whatever the load order, and a rule
-   in one of Element Call's CSS modules, being unlayered, would beat both.
+   stylesheet, loaded after the host's, and the input loses Compound's line
+   height. With them, `compound-web` beats `normalize` whatever the load order,
+   and a rule in one of Element Call's CSS modules, being unlayered, would beat
+   both.
 
 3. Passes `portalRoot`: the page body, or the Picture-in-Picture window's body
    while the call is shown there, or `null` while that window is not ready.

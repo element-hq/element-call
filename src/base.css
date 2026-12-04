@@ -21,8 +21,7 @@ document: its root (`data-element-call-root`) and, in the component build, the
 container Compound floats its menus and tooltips into, outside the root
 (`data-element-call-portal`, see component/CallPortalRoot.tsx). The custom
 properties are declared on those rather than on `:root`, and the element
-defaults — the normalize.css next to this file, and the typography below — take
-them as a prefix. The prefix is in `:where()`, so each rule weighs what it would
+defaults — the form controls and the typography below — take them as a prefix. The prefix is in `:where()`, so each rule weighs what it would
 unscoped. For the standalone page the root is the body, so this means what the
 unscoped rules did; for a component the host's document is left as it was.
 Nothing rewrites selectors at build time, so a bare `h1` or `.theme` here would
@@ -37,7 +36,33 @@ its own, and the standalone page puts Compound's after them (see index.css). */
 
 @layer normalize, compound-legacy;
 
-@import url("./normalize.css") layer(normalize);
+/* The part of normalize.css v8.0.1 (MIT License, github.com/necolas/normalize.css)
+that still changes anything in the browsers Element Call supports. The rest
+corrected old IE, Edge and Safari, or elements Element Call does not render. */
+@layer normalize {
+  /* Prevent adjustments of font size after orientation changes in iOS. */
+  :where([data-element-call-root]) {
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* Browsers give form controls a small system font of their own, and
+  Compound's page styles set the font on `input` only. */
+  :where([data-element-call-root], [data-element-call-portal])
+    :is(button, input, optgroup, select, textarea) {
+    font-family: inherit;
+    font-size: 100%;
+    line-height: 1.15;
+    margin: 0;
+  }
+
+  /* With `monospace` alone, browsers shrink the text below the surrounding
+  font size. */
+  :where([data-element-call-root], [data-element-call-portal])
+    :is(pre, code, kbd, samp) {
+    font-family: monospace, monospace;
+    font-size: 1em;
+  }
+}
 
 :where([data-element-call-root], [data-element-call-portal]) {
   --font-scale: 1;
@@ -212,18 +237,4 @@ is outside the root in the component build. */
     > summary {
     margin-bottom: var(--font-size-body);
   }
-}
-
-/* normalize.css sets the focus rings on buttons in Firefox to an unusual custom
-outline, which is inconsistent with our other components and is not sufficiently
-visible to be accessible. This resets it back to 'auto'. */
-:where([data-element-call-root], [data-element-call-portal])
-  button:-moz-focusring,
-:where([data-element-call-root], [data-element-call-portal])
-  [type="button"]:-moz-focusring,
-:where([data-element-call-root], [data-element-call-portal])
-  [type="reset"]:-moz-focusring,
-:where([data-element-call-root], [data-element-call-portal])
-  [type="submit"]:-moz-focusring {
-  outline: auto;
 }
