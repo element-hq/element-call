@@ -7,7 +7,15 @@ Please see LICENSE in the repository root for full details.
 
 import { type FC, type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, Root as Form, Separator } from "@vector-im/compound-web";
+import {
+  Button,
+  CheckboxControl,
+  HelpMessage,
+  InlineField,
+  Label,
+  Root as Form,
+  Separator,
+} from "@vector-im/compound-web";
 import { type MatrixClient } from "matrix-js-sdk";
 
 import { Modal } from "../Modal";
@@ -37,7 +45,6 @@ import {
   type DeveloperSettingsSnapshot,
   type TransportInfo,
 } from "./DeveloperSettingsTab";
-import { FieldRow, InputField } from "../input/Input";
 import { useSubmitRageshake } from "./submit-rageshake";
 import { useUrlParams } from "../UrlParams";
 import { useBehavior } from "../useBehavior";
@@ -111,23 +118,31 @@ export const SettingsModal: FC<Props> = ({
       <>
         <h4>{t("settings.background_blur_header")}</h4>
 
-        <FieldRow>
-          <InputField
-            id="activateBackgroundBlur"
-            label={t("settings.background_blur_label")}
-            description={
-              supported ? "" : t("settings.blur_not_supported_by_browser")
+        <Form>
+          <InlineField
+            name="activateBackgroundBlur"
+            control={
+              <CheckboxControl
+                checked={blurActive}
+                onChange={(b): void =>
+                  setEffect(
+                    serializeEffect({
+                      kind: b.target.checked ? "blur" : "none",
+                    }),
+                  )
+                }
+                disabled={!supported}
+              />
             }
-            type="checkbox"
-            checked={blurActive}
-            onChange={(b): void =>
-              setEffect(
-                serializeEffect({ kind: b.target.checked ? "blur" : "none" }),
-              )
-            }
-            disabled={!supported}
-          />
-        </FieldRow>
+          >
+            <Label>{t("settings.background_blur_label")}</Label>
+            {!supported && (
+              <HelpMessage>
+                {t("settings.blur_not_supported_by_browser")}
+              </HelpMessage>
+            )}
+          </InlineField>
+        </Form>
       </>
     );
   };

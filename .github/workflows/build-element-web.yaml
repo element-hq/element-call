@@ -1,5 +1,6 @@
-# Element Web develop with this commit's component in place of the npm release
-# it pins, and the component embedding forced on. Deployed to
+# Element Web, at the commit pinned in env below, with this commit's component
+# in place of the npm release it pins, and the component embedding forced on.
+# Deployed to
 # element-web--element-call.netlify.app by deploy_element_web_with_ec_component
 # for main, and to pr<N>-element-web--element-call.netlify.app by pr-deploy.yaml.
 #
@@ -17,6 +18,15 @@ on:
     branches: [main]
 
 permissions: {}
+
+env:
+  # The element-hq/element-web branch to build: develop, or the branch of a
+  # change Element Call needs that is not on develop yet. The build fails once
+  # that branch is deleted, the signal to switch back to develop.
+  # https://github.com/element-hq/element-web/pull/36129
+  ELEMENT_WEB_BRANCH: toger5/bump-ec-0.30.0
+  # Renovate keeps this at the head of ELEMENT_WEB_BRANCH.
+  ELEMENT_WEB_SHA: "3243d31e1d6f9de1d45dbb957696a854aa3087b1"
 
 # A newer push to a PR cancels its running build. A label event that builds
 # nothing gets a group of its own: concurrency applies before the jobs' `if`,
@@ -45,18 +55,26 @@ jobs:
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
   build_element_web_with_ec_component:
-    # The steps follow the prepare job of Element Web's build-and-test.yaml.
+    # The steps follow the prepare job of Element Web's build-and-test.yaml,
+    # with a lockfile install in place of layered.sh, so that matrix-js-sdk is
+    # the commit Element Web locks rather than develop's head.
     name: Build Element Web with the Element Call component
     needs: build_component_element_call
     runs-on: ubuntu-24.04
     permissions:
       contents: read
     steps:
+      - name: Check the Element Web branch exists
+        run: |
+          if ! git ls-remote --exit-code --heads https://github.com/element-hq/element-web "$ELEMENT_WEB_BRANCH" > /dev/null; then
+            echo "::error::Element Web branch $ELEMENT_WEB_BRANCH is gone. Set ELEMENT_WEB_BRANCH back to develop and ELEMENT_WEB_SHA to develop's head."
+            exit 1
+          fi
       - name: Checkout Element Web
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
         with:
           repository: element-hq/element-web
-          ref: develop
+          ref: ${{ env.ELEMENT_WEB_SHA }}
           persist-credentials: false
       # Also installs the Node of Element Web's .node-version
       - uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
@@ -64,10 +82,10 @@ jobs:
           cache: true
           save-cache: false
           install: false
-      - name: Fetch layered build
-        id: layered
+      - name: Install
+        id: install
         run: |
-          ./scripts/layered.sh
+          pnpm install --frozen-lockfile
           VERSION=$(scripts/get-version-from-git.sh)
           echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
       - name: Download the component
@@ -76,8 +94,15 @@ jobs:
           name: build-output-component
           path: ec-component
       - name: Install the component
-        # The same tarball install Element Web's layered.sh does for matrix-js-sdk
+        # A tarball install, as Element Web's layered.sh does for matrix-js-sdk
         run: pnpm -C apps/web install "$PWD"/ec-component/*.tgz
+      - name: Summary
+        run: |
+          {
+            echo "Element Web: $(git rev-parse HEAD)"
+            echo
+            echo "matrix-js-sdk: $(yq 'select(.importers["apps/web"]) | .importers["apps/web"].dependencies["matrix-js-sdk"].version' pnpm-lock.yaml)"
+          } >> "$GITHUB_STEP_SUMMARY"
       - name: Write config
         # The setting prefers the config's value, so this forces it on
         working-directory: apps/web
@@ -85,7 +110,7 @@ jobs:
       - name: Build
         env:
           CI_PACKAGE: true
-          VERSION: ${{ steps.layered.outputs.version }}
+          VERSION: ${{ steps.install.outputs.version }}
         working-directory: apps/web
         run: pnpm run build
       - name: Upload Artifact
