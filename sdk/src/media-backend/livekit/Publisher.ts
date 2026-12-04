@@ -216,7 +216,7 @@ export class Publisher {
         screenSharePublishOptions(request.capture),
       );
     // Until the member has joined, the upstream has to stay paused
-    if (!this.shouldPublish) await this.pauseUpstreams();
+    if (!this.shouldPublish) await this.setUpstreamsPaused(true);
     return publication;
   }
 
@@ -256,7 +256,7 @@ export class Publisher {
       }
       // Unmuting restarts the upstream; until the member has joined, it has
       // to stay paused
-      if (enabled && !this.shouldPublish) await this.pauseUpstreams();
+      if (enabled && !this.shouldPublish) await this.setUpstreamsPaused(true);
       return enabled;
     } catch (e) {
       this.logger.error(`Failed to set ${source} enabled=${enabled}`, e);
@@ -274,13 +274,13 @@ export class Publisher {
 
   public async stopPublishing(): Promise<void> {
     this.shouldPublish = false;
-    await this.pauseUpstreams();
+    await this.setUpstreamsPaused(true);
   }
 
   private onLocalTrackPublished(publication: LocalTrackPublication): void {
     this.logger.info(`Local ${publication.source} track published`);
     if (!this.shouldPublish)
-      this.pauseUpstreams().catch((e) => {
+      this.setUpstreamsPaused(true).catch((e) => {
         this.logger.error("Failed to pause the upstream", e);
       });
     // The host may have changed its mind while the track was being created
@@ -289,23 +289,11 @@ export class Publisher {
       void this.setEnabled(source, false);
   }
 
-  private async pauseUpstreams(): Promise<void> {
-    await this.setUpstreamsPaused(true);
-  }
-
   /**
-   * Pauses or resumes the upstream of every published track.
-   *
-   * Every track gets the call, even one that already looks right, because
-   * `isUpstreamPaused` can be out of date: LiveKit queues each track's pauses
-   * and resumes in order, and changes the flag only when a call's turn comes.
-   * If a resume were skipped because a queued pause had not shown yet, that
-   * pause would win and the track would stay paused after the member started
-   * publishing. Sent anyway, the resume runs after the pause. LiveKit ignores
-   * a call that finds the track already as asked.
-   *
-   * The tracks are handled in parallel, so one slow track does not hold up
-   * the others.
+   * Every track gets the call even when `isUpstreamPaused` already looks
+   * right: LiveKit flips the flag only once a queued pause or resume holds
+   * the track's lock, so a resume skipped on a stale flag would let a
+   * still-queued pause win. A call that finds the track as asked is a no-op.
    */
   private async setUpstreamsPaused(paused: boolean): Promise<void> {
     await Promise.all(
