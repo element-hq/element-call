@@ -24,9 +24,9 @@ env:
   # change Element Call needs that is not on develop yet. The build fails once
   # that branch is deleted, the signal to switch back to develop.
   # https://github.com/element-hq/element-web/pull/36129
-  ELEMENT_WEB_BRANCH: toger5/bump-ec-0.30.0
+  ELEMENT_WEB_BRANCH: develop
   # Renovate keeps this at the head of ELEMENT_WEB_BRANCH.
-  ELEMENT_WEB_SHA: "3243d31e1d6f9de1d45dbb957696a854aa3087b1"
+  ELEMENT_WEB_SHA: "ca4b8e7c67f99ed2f2d09e3fe8e5c905b53aa158"
 
 # A newer push to a PR cancels its running build. A label event that builds
 # nothing gets a group of its own: concurrency applies before the jobs' `if`,
