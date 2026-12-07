@@ -68,6 +68,7 @@ export interface FooterState {
   showModals: boolean;
 
   buttonSize: "md" | "lg";
+  background: "none" | "card";
   showLogo: boolean;
 
   /** Also controls if the layout switch is visible */
@@ -115,6 +116,7 @@ export const CallFooter: FC<FooterProps> = ({
   const hangup = useBehavior(vm.hangup$);
   const debugTileLayout = useBehavior(vm.debugTileLayout$);
   const buttonSize = useBehavior(vm.buttonSize$);
+  const background = useBehavior(vm.background$);
   const showLogo = useBehavior(vm.showLogo$);
 
   const buttons: JSX.Element[] = [];
@@ -228,7 +230,6 @@ export const CallFooter: FC<FooterProps> = ({
     <div
       ref={ref}
       data-testid="footer-container"
-      data-button-size={buttonSize}
       className={classNames(className, styles.footer, {
         [styles.overlay]: asOverlay,
         [styles.hidden]: !showFooter,
@@ -238,7 +239,15 @@ export const CallFooter: FC<FooterProps> = ({
         {children}
         {(showLogo || debugTileLayout) && logoDebugContainer}
       </div>
-      {!hideControls && <div className={styles.buttons}>{buttons}</div>}
+      {!hideControls && (
+        <div
+          className={styles.buttons}
+          data-size={buttonSize}
+          data-background={background}
+        >
+          {buttons}
+        </div>
+      )}
     </div>
   );
 };

@@ -163,7 +163,6 @@ exports[`InCallView > rendering > renders 1`] = `
     />
     <div
       class="_footer_20b7b4"
-      data-button-size="md"
       data-testid="footer-container"
     >
       <div
@@ -276,6 +275,8 @@ exports[`InCallView > rendering > renders 1`] = `
       </div>
       <div
         class="_buttons_20b7b4"
+        data-background="card"
+        data-size="md"
       >
         <button
           aria-busy="false"
