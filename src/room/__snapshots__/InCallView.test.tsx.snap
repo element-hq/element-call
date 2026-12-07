@@ -275,7 +275,7 @@ exports[`InCallView > rendering > renders 1`] = `
       </div>
       <div
         class="_buttons_20b7b4"
-        data-background="card"
+        data-background="solid"
         data-size="md"
       >
         <button

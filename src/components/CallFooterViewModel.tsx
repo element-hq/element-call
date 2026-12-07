@@ -82,7 +82,7 @@ export function createCallFooterViewModel(
     asOverlay$: callModel.edgeToEdge$,
     buttonSize$: constant(platform === "desktop" ? "md" : "lg"),
     background$: scope.behavior(
-      isPip$.pipe(map((isPip) => (isPip ? "none" : "card"))),
+      isPip$.pipe(map((isPip) => (isPip ? "transparent" : "solid"))),
     ),
 
     openSettings$: scope.behavior(
@@ -164,7 +164,7 @@ export function createLobbyFooterViewModel(
     asOverlay: false,
     showModals: true,
     buttonSize: platform === "desktop" ? "md" : "lg",
-    background: "card",
+    background: "solid",
     openSettings,
     hangup,
     debugTileLayout: false,

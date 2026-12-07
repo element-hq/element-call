@@ -132,7 +132,7 @@ Please see LICENSE in the repository root for full details.
   --slide-distance: var(--cpd-space-4x);
 }
 
-.buttons[data-background="card"] {
+.buttons[data-background="solid"] {
   background: var(--cpd-color-bg-canvas-default);
   border-radius: var(--cpd-radius-pill-effect);
   box-shadow: var(--big-drop-shadow);
@@ -153,7 +153,7 @@ theme differs, that one would match as well. */
   :global(.cpd-theme-dark),
   :global(.cpd-theme-dark-hc)
 ) {
-  .buttons[data-background="card"] {
+  .buttons[data-background="solid"] {
     background: var(--cpd-color-bg-subtle-primary);
   }
 }

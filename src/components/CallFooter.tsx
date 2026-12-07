@@ -68,7 +68,7 @@ export interface FooterState {
   showModals: boolean;
 
   buttonSize: "md" | "lg";
-  background: "none" | "card";
+  background: "transparent" | "solid";
   showLogo: boolean;
 
   /** Also controls if the layout switch is visible */
