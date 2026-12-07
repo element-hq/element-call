@@ -10,7 +10,8 @@ Please see LICENSE in the repository root for full details.
 // sources are checked with this (src/base.css.test.ts), and so is the built
 // stylesheet (scripts/check-component-bundle.mjs).
 
-const OWN_ELEMENT = String.raw`\[data-element-call-(?:root|portal)\]`;
+// `[data-element-call]`, or one of its roles; a minifier may drop the quotes.
+const OWN_ELEMENT = String.raw`\[data-element-call(?:="(?:root|portal)"|=(?:root|portal))?\]`;
 
 /**
  * Element Call's root or portal container at the start of a selector, alone or

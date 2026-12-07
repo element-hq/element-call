@@ -139,7 +139,7 @@ test("leaves the host's own page unstyled", async ({ page }) => {
   expect(host).toEqual({ fontFamily: "monospace", token: "" });
 
   // While inside the container, the same rules do apply
-  const root = panes.first().locator("[data-element-call-root]");
+  const root = panes.first().locator('[data-element-call="root"]');
   await expect(root).toHaveCSS("font-feature-settings", /"kern"/);
 });
 
@@ -163,7 +163,7 @@ test("styles its tooltips as its own, outside the container", async ({
   // root into a container of Element Call's own in the page's body. Each of the
   // harness's two calls has one, so pick the one holding this tooltip.
   const portal = page
-    .locator("body > [data-element-call-portal]")
+    .locator('body > [data-element-call="portal"]')
     .filter({ has: page.locator(`[id="${labelId}"]`) });
   await expect(portal).toHaveCount(1);
   await expect(portal.locator(`[id="${labelId}"]`)).toBeVisible();

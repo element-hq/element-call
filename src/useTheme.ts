@@ -34,7 +34,7 @@ export const useTheme = (): void => {
   // that the stylesheets can find both without naming `body`. A layout effect,
   // like the theme below, so that it lands before anything is painted.
   useLayoutEffect(() => {
-    rootElement.setAttribute("data-element-call-root", "");
+    rootElement.setAttribute("data-element-call", "root");
     rootElement.setAttribute("data-platform", platform);
   }, [rootElement]);
 
