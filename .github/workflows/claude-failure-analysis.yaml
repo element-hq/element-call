@@ -66,6 +66,8 @@ jobs:
           github_token: ${{ secrets.CLAUDE_GH_TOKEN }}
           use_sticky_comment: true
           track_progress: true
+          # Uncomment for debugging only.
+          show_full_output: true
           additional_permissions: |
             actions: read
           prompt: |
