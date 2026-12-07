@@ -5,15 +5,25 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type ReactNode, useState, type FC } from "react";
+import {
+  type ReactNode,
+  useState,
+  type FC,
+  type ComponentType,
+  type SVGAttributes,
+} from "react";
+import { useTranslation } from "react-i18next";
+import { Menu, OptionMenuItem } from "@vector-im/compound-web";
+import {
+  GridIcon,
+  SpotlightViewIcon,
+} from "@vector-im/compound-design-tokens/assets/web/icons";
 
 import {
   type LayoutMode,
   type LayoutSwitchViewModel,
 } from "../state/LayoutSwitchViewModel";
 import { useBehavior } from "../useBehavior";
-import { useTranslation } from "react-i18next";
-import { Menu, RadioMenuItem } from "@vector-im/compound-web";
 import { LayoutSwitchButton } from "../button";
 
 interface LayoutSwitchProps {
@@ -27,9 +37,14 @@ export const LayoutSwitch: FC<LayoutSwitchProps> = ({ vm, ...props }) => {
   const layout = useBehavior(vm.layout$);
   const [open, setOpen] = useState(false);
 
-  const menuItem = (label: string, value: LayoutMode): ReactNode => (
-    <RadioMenuItem
+  const menuItem = (
+    value: LayoutMode,
+    label: string,
+    Icon: ComponentType<SVGAttributes<SVGElement>>,
+  ): ReactNode => (
+    <OptionMenuItem
       label={label}
+      Icon={Icon}
       checked={layout === value}
       onSelect={() => vm.setLayout(value)}
     />
@@ -42,8 +57,8 @@ export const LayoutSwitch: FC<LayoutSwitchProps> = ({ vm, ...props }) => {
       onOpenChange={setOpen}
       trigger={<LayoutSwitchButton layout={layout} {...props} />}
     >
-      {menuItem(t("layout_grid_label"), "grid")}
-      {menuItem(t("layout_spotlight_label"), "spotlight")}
+      {menuItem("grid", t("layout_grid_label"), GridIcon)}
+      {menuItem("spotlight", t("layout_spotlight_label"), SpotlightViewIcon)}
     </Menu>
   );
 };
