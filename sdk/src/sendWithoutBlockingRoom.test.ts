@@ -6,18 +6,11 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { expect, it, vi } from "vitest";
-import {
-  createClient,
-  EventStatus,
-  EventType,
-  type MatrixClient,
-  MsgType,
-  PendingEventOrdering,
-  Room,
-} from "matrix-js-sdk";
+import { EventStatus, EventType, MsgType } from "matrix-js-sdk";
 import { type RoomMessageEventContent } from "matrix-js-sdk/lib/@types/events";
 
 import { sendWithoutBlockingRoom } from "./sendWithoutBlockingRoom";
+import { clientWithHomeserver } from "./utils/test";
 
 const message: RoomMessageEventContent = {
   msgtype: MsgType.Text,
@@ -25,7 +18,7 @@ const message: RoomMessageEventContent = {
 };
 
 it("leaves the room open after a send that fails", async () => {
-  const { client, room, respond } = setup();
+  const { client, room, respond } = clientWithHomeserver();
 
   respond(403);
   await expect(
@@ -42,7 +35,7 @@ it("leaves the room open after a send that fails", async () => {
 });
 
 it("without it, the room is blocked by an unsent echo", async () => {
-  const { client, room, respond } = setup();
+  const { client, room, respond } = clientWithHomeserver();
 
   respond(403);
   await expect(
@@ -71,38 +64,3 @@ it("leaves alone an echo that is not unsent", async () => {
   ).rejects.toThrow("failed");
   expect(client.cancelPendingEvent).not.toHaveBeenCalled();
 });
-
-/** A client whose room keeps its unsent events apart, as Element Web's does. */
-function setup(): {
-  client: MatrixClient;
-  room: Room;
-  respond: (status: 200 | 403) => void;
-} {
-  let status = 200;
-  const client = createClient({
-    baseUrl: "https://matrix.example.org",
-    userId: "@alice:example.org",
-    deviceId: "DEVICE",
-    accessToken: "token",
-    fetchFn: async () =>
-      Promise.resolve(
-        status === 200
-          ? Response.json({ event_id: "$sent" })
-          : Response.json(
-              { errcode: "M_FORBIDDEN", error: "Forbidden" },
-              { status },
-            ),
-      ),
-  });
-  const room = new Room("!room:example.org", client, "@alice:example.org", {
-    pendingEventOrdering: PendingEventOrdering.Detached,
-  });
-  client.store.storeRoom(room);
-  return {
-    client,
-    room,
-    respond: (next): void => {
-      status = next;
-    },
-  };
-}

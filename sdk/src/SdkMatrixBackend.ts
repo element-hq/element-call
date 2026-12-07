@@ -5,7 +5,14 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type MatrixClient, type Room } from "matrix-js-sdk";
+import {
+  type ISendEventResponse,
+  type MatrixClient,
+  type Room,
+  type TimelineEvents,
+} from "matrix-js-sdk";
+
+import { sendWithoutBlockingRoom } from "./sendWithoutBlockingRoom";
 
 /** What the SDK needs of the client. */
 type SdkClientPart = Pick<
@@ -26,6 +33,8 @@ type SdkClientPart = Pick<
   | "_unstable_sendStickyEvent"
   | "_unstable_sendStickyDelayedEvent"
   | "encryptAndSendToDevice"
+  // Dropping the local echo of an event that could not be sent
+  | "cancelPendingEvent"
   // Local transport discovery
   | "getDomain"
   | "getRTCTransports"
@@ -51,6 +60,8 @@ type SdkRoomPart = Pick<
   | "getVersion"
   | "hasMembershipState"
   | "_unstable_getStickyEvents"
+  // The local echo of an event that could not be sent
+  | "getEventForTxnId"
 >;
 
 /**
@@ -89,7 +100,7 @@ export function createSdkMatrixBackend(
       client._unstable_restartScheduledDelayedEvent.bind(client),
     _unstable_sendScheduledDelayedEvent:
       client._unstable_sendScheduledDelayedEvent.bind(client),
-    _unstable_sendStickyEvent: client._unstable_sendStickyEvent.bind(client),
+    _unstable_sendStickyEvent: sendStickyEventWithoutBlockingRoom(client, room),
     _unstable_sendStickyDelayedEvent:
       client._unstable_sendStickyDelayedEvent.bind(client),
     encryptAndSendToDevice: client.encryptAndSendToDevice.bind(client),
@@ -106,9 +117,53 @@ export function createSdkMatrixBackend(
     getVersion: room.getVersion.bind(room),
     hasMembershipState: room.hasMembershipState.bind(room),
     _unstable_getStickyEvents: room._unstable_getStickyEvents.bind(room),
+    getEventForTxnId: room.getEventForTxnId.bind(room),
+    cancelPendingEvent: client.cancelPendingEvent.bind(client),
     clientEmitter: client,
     roomEmitter: room,
   };
+}
+
+/**
+ * The client's `_unstable_sendStickyEvent`, for the session's memberships and
+ * call notifications, with an unsent one {@link sendWithoutBlockingRoom not
+ * blocking the room}. A caller that names its own transaction looks after its
+ * own local echo.
+ */
+function sendStickyEventWithoutBlockingRoom(
+  client: Pick<
+    MatrixClient,
+    "_unstable_sendStickyEvent" | "cancelPendingEvent"
+  >,
+  room: Pick<Room, "getEventForTxnId">,
+): MatrixClient["_unstable_sendStickyEvent"] {
+  return async <K extends keyof TimelineEvents>(
+    roomId: string,
+    stickDuration: number,
+    threadId: string | null,
+    eventType: K,
+    content: TimelineEvents[K] & { msc4354_sticky_key?: string },
+    txnId?: string,
+  ): Promise<ISendEventResponse> =>
+    txnId === undefined
+      ? sendWithoutBlockingRoom(client, room, async (ownTxnId) =>
+          client._unstable_sendStickyEvent(
+            roomId,
+            stickDuration,
+            threadId,
+            eventType,
+            content,
+            ownTxnId,
+          ),
+        )
+      : client._unstable_sendStickyEvent(
+          roomId,
+          stickDuration,
+          threadId,
+          eventType,
+          content,
+          txnId,
+        );
 }
 
 /**

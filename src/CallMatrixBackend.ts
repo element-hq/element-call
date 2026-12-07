@@ -14,11 +14,9 @@ import {
 /** What a call needs of the client beyond the SDK's part. */
 type CallClientPart = Pick<
   MatrixClient,
-  // Reactions and raised hands: decrypting, lowering a hand, and dropping the
-  // local echo of one that failed
+  // Reactions and raised hands: decrypting, and lowering a hand
   | "decryptEventIfNeeded"
   | "redactEvent"
-  | "cancelPendingEvent"
   // Our own display name and avatar
   | "getUser"
   // Changing them, where the host lets us (`supportsProfileChanges`)
@@ -40,8 +38,6 @@ type CallRoomPart = Pick<
   | "getJoinRule"
   // Raised hands already in the room
   | "relations"
-  // The local echo of a reaction that failed
-  | "getEventForTxnId"
 >;
 
 /**
@@ -61,7 +57,6 @@ export function createCallMatrixBackend(
     ...createSdkMatrixBackend(client, room),
     decryptEventIfNeeded: client.decryptEventIfNeeded.bind(client),
     redactEvent: client.redactEvent.bind(client),
-    cancelPendingEvent: client.cancelPendingEvent.bind(client),
     getUser: client.getUser.bind(client),
     setDisplayName: client.setDisplayName.bind(client),
     setAvatarUrl: client.setAvatarUrl.bind(client),
@@ -78,6 +73,5 @@ export function createCallMatrixBackend(
     get relations() {
       return room.relations;
     },
-    getEventForTxnId: room.getEventForTxnId.bind(room),
   };
 }
