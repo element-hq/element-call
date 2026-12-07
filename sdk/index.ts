@@ -62,6 +62,7 @@ export {
   type SdkMatrixBackend,
   withEmitter,
 } from "./src/SdkMatrixBackend";
+export { sendWithoutBlockingRoom } from "./src/sendWithoutBlockingRoom";
 export {
   createLivekitBackend,
   type LivekitBackendOptions,

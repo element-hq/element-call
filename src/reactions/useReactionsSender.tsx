@@ -6,7 +6,6 @@ Please see LICENSE in the repository root for full details.
 */
 
 import {
-  EventStatus,
   EventType,
   HTTPError,
   type ISendEventResponse,
@@ -26,7 +25,7 @@ import {
   type JSX,
 } from "react";
 import { logger } from "matrix-js-sdk/lib/logger";
-import { secureRandomString } from "matrix-js-sdk/lib/randomstring";
+import { sendWithoutBlockingRoom } from "@element-hq/matrixrtc-sdk";
 
 import { useClientState } from "../ClientContext";
 import { ElementCallReactionEventType, type ReactionOption } from ".";
@@ -128,7 +127,7 @@ export const ReactionsSenderProvider = ({
     async (
       sendWithTxnId: (txnId: string) => Promise<ISendEventResponse>,
     ): Promise<ISendEventResponse> =>
-      sendWithoutBlockingRoom(client, room, rateLimitedUntil, sendWithTxnId),
+      sendUnlessRateLimited(client, room, rateLimitedUntil, sendWithTxnId),
     [client, room],
   );
 
@@ -224,12 +223,10 @@ export const ReactionsSenderProvider = ({
 };
 
 /**
- * Sends one of our events so that a failure stays ours. The client keeps the
- * local echo of an event it could not send, and refuses every later event in
- * the room until the user retries or deletes it — the host's own messages
- * included.
+ * Sends one of our events unless the homeserver has asked us to wait, and
+ * remembers for how long when it does.
  */
-async function sendWithoutBlockingRoom(
+async function sendUnlessRateLimited(
   client: Pick<MatrixClient, "cancelPendingEvent">,
   room: Pick<Room, "getEventForTxnId">,
   rateLimitedUntil: RefObject<number>,
@@ -238,13 +235,9 @@ async function sendWithoutBlockingRoom(
   const waitMs = rateLimitedUntil.current - Date.now();
   if (waitMs > 0) throw new ReactionRateLimitedError(waitMs);
 
-  const txnId = secureRandomString(16);
   try {
-    return await send(txnId);
+    return await sendWithoutBlockingRoom(client, room, send);
   } catch (e) {
-    const echo = room.getEventForTxnId(txnId);
-    if (echo?.status === EventStatus.NOT_SENT) client.cancelPendingEvent(echo);
-
     if (e instanceof HTTPError && e.isRateLimitError()) {
       const retryAfterMs = safeGetRetryAfterMs(e, DEFAULT_RATE_LIMIT_MS);
       rateLimitedUntil.current = Date.now() + retryAfterMs;
