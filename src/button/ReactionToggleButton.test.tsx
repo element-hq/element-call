@@ -6,11 +6,11 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { act, render } from "@testing-library/react";
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { TooltipProvider } from "@vector-im/compound-web";
 import { userEvent } from "@testing-library/user-event";
 import { type ReactNode } from "react";
-import { type MatrixClient, type Room } from "matrix-js-sdk";
+import { type MatrixClient, MatrixError, type Room } from "matrix-js-sdk";
 
 import { ReactionToggleButton } from "./ReactionToggleButton";
 import { ElementCallReactionEventType } from "../reactions";
@@ -76,6 +76,7 @@ test("Can raise hand", async () => {
         rel_type: "m.annotation",
       },
     },
+    expect.any(String),
   );
   act(() => {
     // Mock receiving a reaction.
@@ -114,6 +115,7 @@ test("Can lower hand", async () => {
   expect(client.redactEvent).toHaveBeenCalledWith(
     matrixRoom.roomId,
     reactionEventId,
+    expect.any(String),
   );
   act(() => {
     // Mock receiving a redacted reaction.
@@ -144,6 +146,7 @@ test("Can react with emoji", async () => {
       name: "dog",
       emoji: "🐶",
     },
+    expect.any(String),
   );
 });
 
@@ -171,6 +174,7 @@ test("Can fully expand emoji picker", async () => {
       name: "crickets",
       emoji: "🦗",
     },
+    expect.any(String),
   );
 });
 
@@ -187,4 +191,23 @@ test("Can close reaction dialog", async () => {
   await user.click(getByLabelText("Show more"));
   await user.click(getByLabelText("Show less"));
   expect(container).toMatchSnapshot();
+});
+
+test("Asks the user to slow down when rate limited", async () => {
+  const user = userEvent.setup();
+  const { vm, matrixRoom, client } = getBasicCallViewModelEnvironment([
+    local,
+    alice,
+  ]);
+  vi.mocked(client.sendEvent).mockRejectedValue(
+    new MatrixError({ errcode: "M_LIMIT_EXCEEDED", retry_after_ms: 2000 }, 429),
+  );
+  const { getByLabelText, getByText } = render(
+    <TestComponent vm={vm} matrixRoom={matrixRoom} client={client} />,
+  );
+  await user.click(getByLabelText("Reactions"));
+  await user.click(getByText("🐶"));
+  expect(
+    getByText("You're reacting too quickly. Try again in a few seconds."),
+  ).toBeInTheDocument();
 });

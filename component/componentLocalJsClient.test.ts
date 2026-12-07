@@ -138,6 +138,7 @@ function mockHost(): MatrixClient & { token: string } {
     _unstable_sendStickyDelayedEvent: vi.fn(),
     encryptAndSendToDevice: vi.fn(),
     redactEvent: vi.fn(),
+    cancelPendingEvent: vi.fn(),
     decryptEventIfNeeded: vi.fn(),
     setDisplayName: vi.fn(),
     setAvatarUrl: vi.fn(),

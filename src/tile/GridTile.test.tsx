@@ -33,12 +33,13 @@ global.IntersectionObserver = class MockIntersectionObserver {
   public disconnect(): void {}
 } as unknown as typeof IntersectionObserver;
 
-const fakeRoom = { roomId: "!room:example.org" };
+const fakeRoom = { roomId: "!room:example.org", getEventForTxnId: vi.fn() };
 const fakeClient = {
   getUserId: () => null,
   getDeviceId: () => null,
   sendEvent: vi.fn(),
   redactEvent: vi.fn(),
+  cancelPendingEvent: vi.fn(),
 };
 
 const callVm = {

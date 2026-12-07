@@ -10,6 +10,7 @@ import {
   createClient,
   type MatrixClient,
   MemoryStore,
+  PendingEventOrdering,
   SyncState,
 } from "matrix-js-sdk";
 
@@ -52,7 +53,11 @@ export async function createSession(
   await client.initRustCrypto({ useIndexedDB: false });
 
   onProgress(`Syncing ${login.device_id}`);
-  await client.startClient();
+  // As Element Web does: an unsent event then holds back every later one in
+  // the room
+  await client.startClient({
+    pendingEventOrdering: PendingEventOrdering.Detached,
+  });
   await new Promise<void>((resolve) => {
     const onSync = (state: SyncState): void => {
       if (state !== SyncState.Prepared && state !== SyncState.Syncing) return;
