@@ -112,7 +112,6 @@ export const BackgroundEffectGrid: FC<Props> = ({
         disabled={disabled}
         data-disabled={disabled ? "" : undefined}
         label={null}
-        hideChevron
         className={styles.tile}
         // Without a handler it isn't one of the menu's items, so the keyboard
         // passes over it.
@@ -160,7 +159,6 @@ export const BackgroundEffectGrid: FC<Props> = ({
     onAdd === undefined ? null : (
       <MenuItem
         label={null}
-        hideChevron
         className={styles.tile}
         onSelect={(e) => {
           e.preventDefault();
