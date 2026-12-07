@@ -22,6 +22,7 @@ import {
 import { logger } from "matrix-js-sdk/lib/logger";
 import { type UnstableLivekitTransport } from "matrix-js-sdk/lib/matrixrtc";
 import {
+  Button,
   EditInPlace,
   ErrorMessage,
   Root as Form,
@@ -30,6 +31,7 @@ import {
   InlineField,
   Label,
   RadioControl,
+  CheckboxControl,
   Separator,
 } from "@vector-im/compound-web";
 
@@ -72,6 +74,7 @@ import {
 } from "@element-hq/matrixrtc-sdk";
 import { useBehavior } from "../useBehavior";
 import { type ViewModel } from "../state/ViewModel.ts";
+import { type ElementCallError, UnknownCallError } from "../utils/errors.ts";
 
 /**
  * The state of MatrixRTC's media key rotation.
@@ -212,6 +215,22 @@ export const DeveloperSettingsTab: FC<Props> = ({
 
   const urlParams = useUrlParams();
 
+  // An error thrown from a click handler never reaches an error boundary, so
+  // the button only records it and the next render throws it instead.
+  const [errorToThrow, setErrorToThrow] = useState<ElementCallError | null>(
+    null,
+  );
+  const throwTestError = useCallback(
+    () =>
+      setErrorToThrow(
+        new UnknownCallError(
+          new Error("Test error thrown from the developer settings"),
+        ),
+      ),
+    [],
+  );
+  if (errorToThrow !== null) throw errorToThrow;
+
   const MediaQualitySettings: React.FC<{
     id: string;
     header: string;
@@ -248,16 +267,20 @@ export const DeveloperSettingsTab: FC<Props> = ({
     return (
       <>
         <h4>{header}</h4>
-        <FieldRow>
-          <InputField
-            id={`${id}Toggle`}
-            label={toggleLabel}
-            description={description}
-            type="checkbox"
-            checked={advancedEnabled}
-            onChange={(e): void => setAdvancedEnabled(e.target.checked)}
-          />
-        </FieldRow>
+        <Form>
+          <InlineField
+            name={`${id}Toggle`}
+            control={
+              <CheckboxControl
+                checked={advancedEnabled}
+                onChange={(e): void => setAdvancedEnabled(e.target.checked)}
+              />
+            }
+          >
+            <Label>{toggleLabel}</Label>
+            <HelpMessage>{description}</HelpMessage>
+          </InlineField>
+        </Form>
         {advancedEnabled && (
           <>
             <div className={settingsStyles.volumeSlider}>
@@ -357,36 +380,47 @@ export const DeveloperSettingsTab: FC<Props> = ({
             "Changes apply on next call join.",
           )}
         </p>
-        <FieldRow>
-          <InputField
-            id="echoCancellation"
-            label={t("settings.echo_cancellation_label", "Echo cancellation")}
-            type="checkbox"
-            checked={echoCancellation}
-            onChange={(e): void => setEchoCancellation(e.target.checked)}
-          />
-        </FieldRow>
-        <FieldRow>
-          <InputField
-            id="noiseSuppression"
-            label={t("settings.noise_suppression_label", "Noise suppression")}
-            type="checkbox"
-            checked={noiseSuppression}
-            onChange={(e): void => setNoiseSuppression(e.target.checked)}
-          />
-        </FieldRow>
-        <FieldRow>
-          <InputField
-            id="autoGainControl"
-            label={t(
-              "settings.auto_gain_control_label",
-              "Automatic gain control",
-            )}
-            type="checkbox"
-            checked={autoGainControl}
-            onChange={(e): void => setAutoGainControl(e.target.checked)}
-          />
-        </FieldRow>
+        <Form>
+          <InlineField
+            name="echoCancellation"
+            control={
+              <CheckboxControl
+                checked={echoCancellation}
+                onChange={(e): void => setEchoCancellation(e.target.checked)}
+              />
+            }
+          >
+            <Label>
+              {t("settings.echo_cancellation_label", "Echo cancellation")}
+            </Label>
+          </InlineField>
+          <InlineField
+            name="noiseSuppression"
+            control={
+              <CheckboxControl
+                checked={noiseSuppression}
+                onChange={(e): void => setNoiseSuppression(e.target.checked)}
+              />
+            }
+          >
+            <Label>
+              {t("settings.noise_suppression_label", "Noise suppression")}
+            </Label>
+          </InlineField>
+          <InlineField
+            name="autoGainControl"
+            control={
+              <CheckboxControl
+                checked={autoGainControl}
+                onChange={(e): void => setAutoGainControl(e.target.checked)}
+              />
+            }
+          >
+            <Label>
+              {t("settings.auto_gain_control_label", "Automatic gain control")}
+            </Label>
+          </InlineField>
+        </Form>
       </>
     );
   };
@@ -440,73 +474,85 @@ export const DeveloperSettingsTab: FC<Props> = ({
           )}
         />
       </FieldRow>
-      <FieldRow>
-        <InputField
-          id="debugTileLayout"
-          type="checkbox"
-          checked={debugTileLayout}
-          label={t("developer_mode.debug_tile_layout_label")}
-          onChange={(event: ChangeEvent<HTMLInputElement>): void =>
-            setDebugTileLayout(event.target.checked)
+      <Form>
+        <InlineField
+          name="debugTileLayout"
+          control={
+            <CheckboxControl
+              checked={debugTileLayout}
+              onChange={(event: ChangeEvent<HTMLInputElement>): void =>
+                setDebugTileLayout(event.target.checked)
+              }
+            />
           }
-        />
-      </FieldRow>
-      <FieldRow>
-        <InputField
-          id="showConnectionStats"
-          type="checkbox"
-          label={t("developer_mode.show_connection_stats")}
-          checked={!!showConnectionStats}
-          onChange={useCallback(
-            (event: ChangeEvent<HTMLInputElement>): void => {
-              setShowConnectionStats(event.target.checked);
-            },
-            [setShowConnectionStats],
-          )}
-        />
-      </FieldRow>
-      <FieldRow>
-        <InputField
-          id="muteAllAudio"
-          type="checkbox"
-          label={t("developer_mode.mute_all_audio")}
-          checked={muteAllAudio}
-          onChange={useCallback(
-            (event: ChangeEvent<HTMLInputElement>): void => {
-              setMuteAllAudio(event.target.checked);
-            },
-            [setMuteAllAudio],
-          )}
-        />
-      </FieldRow>{" "}
-      <FieldRow>
-        <InputField
-          id="alwaysShowIphoneEarpiece"
-          type="checkbox"
-          label={t("developer_mode.always_show_iphone_earpiece")}
-          checked={alwaysShowIphoneEarpiece}
-          onChange={useCallback(
-            (event: ChangeEvent<HTMLInputElement>): void => {
-              setAlwaysShowIphoneEarpiece(event.target.checked);
-            },
-            [setAlwaysShowIphoneEarpiece],
-          )}
-        />
-      </FieldRow>
-      <FieldRow>
-        <InputField
-          id="enableLivekitExtendedLogs"
-          type="checkbox"
-          label="Enable extended livekit logs"
-          checked={enableExtendedLivekitLogs}
-          onChange={useCallback(
-            (event: ChangeEvent<HTMLInputElement>): void => {
-              setEnableExtendedLivekitLogs(event.target.checked);
-            },
-            [setEnableExtendedLivekitLogs],
-          )}
-        />
-      </FieldRow>
+        >
+          <Label>{t("developer_mode.debug_tile_layout_label")}</Label>
+        </InlineField>
+        <InlineField
+          name="showConnectionStats"
+          control={
+            <CheckboxControl
+              checked={!!showConnectionStats}
+              onChange={useCallback(
+                (event: ChangeEvent<HTMLInputElement>): void => {
+                  setShowConnectionStats(event.target.checked);
+                },
+                [setShowConnectionStats],
+              )}
+            />
+          }
+        >
+          <Label>{t("developer_mode.show_connection_stats")}</Label>
+        </InlineField>
+        <InlineField
+          name="muteAllAudio"
+          control={
+            <CheckboxControl
+              checked={muteAllAudio}
+              onChange={useCallback(
+                (event: ChangeEvent<HTMLInputElement>): void => {
+                  setMuteAllAudio(event.target.checked);
+                },
+                [setMuteAllAudio],
+              )}
+            />
+          }
+        >
+          <Label>{t("developer_mode.mute_all_audio")}</Label>
+        </InlineField>
+        <InlineField
+          name="alwaysShowIphoneEarpiece"
+          control={
+            <CheckboxControl
+              checked={alwaysShowIphoneEarpiece}
+              onChange={useCallback(
+                (event: ChangeEvent<HTMLInputElement>): void => {
+                  setAlwaysShowIphoneEarpiece(event.target.checked);
+                },
+                [setAlwaysShowIphoneEarpiece],
+              )}
+            />
+          }
+        >
+          <Label>{t("developer_mode.always_show_iphone_earpiece")}</Label>
+        </InlineField>
+        <InlineField
+          name="enableLivekitExtendedLogs"
+          control={
+            <CheckboxControl
+              checked={enableExtendedLivekitLogs}
+              onChange={useCallback(
+                (event: ChangeEvent<HTMLInputElement>): void => {
+                  setEnableExtendedLivekitLogs(event.target.checked);
+                },
+                [setEnableExtendedLivekitLogs],
+              )}
+            />
+          }
+        >
+          <Label>Enable extended livekit logs</Label>
+        </InlineField>
+      </Form>
       <EditInPlace
         onSubmit={(e) => e.preventDefault()}
         helpLabel={
@@ -677,6 +723,10 @@ export const DeveloperSettingsTab: FC<Props> = ({
       />
       <Separator />
       <AudioProcessingSettings />
+      <Separator />
+      <Button kind="secondary" destructive onClick={throwTestError}>
+        {t("developer_mode.throw_error_button")}
+      </Button>
       <Separator />
       <p>{t("developer_mode.environment_variables")}</p>
       <pre className={styles.pre}>{JSON.stringify(env, null, 2)}</pre>

@@ -8,12 +8,13 @@ Please see LICENSE in the repository root for full details.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { useUrlParams } from "./UrlParams";
-import { useRootElement } from "./RootElementContext";
+import { usePortalElement, useRootElement } from "./RootElementContext";
 import { platform } from "./Platform";
 import { useHostBridge } from "./HostBridge";
 
 export const useTheme = (): void => {
   const rootElement = useRootElement();
+  const portalElement = usePortalElement();
   const hostBridge = useHostBridge();
   const { theme } = useUrlParams();
   const [requestedTheme, setRequestedTheme] = useState(theme);
@@ -37,13 +38,14 @@ export const useTheme = (): void => {
     rootElement.setAttribute("data-platform", platform);
   }, [rootElement]);
 
+  // If no theme has been explicitly requested we default to dark
+  const lightness = requestedTheme?.includes("light") ? "light" : "dark";
+  const themeHighContrast = requestedTheme?.includes("high-contrast")
+    ? "-hc"
+    : "";
+  const themeString = "cpd-theme-" + lightness + themeHighContrast;
+
   useLayoutEffect(() => {
-    // If no theme has been explicitly requested we default to dark
-    const theme = requestedTheme?.includes("light") ? "light" : "dark";
-    const themeHighContrast = requestedTheme?.includes("high-contrast")
-      ? "-hc"
-      : "";
-    const themeString = "cpd-theme-" + theme + themeHighContrast;
     if (themeString !== previousTheme.current) {
       rootElement.classList.remove(
         "cpd-theme-light",
@@ -55,5 +57,14 @@ export const useTheme = (): void => {
       previousTheme.current = themeString;
     }
     rootElement.classList.remove("no-theme");
-  }, [previousTheme, requestedTheme, rootElement]);
+  }, [previousTheme, themeString, rootElement]);
+
+  // The menus and tooltips floating outside the root get its theme and
+  // platform too, so that they look as they would inside it.
+  useLayoutEffect(() => {
+    if (portalElement === null) return;
+    portalElement.setAttribute("data-platform", platform);
+    portalElement.classList.add(themeString);
+    return (): void => portalElement.classList.remove(themeString);
+  }, [portalElement, themeString]);
 };

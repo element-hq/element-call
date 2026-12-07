@@ -107,8 +107,6 @@ test("tracks the focus source of its own call, not the page", async ({
   await openDeviceList(page, pane);
   const menu = page.getByRole("menu");
 
-  // Asserted on the attribute: the component build's scoped stylesheet doesn't
-  // reach the portalled menu, so its ring can't be read here.
   await expect(menu).toHaveAttribute("data-focus-source", "pointer");
 
   // A key pressed in the other call says nothing about this menu.
@@ -121,6 +119,12 @@ test("tracks the focus source of its own call, not the page", async ({
 
   await page.keyboard.press("ArrowDown");
   await expect(menu).toHaveAttribute("data-focus-source", "keyboard");
+
+  // Asserted on the painted ring too: the rule is confined by the menu's module
+  // class on an ancestor, and has to reach the menu where Compound portals it,
+  // outside the call's root.
+  const focused = menu.locator('[role^="menuitem"]:focus');
+  await expect(focused).toHaveCSS("outline-style", "solid");
 });
 
 /** Opens a component's microphone menu and returns its device list. */

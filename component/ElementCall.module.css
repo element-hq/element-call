@@ -40,8 +40,8 @@ and overlays stay below the modals and toasts, which are portalled into the
 root and carry no layer of their own.
 
 What Compound floats — tooltips, menus — is not in here at all: it goes into
-the host's body, as it would for any other component on the host's page, and is
-styled and layered by the host's copy of Compound. */
+Element Call's portal container in the host's `portalRoot` (see
+CallPortalRoot), where Element Call's scoped stylesheets still reach it. */
 .content {
   display: flex;
   flex-direction: column;

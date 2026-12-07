@@ -92,10 +92,19 @@ its caller? If not, cut it.
 - Compound components and `--cpd-*` tokens in CSS modules. A hardcoded colour or px
   spacing is a design question, not a licence to inline a hex.
 - Size against the root, not the window: `@container element-call (…)` and
-  `cqw` / `cqh`, never `@media (width)` or `vw` / `vh`. Media queries stay correct
-  only in standalone-only views — home, login.
-- Style `[data-element-call-root]`, never `body` or `:root`; the component build
-  makes those stand for the root (`component/build/scopeStylesToRoot.ts`).
+  `cqw` / `cqh`, never `@media (width)` / `(height)` or `vw` / `vh`. That holds
+  for the root itself too: its own `::before` can query it (see the gradient in
+  `src/base.css`). Media queries stay correct only in standalone-only views —
+  home, login.
+- Style `[data-element-call-root]`, never `body` or `:root`. Nothing rewrites
+  selectors at build time, so a rule without a module class reaches the host's
+  page: in `src/base.css` it takes
+  `:where([data-element-call-root], [data-element-call-portal])` as a prefix.
+  Two checks catch one that does not: `src/base.css.test.ts` reads the source,
+  and `pnpm build:component` (run on every PR) fails if a selector in the built
+  stylesheet can match outside Element Call — say a bare `h2`, a sibling of the
+  root, or `.cpd-theme-dark h3` — or match through a global class above it, like
+  `.cpd-theme-dark ._buttons_…` (`scripts/check-component-bundle.mjs`).
 
 ## Strings and a11y
 

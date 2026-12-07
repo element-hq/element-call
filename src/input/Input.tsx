@@ -10,14 +10,12 @@ import {
   type FC,
   type ForwardedRef,
   type ReactNode,
-  useId,
   type JSX,
   type Ref,
 } from "react";
 import classNames from "classnames";
 
 import styles from "./Input.module.css";
-import CheckIcon from "../icons/Check.svg?react";
 import { TranslatedError } from "../TranslatedError";
 
 interface FieldRowProps {
@@ -62,7 +60,6 @@ interface InputFieldProps {
   id?: string;
   checked?: boolean;
   className?: string;
-  description?: string | ReactNode;
   disabled?: boolean;
   required?: boolean;
   // this is a hack. Those variables should be part of `HTMLAttributes<HTMLInputElement> | HTMLAttributes<HTMLTextAreaElement>`
@@ -88,17 +85,14 @@ export const InputField: FC<InputFieldProps> = ({
   checked,
   prefix,
   suffix,
-  description,
   disabled,
   min,
   ...rest
 }) => {
-  const descriptionId = useId();
-
   return (
     <Field
       className={classNames(
-        type === "checkbox" ? styles.checkboxField : styles.inputField,
+        styles.inputField,
         {
           [styles.prefix]: !!prefix,
           [styles.disabled]: disabled,
@@ -114,7 +108,6 @@ export const InputField: FC<InputFieldProps> = ({
           id={id}
           ref={ref as ForwardedRef<HTMLTextAreaElement>}
           disabled={disabled}
-          aria-describedby={descriptionId}
           {...rest}
         />
       ) : (
@@ -124,33 +117,13 @@ export const InputField: FC<InputFieldProps> = ({
           type={type}
           checked={checked}
           disabled={disabled}
-          aria-describedby={descriptionId}
           min={min}
           {...rest}
         />
       )}
 
-      <label htmlFor={id}>
-        {type === "checkbox" && (
-          <div className={styles.checkbox}>
-            <CheckIcon />
-          </div>
-        )}
-        {label}
-      </label>
+      <label htmlFor={id}>{label}</label>
       {suffix && <span>{suffix}</span>}
-      {description && (
-        <p
-          id={descriptionId}
-          className={
-            label
-              ? styles.description
-              : classNames(styles.description, styles.noLabel)
-          }
-        >
-          {description}
-        </p>
-      )}
     </Field>
   );
 };

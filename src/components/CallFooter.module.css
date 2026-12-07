@@ -125,23 +125,14 @@ Please see LICENSE in the repository root for full details.
   flex-wrap: nowrap;
 }
 
-:global(.cpd-theme-light),
-:global(.cpd-theme-light-hc) {
-  .buttons {
-    background: var(--cpd-color-bg-canvas-default);
-  }
-}
-
 /* Dark theme uses a different background color, since the drop shadow doesn't
-provide enough contrast */
-:global(.cpd-theme-dark),
-:global(.cpd-theme-dark-hc) {
-  .buttons {
-    background: var(--cpd-color-bg-subtle-primary);
-  }
-}
-
-@media (prefers-color-scheme: dark) {
+provide enough contrast. The theme class Element Call's root or portal
+container carries, not one on the host's page around it: in a host whose own
+theme differs, that one would match as well. */
+:where([data-element-call-root], [data-element-call-portal]):is(
+  :global(.cpd-theme-dark),
+  :global(.cpd-theme-dark-hc)
+) {
   .buttons {
     background: var(--cpd-color-bg-subtle-primary);
   }

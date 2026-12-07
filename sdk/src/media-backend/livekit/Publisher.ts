@@ -216,7 +216,7 @@ export class Publisher {
         screenSharePublishOptions(request.capture),
       );
     // Until the member has joined, the upstream has to stay paused
-    if (!this.shouldPublish) await this.pauseUpstreams();
+    if (!this.shouldPublish) await this.setUpstreamsPaused(true);
     return publication;
   }
 
@@ -256,7 +256,7 @@ export class Publisher {
       }
       // Unmuting restarts the upstream; until the member has joined, it has
       // to stay paused
-      if (enabled && !this.shouldPublish) await this.pauseUpstreams();
+      if (enabled && !this.shouldPublish) await this.setUpstreamsPaused(true);
       return enabled;
     } catch (e) {
       this.logger.error(`Failed to set ${source} enabled=${enabled}`, e);
@@ -269,19 +269,18 @@ export class Publisher {
     this.shouldPublish = true;
     // Enabling a track does not resume an upstream that was paused while it
     // was already enabled, so it is done explicitly
-    for (const { track } of this.publications())
-      if (track?.isUpstreamPaused) await track.resumeUpstream();
+    await this.setUpstreamsPaused(false);
   }
 
   public async stopPublishing(): Promise<void> {
     this.shouldPublish = false;
-    await this.pauseUpstreams();
+    await this.setUpstreamsPaused(true);
   }
 
   private onLocalTrackPublished(publication: LocalTrackPublication): void {
     this.logger.info(`Local ${publication.source} track published`);
     if (!this.shouldPublish)
-      this.pauseUpstreams().catch((e) => {
+      this.setUpstreamsPaused(true).catch((e) => {
         this.logger.error("Failed to pause the upstream", e);
       });
     // The host may have changed its mind while the track was being created
@@ -290,9 +289,18 @@ export class Publisher {
       void this.setEnabled(source, false);
   }
 
-  private async pauseUpstreams(): Promise<void> {
-    for (const { track } of this.publications())
-      if (track && !track.isUpstreamPaused) await track.pauseUpstream();
+  /**
+   * Every track gets the call even when `isUpstreamPaused` already looks
+   * right: LiveKit flips the flag only once a queued pause or resume holds
+   * the track's lock, so a resume skipped on a stale flag would let a
+   * still-queued pause win. A call that finds the track as asked is a no-op.
+   */
+  private async setUpstreamsPaused(paused: boolean): Promise<void> {
+    await Promise.all(
+      this.publications().map(async ({ track }) =>
+        paused ? track?.pauseUpstream() : track?.resumeUpstream(),
+      ),
+    );
   }
 
   private publications(): LocalTrackPublication[] {

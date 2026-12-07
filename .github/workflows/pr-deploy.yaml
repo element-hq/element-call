@@ -2,8 +2,10 @@ name: Deploy previews for PRs
 on:
   # zizmor: ignore[dangerous-triggers]
   # Reason: This is now restricted to internal PRs only using the 'if' condition below.
+  # Runs once per finished workflow, and deploys only what that workflow built,
+  # so each preview goes up as soon as its own build is done
   workflow_run:
-    workflows: ["Build"]
+    workflows: ["Build", "Build Element Web"]
     types:
       - completed
 
@@ -12,7 +14,7 @@ permissions: {}
 jobs:
   prdetails:
     # Logic:
-    # 1. Build must be successful
+    # 1. The build workflow must be successful
     # 2. Event must be a pull_request
     # 3. Head repository must be the SAME as the base repository (No Forks!)
     if: >
@@ -34,7 +36,8 @@ jobs:
           branch: ${{ github.event.workflow_run.head_branch }}
 
   netlify-full:
-    needs: prdetails
+    if: github.event.workflow_run.name == 'Build' && needs.built.outputs.built == 'true'
+    needs: [prdetails, built]
     permissions:
       deployments: write
     uses: $/.github/workflows/deploy-to-netlify.yaml
@@ -51,7 +54,8 @@ jobs:
       NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
 
   netlify-widget-rtc-sdk:
-    needs: prdetails
+    if: github.event.workflow_run.name == 'Build' && needs.built.outputs.built == 'true'
+    needs: [prdetails, built]
     permissions:
       deployments: write
     uses: $/.github/workflows/deploy-to-netlify.yaml
@@ -67,9 +71,49 @@ jobs:
       NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
       NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
 
+  built:
+    # A Build run started by the `storybook build` label builds only Storybook,
+    # and a Build Element Web run started by a label it ignores skips every
+    # job: neither uploads the build to deploy
+    needs: prdetails
+    runs-on: ubuntu-24.04
+    permissions:
+      actions: read
+    outputs:
+      built: ${{ steps.check.outputs.built }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ARTIFACT: ${{ github.event.workflow_run.name == 'Build' && 'build-output-full' || 'build-output-element-web-with-ec-component' }}
+        run: |
+          count=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts?name=$ARTIFACT" --jq '.total_count')
+          if [ "$count" -gt 0 ]; then built=true; else built=false; fi
+          echo "built=$built" >> "$GITHUB_OUTPUT"
+
+  netlify-element-web-with-ec-component:
+    # Element Web with this PR's component
+    if: github.event.workflow_run.name == 'Build Element Web' && needs.built.outputs.built == 'true'
+    needs: [prdetails, built]
+    permissions:
+      deployments: write
+    uses: $/.github/workflows/deploy-to-netlify.yaml
+    with:
+      artifact_run_id: ${{ github.event.workflow_run.id || github.run_id }}
+      pr_number: ${{ needs.prdetails.outputs.pr_number }}
+      pr_head_full_name: ${{ github.event.workflow_run.head_repository.full_name }}
+      pr_head_ref: ${{ needs.prdetails.outputs.pr_data_json && fromJSON(needs.prdetails.outputs.pr_data_json).head.ref }}
+      deployment_ref: ${{ needs.prdetails.outputs.pr_data_json && fromJSON(needs.prdetails.outputs.pr_data_json).head.sha || github.ref || github.head_ref }}
+      package: element-web-with-ec-component
+    secrets:
+      ELEMENT_BOT_TOKEN: ${{ secrets.ELEMENT_BOT_TOKEN }}
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+
   netlify-storybook:
     needs: prdetails
-    if: ${{ needs.prdetails.outputs.pr_data_json && contains(fromJSON(needs.prdetails.outputs.pr_data_json).labels.*.name, 'storybook build') }}
+    if: ${{ github.event.workflow_run.name == 'Build' && needs.prdetails.outputs.pr_data_json && contains(fromJSON(needs.prdetails.outputs.pr_data_json).labels.*.name, 'storybook build') }}
     permissions:
       deployments: write
     uses: $/.github/workflows/deploy-to-netlify.yaml
@@ -86,8 +130,8 @@ jobs:
       NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
 
   docker:
-    if: ${{ needs.prdetails.outputs.pr_data_json && contains(fromJSON(needs.prdetails.outputs.pr_data_json).labels.*.name, 'docker build') }}
-    needs: prdetails
+    if: ${{ github.event.workflow_run.name == 'Build' && needs.built.outputs.built == 'true' && needs.prdetails.outputs.pr_data_json && contains(fromJSON(needs.prdetails.outputs.pr_data_json).labels.*.name, 'docker build') }}
+    needs: [prdetails, built]
     permissions:
       contents: write
       packages: write
