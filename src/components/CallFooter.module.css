@@ -118,11 +118,31 @@ Please see LICENSE in the repository root for full details.
 .buttons {
   grid-area: buttons;
   justify-self: center;
+  display: flex;
+  flex-wrap: nowrap;
+}
+
+.buttons[data-size="md"] {
+  gap: var(--cpd-space-2x);
+  --slide-distance: var(--cpd-space-2x);
+}
+
+.buttons[data-size="lg"] {
+  gap: var(--cpd-space-4x);
+  --slide-distance: var(--cpd-space-4x);
+}
+
+.buttons[data-background="solid"] {
   background: var(--cpd-color-bg-canvas-default);
   border-radius: var(--cpd-radius-pill-effect);
   box-shadow: var(--big-drop-shadow);
-  display: flex;
-  flex-wrap: nowrap;
+
+  &[data-size="md"] {
+    padding: var(--cpd-space-3x);
+  }
+  &[data-size="lg"] {
+    padding: var(--cpd-space-4x);
+  }
 }
 
 /* Dark theme uses a different background color, since the drop shadow doesn't
@@ -133,21 +153,9 @@ theme differs, that one would match as well. */
   :global(.cpd-theme-dark),
   :global(.cpd-theme-dark-hc)
 ) {
-  .buttons {
+  .buttons[data-background="solid"] {
     background: var(--cpd-color-bg-subtle-primary);
   }
-}
-
-.footer[data-button-size="md"] > .buttons {
-  padding: var(--cpd-space-3x);
-  gap: var(--cpd-space-2x);
-  --slide-distance: var(--cpd-space-2x);
-}
-
-.footer[data-button-size="lg"] > .buttons {
-  padding: var(--cpd-space-4x);
-  gap: var(--cpd-space-4x);
-  --slide-distance: var(--cpd-space-4x);
 }
 
 /*First hide the logo*/
