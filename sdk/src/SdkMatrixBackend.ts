@@ -90,7 +90,7 @@ export function createSdkMatrixBackend(
     getDeviceId: client.getDeviceId.bind(client),
     fetchCapabilities: client.fetchCapabilities.bind(client),
     getCachedCapabilities: client.getCachedCapabilities.bind(client),
-    sendEvent: client.sendEvent.bind(client),
+    sendEvent: sendEventWithoutBlockingRoom(client, room),
     sendStateEvent: client.sendStateEvent.bind(client),
     _unstable_sendDelayedStateEvent:
       client._unstable_sendDelayedStateEvent.bind(client),
@@ -122,6 +122,30 @@ export function createSdkMatrixBackend(
     clientEmitter: client,
     roomEmitter: room,
   };
+}
+
+/**
+ * The client's `sendEvent`, for call notifications where the homeserver has
+ * no sticky events, with an unsent one {@link sendWithoutBlockingRoom not
+ * blocking the room}. A caller that names its own transaction looks after its
+ * own local echo.
+ */
+function sendEventWithoutBlockingRoom(
+  client: Pick<MatrixClient, "sendEvent" | "cancelPendingEvent">,
+  room: Pick<Room, "getEventForTxnId">,
+): MatrixClient["sendEvent"] {
+  const send = client.sendEvent.bind(client) as (
+    ...args: unknown[]
+  ) => Promise<ISendEventResponse>;
+  return (async (...args: unknown[]): Promise<ISendEventResponse> => {
+    // `(roomId, threadId, eventType, content, txnId?)` or
+    // `(roomId, eventType, content, txnId?)`
+    const txnIdAt = typeof args[2] === "string" ? 4 : 3;
+    if (args[txnIdAt] !== undefined) return send(...args);
+    return sendWithoutBlockingRoom(client, room, async (txnId) =>
+      send(...args.slice(0, txnIdAt), txnId),
+    );
+  }) as MatrixClient["sendEvent"];
 }
 
 /**
