@@ -10,19 +10,14 @@ import { expect, test } from "@playwright/test";
 import { widgetTest } from "../fixtures/widget-user.ts";
 import { TestHelpers } from "./test-helpers.ts";
 
-// TODO: Unskip once Element Call pins a matrix-js-sdk with the MembershipManager fix from the
-// branch toger5/no-delayed-restart-without-delay-id. Until then the membership manager sends the
-// delayed leave event a second time right after joining without one, fails on the same 403, and
-// the call shows "Connection lost". That is the bug this spec reproduces.
-widgetTest.skip(
-  true,
-  "Fails until matrix-js-sdk stops resending the delayed leave event after joining without one",
-);
+
 widgetTest.skip(
   ({ browserName }) => browserName === "firefox",
   "This test is not working on firefox, after hangup brooks is locked in a strange state with a blank widget",
 );
 
+// Regression test for matrix-js-sdk#5759: after joining without a delayed leave event, the
+// membership manager must not send one again (a second 403 there ends in "Connection lost").
 widgetTest(
   "Stays in the call when the homeserver has delayed events disabled",
   async ({ asWidget }) => {
