@@ -57,6 +57,7 @@ export interface MenuOptions {
 }
 
 export interface MediaMuteAndSwitchButtonProps {
+  size?: "md" | "lg";
   /** If the Mute button is enabled */
   enabled?: boolean;
   /** Callback if the mute button is clicked */
@@ -120,6 +121,7 @@ const MENU_MARGIN = 16;
 const PREVIEW_GAP = 12;
 
 export const MediaMuteAndSwitchButton: FC<MediaMuteAndSwitchButtonProps> = ({
+  size,
   enabled,
   busy,
   onMuteClick,
@@ -276,6 +278,7 @@ export const MediaMuteAndSwitchButton: FC<MediaMuteAndSwitchButtonProps> = ({
   const MuteButton = audioMeter ? MicButton : VideoButton;
   const button = (
     <MuteButton
+      size={size}
       enabled={enabled ?? false}
       busy={isBusy}
       onClick={(e) => {
@@ -365,7 +368,6 @@ export const MediaMuteAndSwitchButton: FC<MediaMuteAndSwitchButtonProps> = ({
       <MenuItem
         // A radio input may not sit inside a button.
         as="div"
-        hideChevron
         disabled={disabled}
         label={labelText(label, numbered)}
         Icon={
@@ -447,7 +449,7 @@ export const MediaMuteAndSwitchButton: FC<MediaMuteAndSwitchButtonProps> = ({
             })}
             Icon={menuOpen ? ChevronUpIcon : ChevronDownIcon}
             kind={"tertiary"}
-            size="lg"
+            size={size}
             aria-label={optionsButtonLabel}
           />
         }

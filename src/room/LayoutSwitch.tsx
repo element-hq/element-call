@@ -5,40 +5,60 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { useId, type FC } from "react";
 import {
-  SpotlightViewIcon,
+  type ReactNode,
+  useState,
+  type FC,
+  type ComponentType,
+  type SVGAttributes,
+} from "react";
+import { useTranslation } from "react-i18next";
+import { Menu, OptionMenuItem } from "@vector-im/compound-web";
+import {
   GridIcon,
+  SpotlightViewIcon,
 } from "@vector-im/compound-design-tokens/assets/web/icons";
 
-import { type LayoutSwitchViewModel } from "../state/LayoutSwitchViewModel";
+import {
+  type LayoutMode,
+  type LayoutSwitchViewModel,
+} from "../state/LayoutSwitchViewModel";
 import { useBehavior } from "../useBehavior";
-import { useTranslation } from "react-i18next";
-import { Switch } from "@vector-im/compound-web";
+import { LayoutSwitchButton } from "../button";
 
-interface Props {
+interface LayoutSwitchProps {
   vm: LayoutSwitchViewModel;
   className?: string;
+  size?: "md" | "lg";
 }
 
-export const LayoutSwitch: FC<Props> = ({ vm, className }) => {
+export const LayoutSwitch: FC<LayoutSwitchProps> = ({ vm, ...props }) => {
   const { t } = useTranslation();
   const layout = useBehavior(vm.layout$);
-  const name = useId();
+  const [open, setOpen] = useState(false);
+
+  const menuItem = (
+    value: LayoutMode,
+    label: string,
+    Icon: ComponentType<SVGAttributes<SVGElement>>,
+  ): ReactNode => (
+    <OptionMenuItem
+      label={label}
+      Icon={Icon}
+      checked={layout === value}
+      onSelect={() => vm.setLayout(value)}
+    />
+  );
 
   return (
-    <Switch<"spotlight", "grid">
-      name={name}
-      aria-label={t("layout_switch_label")}
-      leftLabel={t("layout_spotlight_label")}
-      leftValue="spotlight"
-      leftIcon={SpotlightViewIcon}
-      rightLabel={t("layout_grid_label")}
-      rightValue="grid"
-      rightIcon={GridIcon}
-      className={className}
-      value={layout}
-      onChange={vm.setLayout}
-    />
+    <Menu
+      title={t("action.adjust_view")}
+      open={open}
+      onOpenChange={setOpen}
+      trigger={<LayoutSwitchButton layout={layout} {...props} />}
+    >
+      {menuItem("grid", t("layout_grid_label"), GridIcon)}
+      {menuItem("spotlight", t("layout_spotlight_label"), SpotlightViewIcon)}
+    </Menu>
   );
 };

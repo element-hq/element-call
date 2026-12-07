@@ -4,6 +4,7 @@
   },
   "action": {
     "add_background_image": "Add image",
+    "adjust_view": "Adjust view",
     "close": "Close",
     "copy_link": "Copy link",
     "edit": "Edit",
@@ -96,6 +97,7 @@
     },
     "mute_all_audio": "Mute all audio (participants, reactions, join sounds)",
     "show_connection_stats": "Show connection statistics",
+    "throw_error_button": "Throw test error",
     "url_params": "URL parameters"
   },
   "disconnected_banner": "Connectivity to the server has been lost.",
@@ -142,7 +144,6 @@
   },
   "handset": {
     "overlay_back_button": "Back to Speaker Mode",
-    "overlay_description": "Only works while using app",
     "overlay_title": "Handset Mode"
   },
   "hangup_button_label": "End call",
@@ -159,7 +160,6 @@
   },
   "layout_grid_label": "Grid",
   "layout_spotlight_label": "Spotlight",
-  "layout_switch_label": "Layout",
   "lobby": {
     "ask_to_join": "Request to join call",
     "join_as_guest": "Join as guest",
