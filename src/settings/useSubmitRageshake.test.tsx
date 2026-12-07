@@ -14,11 +14,16 @@ import {
   afterEach,
   type Mock,
 } from "vitest";
-import { useState, type ReactElement } from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { useState, type ReactElement, type ReactNode } from "react";
+import { render, renderHook, screen, waitFor } from "@testing-library/react";
 import { type MatrixClient } from "matrix-js-sdk/lib/client";
+import { EventStatus, type MatrixEvent } from "matrix-js-sdk";
 
-import { useSubmitRageshake, getRageshakeSubmitUrl } from "./submit-rageshake";
+import {
+  useSubmitRageshake,
+  getRageshakeSubmitUrl,
+  useRageshakeRequest,
+} from "./submit-rageshake";
 import { ClientContextProvider } from "../ClientContext";
 import { getUrlParams } from "../UrlParams";
 import { mockConfig } from "../utils/test";
@@ -273,5 +278,46 @@ describe("useSubmitRageshake", () => {
         );
       });
     });
+  });
+});
+
+describe("useRageshakeRequest", () => {
+  it("drops the local echo of a request that could not be sent", async () => {
+    const echo = { status: EventStatus.NOT_SENT } as MatrixEvent;
+    const room = { getEventForTxnId: vi.fn().mockReturnValue(echo) };
+    const client = {
+      sendEvent: vi.fn().mockRejectedValue(new Error("offline")),
+      getRoom: vi.fn().mockReturnValue(room),
+      cancelPendingEvent: vi.fn(),
+    } as Partial<MatrixClient> as MatrixClient;
+    const { result } = renderHook(useRageshakeRequest, {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <ClientContextProvider
+          value={{
+            state: "valid",
+            disconnected: false,
+            supportedFeatures: { reactions: true },
+            setClient: vi.fn(),
+            authenticated: {
+              client,
+              isPasswordlessUser: false,
+              changePassword: vi.fn(),
+              logout: vi.fn(),
+            },
+          }}
+        >
+          {children}
+        </ClientContextProvider>
+      ),
+    });
+
+    result.current("!room:example.org", "request");
+
+    await waitFor(() =>
+      expect(client.cancelPendingEvent).toHaveBeenCalledWith(echo),
+    );
+    expect(room.getEventForTxnId).toHaveBeenCalledWith(
+      vi.mocked(client.sendEvent).mock.calls[0][3],
+    );
   });
 });
