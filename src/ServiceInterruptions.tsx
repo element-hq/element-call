@@ -39,7 +39,6 @@ export const ServiceInterruptions: FC<ServiceInterruptionsProps> = ({ vm }) => {
       trigger={
         <Toast
           Icon={InfoSolidIcon}
-          aria-live="polite"
           aria-haspopup="dialog"
           tooltip={t("common.more_info")}
         >
