@@ -20,6 +20,7 @@ import {
 } from "./state/ServiceInterruptionsViewModel";
 import { Popover } from "./Popover";
 import styles from "./ServiceInterruptions.module.css";
+import { useBehavior } from "./useBehavior";
 
 export interface ServiceInterruptionsProps {
   vm: ServiceInterruptionsViewModel;
@@ -28,6 +29,7 @@ export interface ServiceInterruptionsProps {
 export const ServiceInterruptions: FC<ServiceInterruptionsProps> = ({ vm }) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const unavailable = useBehavior(vm.unavailable$);
 
   return (
     <Popover
@@ -47,7 +49,7 @@ export const ServiceInterruptions: FC<ServiceInterruptionsProps> = ({ vm }) => {
     >
       <p>{t("service_interruptions.description")}</p>
       <VisualList className={styles.services}>
-        {vm.unavailable.map((service) => (
+        {unavailable.map((service) => (
           <VisualListItem
             key={service.name}
             className={styles.service}

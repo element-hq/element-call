@@ -6,8 +6,10 @@ Please see LICENSE in the repository root for full details.
 */
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { ServiceInterruptions } from "./ServiceInterruptions";
 import { screen, userEvent } from "storybook/test";
+
+import { ServiceInterruptions } from "./ServiceInterruptions";
+import { constant } from "./state/Behavior";
 
 const meta = {
   component: ServiceInterruptions,
@@ -19,13 +21,13 @@ type Story = StoryObj<typeof meta>;
 export const Default: Story = {
   args: {
     vm: {
-      unavailable: [
+      unavailable$: constant([
         { name: "reactions" },
         { name: "encryption-keys" },
         { name: "screen-sharing" },
         { name: "local-media" },
         { name: "remote-media", count: 2 },
-      ],
+      ]),
     },
   },
   play: async () => {
