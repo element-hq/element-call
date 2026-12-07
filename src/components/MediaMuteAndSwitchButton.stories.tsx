@@ -383,7 +383,7 @@ export const BackgroundEffectsSettling: Story = {
       checked: true,
     });
     await expect(chosen).toHaveAttribute("aria-busy", "true");
-    const marks = chosen.querySelectorAll("svg");
+    const marks = chosen.querySelectorAll(":scope > span[aria-hidden] svg");
     await expect(marks).toHaveLength(1);
     await expect(getComputedStyle(marks[0]).animationName).not.toBe("none");
     const section = menu.getByRole("group", { name: "Background effects" });
@@ -482,9 +482,7 @@ export const AddedBackgroundsCanBeRemoved: Story = {
 
     const wrapper = other.parentElement!;
     await userEvent.hover(wrapper);
-    const cross = wrapper.querySelector<HTMLElement>(
-      "[aria-hidden]:last-child",
-    )!;
+    const cross = wrapper.querySelector<HTMLElement>(":scope > [aria-hidden]")!;
     const probe = document.createElement("span");
     probe.style.color = "var(--cpd-color-icon-critical-primary)";
     cross.append(probe);
@@ -535,7 +533,7 @@ export const RemovingWithLiveSelection: Story = {
     });
     await userEvent.hover(tile);
     const cross = tile.parentElement!.querySelector<HTMLElement>(
-      "[aria-hidden]:last-child",
+      ":scope > [aria-hidden]",
     )!;
     // The menu slides in over 180ms from transparent. On a fast machine the
     // hover lands before its first frame, so wait it out.
