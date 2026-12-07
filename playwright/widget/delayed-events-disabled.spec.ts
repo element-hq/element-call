@@ -10,7 +10,6 @@ import { expect, test } from "@playwright/test";
 import { widgetTest } from "../fixtures/widget-user.ts";
 import { TestHelpers } from "./test-helpers.ts";
 
-
 widgetTest.skip(
   ({ browserName }) => browserName === "firefox",
   "This test is not working on firefox, after hangup brooks is locked in a strange state with a blank widget",
