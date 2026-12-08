@@ -83,6 +83,7 @@ export function joinJsSdkSession(
       delayedLeaveEventRestartLocalTimeoutMs: delayedLeave.restart_timeout_ms,
       networkErrorRetryMs: timings.networkErrorRetryMs,
       makeKeyDelay: timings.waitForKeyRotationMs,
+      useKeyDelay: timings.useKeyDelayMs,
       membershipEventExpiryMs: timings.membershipEventExpiryMs,
       keyRotationParticipantLimit: timings.keyRotationParticipantLimit,
       unstableSendStickyEvents: matrixRTCMode === MatrixRTCMode.Matrix_2_0,
