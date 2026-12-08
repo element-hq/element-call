@@ -29,10 +29,10 @@ incomplete.** Only three stories exist so far, so copy `CallFooter.stories.tsx`.
 - Expose interesting props through `argTypes`.
 
 `.storybook/preview.tsx` supplies `TooltipProvider`, `src/index.css`, English
-translations and `useTheme`, which marks the body as `data-element-call="root"`
-(with theme and platform) so that `base.css` reaches the story. A story needs no wrapper
-of its own for base styling. The browser is Playwright's, so a fresh clone needs
-`pnpm playwright install` once.
+translations and `useTheme`, which marks the body as
+`data-element-call-css="root"` (with theme and platform) so that `base.css`
+reaches the story. A story needs no wrapper of its own for base styling. The
+browser is Playwright's, so a fresh clone needs `pnpm playwright install` once.
 
 ## End-to-end
 

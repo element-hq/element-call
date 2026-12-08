@@ -11,20 +11,20 @@ import { isConfinedBuilt, startsInside } from "./cssConfinement";
 
 describe("startsInside", () => {
   it.each([
-    "[data-element-call]",
-    "[data-element-call] h1",
-    '[data-element-call="root"]',
-    "[data-element-call=root]",
-    '[data-element-call="portal"] h1',
-    '[data-element-call="root"][data-platform=ios]',
-    "[data-element-call][data-platform=ios]",
-    ':where([data-element-call="root"])',
-    ":where([data-element-call]) h1",
-    ":where([data-element-call])>p",
-    ":where([data-element-call])\n  button:-moz-focusring",
-    ":where([data-element-call]).cpd-theme-dark",
-    ':where([data-element-call="root"], [data-element-call="portal"]) h1',
-    '[data-element-call="root"][data-background=gradient]::before',
+    "[data-element-call-css]",
+    "[data-element-call-css] h1",
+    '[data-element-call-css="root"]',
+    "[data-element-call-css=root]",
+    '[data-element-call-css="portal"] h1',
+    '[data-element-call-css="root"][data-platform=ios]',
+    "[data-element-call-css][data-platform=ios]",
+    ':where([data-element-call-css="root"])',
+    ":where([data-element-call-css]) h1",
+    ":where([data-element-call-css])>p",
+    ":where([data-element-call-css])\n  button:-moz-focusring",
+    ":where([data-element-call-css]).cpd-theme-dark",
+    ':where([data-element-call-css="root"], [data-element-call-css="portal"]) h1',
+    '[data-element-call-css="root"][data-background=gradient]::before',
   ])("accepts %j", (selector) => {
     expect(startsInside(selector)).toBe(true);
   });
@@ -34,14 +34,16 @@ describe("startsInside", () => {
     ":root",
     ".cpd-theme-dark h1",
     "[data-element-call-root] h1",
-    '[data-element-call="host"] h1',
-    "[data-element-call-x] h1",
-    "h1:not([data-element-call])",
-    "h1 :where([data-element-call])",
-    ":not([data-element-call]) p",
-    "[data-element-call] + p",
-    ":where([data-element-call])~p",
-    ":where([data-element-call], .x) h1",
+    "[data-element-call] h1",
+    '[data-element-call="root"] h1',
+    '[data-element-call-css="host"] h1',
+    "[data-element-call-css-x] h1",
+    "h1:not([data-element-call-css])",
+    "h1 :where([data-element-call-css])",
+    ":not([data-element-call-css]) p",
+    "[data-element-call-css] + p",
+    ":where([data-element-call-css])~p",
+    ":where([data-element-call-css], .x) h1",
   ])("rejects %j", (selector) => {
     expect(startsInside(selector)).toBe(false);
   });
@@ -53,7 +55,7 @@ describe("isConfinedBuilt", () => {
     "._footer_1aupu_8>._buttons_1aupu_37",
     "._a_abcde_3 .cpd-theme-dark",
     '._x_abcde_4[data-y=".z"]',
-    ":where([data-element-call]):is(.cpd-theme-dark,.cpd-theme-dark-hc) ._buttons_1aupu_37",
+    ":where([data-element-call-css]):is(.cpd-theme-dark,.cpd-theme-dark-hc) ._buttons_1aupu_37",
   ])("accepts %j", (selector) => {
     expect(isConfinedBuilt(selector)).toBe(true);
   });

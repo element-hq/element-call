@@ -21,8 +21,8 @@ interface Props {
  * With `null`, the root is not available yet: Compound gets `null` too and
  * floats nothing until it is.
  *
- * The container is marked `data-element-call` and carries the call's theme and
- * platform (see `useTheme`), so that Element Call's stylesheets reach what
+ * The container is marked `data-element-call-css` and carries the call's theme
+ * and platform (see `useTheme`), so that Element Call's stylesheets reach what
  * floats out of its root just as they reach what stays inside. The value
  * "portal" is only a label, for tests and for reading the DOM: no stylesheet
  * selects it.
@@ -34,7 +34,7 @@ export const CallPortalRoot: FC<Props> = ({ root, children }): ReactNode => {
   // what it floated where it was when its root changes.
   const [container] = useState(() => {
     const element = document.createElement("div");
-    element.setAttribute("data-element-call", "portal");
+    element.setAttribute("data-element-call-css", "portal");
     return element;
   });
 

@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1084" width="1100" height="1084" role="img" aria-labelledby="title desc">
   <title id="title">Where Element Call's CSS reaches when it is a component in a host page</title>
-  <desc id="desc">The host's document holds Element Call's two own elements, the root and the portal container. Every Element Call rule is written to match only those: CSS module classes are hashed, base styles carry a :where([data-element-call]) prefix, which matches both, and rules that use a global class name it too. Only rules about the call's box name [data-element-call="root"]. The host's cascade layers put Compound above Element Call's element defaults and below its CSS modules. Two checks guard this.</desc>
+  <desc id="desc">The host's document holds Element Call's two own elements, the root and the portal container. Every Element Call rule is written to match only those: CSS module classes are hashed, base styles carry a :where([data-element-call-css]) prefix, which matches both, and rules that use a global class name it too. Only rules about the call's box name [data-element-call-css="root"]. The host's cascade layers put Compound above Element Call's element defaults and below its CSS modules. Two checks guard this.</desc>
   <defs>
     <style>
       text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #1b1d22; }
@@ -58,7 +58,7 @@
           <rect data-box="root" x="76" y="256" width="448" height="148" rx="8" fill="#e6f6ee" stroke="#0b8a4e" stroke-width="2.5"/>
           <rect x="452" y="264" width="62" height="20" rx="10" fill="#0b8a4e"/>
           <text x="483" y="278" class="s b white" text-anchor="middle" font-size="11.5">ROOT</text>
-          <text x="90" y="282" class="code c b ec">&lt;div data-element-call="root"</text>
+          <text x="90" y="282" class="code c b ec">&lt;div data-element-call-css="root"</text>
           <text x="90" y="301" class="code c ec" xml:space="preserve">     class="cpd-theme-light" data-platform="desktop"&gt;</text>
           <rect x="90" y="316" width="196" height="32" rx="6" fill="#ffffff" stroke="#9fd5b9"/>
           <text x="188" y="337" class="s" text-anchor="middle" fill="#1b1d22">Call UI (module classes)</text>
@@ -72,7 +72,7 @@
         <rect data-box="portal" x="60" y="432" width="480" height="116" rx="8" fill="#e6f6ee" stroke="#0b8a4e" stroke-width="2.5"/>
         <rect x="448" y="440" width="82" height="20" rx="10" fill="#0b8a4e"/>
         <text x="489" y="454" class="s b white" text-anchor="middle" font-size="11.5">PORTAL</text>
-        <text x="74" y="458" class="code c b ec">&lt;div data-element-call</text>
+        <text x="74" y="458" class="code c b ec">&lt;div data-element-call-css</text>
         <text x="74" y="477" class="code c ec" xml:space="preserve">     class="cpd-theme-light" data-platform="desktop"&gt;</text>
         <rect x="74" y="492" width="214" height="32" rx="6" fill="#ffffff" stroke="#9fd5b9"/>
         <text x="181" y="513" class="s" text-anchor="middle" fill="#1b1d22">Compound tooltips &amp; menus</text>
@@ -103,7 +103,7 @@
   <g data-in="c2">
     <rect data-box="c2" x="610" y="252" width="460" height="130" rx="8" fill="#ffffff" stroke="#0b8a4e" stroke-width="1.5"/>
     <circle cx="637" cy="271" r="10" fill="#0b8a4e"/><text x="637" y="276" class="s b white" text-anchor="middle">2</text><text x="654" y="276" class="t b">Element defaults: prefix with root and portal</text>
-    <text x="626" y="302" class="code c ec">:where([data-element-call])</text>
+    <text x="626" y="302" class="code c ec">:where([data-element-call-css])</text>
     <text x="626" y="320" class="code c" xml:space="preserve">  h1 { … }</text>
     <text x="626" y="346" class="s">base.css. :where() weighs nothing, so</text>
     <text x="626" y="364" class="s">specificity is unchanged. Custom properties go here, not :root.</text>
@@ -112,7 +112,7 @@
   <g data-in="c3">
     <rect data-box="c3" x="610" y="394" width="460" height="130" rx="8" fill="#ffffff" stroke="#0b8a4e" stroke-width="1.5"/>
     <circle cx="637" cy="413" r="10" fill="#0b8a4e"/><text x="637" y="418" class="s b white" text-anchor="middle">3</text><text x="654" y="418" class="t b">Needs a global class? Name root and portal too</text>
-    <text x="626" y="444" class="code c ec">:where([data-element-call])<tspan fill="#1b1d22">:is(</tspan></text>
+    <text x="626" y="444" class="code c ec">:where([data-element-call-css])<tspan fill="#1b1d22">:is(</tspan></text>
     <text x="626" y="462" class="code c" xml:space="preserve">  :global(.cpd-theme-dark), …) {</text>
     <text x="626" y="480" class="code c" xml:space="preserve">  .buttons { … } }</text>
     <text x="626" y="506" class="s">The host's page carries Compound's theme classes too.</text>

@@ -132,7 +132,7 @@
   }
 }
 
-[data-element-call="root"][data-platform="ios"] {
+[data-element-call-css="root"][data-platform="ios"] {
   .bar > header {
     grid-template-rows: minmax(var(--cpd-space-11x), auto) var(--cpd-space-4x);
     grid-template-areas: "primaryButton title secondaryButton";
