@@ -83,9 +83,11 @@ export interface ConnectionOpts {
   /** The observable scope to use for this connection. */
   scope: ObservableScope;
   /**
-   * Whether remote cameras are subscribed and screen shares received at full
-   * quality. Read at connect and followed for the connection's lifetime;
-   * audio and screen shares are always subscribed.
+   * Which remote video this connection receives, read at connect and followed
+   * for its lifetime:
+   * - true: every remote video, in full.
+   * - false: no remote camera; screen shares at their lowest layer.
+   * Audio is always received.
    */
   receiveVideo$: Behavior<boolean>;
 
@@ -208,11 +210,11 @@ export class Connection {
   }
 
   /**
-   * Keeps every remote publication subscribed or not, and every screen share
-   * at the quality, that `receiveVideo$` asks for. A full reconnect recreates
-   * the remote participants with the subscriptions the room first connected
-   * with, and events for participants already in the room are not emitted
-   * while it connects, so the whole room is swept again on `Connected` and
+   * Keeps each remote publication's subscription, and each screen share's
+   * quality, in line with `receiveVideo$`. A full reconnect recreates the
+   * remote participants with the subscriptions the room first connected with,
+   * and events for participants already in the room are not emitted while it
+   * connects, so the whole room is swept again on `Connected` and
    * `Reconnected`.
    */
   private startReceivePolicyObserver(): void {
