@@ -5,6 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { type Behavior } from "./Behavior";
+
 export type Service =
   | { name: "encryption-keys" }
   | { name: "reactions" }
@@ -23,5 +25,5 @@ export interface ServiceInterruptionsViewModel {
   /**
    * A non-empty array of services which are temporarily unavailable.
    */
-  unavailable: Service[];
+  unavailable$: Behavior<Service[]>;
 }
