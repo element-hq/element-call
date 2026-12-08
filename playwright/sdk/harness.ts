@@ -165,3 +165,22 @@ export async function startPair(
 export function tileOf(page: Page, user: User): Locator {
   return page.locator(`[data-testid="member"][data-user-id="${user.userId}"]`);
 }
+
+/** The width of a video as decoded, once it satisfies the condition. */
+export async function receivedWidth(
+  video: Locator,
+  until: (width: number) => boolean,
+): Promise<number> {
+  // Switching simulcast layers takes the SFU a few seconds
+  let width = 0;
+  await expect
+    .poll(
+      async () => {
+        width = await video.evaluate((v: HTMLVideoElement) => v.videoWidth);
+        return until(width);
+      },
+      { timeout: 60_000 },
+    )
+    .toBe(true);
+  return width;
+}
