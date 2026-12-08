@@ -173,6 +173,7 @@ export const Default: Story = {
     toggleScreenSharing: fn(),
     hangup: fn(),
     buttonSize: "md",
+    background: "solid",
     showFooter: true,
     hideControls: false,
     asOverlay: false,
@@ -274,6 +275,7 @@ export const Pip: Story = {
   args: {
     ...Default.args,
     layout: null,
+    background: "transparent",
   },
   play: async ({ canvasElement }) => {
     await expect(
