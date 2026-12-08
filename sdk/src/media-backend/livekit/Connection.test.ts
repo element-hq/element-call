@@ -706,7 +706,7 @@ describe("receiving video", () => {
     for (const publication of Object.values(publications))
       fakeLivekitRoom.emit(RoomEvent.TrackPublished, publication, bob);
 
-    expect(subscriptions(publications)).toEqual(VIDEO_OFF);
+    expect(subscriptions(publications)).toEqual(CAMERAS_UNSUBSCRIBED);
   });
 
   it("unsubscribes the video of a participant who connects while video is not received", () => {
@@ -718,7 +718,7 @@ describe("receiving video", () => {
 
     fakeLivekitRoom.emit(RoomEvent.ParticipantConnected, bob);
 
-    expect(subscriptions(publications)).toEqual(VIDEO_OFF);
+    expect(subscriptions(publications)).toEqual(CAMERAS_UNSUBSCRIBED);
   });
 
   it.each([RoomEvent.Connected, RoomEvent.Reconnected])(
@@ -731,7 +731,7 @@ describe("receiving video", () => {
 
       fakeLivekitRoom.emit(event);
 
-      expect(subscriptions(publications)).toEqual(VIDEO_OFF);
+      expect(subscriptions(publications)).toEqual(CAMERAS_UNSUBSCRIBED);
     },
   );
 
@@ -741,11 +741,11 @@ describe("receiving video", () => {
     const { publications } = remoteParticipantWithTracks(undefined);
 
     receiveVideo$.next(false);
-    expect(subscriptions(publications)).toEqual(VIDEO_OFF);
+    expect(subscriptions(publications)).toEqual(CAMERAS_UNSUBSCRIBED);
     expect(publications.microphone.setSubscribed).not.toHaveBeenCalled();
 
     receiveVideo$.next(true);
-    expect(subscriptions(publications)).toEqual(VIDEO_ON);
+    expect(subscriptions(publications)).toEqual(ALL_SUBSCRIBED);
   });
 
   it("subscribes video again on a connection made while video was not received", () => {
@@ -755,11 +755,11 @@ describe("receiving video", () => {
     // Published under autoSubscribe: false
     const { publications } = remoteParticipantWithTracks(false);
     fakeLivekitRoom.emit(RoomEvent.Connected);
-    expect(subscriptions(publications)).toEqual(VIDEO_OFF);
+    expect(subscriptions(publications)).toEqual(CAMERAS_UNSUBSCRIBED);
 
     receiveVideo$.next(true);
 
-    expect(subscriptions(publications)).toEqual(VIDEO_ON);
+    expect(subscriptions(publications)).toEqual(ALL_SUBSCRIBED);
   });
 
   it("receives a screen share at its lowest layer while video is not received", () => {
@@ -811,17 +811,17 @@ describe("receiving video", () => {
     receiveVideo$.next(false);
     fakeLivekitRoom.emit(RoomEvent.Reconnected);
 
-    expect(subscriptions(publications)).toEqual(VIDEO_ON);
+    expect(subscriptions(publications)).toEqual(ALL_SUBSCRIBED);
   });
 });
 
-const VIDEO_OFF = {
+const CAMERAS_UNSUBSCRIBED = {
   microphone: true,
   camera: false,
   screenShare: true,
   screenShareAudio: true,
 };
-const VIDEO_ON = {
+const ALL_SUBSCRIBED = {
   microphone: true,
   camera: true,
   screenShare: true,
@@ -833,7 +833,7 @@ type MockPublication = RemoteTrackPublication & {
   setVideoQuality: ReturnType<typeof vi.fn>;
   quality: VideoQuality | undefined;
 };
-type Publications = Record<keyof typeof VIDEO_ON, MockPublication>;
+type Publications = Record<keyof typeof ALL_SUBSCRIBED, MockPublication>;
 
 /**
  * Bob in the room with a microphone, a camera and a screen share with audio,

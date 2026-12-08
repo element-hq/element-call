@@ -160,11 +160,11 @@ export interface MediaBackend {
   setAudioOutputDeviceId(deviceId: string): Promise<void>;
 
   /**
-   * Whether remote cameras are subscribed. While false, screen shares are
-   * still subscribed, capped at their lowest layer. Remembered across
-   * connections: every connection, existing or created later, follows it,
-   * including after a reconnection. Audio is always subscribed. True until
-   * first set.
+   * Which remote video is subscribed, on every connection, existing or
+   * created later, including after a reconnection:
+   * - true (until first set): every remote video, in full.
+   * - false: no remote camera; screen shares capped at their lowest layer.
+   * Audio is always subscribed.
    */
   setReceiveVideo(receive: boolean): void;
 
