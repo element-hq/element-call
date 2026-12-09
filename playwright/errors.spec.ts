@@ -8,8 +8,11 @@ Please see LICENSE in the repository root for full details.
 import { expect, test } from "@playwright/test";
 
 import { createJWTToken } from "./fixtures/jwt-token";
+import { legacyTransport, SpaHelpers } from "./spa-helpers";
 
 test("Should show error screen if fails to get JWT token", async ({ page }) => {
+  // Only the JWT service flow asks for an OpenID token
+  await SpaHelpers.advertiseTransport(page, legacyTransport);
   await page.goto("/");
 
   await page.getByTestId("home_callName").click();
@@ -83,6 +86,9 @@ test("Should show error screen if call creation is restricted", async ({
     browserName === "firefox",
     "The is test is not working on firefox CI environment.",
   );
+  // The JWT service names the SFU in its answer, which is what lets this test
+  // point the app at a bad one
+  await SpaHelpers.advertiseTransport(page, legacyTransport);
   await page.goto("/");
 
   // We need the socket connection to fail, but this cannot be done by using the websocket route.

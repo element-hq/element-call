@@ -113,15 +113,18 @@ async function setRtcModeFromSettings(
 }
 
 /**
- * Makes the delayed-leave delegation support probes fail so that the client
+ * Makes the delayed-leave delegation support probe fail so that the client
  * manages its delayed leave event itself instead of delegating it to the
  * backend.
  *
  * Must be installed before the page joins a call.
  */
 async function disableLeaveDelegation(page: Page): Promise<void> {
-  // Covers both the transport probe (<livekit_service_url>/delegate_delayed_leave)
-  // and the homeserver probe (MSC4195, .../rtc/livekit/delegate_delayed_leave).
+  // Only the JWT service flow probes for delegation
+  // (<livekit_service_url>/delegate_delayed_leave). Through the homeserver
+  // the client takes it for granted and schedules the long, delegated leave
+  // before it ever asks.
+  await advertiseTransport(page, legacyTransport);
   await page.route("**/delegate_delayed_leave", async (route) =>
     route.fulfill({
       status: 404,

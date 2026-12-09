@@ -8,6 +8,8 @@ Please see LICENSE in the repository root for full details.
 import { expect, test } from "@playwright/test";
 import { sleep } from "matrix-js-sdk/lib/utils.js";
 
+import { legacyTransport, SpaHelpers } from "./spa-helpers";
+
 test("Should request JWT token before starting the call", async ({ page }) => {
   await page.goto("/");
 
@@ -53,6 +55,8 @@ test("Should request JWT token before starting the call", async ({ page }) => {
 test("Error when pre-warming the focus are caught by the ErrorBoundary", async ({
   page,
 }) => {
+  // Only the JWT service flow asks for an OpenID token
+  await SpaHelpers.advertiseTransport(page, legacyTransport);
   await page.goto("/");
 
   await page.route("**/openid/request_token", async (route) => {

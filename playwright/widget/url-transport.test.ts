@@ -8,7 +8,7 @@ Please see LICENSE in the repository root for full details.
 import { expect, type Page, test } from "@playwright/test";
 
 import { widgetTest } from "../fixtures/widget-user.ts";
-import { SpaHelpers } from "../spa-helpers.ts";
+import { legacyTransport, SpaHelpers } from "../spa-helpers.ts";
 import { HOST1, TestHelpers } from "./test-helpers.ts";
 
 const sfuUrl = "wss://matrix-rtc.m.localhost/livekit/sfu";
@@ -37,11 +37,14 @@ widgetTest(
       type: "livekit",
       url: sfuUrl,
     });
+    await SpaHelpers.advertiseTransport(guest.page, legacyTransport);
     // Element Web answers the widget from a cache it filled at login, so make
     // it fetch the transports again now that they are rerouted
-    await host.clientHandle.evaluate(async (client) => {
-      await client.cachedRtcTransports.refresh();
-    });
+    for (const user of [host, guest]) {
+      await user.clientHandle.evaluate(async (client) => {
+        await client.cachedRtcTransports.refresh();
+      });
+    }
     const hostFlows = recordFlows(host.page);
     const guestFlows = recordFlows(guest.page);
 
