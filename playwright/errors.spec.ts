@@ -59,11 +59,14 @@ test("Should automatically retry non fatal JWT errors", async ({
   const hasRetriedPromise = new Promise<void>((resolve) => {
     hasRetriedCallback = resolve;
   });
-  await page.route("**/openid/request_token", async (route) => {
+  await page.route("**/rtc/livekit/get_token", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
     if (firstCall) {
       firstCall = false;
       await route.fulfill({
         status: 429,
+        json: { errcode: "M_LIMIT_EXCEEDED", error: "Too Many Requests" },
+        headers: { "Access-Control-Allow-Origin": "*" },
       });
     } else {
       await route.continue();

@@ -134,7 +134,7 @@ async function disableLeaveDelegation(page: Page): Promise<void> {
 }
 
 export interface Transport {
-  type: "livekit";
+  type: "livekit" | "m.livekit";
   url?: string;
   livekit_service_url?: string;
 }

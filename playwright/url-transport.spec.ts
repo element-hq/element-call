@@ -31,6 +31,11 @@ const shapes = {
     livekit_service_url: serviceUrl,
   },
   legacy: legacyTransport,
+  "m.livekit": {
+    type: "m.livekit",
+    url: sfuUrl,
+    livekit_service_url: serviceUrl,
+  },
 } satisfies Record<string, Transport>;
 type Shape = keyof typeof shapes;
 
@@ -78,6 +83,12 @@ const cases: {
     // each, so one connection serves the own and the other's transport.
     hostShape: "url",
     guestShape: "url+legacy",
+    hostFlows: ["cs-api"],
+    guestFlows: ["cs-api"],
+  },
+  {
+    hostShape: "m.livekit",
+    guestShape: "m.livekit",
     hostFlows: ["cs-api"],
     guestFlows: ["cs-api"],
   },

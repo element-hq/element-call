@@ -15,14 +15,12 @@ test("Should request JWT token before starting the call", async ({ page }) => {
 
   let sfGetTimestamp = 0;
   let sendStateEventTimestamp = 0;
-  await page.route(
-    "**/matrix-rtc.m.localhost/livekit/jwt/sfu/get",
-    async (route) => {
-      await sleep(2000); // Simulate very slow request
-      await route.continue();
-      sfGetTimestamp = Date.now();
-    },
-  );
+  await page.route("**/rtc/livekit/get_token", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    await sleep(2000); // Simulate very slow request
+    await route.continue();
+    sfGetTimestamp = Date.now();
+  });
 
   await page.route(
     "**/state/org.matrix.msc3401.call.member/**",
