@@ -225,7 +225,7 @@ interface LoadedProps extends Omit<Props, "rtcSession" | "backend"> {
     | "_unstable_getStickyEvents"
     | "getLiveTimeline"
     | "relations"
-    // The invite link's encryption system
+    // Determines the invite link's encryption system
     | "hasEncryptionStateEvent"
     // `on`/`off`, to listen for:
     // - `RoomEvent.Name` (room name)
