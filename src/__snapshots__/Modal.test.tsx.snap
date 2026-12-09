@@ -14,7 +14,7 @@ exports[`the content is rendered when the modal is open 1`] = `
     class="_content_dbeffe"
   >
     <div
-      class="_header_dbeffe"
+      class="_body_dbeffe"
     >
       <h2
         class="_typography_6v6n8_153 _font-heading-md-semibold_6v6n8_112"
@@ -22,10 +22,6 @@ exports[`the content is rendered when the modal is open 1`] = `
       >
         My modal
       </h2>
-    </div>
-    <div
-      class="_body_dbeffe"
-    >
       <p>
         This is the content.
       </p>
@@ -54,21 +50,17 @@ exports[`the modal renders as a drawer in mobile viewports 1`] = `
     class="_content_dbeffe"
   >
     <div
-      class="_header_dbeffe"
-    >
-      <div
-        class="_handle_dbeffe"
-      />
-      <h2
-        id="radix-_r_a_"
-        style="position: absolute; border: 0px; width: 1px; height: 1px; padding: 0px; margin: -1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); white-space: nowrap; overflow-wrap: normal;"
-      >
-        My modal
-      </h2>
-    </div>
+      class="_handle_dbeffe"
+    />
     <div
       class="_body_dbeffe"
     >
+      <h2
+        class="_typography_6v6n8_153 _font-heading-sm-semibold_6v6n8_93"
+        id="radix-_r_a_"
+      >
+        My modal
+      </h2>
       <p>
         This is the content.
       </p>

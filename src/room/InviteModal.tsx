@@ -57,7 +57,12 @@ export const InviteModal: FC<Props> = ({ room, open, onDismiss }) => {
 
   return (
     <>
-      <Modal title={t("invite_modal.title")} open={open} onDismiss={onDismiss}>
+      <Modal
+        title={t("invite_modal.title")}
+        className={styles.modal}
+        open={open}
+        onDismiss={onDismiss}
+      >
         <QrCode className={styles.qrCode} data={url} />
         <Text className={styles.url} size="sm" weight="semibold">
           {url}

@@ -63,6 +63,9 @@ Please see LICENSE in the repository root for full details.
   padding: var(--cpd-space-1x);
   background: var(--cpd-color-bg-subtle-secondary);
   border: none;
+  position: absolute;
+  inset-block-start: var(--cpd-space-7x);
+  inset-inline-end: var(--cpd-space-7x);
 }
 
 .close svg {
@@ -81,34 +84,8 @@ Please see LICENSE in the repository root for full details.
   color: var(--cpd-color-icon-primary);
 }
 
-.header {
-  background: var(--cpd-color-bg-subtle-secondary);
-  display: grid;
-}
-
-.dialog .header {
-  padding-block-start: var(--cpd-space-4x);
-  grid-template-columns:
-    var(--cpd-space-10x) 1fr minmax(var(--cpd-space-6x), auto)
-    var(--cpd-space-4x);
-  grid-template-rows: auto minmax(var(--cpd-space-4x), auto);
-  /* TODO: Support tabs */
-  grid-template-areas: ". title close ." "tabs tabs tabs tabs";
-  align-items: center;
-}
-
-.dialog .header h2 {
-  grid-area: title;
-  margin: 0;
-}
-
-.drawer .header {
-  grid-template-areas: "tabs";
-  position: relative;
-}
-
-.close {
-  grid-area: close;
+.dialog h2 {
+  margin-block-end: var(--cpd-space-6x);
 }
 
 .body {
@@ -117,17 +94,13 @@ Please see LICENSE in the repository root for full details.
 
 .dialog .body {
   padding-inline: var(--cpd-space-10x);
-  padding-block: var(--cpd-space-10x) var(--cpd-space-12x);
+  padding-block: var(--cpd-space-12x) var(--cpd-space-10x);
   overflow: auto;
 }
 
 .drawer .body {
   padding-inline: var(--cpd-space-4x);
   padding-block: var(--cpd-space-9x) var(--cpd-space-10x);
-}
-
-.modal.tabbed .body {
-  padding-block-start: 0;
 }
 
 .handle {
