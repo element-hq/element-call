@@ -292,7 +292,6 @@ export const SettingsModal: FC<Props> = ({
       className={styles.settingsModal}
       open={open}
       onDismiss={onDismiss}
-      tabbed
     >
       <TabContainer
         label={t("common.settings")}
