@@ -57,17 +57,24 @@ test("asks a signed-out user to join as a guest", () => {
   expect(screen.getByText("room auth view")).toBeVisible();
 });
 
-test("cannot sign in to a host's session that is signed out", () => {
-  const spy = vi.spyOn(console, "error").mockImplementation(() => {});
-  onTestFinished(() => spy.mockRestore());
+test("cannot sign in to a widget's session that is signed out", () => {
+  silenceConsoleErrors();
   renderRoom({ state: "signedOut" }, "/call");
   expect(screen.getByText("Something went wrong")).toBeVisible();
   expect(screen.queryByText("room auth view")).toBeNull();
 });
 
 test("falls back to the home page without a room", () => {
-  renderRoom(signedIn(false), "/");
+  const state = signedIn(false);
+  renderRoom(state, "/", mockManager(state.client as MatrixClient));
   expect(screen.getByText("home page")).toBeVisible();
+});
+
+test("has no home page to fall back to in a widget", () => {
+  silenceConsoleErrors();
+  renderRoom(signedIn(false), "/");
+  expect(screen.getByText("Something went wrong")).toBeVisible();
+  expect(screen.queryByText("home page")).toBeNull();
 });
 
 test("tells the call whether its user is passwordless", () => {
@@ -81,7 +88,9 @@ test("tells the call whether its user is passwordless", () => {
   expect(screen.getByText("call view, passwordless: true")).toBeVisible();
 });
 
-function signedIn(passwordlessUser: boolean): ClientSessionState {
+function signedIn(
+  passwordlessUser: boolean,
+): ClientSessionState & { state: "signedIn" } {
   return {
     state: "signedIn",
     client: {
@@ -92,12 +101,12 @@ function signedIn(passwordlessUser: boolean): ClientSessionState {
   };
 }
 
-function mockManager(): ClientManager {
+function mockManager(client?: MatrixClient): ClientManager {
   return {
     login: vi.fn(),
     register: vi.fn(),
     logout: vi.fn(),
-    client$: constant(undefined),
+    client$: constant(client),
   };
 }
 
@@ -117,4 +126,10 @@ function renderRoom(
       </UrlParamsProvider>
     </MemoryRouter>,
   );
+}
+
+function silenceConsoleErrors(): void {
+  // remove stack trace noise from the test output
+  const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+  onTestFinished(() => spy.mockRestore());
 }

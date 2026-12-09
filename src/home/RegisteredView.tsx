@@ -42,7 +42,7 @@ import { type ClientManager } from "../state/ClientSession";
 
 interface Props {
   client: MatrixClient;
-  clientManager: ClientManager | null;
+  clientManager: ClientManager;
 }
 
 export const RegisteredView: FC<Props> = ({ client, clientManager }) => {

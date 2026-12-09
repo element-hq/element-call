@@ -140,13 +140,19 @@ export const App: FC<Props> = ({ vm, widget }) => {
               fallback={(error) => <ErrorPage error={error} />}
             >
               <Routes>
-                <SentryRoute
-                  path="/"
-                  element={<HomePage clientManager={vm.clientManager} />}
-                />
-                {/* A host's session is signed in to by the host, never here */}
-                {vm.clientManager !== null && (
+                {vm.clientManager === null ? (
+                  // A widget's session is signed in to by the app it is a widget
+                  // of, which has its own home: all there is here is the call
+                  <SentryRoute
+                    path="*"
+                    element={<RoomPage clientManager={null} />}
+                  />
+                ) : (
                   <>
+                    <SentryRoute
+                      path="/"
+                      element={<HomePage clientManager={vm.clientManager} />}
+                    />
                     <SentryRoute
                       path="/login"
                       element={<LoginPage clientManager={vm.clientManager} />}
@@ -157,12 +163,12 @@ export const App: FC<Props> = ({ vm, widget }) => {
                         <RegisterPage clientManager={vm.clientManager} />
                       }
                     />
+                    <SentryRoute
+                      path="*"
+                      element={<RoomPage clientManager={vm.clientManager} />}
+                    />
                   </>
                 )}
-                <SentryRoute
-                  path="*"
-                  element={<RoomPage clientManager={vm.clientManager} />}
-                />
               </Routes>
             </Sentry.ErrorBoundary>
           </BackgroundEffectsProvider>

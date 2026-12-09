@@ -48,33 +48,13 @@ test("welcomes a signed-in user", () => {
   expect(screen.getByText("registered as @alice:example.org")).toBeVisible();
 });
 
-test("welcomes a widget's user, who has no client manager", () => {
-  renderHome(
-    {
-      state: "signedIn",
-      client: { getUserId: () => "@bob:example.org" } as MatrixClient,
-      passwordlessUser: false,
-    },
-    null,
-  );
-  expect(screen.getByText("registered as @bob:example.org")).toBeVisible();
-});
-
 test("invites a signed-out user to start a call", () => {
   renderHome({ state: "signedOut" });
   expect(screen.getByText("unauthenticated")).toBeVisible();
 });
 
-test("cannot sign in to a host's session that is signed out", () => {
-  silenceConsoleErrors();
-  renderHome({ state: "signedOut" }, null);
-  expect(screen.getByText("Something went wrong")).toBeVisible();
-  expect(screen.queryByText("unauthenticated")).toBeNull();
-});
-
-function renderHome(
-  state: ClientSessionState,
-  manager: ClientManager | null = {
+function renderHome(state: ClientSessionState): void {
+  const manager: ClientManager = {
     login: vi.fn(),
     register: vi.fn(),
     logout: vi.fn(),
@@ -82,8 +62,8 @@ function renderHome(
     client$: constant(
       state.state === "signedIn" ? (state.client as MatrixClient) : undefined,
     ),
-  },
-): void {
+  };
+
   render(
     <BrowserRouter>
       <ClientContextProvider

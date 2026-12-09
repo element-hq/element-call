@@ -50,7 +50,8 @@ export class AppViewModel {
 
   /**
    * @param clientSession Where the client comes from. SPA js-sdk, EW host, widget.
-   * @param clientManager Null where the session is a host's and not ours to manage.
+   * @param clientManager Null in a widget and in the component, whose session
+   * is not ours to manage.
    */
   public constructor(
     private readonly scope: ObservableScope,

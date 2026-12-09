@@ -34,7 +34,7 @@ import { type ClientManager } from "../state/ClientSession";
 import { createCallMatrixBackend } from "../CallMatrixBackend";
 
 interface Props {
-  /** Null where the session is a host's and not ours to manage. */
+  /** Null in a widget, whose session is not ours to manage. */
   clientManager: ClientManager | null;
 }
 
@@ -196,14 +196,27 @@ export const RoomPage: FC<Props> = ({ clientManager }): ReactNode => {
 
   if (loading) return <LoadingPage />;
   if (!client) {
-    // A host's session cannot be signed in to from here
+    // A widget's session cannot be signed in to from here
     return clientManager === null ? (
-      <ErrorPage error={new Error("The auth view should not be shown without a client manager")} />
+      <ErrorPage
+        error={
+          new Error(
+            "The auth view should not be shown without a client manager",
+          )
+        }
+      />
     ) : (
       <RoomAuthView clientManager={clientManager} />
     );
   }
   // TODO: This doesn't belong here, the app routes need to be reworked
-  if (!roomIdOrAlias) return <HomePage clientManager={clientManager} />;
+  if (!roomIdOrAlias) {
+    // A widget has no home of ours to fall back to
+    return clientManager === null ? (
+      <ErrorPage error={new Error("No room specified")} />
+    ) : (
+      <HomePage clientManager={clientManager} />
+    );
+  }
   return groupCallView();
 };

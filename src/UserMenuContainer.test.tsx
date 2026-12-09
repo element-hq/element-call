@@ -19,7 +19,6 @@ import {
   type ClientManager,
   type ClientSession,
   type ClientSessionState,
-  hostClientSession,
 } from "./state/ClientSession";
 import { constant } from "./state/Behavior";
 import { UserMenuContainer } from "./UserMenuContainer";
@@ -67,14 +66,6 @@ test("leaves for home after logging out of the session", async () => {
   expect(leaveToHome).toHaveBeenCalled();
 });
 
-test("cannot end a session that is not ours", async () => {
-  const leaveToHome = vi.fn();
-  renderMenu(hostClientSession(mockClient()), null, leaveToHome);
-
-  await selectSignOut();
-  expect(leaveToHome).not.toHaveBeenCalled();
-});
-
 async function selectSignOut(): Promise<void> {
   const user = userEvent.setup();
   await user.click(screen.getByTestId("usermenu_open"));
@@ -84,7 +75,7 @@ async function selectSignOut(): Promise<void> {
 
 function renderMenu(
   session: ClientSession,
-  manager: ClientManager | null,
+  manager: ClientManager,
   leaveToHome: (() => void) | null = null,
 ): void {
   render(

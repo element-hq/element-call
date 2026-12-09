@@ -86,7 +86,8 @@ export interface ClientSession {
 
 /**
  * What can be done with a client created in EC (SPA). Widget and host client
- * wont have this, so views take it as a `ClientManager | null` prop.
+ * wont have this, so only the SPA's own pages take it, and `RoomPage`, which
+ * every build serves, takes it as `ClientManager | null`.
  */
 export interface ClientManager {
   /** Signs in to the homeserver with a password, ending any current session. */

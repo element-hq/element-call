@@ -44,8 +44,7 @@ const noClient$ = constant(undefined);
 
 /**
  * The SPA's whole client, for its own pages outside the call view. Undefined
- * while no one is signed in, and wherever the session is a host's (no client
- * manager).
+ * while no one is signed in, and in a widget (no client manager).
  */
 export function useLoggedInSpaClient(
   clientManager: ClientManager | null,

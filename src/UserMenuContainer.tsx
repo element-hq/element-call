@@ -22,8 +22,7 @@ import { UserMenu } from "./UserMenu";
 
 interface Props {
   preventNavigation?: boolean;
-  /** Null when the session is a host's, which Element Call cannot end. */
-  clientManager: ClientManager | null;
+  clientManager: ClientManager;
 }
 
 export const UserMenuContainer: FC<Props> = ({
@@ -36,7 +35,7 @@ export const UserMenuContainer: FC<Props> = ({
   // SPA's whole client
   const suppliedClient = useClient();
   const client = useLoggedInSpaClient(clientManager);
-  const logout = clientManager?.logout;
+  const { logout } = clientManager;
   const session = useClientSessionState();
   const passwordlessUser =
     session.state === "signedIn" && session.passwordlessUser;
@@ -62,7 +61,7 @@ export const UserMenuContainer: FC<Props> = ({
           setSettingsModalOpen(true);
           break;
         case "logout":
-          logout?.()
+          logout()
             .then(() => leaveToHome?.())
             .catch((e) => logger.error("Failed to log out", e));
           break;
