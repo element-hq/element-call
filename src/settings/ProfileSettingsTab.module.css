@@ -12,6 +12,6 @@ Please see LICENSE in the repository root for full details.
   margin-right: auto;
 }
 
-.avatarFieldRow {
-  justify-content: center;
+.avatarField {
+  align-items: center;
 }
