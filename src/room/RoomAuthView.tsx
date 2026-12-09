@@ -9,17 +9,16 @@ import { type FC, useCallback, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Trans, useTranslation } from "react-i18next";
 import { logger } from "matrix-js-sdk/lib/logger";
-import { Button, Heading, Text } from "@vector-im/compound-web";
+import { Form, Heading, Text } from "@vector-im/compound-web";
 
 import styles from "./RoomAuthView.module.css";
 import { Header, HeaderLogo, LeftNav, RightNav } from "../Header";
-import { FieldRow, InputField, ErrorMessage } from "../input/Input";
-import { Form } from "../form/Form";
 import { UserMenuContainer } from "../UserMenuContainer";
 import { useRegisterPasswordlessUser } from "../auth/useRegisterPasswordlessUser";
 import { Config } from "../config/Config";
 import { ExternalLink, Link } from "../button/Link";
 import { useUrlParams } from "../UrlParams";
+import { TranslatedError } from "../TranslatedError";
 
 export const RoomAuthView: FC = () => {
   const { header } = useUrlParams();
@@ -70,19 +69,15 @@ export const RoomAuthView: FC = () => {
           <Heading size="xl" weight="semibold" className={styles.headline}>
             {t("lobby.join_as_guest")}
           </Heading>
-          <Form className={styles.form} onSubmit={onSubmit}>
-            <FieldRow>
-              <InputField
-                id="displayName"
-                name="displayName"
-                label={t("common.display_name")}
-                placeholder={t("common.display_name")}
+          <Form.Root className={styles.form} onSubmit={onSubmit}>
+            <Form.Field name="displayName">
+              <Form.Label>{t("common.display_name")}</Form.Label>
+              <Form.TextControl
                 data-testid="joincall_displayName"
-                type="text"
                 required
                 autoComplete="off"
               />
-            </FieldRow>
+            </Form.Field>
             <Text size="sm">
               <Trans i18nKey="room_auth_view_ssla_caption">
                 By clicking "Join call now", you agree to our{" "}
@@ -92,12 +87,15 @@ export const RoomAuthView: FC = () => {
               </Trans>
             </Text>
             {error && (
-              <FieldRow>
-                <ErrorMessage error={error} />
-              </FieldRow>
+              <Form.Field name="error">
+                <Form.ErrorMessage>
+                  {error instanceof TranslatedError
+                    ? error.translatedMessage
+                    : error.message}
+                </Form.ErrorMessage>
+              </Form.Field>
             )}
-            <Button
-              type="submit"
+            <Form.Submit
               size="lg"
               disabled={loading}
               data-testid="joincall_joincall"
@@ -105,9 +103,9 @@ export const RoomAuthView: FC = () => {
               {loading
                 ? t("common.loading")
                 : t("room_auth_view_continue_button")}
-            </Button>
+            </Form.Submit>
             <div id={recaptchaId} />
-          </Form>
+          </Form.Root>
         </main>
         <Text className={styles.footer}>
           <Trans i18nKey="unauthenticated_view_body">
