@@ -16,9 +16,13 @@ import {
   vi,
 } from "vitest";
 
-import { mockConfig } from "./utils/test";
+import { mockConfig, testScope } from "./utils/test";
 
 const sentryInitSpy = vi.hoisted(() => vi.fn());
+const createStandaloneClientSession$ = vi.hoisted(() => vi.fn());
+vi.mock("./state/StandaloneClientSession", () => ({
+  createStandaloneClientSession$,
+}));
 
 // Place the mock after the spy is defined
 vi.mock("@sentry/react", () => ({
@@ -158,5 +162,31 @@ describe("Initializer", async () => {
         });
       });
     });
+  });
+});
+
+describe("loadStandaloneClientSession", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+    createStandaloneClientSession$.mockReset();
+  });
+
+  it("restores the app's own session", async () => {
+    vi.stubEnv("VITE_PACKAGE", "full");
+    const { loadStandaloneClientSession } = await import("./initializer.tsx");
+    const scope = testScope();
+    const session = {};
+    createStandaloneClientSession$.mockReturnValue(session);
+
+    await expect(loadStandaloneClientSession!(scope)).resolves.toBe(session);
+    expect(createStandaloneClientSession$).toHaveBeenCalledWith(scope);
+  });
+
+  it("is absent from the embedded package", async () => {
+    vi.stubEnv("VITE_PACKAGE", "embedded");
+    const { loadStandaloneClientSession } = await import("./initializer.tsx");
+
+    expect(loadStandaloneClientSession).toBeUndefined();
   });
 });

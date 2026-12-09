@@ -14,16 +14,16 @@ import {
 /** What a call needs of the client beyond the SDK's part. */
 type CallClientPart = Pick<
   MatrixClient,
-  // Reactions and raised hands: decrypting, and lowering a hand
+  // To decrypt reactions and raised hands, and to lower a hand
   | "decryptEventIfNeeded"
   | "redactEvent"
-  // Our own display name and avatar
+  // To show our own display name and avatar
   | "getUser"
-  // Changing them, where the host lets us (`supportsProfileChanges`)
+  // To change them, where the host lets us (`supportsProfileChanges`)
   | "setDisplayName"
   | "setAvatarUrl"
   | "uploadContent"
-  // Developer settings
+  // For the developer settings
   | "doesServerSupportUnstableFeature"
   | "getCrypto"
 >;
@@ -31,14 +31,14 @@ type CallClientPart = Pick<
 /** What a call needs of the room beyond the SDK's part. */
 type CallRoomPart = Pick<
   Room,
-  // The header and the invite link
+  // To show the room in the header and the invite link
   | "name"
   | "getMxcAvatarUrl"
-  // Whether to offer the invite link
+  // Determines whether to offer the invite link
   | "getJoinRule"
-  // Raised hands already in the room
+  // To find the hands already raised in the room
   | "relations"
-  // The encryption system, where no shared key is in use
+  // Determines the encryption system, where no shared key is in use
   | "hasEncryptionStateEvent"
 >;
 

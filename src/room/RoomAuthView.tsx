@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type FC, useCallback, useState } from "react";
+import { type FC, useCallback, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Trans, useTranslation } from "react-i18next";
 import { logger } from "matrix-js-sdk/lib/logger";
@@ -21,19 +21,33 @@ import { type ClientManager } from "../state/ClientSession";
 import { Config } from "../config/Config";
 import { ExternalLink, Link } from "../button/Link";
 import { useUrlParams } from "../UrlParams";
+import { LoadingPage } from "../FullScreenView";
 
 interface Props {
-  /** Null where the session is a host's and not ours to manage. */
-  clientManager: ClientManager | null;
+  clientManager: ClientManager;
 }
 
 export const RoomAuthView: FC<Props> = ({ clientManager }) => {
-  const { header } = useUrlParams();
+  const { header, displayName: urlDisplayName } = useUrlParams();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Error>();
+  const [registeringFromUrl, setRegisteringFromUrl] = useState(
+    Boolean(urlDisplayName),
+  );
 
   const { registerPasswordlessUser, recaptchaId } =
     useRegisterPasswordlessUser(clientManager);
+
+  useEffect(() => {
+    if (!urlDisplayName) return;
+    registerPasswordlessUser(urlDisplayName)
+      .catch((e) => {
+        logger.error("Failed to register passwordless user", e);
+      })
+      .finally(() => {
+        setRegisteringFromUrl(false);
+      });
+  }, [urlDisplayName, registerPasswordlessUser]);
 
   const onSubmit = useCallback(
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -59,6 +73,7 @@ export const RoomAuthView: FC<Props> = ({ clientManager }) => {
   const { t } = useTranslation();
   const location = useLocation();
 
+  if (registeringFromUrl) return <LoadingPage />;
   return (
     <>
       {header === "standard" && (

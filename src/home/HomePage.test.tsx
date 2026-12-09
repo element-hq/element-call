@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { expect, test, vi } from "vitest";
+import { expect, onTestFinished, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { BrowserRouter } from "react-router-dom";
 import { type MatrixClient } from "matrix-js-sdk";
@@ -34,7 +34,7 @@ test("waits for the session to be restored", () => {
 });
 
 test("shows the session's error", () => {
-  vi.spyOn(console, "error").mockImplementation(() => {});
+  silenceConsoleErrors();
   renderHome({ state: "error", error: new Error("Opened elsewhere") });
   expect(screen.getByText("Something went wrong")).toBeVisible();
 });
@@ -66,7 +66,7 @@ test("invites a signed-out user to start a call", () => {
 });
 
 test("cannot sign in to a host's session that is signed out", () => {
-  vi.spyOn(console, "error").mockImplementation(() => {});
+  silenceConsoleErrors();
   renderHome({ state: "signedOut" }, null);
   expect(screen.getByText("Something went wrong")).toBeVisible();
   expect(screen.queryByText("unauthenticated")).toBeNull();
@@ -93,4 +93,10 @@ function renderHome(
       </ClientContextProvider>
     </BrowserRouter>,
   );
+}
+
+function silenceConsoleErrors(): void {
+  // remove stack trace noise from the test output
+  const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+  onTestFinished(() => spy.mockRestore());
 }

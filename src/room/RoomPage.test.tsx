@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { afterEach, expect, test, vi } from "vitest";
+import { afterEach, expect, onTestFinished, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { type MatrixClient } from "matrix-js-sdk";
@@ -13,7 +13,11 @@ import { BehaviorSubject } from "rxjs";
 
 import { RoomPage } from "./RoomPage";
 import { ClientContextProvider } from "../ClientContext";
-import { type ClientSessionState } from "../state/ClientSession";
+import {
+  type ClientManager,
+  type ClientSessionState,
+} from "../state/ClientSession";
+import { constant } from "../state/Behavior";
 import { computeUrlParams, UrlParamsProvider } from "../UrlParams";
 import { useLoadGroupCall } from "./useLoadGroupCall";
 
@@ -23,9 +27,6 @@ vi.mock("./useLoadGroupCall", () => ({
 }));
 vi.mock("./useRoomName", () => ({ useRoomName: () => null }));
 vi.mock("../profile/useProfile", () => ({ useProfile: () => ({}) }));
-vi.mock("../auth/useRegisterPasswordlessUser", () => ({
-  useRegisterPasswordlessUser: () => ({ registerPasswordlessUser }),
-}));
 vi.mock("./RoomAuthView", () => ({
   RoomAuthView: () => <span>room auth view</span>,
 }));
@@ -42,7 +43,6 @@ vi.mock("../CallMatrixBackend", () => ({
   createCallMatrixBackend: () => ({}),
 }));
 
-const registerPasswordlessUser = vi.fn().mockResolvedValue(undefined);
 const room = { roomId: "!room:example.org" };
 
 afterEach(() => vi.clearAllMocks());
@@ -53,14 +53,16 @@ test("waits for the session to be restored", () => {
 });
 
 test("asks a signed-out user to join as a guest", () => {
-  renderRoom({ state: "signedOut" }, "/call");
+  renderRoom({ state: "signedOut" }, "/call", mockManager());
   expect(screen.getByText("room auth view")).toBeVisible();
-  expect(registerPasswordlessUser).not.toHaveBeenCalled();
 });
 
-test("registers a passwordless user when the URL names one", () => {
-  renderRoom({ state: "signedOut" }, "/call", "Alice");
-  expect(registerPasswordlessUser).toHaveBeenCalledWith("Alice");
+test("cannot sign in to a host's session that is signed out", () => {
+  const spy = vi.spyOn(console, "error").mockImplementation(() => {});
+  onTestFinished(() => spy.mockRestore());
+  renderRoom({ state: "signedOut" }, "/call");
+  expect(screen.getByText("Something went wrong")).toBeVisible();
+  expect(screen.queryByText("room auth view")).toBeNull();
 });
 
 test("falls back to the home page without a room", () => {
@@ -90,18 +92,27 @@ function signedIn(passwordlessUser: boolean): ClientSessionState {
   };
 }
 
+function mockManager(): ClientManager {
+  return {
+    login: vi.fn(),
+    register: vi.fn(),
+    logout: vi.fn(),
+    client$: constant(undefined),
+  };
+}
+
 function renderRoom(
   state: ClientSessionState,
   path: string,
-  displayName: string | null = null,
+  manager: ClientManager | null = null,
 ): void {
   render(
     <MemoryRouter initialEntries={[path]}>
-      <UrlParamsProvider value={{ ...computeUrlParams(), displayName }}>
+      <UrlParamsProvider value={computeUrlParams()}>
         <ClientContextProvider
           value={{ state$: new BehaviorSubject<ClientSessionState>(state) }}
         >
-          <RoomPage clientManager={null} />
+          <RoomPage clientManager={manager} />
         </ClientContextProvider>
       </UrlParamsProvider>
     </MemoryRouter>,

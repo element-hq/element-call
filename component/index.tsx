@@ -5,16 +5,13 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-/**
- * EXPERIMENTAL
- *
+/*
  * Element Call as a React component, for an application that wants to show a
- * call inside itself rather than in an iframe.
+ * call inside its react tree directly rather than in an iframe.
  *
- * The host supplies the client and the room to call in; Element Call
- * supplies the call. Everything it would otherwise take from the page it is on
+ * Everything Element Call would otherwise take from the page it is on
  * — the URL, the document body, a Matrix session of its own — comes from the
- * host instead, or is confined to the container it is mounted in.
+ * host instead.
  */
 
 // The element defaults and custom properties every Element Call stylesheet
@@ -253,10 +250,6 @@ export const ElementCall: FC<ElementCallProps> = ({
                     >
                       <Decoration>
                         <TooltipProvider>
-                          {/* The client session: what reads it through
-                          the context (avatars, the encryption system,
-                          rageshakes, the disconnected banner) uses only its
-                          stable methods. */}
                           <ClientProvider session={vm.clientSession}>
                             <MediaDevicesContext value={vm.mediaDevices}>
                               <BackgroundEffectsProvider

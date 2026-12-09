@@ -77,16 +77,6 @@ test("resets the captcha when registration fails", async () => {
   expect(reset).toHaveBeenCalled();
 });
 
-test("cannot register on a session that is not ours", async () => {
-  const { result } = renderHook(() => useRegisterPasswordlessUser(null), {
-    wrapper: wrapper(false),
-  });
-
-  await expect(
-    result.current.registerPasswordlessUser("Alice"),
-  ).rejects.toThrow("This session cannot register");
-});
-
 test("never registers as a widget", async () => {
   const manager = mockManager();
   const { result } = renderHook(() => useRegisterPasswordlessUser(manager), {

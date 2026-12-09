@@ -16,9 +16,9 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import { logger } from "matrix-js-sdk/lib/logger";
 
-import { App, loadStandaloneClientSession } from "./App";
+import { App } from "./App";
 import { init as initRageshake } from "./settings/rageshake";
-import { Initializer } from "./initializer";
+import { Initializer, loadStandaloneClientSession } from "./initializer";
 import { AppViewModel } from "./state/AppViewModel";
 import {
   pendingHostClientSession,

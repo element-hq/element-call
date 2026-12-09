@@ -6,14 +6,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import {
-  type FC,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-  useRef,
-} from "react";
+import { type FC, useEffect, useMemo, type ReactNode, useRef } from "react";
 import { type MatrixClient, type MatrixError } from "matrix-js-sdk";
 import { logger } from "matrix-js-sdk/lib/logger";
 import { Trans, useTranslation } from "react-i18next";
@@ -28,7 +21,6 @@ import { ErrorPage, FullScreenView, LoadingPage } from "../FullScreenView";
 import { RoomAuthView } from "./RoomAuthView";
 import { CallView } from "./CallView";
 import { useRoomIdentifier, useUrlParams } from "../UrlParams";
-import { useRegisterPasswordlessUser } from "../auth/useRegisterPasswordlessUser";
 import { HomePage } from "../home/HomePage";
 import { CallTerminatedMessage, useLoadGroupCall } from "./useLoadGroupCall";
 import { KnockLobbyView } from "./KnockLobbyView";
@@ -47,8 +39,7 @@ interface Props {
 }
 
 export const RoomPage: FC<Props> = ({ clientManager }): ReactNode => {
-  const urlParams = useUrlParams();
-  const { confineToRoom, preload, header, displayName, skipLobby } = urlParams;
+  const { confineToRoom, preload, header, skipLobby } = useUrlParams();
   const { t } = useTranslation();
   const { roomAlias, roomId, viaServers } = useRoomIdentifier();
 
@@ -56,10 +47,6 @@ export const RoomPage: FC<Props> = ({ clientManager }): ReactNode => {
   if (!roomIdOrAlias) {
     logger.error("No room specified");
   }
-
-  const { registerPasswordlessUser } =
-    useRegisterPasswordlessUser(clientManager);
-  const [isRegistering, setIsRegistering] = useState(false);
 
   const spaClient = useLoggedInSpaClient(clientManager);
   const suppliedClient = useClient();
@@ -73,7 +60,6 @@ export const RoomPage: FC<Props> = ({ clientManager }): ReactNode => {
   const loading = session.state === "loading";
   const passwordlessUser =
     session.state === "signedIn" && session.passwordlessUser;
-  const authenticated = client !== undefined;
   const { avatarUrl, displayName: userDisplayName } = useProfile(client);
 
   const groupCallState = useLoadGroupCall(client, roomIdOrAlias, viaServers);
@@ -96,28 +82,6 @@ export const RoomPage: FC<Props> = ({ clientManager }): ReactNode => {
         ? groupCallState.roomSummary.name
         : undefined),
   );
-
-  useEffect(() => {
-    // If we've finished loading, are not already authed and we've been given a display name as
-    // a URL param, automatically register a passwordless user
-    if (!loading && !authenticated && displayName && !urlParams.isWidget) {
-      setIsRegistering(true);
-      registerPasswordlessUser(displayName)
-        .catch((e) => {
-          logger.error("Failed to register passwordless user", e);
-        })
-        .finally(() => {
-          setIsRegistering(false);
-        });
-    }
-  }, [
-    loading,
-    authenticated,
-    displayName,
-    urlParams.isWidget,
-    setIsRegistering,
-    registerPasswordlessUser,
-  ]);
 
   const [optInAnalytics, setOptInAnalytics] = useOptInAnalytics();
   useEffect(() => {
@@ -230,8 +194,15 @@ export const RoomPage: FC<Props> = ({ clientManager }): ReactNode => {
     }
   };
 
-  if (loading || isRegistering) return <LoadingPage />;
-  if (!client) return <RoomAuthView clientManager={clientManager} />;
+  if (loading) return <LoadingPage />;
+  if (!client) {
+    // A host's session cannot be signed in to from here
+    return clientManager === null ? (
+      <ErrorPage error={new Error("The auth view should not be shown without a client manager")} />
+    ) : (
+      <RoomAuthView clientManager={clientManager} />
+    );
+  }
   // TODO: This doesn't belong here, the app routes need to be reworked
   if (!roomIdOrAlias) return <HomePage clientManager={clientManager} />;
   return groupCallView();

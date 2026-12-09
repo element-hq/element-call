@@ -20,22 +20,15 @@ interface UseRegisterPasswordlessUserType {
   recaptchaId?: string;
 }
 
-/**
- * @param clientManager Null in the widget, which never registers anyone.
- */
-export function useRegisterPasswordlessUser(
-  clientManager: ClientManager | null,
-): UseRegisterPasswordlessUserType {
-  const register = clientManager?.register;
+export function useRegisterPasswordlessUser({
+  register,
+}: ClientManager): UseRegisterPasswordlessUserType {
   const { isWidget } = useUrlParams();
   const { privacyPolicyUrl, recaptchaKey } = useRegistrationTerms();
   const { execute, reset, recaptchaId } = useRecaptcha(recaptchaKey);
 
   const registerPasswordlessUser = useCallback(
     async (displayName: string) => {
-      if (!register) {
-        throw new Error("This session cannot register");
-      }
       if (isWidget) {
         throw new Error(
           "Registration was skipped: We should never try to register password-less user in embedded mode.",
