@@ -8,6 +8,7 @@ Please see LICENSE in the repository root for full details.
 import { expect, type Page, test } from "@playwright/test";
 
 import { widgetTest } from "../fixtures/widget-user.ts";
+import { SpaHelpers } from "../spa-helpers.ts";
 import { HOST1, TestHelpers } from "./test-helpers.ts";
 
 const sfuUrl = "wss://matrix-rtc.m.localhost/livekit/sfu";
@@ -30,7 +31,9 @@ widgetTest(
     ]);
 
     // Host advertises a url transport, guest still advertises a legacy one
-    await advertiseTransport(host.page, {
+    // Element Web fetches the transports on the widget's behalf, so rerouting
+    // them on its page reaches the widget too
+    await SpaHelpers.advertiseTransport(host.page, {
       type: "livekit",
       url: sfuUrl,
     });
@@ -68,22 +71,6 @@ widgetTest(
     expect(guestFlows).toEqual(new Set(["service-legacy", "cs-api"]));
   },
 );
-
-/**
- * Replaces the transports the homeserver advertises to this page, including
- * to the widget host, which fetches them on the widget's behalf. The real
- * response is fetched first so its CORS headers carry over.
- */
-async function advertiseTransport(
-  page: Page,
-  transport: { type: "livekit"; url?: string; livekit_service_url?: string },
-): Promise<void> {
-  await page.route("**/org.matrix.msc4143/rtc/transports", async (route) => {
-    if (route.request().method() !== "GET") return route.continue();
-    const response = await route.fetch();
-    await route.fulfill({ response, json: { rtc_transports: [transport] } });
-  });
-}
 
 /** Records which token endpoints the page's widget asks. */
 function recordFlows(page: Page): Set<Flow> {

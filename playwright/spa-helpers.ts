@@ -130,6 +130,34 @@ async function disableLeaveDelegation(page: Page): Promise<void> {
   );
 }
 
+export interface Transport {
+  type: "livekit";
+  url?: string;
+  livekit_service_url?: string;
+}
+
+export const legacyTransport: Transport = {
+  type: "livekit",
+  livekit_service_url: "https://matrix-rtc.m.localhost/livekit/jwt",
+};
+
+/**
+ * Replaces the transports the homeserver advertises to this page. The real
+ * response is fetched first so its CORS headers carry over.
+ *
+ * Must be installed before the page loads the app.
+ */
+async function advertiseTransport(
+  page: Page,
+  transport: Transport,
+): Promise<void> {
+  await page.route("**/org.matrix.msc4143/rtc/transports", async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { rtc_transports: [transport] } });
+  });
+}
+
 /**
  * Expect a certain number of video tiles to be present and visible.
  */
@@ -153,5 +181,6 @@ export const SpaHelpers = {
   getCallInviteLink,
   joinCallFromInviteLink,
   disableLeaveDelegation,
+  advertiseTransport,
   expectVideoTilesCount,
 };

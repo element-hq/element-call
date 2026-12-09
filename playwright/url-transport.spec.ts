@@ -7,11 +7,11 @@ Please see LICENSE in the repository root for full details.
 
 import { expect, type Page, test } from "@playwright/test";
 
-import { SpaHelpers } from "./spa-helpers";
+import { legacyTransport, SpaHelpers, type Transport } from "./spa-helpers";
 import { type RtcMode } from "./widget/test-helpers.ts";
 
 const sfuUrl = "wss://matrix-rtc.m.localhost/livekit/sfu";
-const serviceUrl = "https://matrix-rtc.m.localhost/livekit/jwt";
+const serviceUrl = legacyTransport.livekit_service_url;
 
 const otherHomeserver = {
   base_url: "https://synapse.othersite.m.localhost",
@@ -19,15 +19,9 @@ const otherHomeserver = {
 };
 const otherSfuUrl = "wss://matrix-rtc.othersite.m.localhost/livekit/sfu";
 
-interface Transport {
-  type: "livekit";
-  url?: string;
-  livekit_service_url?: string;
-}
-
 /**
  * The transport shapes a homeserver may advertise while migrating to the
- * latest MSC4195. `legacy` is what the e2e Synapse advertises on its own.
+ * latest MSC4195.
  */
 const shapes = {
   url: { type: "livekit", url: sfuUrl },
@@ -36,8 +30,8 @@ const shapes = {
     url: sfuUrl,
     livekit_service_url: serviceUrl,
   },
-  legacy: null,
-} satisfies Record<string, Transport | null>;
+  legacy: legacyTransport,
+} satisfies Record<string, Transport>;
 type Shape = keyof typeof shapes;
 
 /** Which endpoint a page asks for its SFU tokens. */
@@ -98,7 +92,7 @@ for (const { hostShape, guestShape, mode, hostFlows, guestFlows } of cases) {
     skipOnFirefox(browserName);
 
     // The host starts the call.
-    await advertiseTransport(page, shapes[hostShape]);
+    await SpaHelpers.advertiseTransport(page, shapes[hostShape]);
     const hostRequests = recordAuthRequests(page);
     await page.goto("/");
     await SpaHelpers.createCall(page, "Androl", "HelloCall", true, mode);
@@ -107,7 +101,7 @@ for (const { hostShape, guestShape, mode, hostFlows, guestFlows } of cases) {
     // The guest joins.
     const guestContext = await browser.newContext();
     const guestPage = await guestContext.newPage();
-    await advertiseTransport(guestPage, shapes[guestShape]);
+    await SpaHelpers.advertiseTransport(guestPage, shapes[guestShape]);
     const guestRequests = recordAuthRequests(guestPage);
     await SpaHelpers.joinCallFromInviteLink(
       guestPage,
@@ -146,7 +140,7 @@ test("Publisher shows an error when the homeserver lacks MSC4195", async ({
 
   // The host tries to start a call with only the C-S transport shape available but
   // their C-S requests fail.
-  await advertiseTransport(page, shapes.url);
+  await SpaHelpers.advertiseTransport(page, shapes.url);
   await rejectCsApiTokens(page);
   await page.goto("/");
   await SpaHelpers.createCall(page, "Androl", "HelloCall", true);
@@ -170,7 +164,7 @@ test("Falls back to the JWT service for a url+legacy transport when the homeserv
   skipOnFirefox(browserName);
 
   // The host starts the call; its C-S requests fail.
-  await advertiseTransport(page, shapes["url+legacy"]);
+  await SpaHelpers.advertiseTransport(page, shapes["url+legacy"]);
   await rejectCsApiTokens(page);
   const hostRequests = recordAuthRequests(page);
   await page.goto("/");
@@ -180,7 +174,7 @@ test("Falls back to the JWT service for a url+legacy transport when the homeserv
   // The guest joins, and its C-S requests fail as well.
   const guestContext = await browser.newContext();
   const guestPage = await guestContext.newPage();
-  await advertiseTransport(guestPage, shapes["url+legacy"]);
+  await SpaHelpers.advertiseTransport(guestPage, shapes["url+legacy"]);
   await rejectCsApiTokens(guestPage);
   const guestRequests = recordAuthRequests(guestPage);
   await SpaHelpers.joinCallFromInviteLink(guestPage, inviteLink, "Pevara");
@@ -218,7 +212,7 @@ test("Group call with all possible transport shapes at once", async ({
   skipOnFirefox(browserName);
 
   // The host starts the call with a url transport.
-  await advertiseTransport(page, shapes.url);
+  await SpaHelpers.advertiseTransport(page, shapes.url);
   await page.goto("/");
   await SpaHelpers.createCall(page, "Alice", "HelloCall", true);
   const inviteLink = await SpaHelpers.getCallInviteLink(page);
@@ -226,13 +220,13 @@ test("Group call with all possible transport shapes at once", async ({
   // The guest with a legacy transport joins.
   const bobContext = await browser.newContext();
   const bobPage = await bobContext.newPage();
-  await advertiseTransport(bobPage, shapes.legacy);
+  await SpaHelpers.advertiseTransport(bobPage, shapes.legacy);
   await SpaHelpers.joinCallFromInviteLink(bobPage, inviteLink, "Bob");
 
   // The guest with a url+legacy transport joins.
   const carolContext = await browser.newContext();
   const carolPage = await carolContext.newPage();
-  await advertiseTransport(carolPage, shapes["url+legacy"]);
+  await SpaHelpers.advertiseTransport(carolPage, shapes["url+legacy"]);
   await SpaHelpers.joinCallFromInviteLink(carolPage, inviteLink, "Carol");
 
   // Wait for the call to connect and render.
@@ -259,7 +253,7 @@ for (const { shape, via } of delegationCases) {
     skipOnFirefox(browserName);
 
     // The host starts the call.
-    await advertiseTransport(page, shapes[shape]);
+    await SpaHelpers.advertiseTransport(page, shapes[shape]);
     await page.goto("/");
     await SpaHelpers.createCall(page, "Androl", "HelloCall", true);
     const inviteLink = await SpaHelpers.getCallInviteLink(page);
@@ -267,7 +261,7 @@ for (const { shape, via } of delegationCases) {
     // The guest joins.
     const guestContext = await browser.newContext();
     const guestPage = await guestContext.newPage();
-    await advertiseTransport(guestPage, shapes[shape]);
+    await SpaHelpers.advertiseTransport(guestPage, shapes[shape]);
     const delayedLeave = recordDelayedLeave(guestPage);
     const delegations = recordDelegations(guestPage);
     await SpaHelpers.joinCallFromInviteLink(guestPage, inviteLink, "Pevara");
@@ -320,7 +314,10 @@ test("Subscribers get tokens for a remote homeserver's SFU over federation", asy
 
   // The host lives on the other homeserver and publishes on its SFU.
   await useHomeserver(page, otherHomeserver);
-  await advertiseTransport(page, { type: "livekit", url: otherSfuUrl });
+  await SpaHelpers.advertiseTransport(page, {
+    type: "livekit",
+    url: otherSfuUrl,
+  });
   const hostRequests = recordAuthRequests(page);
   await page.goto("/");
   await SpaHelpers.createCall(page, "Androl", "HelloCall", true);
@@ -329,7 +326,7 @@ test("Subscribers get tokens for a remote homeserver's SFU over federation", asy
   // The guest lives on the default homeserver and joins over federation.
   const guestContext = await browser.newContext();
   const guestPage = await guestContext.newPage();
-  await advertiseTransport(guestPage, shapes.url);
+  await SpaHelpers.advertiseTransport(guestPage, shapes.url);
   const guestRequests = recordAuthRequests(guestPage);
   await SpaHelpers.joinCallFromInviteLink(
     guestPage,
@@ -384,22 +381,6 @@ async function useHomeserver(
  */
 function flowsOf(requests: AuthRequest[]): Set<Flow> {
   return new Set(requests.map((r) => r.flow));
-}
-
-/**
- * Replaces the transports the homeserver advertises to this page. The real
- * response is fetched first so its CORS headers carry over.
- */
-async function advertiseTransport(
-  page: Page,
-  transport: Transport | null,
-): Promise<void> {
-  if (transport === null) return;
-  await page.route("**/org.matrix.msc4143/rtc/transports", async (route) => {
-    if (route.request().method() !== "GET") return route.continue();
-    const response = await route.fetch();
-    await route.fulfill({ response, json: { rtc_transports: [transport] } });
-  });
 }
 
 /**
