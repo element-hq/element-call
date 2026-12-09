@@ -3,9 +3,13 @@ networks:
 
 services:
   auth-service:
-    image: ghcr.io/element-hq/lk-jwt-service:0.10.0
+    image: ghcr.io/element-hq/lk-jwt-service:0.11.0
     pull_policy: always
-    hostname: auth-server
+    # Shares nginx's network namespace. lk-jwt-service 0.11.0 resolves any
+    # *.localhost name to loopback instead of asking Docker's DNS, so its
+    # federation requests to the homeservers only reach nginx if loopback is
+    # nginx.
+    network_mode: service:nginx
     environment:
       - LIVEKIT_JWT_PORT=6080
       - LIVEKIT_URL=wss://matrix-rtc.m.localhost/livekit/sfu
@@ -14,7 +18,6 @@ services:
       # If the configured homeserver runs on localhost, it'll probably be using
       # a self-signed certificate
       - LIVEKIT_INSECURE_SKIP_VERIFY_TLS=YES_I_KNOW_WHAT_I_AM_DOING
-      - LIVEKIT_FULL_ACCESS_HOMESERVERS=*
       # Registers this instance as an application service on the main homeserver
       - LIVEKIT_AS_REGISTRATION_FILE=/etc/lk-jwt-service/app-service.yaml
       - LIVEKIT_HS_SERVER_NAME=synapse.m.localhost
@@ -26,16 +29,15 @@ services:
     deploy:
       restart_policy:
         condition: on-failure
-    ports:
-      # HOST_PORT:CONTAINER_PORT
-      - 6080:6080
-    networks:
-      - ecbackend
 
   auth-service-1:
-    image: ghcr.io/element-hq/lk-jwt-service:0.10.0
+    image: ghcr.io/element-hq/lk-jwt-service:0.11.0
     pull_policy: always
-    hostname: auth-server-1
+    # Shares nginx's network namespace. lk-jwt-service 0.11.0 resolves any
+    # *.localhost name to loopback instead of asking Docker's DNS, so its
+    # federation requests to the homeservers only reach nginx if loopback is
+    # nginx.
+    network_mode: service:nginx
     environment:
       - LIVEKIT_JWT_PORT=16080
       - LIVEKIT_URL=wss://matrix-rtc.othersite.m.localhost/livekit/sfu
@@ -44,7 +46,6 @@ services:
       # If the configured homeserver runs on localhost, it'll probably be using
       # a self-signed certificate
       - LIVEKIT_INSECURE_SKIP_VERIFY_TLS=YES_I_KNOW_WHAT_I_AM_DOING
-      - LIVEKIT_FULL_ACCESS_HOMESERVERS=*
       # Registers this instance as an application service on the other homeserver.
       - LIVEKIT_AS_REGISTRATION_FILE=/etc/lk-jwt-service/app-service.yaml
       - LIVEKIT_HS_SERVER_NAME=synapse.othersite.m.localhost
@@ -56,11 +57,6 @@ services:
     deploy:
       restart_policy:
         condition: on-failure
-    ports:
-      # HOST_PORT:CONTAINER_PORT
-      - 16080:16080
-    networks:
-      - ecbackend
 
   livekit:
     image: livekit/livekit-server:v1.13.11
@@ -192,10 +188,14 @@ services:
       - "8008:80"
       - "4443:443"
       - "8448:8448"
+      # The authorisation services, which share this network namespace
+      - "6080:6080"
+      - "16080:16080"
     extra_hosts:
       - "host.docker.internal:host-gateway"
       - "auth-server:127.0.0.1"
       - "auth-server-1:127.0.0.1"
+      - "auth-service-1:127.0.0.1"
     depends_on:
       - synapse
     networks:
@@ -205,3 +205,6 @@ services:
           - synapse.othersite.m.localhost
           - matrix-rtc.m.localhost
           - matrix-rtc.othersite.m.localhost
+          # Where the homeservers reach their authorisation service
+          - auth-server
+          - auth-server-1
