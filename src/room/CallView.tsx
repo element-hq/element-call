@@ -151,7 +151,7 @@ export const CallView: FC<Props> = ({
   // rebuilt.
   const [joined, setJoined] = useState(false);
   const muteStates = useMuteStates();
-  const e2eeSystem = useRoomEncryptionSystem(backend.roomId);
+  const e2eeSystem = useRoomEncryptionSystem(backend);
 
   // One slot for every join of this call: leaving and joining again, to
   // reconnect or from the lobby, happens on the same one
@@ -259,6 +259,8 @@ interface LoadedProps extends Omit<Props, "rtcSession" | "backend"> {
     | "_unstable_getStickyEvents"
     | "getLiveTimeline"
     | "relations"
+    // Determines the invite link's encryption system
+    | "hasEncryptionStateEvent"
     // `on`/`off`, to listen for:
     // - `RoomEvent.Name` (room name)
     // - `RoomStateEvent.Update` and `RoomEvent.CurrentStateUpdated` (avatar

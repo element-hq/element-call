@@ -39,6 +39,8 @@ import {
   PosthogAnalytics,
 } from "./analytics/PosthogAnalytics.ts";
 import { i18n, languageOfLocalePath } from "./utils/i18n.ts";
+import { type ClientManager, type ClientSession } from "./state/ClientSession";
+import { type ObservableScope } from "./state/ObservableScope";
 
 // This generates a map of locale names to their URL (based on import.meta.url), which looks like this:
 // {
@@ -121,6 +123,21 @@ export function analyticsConfigFromEnvironment(): AnalyticsConfig {
         }),
   };
 }
+
+// Element Call's own session, for when no host supplies a client.
+// - Imported on demand, so that a widget, which gets its client from the host,
+//   never downloads it.
+// - None in the embedded package, which only runs as a widget: the constant
+//   condition lets its build drop the client setup and the store worker.
+export const loadStandaloneClientSession:
+  | ((scope: ObservableScope) => Promise<ClientSession & ClientManager>)
+  | undefined =
+  import.meta.env.VITE_PACKAGE === "embedded"
+    ? undefined
+    : async (scope) =>
+        (
+          await import("./state/StandaloneClientSession")
+        ).createStandaloneClientSession$(scope);
 
 enum LoadState {
   None,

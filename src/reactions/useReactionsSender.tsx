@@ -21,7 +21,7 @@ import {
 } from "react";
 import { logger } from "matrix-js-sdk/lib/logger";
 
-import { useClientState } from "../ClientContext";
+import { useHostBridge } from "../HostBridge";
 import { ElementCallReactionEventType, type ReactionOption } from ".";
 import { type CallViewModel } from "../state/CallViewModel/CallViewModel";
 import { useBehavior } from "../useBehavior";
@@ -72,9 +72,7 @@ export const ReactionsSenderProvider = ({
   /** Our own membership, which the reactions relate to, and the current reactions. */
   vm: CallViewModel;
 }): JSX.Element => {
-  const clientState = useClientState();
-  const supportsReactions =
-    clientState?.state === "valid" && clientState.supportedFeatures.reactions;
+  const { supportsReactions } = useHostBridge();
   const myMembershipIdentifier = `${client.getUserId()}:${client.getDeviceId()}`;
 
   const localMember = useBehavior(vm.localMember$);

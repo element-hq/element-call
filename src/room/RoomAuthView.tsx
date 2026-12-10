@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type FC, useCallback, useState } from "react";
+import { type FC, useCallback, useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { Trans, useTranslation } from "react-i18next";
 import { logger } from "matrix-js-sdk/lib/logger";
@@ -17,17 +17,37 @@ import { FieldRow, InputField, ErrorMessage } from "../input/Input";
 import { Form } from "../form/Form";
 import { UserMenuContainer } from "../UserMenuContainer";
 import { useRegisterPasswordlessUser } from "../auth/useRegisterPasswordlessUser";
+import { type ClientManager } from "../state/ClientSession";
 import { Config } from "../config/Config";
 import { ExternalLink, Link } from "../button/Link";
 import { useUrlParams } from "../UrlParams";
+import { LoadingPage } from "../FullScreenView";
 
-export const RoomAuthView: FC = () => {
-  const { header } = useUrlParams();
+interface Props {
+  clientManager: ClientManager;
+}
+
+export const RoomAuthView: FC<Props> = ({ clientManager }) => {
+  const { header, displayName: urlDisplayName } = useUrlParams();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Error>();
+  const [registeringFromUrl, setRegisteringFromUrl] = useState(
+    Boolean(urlDisplayName),
+  );
 
   const { registerPasswordlessUser, recaptchaId } =
-    useRegisterPasswordlessUser();
+    useRegisterPasswordlessUser(clientManager);
+
+  useEffect(() => {
+    if (!urlDisplayName) return;
+    registerPasswordlessUser(urlDisplayName)
+      .catch((e) => {
+        logger.error("Failed to register passwordless user", e);
+      })
+      .finally(() => {
+        setRegisteringFromUrl(false);
+      });
+  }, [urlDisplayName, registerPasswordlessUser]);
 
   const onSubmit = useCallback(
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment
@@ -53,6 +73,7 @@ export const RoomAuthView: FC = () => {
   const { t } = useTranslation();
   const location = useLocation();
 
+  if (registeringFromUrl) return <LoadingPage />;
   return (
     <>
       {header === "standard" && (
@@ -61,7 +82,10 @@ export const RoomAuthView: FC = () => {
             <HeaderLogo />
           </LeftNav>
           <RightNav>
-            <UserMenuContainer preventNavigation />
+            <UserMenuContainer
+              preventNavigation
+              clientManager={clientManager}
+            />
           </RightNav>
         </Header>
       )}

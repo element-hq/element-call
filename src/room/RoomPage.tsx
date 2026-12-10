@@ -6,25 +6,21 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import {
-  type FC,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-  useRef,
-} from "react";
-import { type MatrixError } from "matrix-js-sdk";
+import { type FC, useEffect, useMemo, type ReactNode, useRef } from "react";
+import { type MatrixClient, type MatrixError } from "matrix-js-sdk";
 import { logger } from "matrix-js-sdk/lib/logger";
 import { Trans, useTranslation } from "react-i18next";
 import { UnknownSolidIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 
-import { useClientLegacy } from "../ClientContext";
+import {
+  useClient,
+  useClientSessionState,
+  useLoggedInSpaClient,
+} from "../ClientContext";
 import { ErrorPage, FullScreenView, LoadingPage } from "../FullScreenView";
 import { RoomAuthView } from "./RoomAuthView";
 import { CallView } from "./CallView";
 import { useRoomIdentifier, useUrlParams } from "../UrlParams";
-import { useRegisterPasswordlessUser } from "../auth/useRegisterPasswordlessUser";
 import { HomePage } from "../home/HomePage";
 import { CallTerminatedMessage, useLoadGroupCall } from "./useLoadGroupCall";
 import { KnockLobbyView } from "./KnockLobbyView";
@@ -34,11 +30,16 @@ import { Link } from "../button/Link";
 import { ErrorView } from "../ErrorView";
 import { usePageTitle } from "../usePageTitle";
 import { useRoomName } from "./useRoomName";
+import { type ClientManager } from "../state/ClientSession";
 import { createCallMatrixBackend } from "../CallMatrixBackend";
 
-export const RoomPage: FC = (): ReactNode => {
-  const urlParams = useUrlParams();
-  const { confineToRoom, preload, header, displayName, skipLobby } = urlParams;
+interface Props {
+  /** Null in a widget, whose session is not ours to manage. */
+  clientManager: ClientManager | null;
+}
+
+export const RoomPage: FC<Props> = ({ clientManager }): ReactNode => {
+  const { confineToRoom, preload, header, skipLobby } = useUrlParams();
   const { t } = useTranslation();
   const { roomAlias, roomId, viaServers } = useRoomIdentifier();
 
@@ -47,11 +48,18 @@ export const RoomPage: FC = (): ReactNode => {
     logger.error("No room specified");
   }
 
-  const { registerPasswordlessUser } = useRegisterPasswordlessUser();
-  const [isRegistering, setIsRegistering] = useState(false);
-
-  const { loading, authenticated, client, error, passwordlessUser } =
-    useClientLegacy();
+  const spaClient = useLoggedInSpaClient(clientManager);
+  const suppliedClient = useClient();
+  // STOP GAP: a widget has no client manager, but its client is a whole one
+  // from our own js-sdk, which the group call loading and the backend need.
+  const client =
+    clientManager !== null
+      ? spaClient
+      : (suppliedClient as MatrixClient | undefined);
+  const session = useClientSessionState();
+  const loading = session.state === "loading";
+  const passwordlessUser =
+    session.state === "signedIn" && session.passwordlessUser;
   const { avatarUrl, displayName: userDisplayName } = useProfile(client);
 
   const groupCallState = useLoadGroupCall(client, roomIdOrAlias, viaServers);
@@ -74,28 +82,6 @@ export const RoomPage: FC = (): ReactNode => {
         ? groupCallState.roomSummary.name
         : undefined),
   );
-
-  useEffect(() => {
-    // If we've finished loading, are not already authed and we've been given a display name as
-    // a URL param, automatically register a passwordless user
-    if (!loading && !authenticated && displayName && !urlParams.isWidget) {
-      setIsRegistering(true);
-      registerPasswordlessUser(displayName)
-        .catch((e) => {
-          logger.error("Failed to register passwordless user", e);
-        })
-        .finally(() => {
-          setIsRegistering(false);
-        });
-    }
-  }, [
-    loading,
-    authenticated,
-    displayName,
-    urlParams.isWidget,
-    setIsRegistering,
-    registerPasswordlessUser,
-  ]);
 
   const [optInAnalytics, setOptInAnalytics] = useOptInAnalytics();
   useEffect(() => {
@@ -208,10 +194,29 @@ export const RoomPage: FC = (): ReactNode => {
     }
   };
 
-  if (loading || isRegistering) return <LoadingPage />;
-  if (error) return <ErrorPage error={error} />;
-  if (!client) return <RoomAuthView />;
+  if (loading) return <LoadingPage />;
+  if (!client) {
+    // A widget's session cannot be signed in to from here
+    return clientManager === null ? (
+      <ErrorPage
+        error={
+          new Error(
+            "The auth view should not be shown without a client manager",
+          )
+        }
+      />
+    ) : (
+      <RoomAuthView clientManager={clientManager} />
+    );
+  }
   // TODO: This doesn't belong here, the app routes need to be reworked
-  if (!roomIdOrAlias) return <HomePage />;
+  if (!roomIdOrAlias) {
+    // A widget has no home of ours to fall back to
+    return clientManager === null ? (
+      <ErrorPage error={new Error("No room specified")} />
+    ) : (
+      <HomePage clientManager={clientManager} />
+    );
+  }
   return groupCallView();
 };
