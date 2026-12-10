@@ -18,7 +18,7 @@ import {
   type ReactNode,
 } from "react";
 import useMeasure from "react-use-measure";
-import { type BehaviorSubject, type Observable } from "rxjs";
+import { type BehaviorSubject, filter, type Observable, skip } from "rxjs";
 import classNames from "classnames";
 import { logger as rootLogger } from "matrix-js-sdk/lib/logger";
 import { useTranslation } from "react-i18next";
@@ -26,8 +26,10 @@ import { useTranslation } from "react-i18next";
 import { Header, LeftNav, RightNav, RoomHeaderInfo } from "../Header";
 import { HeaderStyle, useUrlParams } from "../UrlParams";
 import { useCallViewKeyboardShortcuts } from "../useCallViewKeyboardShortcuts";
+import { useAnnouncement } from "../useAnnouncement";
 import { useHostBridge } from "../HostBridge.ts";
 import { useRootElement } from "../RootElementContext";
+import { platform } from "../Platform";
 import { observeElementSize$ } from "../utils/elementSize";
 import styles from "./InCallView.module.css";
 import { GridTile } from "../tile/GridTile";
@@ -126,6 +128,11 @@ import { CallFooter, type FooterSnapshot } from "../components/CallFooter.tsx";
 import { SettingsIconButton } from "../button/Button.tsx";
 import { createCallFooterViewModel } from "../components/CallFooterViewModel.tsx";
 import { createDeveloperSettingsTabViewModel } from "../settings/DeveloperSettingsTabViewModel.ts";
+import {
+  LowBandwidthIndicator,
+  type LowBandwidthIndicatorSnapshot,
+} from "../components/LowBandwidthIndicator.tsx";
+import { createLowBandwidthIndicatorViewModel } from "../components/LowBandwidthIndicatorViewModel.ts";
 import { type DeveloperSettingsSnapshot } from "../settings/DeveloperSettingsTab.tsx";
 import { type ViewModel } from "../state/ViewModel.ts";
 import { RingingStatus } from "../tile/RingingStatus.tsx";
@@ -140,7 +147,11 @@ declare module "react" {
 
 export interface ActiveCallProps extends Omit<
   InCallViewProps,
-  "vm" | "footerVm" | "developerSettingsVm" | "lowBandwidthModeVm"
+  | "vm"
+  | "footerVm"
+  | "developerSettingsVm"
+  | "lowBandwidthModeVm"
+  | "lowBandwidthIndicatorVm"
 > {
   client: Pick<
     MatrixClient,
@@ -215,6 +226,8 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
   );
   const [developerSettingsVm, setDeveloperSettingsVm] =
     useState<ViewModel<DeveloperSettingsSnapshot> | null>(null);
+  const [lowBandwidthIndicatorVm, setLowBandwidthIndicatorVm] =
+    useState<ViewModel<LowBandwidthIndicatorSnapshot> | null>(null);
 
   const urlParams = useUrlParams();
   const hostBridge = useHostBridge();
@@ -313,6 +326,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
       scope,
       vm,
       props.muteStates,
+      props.lowBandwidth$,
       mediaDevices,
       backgroundEffectsState$,
       `${props.client.getUserId()}:${props.client.getDeviceId()}`,
@@ -320,6 +334,14 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
     );
     setFooterVm(footerVm);
     setDeveloperSettingsVm(createDeveloperSettingsTabViewModel(scope, vm));
+    setLowBandwidthIndicatorVm(
+      createLowBandwidthIndicatorViewModel(
+        scope,
+        props.lowBandwidth$,
+        vm.layout$,
+        { showControls: urlParams.showControls, platform },
+      ),
+    );
 
     return (): void => {
       scope.end();
@@ -345,6 +367,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
   if (vm === null) return null;
   if (footerVm === null) return null;
   if (developerSettingsVm === null) return null;
+  if (lowBandwidthIndicatorVm === null) return null;
 
   return (
     <ReactionsSenderProvider
@@ -358,6 +381,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
         footerVm={footerVm}
         developerSettingsVm={developerSettingsVm}
         lowBandwidthModeVm={lowBandwidthModeVm}
+        lowBandwidthIndicatorVm={lowBandwidthIndicatorVm}
       />
     </ReactionsSenderProvider>
   );
@@ -369,6 +393,7 @@ export interface InCallViewProps {
   footerVm: ViewModel<FooterSnapshot>;
   developerSettingsVm: ViewModel<DeveloperSettingsSnapshot>;
   lowBandwidthModeVm: ViewModel<LowBandwidthSwitchSnapshot>;
+  lowBandwidthIndicatorVm: ViewModel<LowBandwidthIndicatorSnapshot>;
   matrixInfo: MatrixInfo;
   matrixRoom: Pick<MatrixRoom, "roomId">;
   muteStates: MuteStates;
@@ -381,6 +406,7 @@ export const InCallView: FC<InCallViewProps> = ({
   footerVm,
   developerSettingsVm,
   lowBandwidthModeVm,
+  lowBandwidthIndicatorVm,
   matrixInfo,
   matrixRoom,
   muteStates,
@@ -418,10 +444,26 @@ export const InCallView: FC<InCallViewProps> = ({
   const toggleAudio = useBehavior(muteStates.audio.toggle$);
   const toggleVideo = useBehavior(muteStates.video.toggle$);
   const setAudioEnabled = useBehavior(muteStates.audio.setEnabled$);
+  const cameraMenuVm = useBehavior(footerVm.cameraMenuVm$);
+  const cameraUnavailable = useBehavior(cameraMenuVm.unavailableReason$);
+  const [liveRegion, announce] = useAnnouncement();
+  // The shortcut does what the camera button does: says why, and nothing else
+  const explainCameraUnavailable = useCallback(
+    () => announce(t("low_bandwidth_mode.camera_unavailable")),
+    [announce, t],
+  );
+  useEffect(() => {
+    const subscription = lowBandwidthModeVm.enabled$
+      .pipe(skip(1), filter(Boolean))
+      .subscribe(() => announce(t("low_bandwidth_mode.turned_on")));
+    return (): void => subscription.unsubscribe();
+  }, [lowBandwidthModeVm, announce, t]);
 
   useCallViewKeyboardShortcuts(
     toggleAudio,
-    toggleVideo,
+    cameraUnavailable === "lowBandwidthMode"
+      ? explainCameraUnavailable
+      : toggleVideo,
     setAudioEnabled,
     (reaction) => void sendReaction(reaction),
     () => void toggleRaisedHand(),
@@ -488,19 +530,29 @@ export const InCallView: FC<InCallViewProps> = ({
 
   const [headerRef, headerBounds] = useMeasure();
   const [footerRef, footerBounds] = useMeasure();
+  const [indicatorRef, indicatorBounds] = useMeasure();
+  const cameraButtonRef = useRef<HTMLButtonElement>(null);
+  const indicatorShown = useBehavior(lowBandwidthIndicatorVm.shown$);
+  const indicatorInline = useBehavior(lowBandwidthIndicatorVm.inline$);
+  // An inline indicator takes its row from the tile
+  const indicatorHeight =
+    indicatorShown && indicatorInline ? indicatorBounds.height : 0;
 
   const gridBounds = useMemo(
     () => ({
       width: bounds.width,
       height:
         bounds.height -
-        (edgeToEdge ? 0 : headerBounds.height + footerBounds.height),
+        (edgeToEdge
+          ? 0
+          : headerBounds.height + footerBounds.height + indicatorHeight),
     }),
     [
       bounds.width,
       bounds.height,
       headerBounds.height,
       footerBounds.height,
+      indicatorHeight,
       edgeToEdge,
     ],
   );
@@ -797,11 +849,22 @@ export const InCallView: FC<InCallViewProps> = ({
       <CallEventAudioRenderer vm={vm} muted={muteAllAudio} />
       <ReactionsAudioRenderer vm={vm} muted={muteAllAudio} />
       <RingingAudioRenderer vm={ringingVm} muted={muteAllAudio} />
+      {liveRegion}
       {reconnectingToast}
       {screenShareToast}
       {earpieceOverlay}
       <ReactionsOverlay vm={vm} />
-      <CallFooter ref={footerRef} vm={footerVm} />
+      <LowBandwidthIndicator
+        ref={indicatorRef}
+        vm={lowBandwidthIndicatorVm}
+        footerHeight={showFooter ? footerBounds.height : null}
+        focusAfterCancel={cameraButtonRef}
+      />
+      <CallFooter
+        ref={footerRef}
+        cameraButtonRef={cameraButtonRef}
+        vm={footerVm}
+      />
       {showModals && (
         <>
           <RageshakeRequestModal {...rageshakeRequestModalProps} />

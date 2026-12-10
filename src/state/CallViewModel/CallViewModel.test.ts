@@ -1978,6 +1978,53 @@ describe("low bandwidth mode", () => {
     });
   });
 
+  test("stops our screen share when turned on, and starts none while on", () => {
+    const getDisplayMedia = stubGetDisplayMedia();
+    const lowBandwidth$ = new BehaviorSubject(false);
+    const sharing$ = new BehaviorSubject(true);
+    withCallViewModel(
+      {
+        lowBandwidth$,
+        sharingScreen: new Map([[localParticipant, sharing$]]),
+      },
+      (vm, _session, { rtcParticipation }) => {
+        expect(vm.sharingScreen$.value).toBe(true);
+        lowBandwidth$.next(true);
+        expect(rtcParticipation.unpublish).toHaveBeenCalledExactlyOnceWith(
+          "screenShare",
+        );
+        sharing$.next(false);
+
+        vm.toggleScreenSharing!();
+        expect(rtcParticipation.publish).not.toHaveBeenCalledWith(
+          expect.objectContaining({ source: "screenShare" }),
+        );
+
+        // Not restarted when the mode is turned off
+        lowBandwidth$.next(false);
+        expect(rtcParticipation.publish).not.toHaveBeenCalledWith(
+          expect.objectContaining({ source: "screenShare" }),
+        );
+        expect(getDisplayMedia).not.toHaveBeenCalled();
+      },
+    );
+  });
+
+  /** Lets the view model offer screen sharing, as a desktop browser does. */
+  function stubGetDisplayMedia(): ReturnType<typeof vi.fn> {
+    const getDisplayMedia = vi.fn();
+    const original = Object.getOwnPropertyDescriptor(navigator, "mediaDevices");
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { ...navigator.mediaDevices, getDisplayMedia },
+    });
+    onTestFinished(() => {
+      if (original) Object.defineProperty(navigator, "mediaDevices", original);
+      else Reflect.deleteProperty(navigator, "mediaDevices");
+    });
+    return getDisplayMedia;
+  }
+
   function gridMedia$(
     layout$: Observable<Layout>,
     id: string,

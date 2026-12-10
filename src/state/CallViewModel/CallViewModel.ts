@@ -1540,6 +1540,19 @@ export function createCallViewModel$(
   );
 
   const screenShareError$ = new BehaviorSubject<Error | null>(null);
+  // Stopped when the mode comes on, and not restarted when it goes: a new
+  // share needs the user to pick a screen again
+  lowBandwidth$
+    .pipe(
+      filter((enabled) => enabled && sharingScreen$.value),
+      scope.bind(),
+    )
+    .subscribe(() => {
+      rtcParticipation.unpublish("screenShare").catch((e: unknown) => {
+        logger.error("Failed to stop the screen share", e);
+      });
+    });
+
   /**
    * Callback to toggle screen sharing. If null, screen sharing is not possible:
    * the platform cannot capture a screen, or the host hides the button.
@@ -1549,6 +1562,7 @@ export function createCallViewModel$(
       ? null
       : (): void => {
           const track = screenShare$.value;
+          if (track === undefined && lowBandwidth$.value) return;
           (track === undefined
             ? rtcParticipation.publish({
                 source: "screenShare",

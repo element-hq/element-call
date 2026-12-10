@@ -150,11 +150,11 @@ export const CallView: FC<Props> = ({
   // Held here rather than below so that it survives the mute state being
   // rebuilt.
   const [joined, setJoined] = useState(false);
-  const muteStates = useMuteStates();
   // Whether the call has given up video to keep audio flowing on a slow
   // network. Held here too, so that it survives the call failing and being
   // reconnected; leaving the call turns it off
   const [lowBandwidth$] = useState(() => new BehaviorSubject(false));
+  const muteStates = useMuteStates(lowBandwidth$);
   const e2eeSystem = useRoomEncryptionSystem(backend.roomId);
 
   // One slot for every join of this call: leaving and joining again, to

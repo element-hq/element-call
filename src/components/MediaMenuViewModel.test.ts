@@ -16,7 +16,7 @@ import {
   mockMediaDevices,
   mockVideoTrack,
 } from "../utils/test";
-import { constant } from "../state/Behavior";
+import { type Behavior, constant } from "../state/Behavior";
 import { type BackgroundEffectsState } from "../state/BackgroundEffects";
 import type { DeviceLabel } from "../state/MediaDevices";
 import {
@@ -97,11 +97,13 @@ function cameraMenu({
   disableSwitcher = false,
   pipeline$ = constant({ supported, processor: undefined }),
   camera$ = constant(null),
+  lowBandwidthMode$ = constant(false),
 }: {
   supported?: boolean;
   disableSwitcher?: boolean;
   pipeline$?: Observable<BackgroundEffectsState>;
   camera$?: Observable<LocalVideoMediaTrack | null>;
+  lowBandwidthMode$?: Behavior<boolean>;
 } = {}): MediaMenuViewModel {
   return createCameraMenuViewModel(
     testScope(),
@@ -110,6 +112,7 @@ function cameraMenu({
     constant(disableSwitcher),
     pipeline$,
     camera$,
+    lowBandwidthMode$,
   );
 }
 
