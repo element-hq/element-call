@@ -52,13 +52,6 @@ Please see LICENSE in the repository root for full details.
   margin-top: 32px;
 }
 
-.formContainer button {
-  height: 48px;
-  width: 100%;
-  font-size: var(--font-size-body);
-  font-weight: 600;
-}
-
 .authLinks {
   display: flex;
   flex-direction: column;
@@ -66,4 +59,32 @@ Please see LICENSE in the repository root for full details.
   align-items: center;
   margin-bottom: 100px;
   font-size: var(--font-size-body);
+}
+
+.username {
+  position: relative;
+
+  > input {
+    width: 100%;
+  }
+
+  > span {
+    max-width: 50%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding-block: var(--cpd-space-3x);
+    position: absolute;
+    inset-block: 0;
+
+    &:first-child {
+      padding-inline: var(--cpd-space-4x) var(--cpd-space-1x);
+      inset-inline-start: 0;
+    }
+    &:last-child {
+      padding-inline: var(--cpd-space-1x) var(--cpd-space-4x);
+      inset-inline-end: 0;
+      text-justify: end;
+    }
+  }
 }
