@@ -95,6 +95,7 @@ export interface CallViewModelInputs {
   mediaDevices: MediaDevices;
   initialSyncState: SyncState;
   viewSize$: Behavior<{ width: number; height: number }>;
+  lowBandwidth$: BehaviorSubject<boolean>;
 }
 
 export const localParticipant: Participant = { identity: "" };
@@ -121,6 +122,7 @@ export function withCallViewModel(mode: MatrixRTCMode) {
       mediaDevices = mockMediaDevices({}),
       initialSyncState = SyncState.Syncing,
       viewSize$ = constant({ width: 1000, height: 800 }),
+      lowBandwidth$ = new BehaviorSubject(false),
     }: Partial<CallViewModelInputs> = {},
     continuation: (
       vm: CallViewModel,
@@ -290,6 +292,7 @@ export function withCallViewModel(mode: MatrixRTCMode) {
         client: room.client,
         mediaDevices,
         muteStates,
+        lowBandwidth$,
         encryptionSystem: { kind: E2eeType.PER_PARTICIPANT },
         viewSize$,
         handsRaisedSubject$: raisedHands$,

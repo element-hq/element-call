@@ -207,6 +207,11 @@ export interface CallViewModelProps {
   client: Pick<MatrixClient, "getUserId" | "getDeviceId">;
   mediaDevices: MediaDevices;
   muteStates: MuteStates;
+  /**
+   * Whether the call has given up video to keep audio flowing on a slow
+   * network. Outlives this view model.
+   */
+  lowBandwidth$: Behavior<boolean>;
   encryptionSystem: EncryptionSystem;
   /**
    * The size of the space the call is drawn in: the page when Element Call
@@ -501,6 +506,7 @@ export function createCallViewModel$(
     client,
     mediaDevices,
     muteStates,
+    lowBandwidth$,
     encryptionSystem,
     viewSize$,
     handsRaisedSubject$,
@@ -648,6 +654,10 @@ export function createCallViewModel$(
         });
       });
 
+  lowBandwidth$
+    .pipe(scope.bind())
+    .subscribe((enabled) => rtcParticipation.setReceiveVideo(!enabled));
+
   const members$ = scope.behavior<(LocalRTCMember | RemoteRTCMember)[]>(
     combineLatest(
       [rtcParticipation.localMember$, rtcParticipation.remoteMembers$],
@@ -745,6 +755,7 @@ export function createCallViewModel$(
             ),
             mediaDevices,
             pretendToBeDisconnected$: reconnecting$,
+            videoPaused$: lowBandwidth$,
             displayName$: member.displayName$,
             mxcAvatarUrl$: member.avatarUrl$,
             handRaised$: scope.behavior(

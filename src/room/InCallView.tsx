@@ -18,7 +18,7 @@ import {
   type ReactNode,
 } from "react";
 import useMeasure from "react-use-measure";
-import { type Observable } from "rxjs";
+import { type BehaviorSubject, type Observable } from "rxjs";
 import classNames from "classnames";
 import { logger as rootLogger } from "matrix-js-sdk/lib/logger";
 import { useTranslation } from "react-i18next";
@@ -41,6 +41,10 @@ import { RageshakeRequestModal } from "./RageshakeRequestModal";
 import { useWakeLock } from "../useWakeLock";
 import { useMergedRefs } from "../useMergedRefs";
 import { type MuteStates } from "../state/MuteStates";
+import {
+  createLowBandwidthSwitchViewModel,
+  type LowBandwidthSwitchSnapshot,
+} from "../state/LowBandwidthMode";
 import { type MatrixInfo } from "./VideoPreview";
 import { InviteButton } from "../button/InviteButton";
 import {
@@ -136,7 +140,7 @@ declare module "react" {
 
 export interface ActiveCallProps extends Omit<
   InCallViewProps,
-  "vm" | "footerVm" | "developerSettingsVm"
+  "vm" | "footerVm" | "developerSettingsVm" | "lowBandwidthModeVm"
 > {
   client: Pick<
     MatrixClient,
@@ -196,6 +200,8 @@ export interface ActiveCallProps extends Omit<
   media: LocalMedia;
   /** Whether the homeserver supports sticky events (MSC4354), which Matrix 2.0 needs. */
   stickyEventsSupported: boolean;
+  /** Whether the call has given up video to keep audio flowing. */
+  lowBandwidth$: BehaviorSubject<boolean>;
   // TODO refactor those reasons into an enum
   onLeft: (
     reason: "user" | "timeout" | "decline" | "allOthersLeft" | "error",
@@ -232,6 +238,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
     const capture = captureSettings();
     const rtcParticipation = props.slot.join({
       ...rtcParticipationOptions(urlParams, props.stickyEventsSupported),
+      receiveVideo: !props.lowBandwidth$.value,
       // Without a lobby nothing was captured and the join captures itself
       publish:
         props.media.requests.length > 0
@@ -252,6 +259,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
         client: props.client,
         mediaDevices,
         muteStates: props.muteStates,
+        lowBandwidth$: props.lowBandwidth$,
         encryptionSystem: props.e2eeSystem,
         viewSize$: scope.behavior(observeElementSize$(rootElement)),
         handsRaisedSubject$: reactionsReader.raisedHands$,
@@ -284,6 +292,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
     props.sentCallNotification$,
     props.matrixRoom,
     props.muteStates,
+    props.lowBandwidth$,
     props.e2eeSystem,
     props.onLeft,
     urlParams,
@@ -318,6 +327,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
   }, [
     props.matrixRoom,
     props.muteStates,
+    props.lowBandwidth$,
     props.e2eeSystem,
     props.onLeft,
     urlParams,
@@ -326,6 +336,11 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
     props.client,
     vm,
   ]);
+
+  const lowBandwidthModeVm = useMemo(
+    () => createLowBandwidthSwitchViewModel(props.lowBandwidth$),
+    [props.lowBandwidth$],
+  );
 
   if (vm === null) return null;
   if (footerVm === null) return null;
@@ -342,6 +357,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
         vm={vm}
         footerVm={footerVm}
         developerSettingsVm={developerSettingsVm}
+        lowBandwidthModeVm={lowBandwidthModeVm}
       />
     </ReactionsSenderProvider>
   );
@@ -352,6 +368,7 @@ export interface InCallViewProps {
   vm: CallViewModel;
   footerVm: ViewModel<FooterSnapshot>;
   developerSettingsVm: ViewModel<DeveloperSettingsSnapshot>;
+  lowBandwidthModeVm: ViewModel<LowBandwidthSwitchSnapshot>;
   matrixInfo: MatrixInfo;
   matrixRoom: Pick<MatrixRoom, "roomId">;
   muteStates: MuteStates;
@@ -363,6 +380,7 @@ export const InCallView: FC<InCallViewProps> = ({
   vm,
   footerVm,
   developerSettingsVm,
+  lowBandwidthModeVm,
   matrixInfo,
   matrixRoom,
   muteStates,
@@ -795,6 +813,7 @@ export const InCallView: FC<InCallViewProps> = ({
             tab={settingsTab}
             onTabChange={setSettingsTab}
             developerSettingsVm={developerSettingsVm}
+            lowBandwidthModeVm={lowBandwidthModeVm}
             transports={connectedTransports.map((transport) => ({
               transport,
               local: transport === localTransport,

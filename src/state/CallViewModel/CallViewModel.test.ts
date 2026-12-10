@@ -75,6 +75,9 @@ import {
   type VideoProcessor,
 } from "@element-hq/matrixrtc-sdk";
 import { type BackgroundEffectsState } from "../BackgroundEffects";
+import { type MediaViewModel } from "../media/MediaViewModel.ts";
+import { type RemoteScreenShareViewModel } from "../media/RemoteScreenShareViewModel.ts";
+import { type UserMediaViewModel } from "../media/UserMediaViewModel.ts";
 
 initializeWidget();
 
@@ -1896,4 +1899,114 @@ describe("a camera with a video processor", () => {
     expect(participation!.unpublish).not.toHaveBeenCalled();
     expect(participation!.publish).not.toHaveBeenCalled();
   });
+});
+
+describe("low bandwidth mode", () => {
+  const withCallViewModel = withCallViewModelInMode(MatrixRTCMode.Matrix_2_0);
+  const onOff = { y: true, n: false };
+
+  test("stops and resumes receiving video as the mode is turned on and off", () => {
+    const lowBandwidth$ = new BehaviorSubject(false);
+    withCallViewModel(
+      { lowBandwidth$ },
+      (_vm, _session, { rtcParticipation }) => {
+        expect(rtcParticipation.setReceiveVideo).toHaveBeenLastCalledWith(true);
+        lowBandwidth$.next(true);
+        expect(rtcParticipation.setReceiveVideo).toHaveBeenLastCalledWith(
+          false,
+        );
+        lowBandwidth$.next(false);
+        expect(rtcParticipation.setReceiveVideo).toHaveBeenLastCalledWith(true);
+      },
+    );
+  });
+
+  test("shows a camera that is still sending as off while on", () => {
+    withTestScheduler(({ schedule, expectObservable }) => {
+      const lowBandwidth$ = new BehaviorSubject(false);
+      withCallViewModel(
+        {
+          lowBandwidth$,
+          // Three, for the grid
+          remoteParticipants$: constant([aliceParticipant, bobParticipant]),
+          rtcMembers$: constant([localRtcMember, aliceRtcMember, bobRtcMember]),
+          videoEnabled: new Map([[aliceParticipant, constant(true)]]),
+        },
+        (vm) => {
+          schedule("-yn", {
+            y: () => lowBandwidth$.next(true),
+            n: () => lowBandwidth$.next(false),
+          });
+          expectObservable(
+            gridMedia$(vm.layout$, `${aliceId}:0`).pipe(
+              switchMap((media) => media?.videoEnabled$ ?? NEVER),
+              distinctUntilChanged(),
+            ),
+          ).toBe("yny", onOff);
+        },
+      );
+    });
+  });
+
+  test("shows a remote screen share as usual while on", () => {
+    withTestScheduler(({ schedule, expectObservable }) => {
+      const lowBandwidth$ = new BehaviorSubject(false);
+      withCallViewModel(
+        {
+          lowBandwidth$,
+          remoteParticipants$: constant([aliceParticipant]),
+          rtcMembers$: constant([localRtcMember, aliceRtcMember]),
+          sharingScreen: new Map([[aliceParticipant, constant(true)]]),
+        },
+        (vm) => {
+          schedule("-yn", {
+            y: () => lowBandwidth$.next(true),
+            n: () => lowBandwidth$.next(false),
+          });
+          expectObservable(
+            spotlightMedia$(vm.layout$, `${aliceId}:0:screen-share`).pipe(
+              switchMap(
+                (share) =>
+                  (share as RemoteScreenShareViewModel | undefined)
+                    ?.videoEnabled$ ?? NEVER,
+              ),
+              distinctUntilChanged(),
+            ),
+          ).toBe("y", onOff);
+        },
+      );
+    });
+  });
+
+  function gridMedia$(
+    layout$: Observable<Layout>,
+    id: string,
+  ): Observable<UserMediaViewModel | undefined> {
+    return layout$.pipe(
+      switchMap((layout) =>
+        "grid" in layout && layout.grid.length > 0
+          ? combineLatest(layout.grid.map((tile) => tile.media$))
+          : NEVER,
+      ),
+      map((media) =>
+        media.find(
+          (m): m is UserMediaViewModel => m.id === id && m.type === "user",
+        ),
+      ),
+    );
+  }
+
+  function spotlightMedia$(
+    layout$: Observable<Layout>,
+    id: string,
+  ): Observable<MediaViewModel | undefined> {
+    return layout$.pipe(
+      switchMap((layout) =>
+        layout.type === "spotlight-landscape"
+          ? layout.spotlight.vm.media$
+          : NEVER,
+      ),
+      map((media) => media.find((m) => m.id === id)),
+    );
+  }
 });

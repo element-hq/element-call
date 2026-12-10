@@ -28,7 +28,7 @@ import {
   type MatrixRTCSession,
   type Statistics,
 } from "matrix-js-sdk/lib/matrixrtc";
-import { type Observable } from "rxjs";
+import { BehaviorSubject, type Observable } from "rxjs";
 import {
   createRTCSlot,
   type EncryptionSystem,
@@ -151,6 +151,10 @@ export const CallView: FC<Props> = ({
   // rebuilt.
   const [joined, setJoined] = useState(false);
   const muteStates = useMuteStates();
+  // Whether the call has given up video to keep audio flowing on a slow
+  // network. Held here too, so that it survives the call failing and being
+  // reconnected; leaving the call turns it off
+  const [lowBandwidth$] = useState(() => new BehaviorSubject(false));
   const e2eeSystem = useRoomEncryptionSystem(backend.roomId);
 
   // One slot for every join of this call: leaving and joining again, to
@@ -214,6 +218,7 @@ export const CallView: FC<Props> = ({
       setJoined={setJoined}
       muteStates={muteStates}
       stickyEventsSupported={stickyEventsSupported}
+      lowBandwidth$={lowBandwidth$}
     />
   );
 };
@@ -285,6 +290,7 @@ interface LoadedProps extends Omit<Props, "rtcSession" | "backend"> {
   muteStates: MuteStates;
   /** Whether the homeserver supports sticky events (MSC4354), which Matrix 2.0 needs. */
   stickyEventsSupported: boolean;
+  lowBandwidth$: BehaviorSubject<boolean>;
 }
 
 /**
@@ -318,6 +324,7 @@ const LoadedCallView: FC<LoadedProps> = ({
   setJoined,
   muteStates,
   stickyEventsSupported,
+  lowBandwidth$,
 }) => {
   // Used to thread through any errors that occur outside the error boundary
   const [externalError, setExternalError] = useState<ElementCallError | null>(
@@ -515,6 +522,8 @@ const LoadedCallView: FC<LoadedProps> = ({
 
       setJoined(false);
       setLeft(true);
+      // An error is followed by a reconnect, which keeps the mode
+      if (reason !== "error") lowBandwidth$.next(false);
 
       // We need to wait until the callEnded event is tracked on PostHog,
       // otherwise we may be torn down first.
@@ -569,6 +578,7 @@ const LoadedCallView: FC<LoadedProps> = ({
     },
     [
       setJoined,
+      lowBandwidth$,
       leaveSoundContext,
       hostBridge,
       hostControlsLifetime,
@@ -655,6 +665,7 @@ const LoadedCallView: FC<LoadedProps> = ({
           onLeft={onLeft}
           media={media}
           muteStates={muteStates}
+          lowBandwidth$={lowBandwidth$}
           e2eeSystem={e2eeSystem}
           stickyEventsSupported={stickyEventsSupported}
           //otelGroupCallMembership={otelGroupCallMembership}
