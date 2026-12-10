@@ -14,9 +14,8 @@ import {
 } from "react";
 import { type MatrixClient } from "matrix-js-sdk";
 import { useTranslation } from "react-i18next";
-import { Heading, Text } from "@vector-im/compound-web";
+import { Form, Heading, Text } from "@vector-im/compound-web";
 import { logger } from "matrix-js-sdk/lib/logger";
-import { Button } from "@vector-im/compound-web";
 import { useNavigate } from "react-router-dom";
 
 import {
@@ -29,15 +28,14 @@ import { useGroupCallRooms } from "./useGroupCallRooms";
 import { Header, HeaderLogo, LeftNav, RightNav } from "../Header";
 import commonStyles from "./common.module.css";
 import styles from "./RegisteredView.module.css";
-import { FieldRow, InputField, ErrorMessage } from "../input/Input";
 import { CallList } from "./CallList";
 import { UserMenuContainer } from "../UserMenuContainer";
 import { JoinExistingCallModal } from "./JoinExistingCallModal";
-import { Form } from "../form/Form";
 import { AnalyticsNotice } from "../analytics/AnalyticsNotice";
 import { E2eeType } from "../e2ee/e2eeType";
 import { useOptInAnalytics } from "../settings/settings";
 import { useUrlParams } from "../UrlParams";
+import { TranslatedError } from "../TranslatedError";
 
 interface Props {
   client: MatrixClient;
@@ -131,40 +129,40 @@ export const RegisteredView: FC<Props> = ({ client }) => {
           <Heading size="lg" weight="semibold">
             {t("start_new_call")}
           </Heading>
-          <Form className={styles.form} onSubmit={onSubmit}>
-            <FieldRow className={styles.fieldRow}>
-              <InputField
-                id="callName"
-                name="callName"
-                label={t("call_name")}
-                placeholder={t("call_name")}
-                type="text"
+          <Form.Root className={styles.form} onSubmit={onSubmit}>
+            <Form.Field name="callName" className={styles.fieldRow}>
+              <Form.TextControl
+                className={styles.field}
                 required
                 autoComplete="off"
                 data-testid="home_callName"
+                aria-label={t("call_name")}
+                placeholder={t("call_name")}
               />
-
-              <Button
-                type="submit"
+              <Form.Submit
                 size="lg"
                 className={styles.button}
                 disabled={loading}
                 data-testid="home_go"
               >
                 {loading ? t("common.loading") : t("action.go")}
-              </Button>
-            </FieldRow>
+              </Form.Submit>
+            </Form.Field>
             {optInAnalytics === null && (
               <Text size="sm" className={styles.notice}>
                 <AnalyticsNotice />
               </Text>
             )}
             {error && (
-              <FieldRow className={styles.fieldRow}>
-                <ErrorMessage error={error} />
-              </FieldRow>
+              <Form.Field name="error">
+                <Form.ErrorMessage>
+                  {error instanceof TranslatedError
+                    ? error.translatedMessage
+                    : error.message}
+                </Form.ErrorMessage>
+              </Form.Field>
             )}
-          </Form>
+          </Form.Root>
           {recentRooms.length > 0 && (
             <CallList rooms={recentRooms} client={client} />
           )}
