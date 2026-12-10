@@ -3,14 +3,22 @@ on:
   pull_request:
     types: [labeled, ready_for_review]
 
-permissions:
-  # The action exchanges the GitHub OIDC token for a short-lived Anthropic
-  # access token. GitHub API access goes through CLAUDE_GH_TOKEN instead.
-  id-token: write
+permissions: {}
 
 jobs:
+  # The review job lets Claude read the PR which may carry instructions aimed at it. To
+  # prevent prompt injection, we don't give this job any write access outside the required
+  # ID token. The job publishes its results as a job output only.
   review:
     name: Review
+    permissions:
+      # The action exchanges the GitHub OIDC token for a short-lived Anthropic
+      # access token.
+      id-token: write
+      contents: read
+    outputs:
+      sha: ${{ steps.head.outputs.sha }}
+      review: ${{ steps.review.outputs.structured_output }}
     # Only run on undrafting or labelling and skip forks.
     if: >-
       (github.event.action == 'ready_for_review' ||
@@ -23,11 +31,27 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
+          # Check out the pull request head rather than the merge commit so that inline
+          # comments can later be placed by their line in the head commit. Use the ref
+          # rather than the SHA of the event because the latter may be overwritten by a
+          # force push.
+          ref: refs/pull/${{ github.event.pull_request.number }}/head
           # The review looks at the individual commits, not just the combined diff
           fetch-depth: 0
           persist-credentials: false
+      - name: Save the PR description for Claude
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BODY: ${{ github.event.pull_request.body }}
+        run: |
+          mkdir -p agent-workspace/claude-review
+          printf '# %s\n\n%s\n' "$TITLE" "$BODY" > agent-workspace/claude-review/pull-request.md
+      - name: Record the reviewed commit
+        id: head
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
       - name: Review
-        # The review is advisory: a failed run must not show the PR as failing.
+        id: review
+        # The review is only advisory. A failed run should not mark the PR as failing.
         continue-on-error: true
         uses: anthropics/claude-code-action@6fed3ca145920b639991cb756090506e1bcaf515 # v1.0.245
         with:
@@ -35,15 +59,17 @@ jobs:
           anthropic_organization_id: dfbc9a23-d636-4653-8970-035204ef60fa
           anthropic_service_account_id: svac_018Ay5qaA7ZW8X7XsbdekqUM
           anthropic_workspace_id: wrkspc_01Aw8LHjBS6fZysu9yqzYifW
-          # The token used here must grant read access to code, issues, and metadata as well as
-          # read and write access to pull requests.
-          github_token: ${{ secrets.CLAUDE_GH_TOKEN }}
-          use_sticky_comment: true
-          track_progress: true
+          github_token: ${{ github.token }}
           # Uncomment for debugging only.
           # show_full_output: true
           prompt: |
-            Review this pull request under the following (and no further) angles:
+            Review pull request #${{ github.event.pull_request.number }} of
+            ${{ github.server_url }}/${{ github.repository }}. Its head commit
+            ${{ steps.head.outputs.sha }} is checked out, its base
+            branch is `origin/${{ github.base_ref }}` and its title and description
+            are in `agent-workspace/claude-review/pull-request.md`.
+
+            Review it under the following (and no further) angles:
 
             1. Scope:
 
@@ -91,12 +117,20 @@ jobs:
             "🟠 medium" or "🔴 high". Devise at least one possible resolution for each
             finding.
 
-            Report the graded findings and resolutions from the "Code" and "Code style"
-            angles as inline comments. Add a footer "_-- Finding from automated review_"
-            to each inline comment.
+            You do not have permission to post comments on the pull request. Instead return
+            the review as your final output.
 
-            Finally, report your overall result as PR comment. Start your message with
-            "# Automated review". Then add one section per review angle with:
+            Return the graded findings and resolutions from the "Code" and "Code style"
+            angles as `comments`. Each one is an inline comment on `line` of `path`,
+            or on `start_line` to `line` for a range. Only lines inside a hunk of
+            `git diff origin/${{ github.base_ref }}...HEAD` can carry a comment. Use
+            `side` "RIGHT" and the line number in the head commit for added and
+            unchanged lines, and "LEFT" and the line number in the base for removed
+            lines.
+
+            Return your overall result as `summary`, which is posted as PR comment.
+            Start it with "# Automated review". Then add one section per review angle
+            with:
 
             - A verdict of "✅ PASS" or "❌ NEEDS WORK"
             - A bullet list summarizing the remaining non-inlined graded findings and
@@ -109,6 +143,112 @@ jobs:
             as files, commits, issues, pull requests, workflow runs, etc.
           # Set a generous turn limit. It's bounded by timeout-minutes above.
           claude_args: |
-            --model claude-fable-5-1
-            --allowedTools "mcp__github_inline_comment__create_inline_comment,Bash(git log:*),Bash(git diff:*),Bash(git show:*)"
+            --model claude-fable-5-2
+            --allowedTools "Bash(git log:*),Bash(git diff:*),Bash(git show:*)"
             --max-turns 150
+            --json-schema '{"type":"object","additionalProperties":false,"required":["summary","comments"],"properties":{"summary":{"type":"string"},"comments":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["path","line","side","body"],"properties":{"path":{"type":"string"},"start_line":{"type":"integer"},"line":{"type":"integer"},"side":{"enum":["LEFT","RIGHT"]},"body":{"type":"string"}}}}}}'
+
+  post:
+    name: Post review
+    needs: review
+    if: needs.review.outputs.review != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions: {}
+    # Limit to one run per PR, so that two concurrent runs cannot both create the summary comment.
+    concurrency:
+      group: ${{ github.workflow }}-post-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    steps:
+      - name: Post the review
+        # The review is only advisory. A failed run should not mark the PR as failing.
+        continue-on-error: true
+        env:
+          # The token must grant read and write access to pull requests.
+          GH_TOKEN: ${{ secrets.CLAUDE_GH_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ needs.review.outputs.sha }}
+          REVIEW: ${{ needs.review.outputs.review }}
+          MARKER: "<!-- claude-review -->"
+          FOOTER: "_-- Finding from automated review_"
+        run: |
+          set -eu
+          cd "$RUNNER_TEMP"
+
+          # GitHub rejects a whole review if one of its comments is on a line
+          # outside the diff, so collect the lines that can carry one.
+          if [ "$(gh api "repos/$GH_REPO/pulls/$PR" --jq .head.sha)" = "$HEAD_SHA" ]; then
+            gh api "repos/$GH_REPO/pulls/$PR/files" --paginate --jq '.[]' | jq -s . > files.json
+          else
+            echo "The PR has moved on from $HEAD_SHA: posting no inline comments"
+            echo '[]' > files.json
+          fi
+          echo '[]' > no-files.json
+
+          cat > review.jq <<'EOF'
+          # Maps the line numbers of a file's patch to the hunk they are in.
+          def lines:
+            reduce ((.patch // "") | split("\n")[]) as $l ({l: 0, r: 0, hunk: 0, LEFT: {}, RIGHT: {}};
+              if $l | startswith("@@") then
+                ($l | capture("^@@ -(?<l>[0-9]+)(,[0-9]+)? \\+(?<r>[0-9]+)")) as $m
+                | .l = ($m.l | tonumber) | .r = ($m.r | tonumber) | .hunk += 1
+              elif $l | startswith("+") then .RIGHT[.r | tostring] = .hunk | .r += 1
+              elif $l | startswith("-") then .LEFT[.l | tostring] = .hunk | .l += 1
+              elif $l | startswith(" ") then
+                .RIGHT[.r | tostring] = .hunk | .LEFT[.l | tostring] = .hunk | .l += 1 | .r += 1
+              else .
+              end);
+
+          ($files[0] | map({key: .filename, value: lines}) | from_entries) as $diff
+          | (env.REVIEW | fromjson) as $review
+          | [
+              $review.comments[]?
+              | select((.path | type) == "string" and (.line | type) == "number" and (.body | type) == "string")
+              | .side = (if .side == "LEFT" then "LEFT" else "RIGHT" end)
+              | .body |= .[:10000]
+              # A range that does not span several lines is a single-line comment.
+              | if (.start_line | type) == "number" and .start_line < .line then . else del(.start_line) end
+              | ($diff[.path][.side] // {}) as $hunks
+              | .inline = ($hunks[.line | tostring] != null and
+                  (.start_line == null or $hunks[.start_line | tostring] == $hunks[.line | tostring]))
+            ] as $all
+          | [$all[] | select(.inline)] as $placeable
+          | $placeable[:50] as $inline
+          | ([$all[] | select(.inline | not)] + $placeable[50:]) as $rest
+          | {
+              review: {
+                commit_id: env.HEAD_SHA,
+                event: "COMMENT",
+                comments: [
+                  $inline[]
+                  | {path, line, side, body: "\(.body)\n\n\(env.FOOTER)"}
+                    + (if .start_line then {start_line, start_side: .side} else {} end)
+                ]
+              },
+              # Findings that cannot be placed inline go below the summary.
+              body: ([env.MARKER, ($review.summary | tostring)]
+                + [$rest[] | "**`\(.path)`, line \(.line)**\n\n\(.body)"]
+                | join("\n\n") | .[:65000])
+            }
+          EOF
+
+          jq -n --slurpfile files files.json -f review.jq > out.json
+          if [ "$(jq '.review.comments | length' out.json)" -gt 0 ] &&
+            ! jq .review out.json | gh api --silent -X POST "repos/$GH_REPO/pulls/$PR/reviews" --input -; then
+            echo "GitHub rejected the inline comments: folding them into the summary"
+            jq -n --slurpfile files no-files.json -f review.jq > out.json
+          fi
+
+          # Use one summary comment per PR and replace it on every run. When replacing the comment,
+          # make sure it was actually sent by us and not spoofed by another user.
+          jq '{body}' out.json > comment.json
+          ME=$(gh api user --jq .login)
+          export ME
+          existing=$(gh api "repos/$GH_REPO/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.user.login == env.ME and (.body | startswith(env.MARKER))) | .id' | head -n 1)
+          if [ -n "$existing" ]; then
+            gh api --silent -X PATCH "repos/$GH_REPO/issues/comments/$existing" --input comment.json
+          else
+            gh api --silent -X POST "repos/$GH_REPO/issues/$PR/comments" --input comment.json
+          fi
