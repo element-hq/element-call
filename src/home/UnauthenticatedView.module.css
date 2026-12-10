@@ -23,12 +23,11 @@ Please see LICENSE in the repository root for full details.
 
 .form {
   padding: 0 24px;
-  justify-content: center;
   max-width: 360px;
-}
 
-.form > * + * {
-  margin-bottom: 24px;
+  > p {
+    margin: 0;
+  }
 }
 
 @media (min-width: 800px) {

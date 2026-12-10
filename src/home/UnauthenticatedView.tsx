@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { Button, Heading, Text } from "@vector-im/compound-web";
+import { Form, Heading, Text } from "@vector-im/compound-web";
 import { logger } from "matrix-js-sdk/lib/logger";
 import { secureRandomString } from "matrix-js-sdk/lib/randomstring";
 import { type FC, useCallback, useState, type FormEventHandler } from "react";
@@ -20,10 +20,9 @@ import { ExternalLink, Link } from "../button/Link";
 import { useClient } from "../ClientContext";
 import { Config } from "../config/Config";
 import { E2eeType } from "../e2ee/e2eeType";
-import { Form } from "../form/Form";
 import { Header, HeaderLogo, LeftNav, RightNav } from "../Header";
-import { FieldRow, InputField, ErrorMessage } from "../input/Input";
 import { useOptInAnalytics } from "../settings/settings";
+import { TranslatedError } from "../TranslatedError";
 import { useUrlParams } from "../UrlParams";
 import { UserMenuContainer } from "../UserMenuContainer";
 import {
@@ -158,31 +157,24 @@ export const UnauthenticatedView: FC = () => {
           <Heading size="lg" weight="semibold">
             {t("start_new_call")}
           </Heading>
-          <Form className={styles.form} onSubmit={onSubmit}>
-            <FieldRow>
-              <InputField
-                id="callName"
-                name="callName"
-                label={t("call_name")}
-                placeholder={t("call_name")}
-                type="text"
+          <Form.Root className={styles.form} onSubmit={onSubmit}>
+            <Form.Field name="callName">
+              <Form.Label>{t("call_name")}</Form.Label>
+              <Form.TextControl
                 required
                 autoComplete="off"
                 data-testid="home_callName"
               />
-            </FieldRow>
-            <FieldRow>
-              <InputField
-                id="displayName"
+            </Form.Field>
+            <Form.Field name="displayName">
+              <Form.Label>{t("common.display_name")}</Form.Label>
+              <Form.TextControl
                 name="displayName"
-                label={t("common.display_name")}
-                placeholder={t("common.display_name")}
-                type="text"
                 required
                 data-testid="home_displayName"
                 autoComplete="off"
               />
-            </FieldRow>
+            </Form.Field>
             {optInAnalytics === null && (
               <Text size="sm" className={styles.notice}>
                 <AnalyticsNotice />
@@ -197,20 +189,19 @@ export const UnauthenticatedView: FC = () => {
               </Trans>
             </Text>
             {error && (
-              <FieldRow>
-                <ErrorMessage error={error} />
-              </FieldRow>
+              <Form.Field name="error">
+                <Form.ErrorMessage>
+                  {error instanceof TranslatedError
+                    ? error.translatedMessage
+                    : error.message}
+                </Form.ErrorMessage>
+              </Form.Field>
             )}
-            <Button
-              type="submit"
-              size="lg"
-              disabled={loading}
-              data-testid="home_go"
-            >
+            <Form.Submit size="lg" disabled={loading} data-testid="home_go">
               {loading ? t("common.loading") : t("action.go")}
-            </Button>
+            </Form.Submit>
             <div id={recaptchaId} />
-          </Form>
+          </Form.Root>
         </main>
         <footer className={styles.footer}>
           <Text className={styles.mobileLoginLink}>
