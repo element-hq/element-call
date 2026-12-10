@@ -16,7 +16,7 @@ widgetTest.skip(
   "This test is not working on firefox, after hangup brooks is locked in a strange state with a blank widget",
 );
 
-widgetTest("Start a new call as widget", async ({ asWidget, browserName }) => {
+widgetTest("Start a new call as widget", async ({ asWidget }) => {
   test.slow();
 
   const { brooks, whistler } = asWidget;

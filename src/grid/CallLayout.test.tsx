@@ -57,8 +57,8 @@ const pip = {
 
 const Slot: LayoutProps<unknown, TileViewModel, HTMLDivElement>["Slot"] = ({
   id,
-  model,
-  onDrag,
+  model: _model,
+  onDrag: _onDrag,
   children,
   ...props
 }) => (

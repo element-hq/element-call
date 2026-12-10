@@ -14,6 +14,7 @@ import {
 } from "react";
 import { Avatar as CompoundAvatar } from "@vector-im/compound-web";
 import { type MatrixClient } from "matrix-js-sdk";
+import { logger } from "matrix-js-sdk/lib/logger";
 
 import { useClientState } from "./ClientContext";
 import { useHostBridge } from "./HostBridge";
@@ -121,6 +122,7 @@ export const Avatar: FC<Props> = ({
         setAvatarUrl(objectUrl);
       })
       .catch((ex) => {
+        logger.warn("Failed to get avatar", ex);
         if (stale) {
           return;
         }

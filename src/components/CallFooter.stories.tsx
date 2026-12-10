@@ -16,7 +16,6 @@ import inCallViewStyles from "../room/InCallView.module.css";
 import styles from "./CallFooter.module.css";
 import { useStaticViewModel } from "../state/ViewModel";
 import { ReactionsSenderContext } from "../reactions/useReactionsSender";
-import { type ReactionOption } from "../reactions";
 import { MediaDevicesContext } from "../MediaDevicesContext";
 import { MediaDevices } from "../state/MediaDevices";
 import { globalScope } from "../state/ObservableScope";
@@ -120,10 +119,10 @@ function CallFooterStoryWrapper({
           value={{
             supportsReactions: false,
             toggleRaisedHand: async () => Promise.resolve(),
-            sendReaction: async (reaction: ReactionOption) => Promise.resolve(),
+            sendReaction: async () => Promise.resolve(),
           }}
         >
-          <CallFooter vm={vm} />
+          <CallFooter vm={vm}>{children}</CallFooter>
         </ReactionsSenderContext>
       </div>
     </MediaDevicesContext>

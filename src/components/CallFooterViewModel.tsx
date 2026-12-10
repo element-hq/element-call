@@ -86,12 +86,8 @@ export function createCallFooterViewModel(
     ),
 
     openSettings$: scope.behavior(
-      combineLatest([
-        callModel.showModals$,
-        callModel.showHeader$,
-        callModel.setSettingsOpen$,
-      ]).pipe(
-        map(([showModals, showHeader, setSettingsOpen]) =>
+      combineLatest([callModel.showModals$, callModel.setSettingsOpen$]).pipe(
+        map(([showModals, setSettingsOpen]) =>
           showModals && headerStyle !== HeaderStyle.AppBar && showControls
             ? (): void => setSettingsOpen(true)
             : undefined,

@@ -369,7 +369,7 @@ test("handles a reaction", () => {
   vitest.useFakeTimers();
   vitest.setSystemTime(0);
 
-  withTestScheduler(({ schedule, time, expectObservable }) => {
+  withTestScheduler(({ schedule, expectObservable }) => {
     renderHook(() => {
       const { reactions$ } = new ReactionsReader(
         testScope(),

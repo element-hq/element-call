@@ -63,7 +63,7 @@ function buildMinimalCallViewModel(layout: Layout): CallViewModel {
 const gridLayout: Layout = {
   type: "grid",
   grid: [],
-  setVisibleTiles: (_: number) => {},
+  setVisibleTiles: () => {},
 };
 
 /** A PiP layout – only the `type` matters for the tests. */

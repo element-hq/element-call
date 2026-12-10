@@ -9,6 +9,7 @@ import { type FC, useEffect, useState } from "react";
 import { toDataURL } from "qrcode";
 import classNames from "classnames";
 import { useTranslation } from "react-i18next";
+import { logger } from "matrix-js-sdk/lib/logger";
 
 import styles from "./QrCode.module.css";
 
@@ -31,6 +32,7 @@ export const QrCode: FC<Props> = ({ data, className }) => {
         }
       })
       .catch((reason) => {
+        logger.error("Failed to create QR code", reason);
         if (!isCancelled) {
           setUrl(null);
         }
