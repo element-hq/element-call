@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { Button, Heading, Text } from "@vector-im/compound-web";
+import { Form, Heading, Text } from "@vector-im/compound-web";
 import { type FC, type FormEventHandler, useCallback, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
@@ -13,8 +13,6 @@ import { PosthogAnalytics } from "../analytics/PosthogAnalytics";
 import { LinkButton } from "../button";
 import { LeaveToHomeLink } from "../button/LeaveToHomeLink";
 import { Header, HeaderLogo, LeftNav, RightNav } from "../Header";
-import feedbackStyle from "../input/FeedbackInput.module.css";
-import { FieldRow, InputField } from "../input/Input";
 import { StarRatingInput } from "../input/StarRatingInput";
 import { useLeaveToHome } from "../LeaveToHomeContext";
 import { type ProfileClientParts, useProfile } from "../profile/useProfile";
@@ -98,36 +96,29 @@ export const CallEndedView: FC<Props> = ({
           We'd love to hear your feedback so we can improve your experience.
         </p>
       </Trans>
-      <form onSubmit={submitSurvey}>
-        <FieldRow>
-          <StarRatingInput starCount={5} onChange={setStarRating} required />
-        </FieldRow>
-        <FieldRow>
-          <InputField
-            className={feedbackStyle.feedback}
-            id="feedbackText"
-            name="feedbackText"
-            label={t("settings.feedback_tab_description_label")}
+      <Form.Root onSubmit={submitSurvey}>
+        <StarRatingInput starCount={5} onChange={setStarRating} required />
+        <Form.Field name="feedbackText">
+          <Form.LongTextControl
+            aria-label={t("settings.feedback_tab_description_label")}
             placeholder={t("settings.feedback_tab_description_label")}
-            type="textarea"
+            rows={3}
           />
-        </FieldRow>{" "}
-        <FieldRow>
-          {submitDone ? (
+        </Form.Field>
+        {submitDone ? (
+          <Form.Field name="success">
             <Trans i18nKey="call_ended_view.feedback_done">
-              <p>Thanks for your feedback!</p>
+              <Form.SuccessMessage>
+                Thanks for your feedback!
+              </Form.SuccessMessage>
             </Trans>
-          ) : (
-            <Button
-              type="submit"
-              className={styles.submitButton}
-              data-testid="home_go"
-            >
-              {submitting ? t("submitting") : t("action.submit")}
-            </Button>
-          )}
-        </FieldRow>
-      </form>
+          </Form.Field>
+        ) : (
+          <Form.Submit className={styles.submitButton} data-testid="home_go">
+            {submitting ? t("submitting") : t("action.submit")}
+          </Form.Submit>
+        )}
+      </Form.Root>
     </div>
   );
 
