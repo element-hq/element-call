@@ -7,8 +7,8 @@ Please see LICENSE in the repository root for full details.
 
 /**
  * The smallest consumer of the SDK: log in, join a room, show every member's
- * camera and play every remote member's microphone, mute, leave. What a host
- * writes, and nothing a host would not.
+ * camera and screen share and play every remote member's microphone, mute,
+ * leave. What a host writes, and nothing a host would not.
  */
 
 import { logger } from "matrix-js-sdk/lib/logger";
@@ -38,6 +38,7 @@ const buttons = {
   microphone: document.getElementById("microphone") as HTMLButtonElement,
   camera: document.getElementById("camera") as HTMLButtonElement,
   screenShare: document.getElementById("screenShare") as HTMLButtonElement,
+  receiveVideo: document.getElementById("receiveVideo") as HTMLButtonElement,
   leave: document.getElementById("leave") as HTMLButtonElement,
 };
 
@@ -94,6 +95,10 @@ async function start(
     toggle(buttons.screenShare, async (enabled) =>
       setPublished(rtcParticipation, "screenShare", enabled),
     );
+    toggle(buttons.receiveVideo, (enabled) => {
+      rtcParticipation.setReceiveVideo(enabled);
+      return enabled;
+    });
     buttons.leave.hidden = false;
     buttons.leave.onclick = (): void => {
       rtcParticipation.leave();
@@ -136,11 +141,11 @@ async function setPublished(
 /** A pressed button means the source is on; the SDK says what it could do. */
 function toggle(
   button: HTMLButtonElement,
-  set: (enabled: boolean) => Promise<boolean>,
+  set: (enabled: boolean) => boolean | Promise<boolean>,
 ): void {
   button.hidden = false;
   button.onclick = (): void => {
-    void set(button.ariaPressed !== "true").then((enabled) => {
+    void Promise.resolve(set(button.ariaPressed !== "true")).then((enabled) => {
       button.ariaPressed = String(enabled);
     });
   };
@@ -213,11 +218,21 @@ function memberTile(
     name.textContent = n;
   });
 
-  render(
-    scope,
-    trackBySource$(scope, member.tracks$, "camera"),
-    tile.appendChild(document.createElement("video")),
-  );
+  const camera = tile.appendChild(document.createElement("video"));
+  camera.dataset.source = "camera";
+  render(scope, trackBySource$(scope, member.tracks$, "camera"), camera);
+
+  // In the tile only while there is a share, so that a member's one video
+  // stays the camera
+  const screenShare = document.createElement("video");
+  screenShare.dataset.source = "screenShare";
+  const screenShare$ = trackBySource$(scope, member.tracks$, "screenShare");
+  screenShare$.pipe(scope.bind()).subscribe((track) => {
+    if (track) tile.append(screenShare);
+    else screenShare.remove();
+  });
+  render(scope, screenShare$, screenShare);
+
   // Our own microphone would only echo
   if (!member.local)
     render(

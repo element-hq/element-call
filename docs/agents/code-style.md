@@ -45,6 +45,11 @@ side effect.
 - **Names.** What a thing means, not what it is made of: `naturalLayout$`, not
   `computedLayout$`. A method that starts something running for its scope's
   lifetime says so: `startReceivePolicyObserver()`, not `applyReceivePolicy()`.
+- **A change re-checks what it touches.** When a change alters what a name holds
+  or what a doc describes, read it again as if new; if it no longer fits,
+  rename or rewrite it. Never graft a clause onto the old sentence, nor keep a
+  name that has become false: a `VIDEO_OFF` that still holds screen shares is
+  `CAMERAS_UNSUBSCRIBED`.
 
 ## Comments
 
@@ -66,6 +71,29 @@ simplification.
 
 Before keeping one: would it still be true after a CSS change or a refactor of
 its caller? If not, cut it.
+
+## Doc comments
+
+A doc comment says what the caller gets, not how. Write it as _On Writing Well_
+(William Zinsser) asks: short, plain sentences, one fact each.
+
+- A boolean or an enum lists what each value does:
+
+  ```ts
+  /**
+   * Which remote video this connection receives, read at connect and followed
+   * for its lifetime:
+   * - true: every remote video, in full.
+   * - false: no remote camera; screen shares at their lowest layer.
+   * Audio is always received.
+   */
+  ```
+
+- The subject comes first and stays the subject. Don't split a phrase around a
+  clause: "subscribed or not, and every screen share at the quality, that
+  `receiveVideo$` asks for".
+- A reason the code cannot give follows the rules for comments above, in a
+  sentence of its own after the what.
 
 ## TypeScript, React and RxJS idiom win on a clash
 

@@ -24,6 +24,7 @@ import {
   type SubscriptionError,
   Track,
   type TrackPublication,
+  VideoQuality,
 } from "livekit-client";
 import { type UnstableLivekitTransport } from "matrix-js-sdk/lib/matrixrtc";
 import {
@@ -82,8 +83,11 @@ export interface ConnectionOpts {
   /** The observable scope to use for this connection. */
   scope: ObservableScope;
   /**
-   * Whether remote video is subscribed. Read at connect and followed for the
-   * connection's lifetime; audio is always subscribed.
+   * Which remote video this connection receives, read at connect and followed
+   * for its lifetime:
+   * - true: every remote video, in full.
+   * - false: no remote camera; screen shares at their lowest layer.
+   * Audio is always received.
    */
   receiveVideo$: Behavior<boolean>;
 
@@ -206,19 +210,27 @@ export class Connection {
   }
 
   /**
-   * Keeps every remote publication subscribed or not as `receiveVideo$` asks.
-   * A full reconnect recreates the remote participants with the subscriptions
-   * the room first connected with, and events for participants already in the
-   * room are not emitted while it connects, so the whole room is swept again
-   * on `Connected` and `Reconnected`.
+   * Keeps each remote publication's subscription, and each screen share's
+   * quality, in line with `receiveVideo$`. A full reconnect recreates the
+   * remote participants with the subscriptions the room first connected with,
+   * and events for participants already in the room are not emitted while it
+   * connects, so the whole room is swept again on `Connected` and
+   * `Reconnected`.
    */
   private startReceivePolicyObserver(): void {
     const room = this.livekitRoom;
     const reconcile = (publication: RemoteTrackPublication): void => {
+      const receiveVideo = this.receiveVideo$.value;
+      const isScreenShare = publication.source === Track.Source.ScreenShare;
       const wanted =
-        publication.kind !== Track.Kind.Video || this.receiveVideo$.value;
+        publication.kind !== Track.Kind.Video || isScreenShare || receiveVideo;
       // Every call sends a subscription update, wanted or not
       if (publication.isDesired !== wanted) publication.setSubscribed(wanted);
+      // Ignored by LiveKit until the publication is subscribed
+      if (isScreenShare)
+        publication.setVideoQuality(
+          receiveVideo ? VideoQuality.HIGH : VideoQuality.LOW,
+        );
     };
     const publicationsOf = (
       participant: RemoteParticipant,
@@ -469,7 +481,7 @@ export class Connection {
     }
   }
 
-  /** A connection made while video is not received never asks the SFU for it. */
+  /** A connection made while cameras are not received never asks the SFU for them. */
   private connectOptions(): RoomConnectOptions {
     return { autoSubscribe: this.receiveVideo$.value };
   }
