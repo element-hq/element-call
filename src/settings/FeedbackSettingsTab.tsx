@@ -8,22 +8,14 @@ Please see LICENSE in the repository root for full details.
 import { type ChangeEvent, type FC, useCallback } from "react";
 import { secureRandomString } from "matrix-js-sdk/lib/randomstring";
 import { Trans, useTranslation } from "react-i18next";
-import {
-  Button,
-  CheckboxControl,
-  HelpMessage,
-  InlineField,
-  Label,
-  Root as Form,
-  Text,
-} from "@vector-im/compound-web";
+import { Form, Text } from "@vector-im/compound-web";
 import { logger } from "matrix-js-sdk/lib/logger";
 
-import { FieldRow, InputField, ErrorMessage } from "../input/Input";
 import { useSubmitRageshake, useRageshakeRequest } from "./submit-rageshake";
-import feedbackStyles from "../input/FeedbackInput.module.css";
 import { AnalyticsNotice } from "../analytics/AnalyticsNotice";
 import { useOptInAnalytics } from "./settings";
+import { TranslatedError } from "../TranslatedError";
+import styles from "./FeedbackSettingsTab.module.css";
 
 interface Props {
   roomId?: string;
@@ -76,13 +68,14 @@ export const FeedbackSettingsTab: FC<Props> = ({ roomId }) => {
   // in the embedded package the widget host is responsible for analytics consent
   const analyticsConsentBlock =
     import.meta.env.VITE_PACKAGE === "embedded" ? null : (
-      <>
+      <div>
         <h4>{t("common.analytics")}</h4>
-        <Form>
-          <InlineField
+        <Form.Root>
+          <Form.InlineField
             name="optInAnalytics"
             control={
-              <CheckboxControl
+              <Form.CheckboxControl
+                aria-label={t("common.analytics")}
                 checked={optInAnalytics ?? undefined}
                 onChange={(event: ChangeEvent<HTMLInputElement>): void => {
                   setOptInAnalytics?.(event.target.checked);
@@ -90,52 +83,60 @@ export const FeedbackSettingsTab: FC<Props> = ({ roomId }) => {
               />
             }
           >
-            <HelpMessage>{optInDescription}</HelpMessage>
-          </InlineField>
-        </Form>
-      </>
+            <Form.HelpMessage>{optInDescription}</Form.HelpMessage>
+          </Form.InlineField>
+        </Form.Root>
+      </div>
     );
 
   const feedbackBlock = available ? (
-    <>
+    <div>
       <h4>{t("settings.feedback_tab_h4")}</h4>
       <Text>{t("settings.feedback_tab_body")}</Text>
-      <Form onSubmit={onSubmitFeedback}>
-        <FieldRow>
-          <InputField
-            className={feedbackStyles.feedback}
-            id="description"
-            name="description"
-            label={t("settings.feedback_tab_description_label")}
-            placeholder={t("settings.feedback_tab_description_label")}
-            type="textarea"
-            disabled={sending || sent}
-          />
-        </FieldRow>
+      <Form.Root onSubmit={onSubmitFeedback}>
+        <Form.Field name="description">
+          <Form.Label>
+            {t("settings.feedback_tab_description_label")}
+          </Form.Label>
+          <Form.LongTextControl disabled={sending || sent} rows={3} />
+        </Form.Field>
         {!sent && (
-          <FieldRow>
-            <InlineField
-              className={feedbackStyles.sendLogs}
+          <div className={styles.row}>
+            <Form.InlineField
               name="sendLogs"
-              control={<CheckboxControl defaultChecked />}
+              control={<Form.CheckboxControl defaultChecked />}
             >
-              <Label>{t("settings.feedback_tab_send_logs_label")}</Label>
-            </InlineField>
-            <Button type="submit" disabled={sending}>
+              <Form.Label>
+                {t("settings.feedback_tab_send_logs_label")}
+              </Form.Label>
+            </Form.InlineField>
+            <Form.Submit disabled={sending}>
               {sending ? t("submitting") : t("action.submit")}
-            </Button>
-          </FieldRow>
+            </Form.Submit>
+          </div>
         )}
-        <FieldRow>
-          {error && <ErrorMessage error={error} />}
-          {sent && <Text>{t("settings.feedback_tab_thank_you")}</Text>}
-        </FieldRow>
-      </Form>
-    </>
+        {error && (
+          <Form.Field name="error">
+            <Form.ErrorMessage>
+              {error instanceof TranslatedError
+                ? error.translatedMessage
+                : error.message}
+            </Form.ErrorMessage>
+          </Form.Field>
+        )}
+        {sent && (
+          <Form.Field name="success">
+            <Form.SuccessMessage>
+              {t("settings.feedback_tab_thank_you")}
+            </Form.SuccessMessage>
+          </Form.Field>
+        )}
+      </Form.Root>
+    </div>
   ) : null;
 
   return (
-    <div>
+    <div className={styles.feedback}>
       {analyticsConsentBlock}
       {feedbackBlock}
     </div>
