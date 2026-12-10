@@ -19,9 +19,8 @@ import { captureException } from "@sentry/react";
 import { sleep } from "matrix-js-sdk/lib/utils";
 import { Trans, useTranslation } from "react-i18next";
 import { logger } from "matrix-js-sdk/lib/logger";
-import { Button, Text } from "@vector-im/compound-web";
+import { Form, Text } from "@vector-im/compound-web";
 
-import { FieldRow, InputField, ErrorMessage } from "../input/Input";
 import { useClientLegacy } from "../ClientContext";
 import { useInteractiveRegistration } from "./useInteractiveRegistration";
 import styles from "./LoginPage.module.css";
@@ -32,6 +31,7 @@ import { usePageTitle } from "../usePageTitle";
 import { PosthogAnalytics } from "../analytics/PosthogAnalytics";
 import { Config } from "../config/Config";
 import { ExternalLink, Link } from "../button/Link";
+import { TranslatedError } from "../TranslatedError";
 
 export const RegisterPage: FC = () => {
   const { t } = useTranslation();
@@ -54,7 +54,7 @@ export const RegisterPage: FC = () => {
     (e: FormEvent<HTMLFormElement>) => {
       e.preventDefault();
       const data = new FormData(e.target as HTMLFormElement);
-      const userName = data.get("userName") as string;
+      const username = data.get("username") as string;
       const password = data.get("password") as string;
       const passwordConfirmation = data.get("passwordConfirmation") as string;
 
@@ -65,9 +65,9 @@ export const RegisterPage: FC = () => {
 
         const recaptchaResponse = await execute();
         const [newClient, session] = await register(
-          userName,
+          username,
           password,
-          userName,
+          username,
           recaptchaResponse,
           passwordlessUser,
         );
@@ -162,49 +162,38 @@ export const RegisterPage: FC = () => {
           <div className={styles.formContainer}>
             <Logo width="auto" height="auto" className={styles.logo} />
             <h2>{t("register_heading")}</h2>
-            <form onSubmit={onSubmitRegisterForm}>
-              <FieldRow>
-                <InputField
-                  type="text"
-                  name="userName"
-                  placeholder={t("common.username")}
-                  label={t("common.username")}
+            <Form.Root onSubmit={onSubmitRegisterForm}>
+              <Form.Field name="username">
+                <Form.Label>{t("common.username")}</Form.Label>
+                <Form.TextControl
                   autoCorrect="off"
                   autoCapitalize="none"
-                  prefix="@"
-                  suffix={`:${Config.defaultServerName()}`}
                   data-testid="register_username"
                 />
-              </FieldRow>
-              <FieldRow>
-                <InputField
+              </Form.Field>
+              <Form.Field name="password">
+                <Form.Label>{t("common.password")}</Form.Label>
+                <Form.PasswordControl
                   required
-                  name="password"
-                  type="password"
                   onChange={(e: ChangeEvent<HTMLInputElement>): void =>
                     setPassword(e.target.value)
                   }
                   value={password}
-                  placeholder={t("common.password")}
-                  label={t("common.password")}
                   data-testid="register_password"
                 />
-              </FieldRow>
-              <FieldRow>
-                <InputField
+              </Form.Field>
+              <Form.Field name="passwordConfirmation">
+                <Form.Label>{t("register_confirm_password_label")}</Form.Label>
+                <Form.PasswordControl
                   required
-                  type="password"
-                  name="passwordConfirmation"
                   onChange={(e: ChangeEvent<HTMLInputElement>): void =>
                     setPasswordConfirmation(e.target.value)
                   }
                   value={passwordConfirmation}
-                  placeholder={t("register_confirm_password_label")}
-                  label={t("register_confirm_password_label")}
                   ref={confirmPasswordRef}
                   data-testid="register_confirm_password"
                 />
-              </FieldRow>
+              </Form.Field>
               <Text size="sm">
                 <Trans i18nKey="recaptcha_ssla_caption">
                   This site is protected by ReCAPTCHA and the Google{" "}
@@ -224,23 +213,22 @@ export const RegisterPage: FC = () => {
                 </Trans>
               </Text>
               {error && (
-                <FieldRow>
-                  <ErrorMessage error={error} />
-                </FieldRow>
+                <Form.Field name="error">
+                  <Form.ErrorMessage>
+                    {error instanceof TranslatedError
+                      ? error.translatedMessage
+                      : error.message}
+                  </Form.ErrorMessage>
+                </Form.Field>
               )}
-              <FieldRow>
-                <Button
-                  type="submit"
-                  disabled={registering}
-                  data-testid="register_register"
-                >
-                  {registering
-                    ? t("register.registering")
-                    : t("action.register")}
-                </Button>
-              </FieldRow>
+              <Form.Submit
+                disabled={registering}
+                data-testid="register_register"
+              >
+                {registering ? t("register.registering") : t("action.register")}
+              </Form.Submit>
               <div id={recaptchaId} />
-            </form>
+            </Form.Root>
           </div>
           <div className={styles.authLinks}>
             <Trans i18nKey="register_auth_links">
