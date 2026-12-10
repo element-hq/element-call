@@ -16,6 +16,7 @@ import {
   merge,
   Observable,
   of,
+  scan,
   Subject,
   switchMap,
   tap,
@@ -56,27 +57,46 @@ export class MuteState<Label, Selected> {
 
   private devicesConnectedBefore = false;
 
-  private readonly chosen = new BehaviorSubject(this.enabledByDefault);
   /**
    * The user's last request, kept while the device is forced off or the
-   * handler is still applying it. A device that comes back after being
-   * forced off comes back off, which is then the choice.
+   * handler is still applying it. Only the end of a hold restores it.
    */
-  public readonly chosen$: Behavior<boolean> = this.chosen;
+  private readonly chosen = new BehaviorSubject(this.enabledByDefault);
+
+  /**
+   * The host asked for the device off while it could not be controlled: it
+   * then stays off when the hold ends.
+   */
+  public chooseOff(): void {
+    this.chosen.next(false);
+  }
 
   private readonly canControlDevices$ = combineLatest([
     this.device.available$,
     this.forceMute$,
+    this.holdOff$,
   ]).pipe(
-    map(([available, forceMute]) => {
-      return !forceMute && available.size > 0;
+    scan(
+      (previous, [available, forceMute, held]) => ({
+        canControlDevices: !forceMute && !held && available.size > 0,
+        held,
+        released: previous.held && !held,
+      }),
+      { canControlDevices: false, held: false, released: false },
+    ),
+    tap(({ canControlDevices, released }) => {
+      // The restore is one-shot: a device that only comes back later comes
+      // back off, as it would without the hold
+      if (released && !canControlDevices) this.chosen.next(false);
     }),
   );
 
   private readonly data$ = this.scope.behavior<MuteStateData>(
     this.canControlDevices$.pipe(
-      distinctUntilChanged(),
-      map((canControlDevices) => {
+      distinctUntilChanged(
+        (a, b) => a.canControlDevices === b.canControlDevices,
+      ),
+      map(({ canControlDevices, released }) => {
         logger.info(
           `MuteState: canControlDevices: ${canControlDevices}, enabled by default: ${this.enabledByDefault}`,
         );
@@ -103,10 +123,12 @@ export class MuteState<Label, Selected> {
           handlerAttached && this.devicesConnectedBefore;
         // Set the flag. A marker, that we reached this code before.
         this.devicesConnectedBefore = true;
-        if (deviceCameBackInCall) this.chosen.next(false);
-        const initialWanted = deviceCameBackInCall
-          ? false
-          : this.enabledByDefault;
+        const initialWanted = released
+          ? this.chosen.value
+          : deviceCameBackInCall
+            ? false
+            : this.enabledByDefault;
+        this.chosen.next(initialWanted);
         // With a handler attached we start off and let the sync below actually call
         // the handler, so the switch shows "on" only once the track is really there.
         // Without one (lobby) enabled = initialWanted -> no call to handler.
@@ -202,6 +224,11 @@ export class MuteState<Label, Selected> {
      * @private
      */
     private readonly forceMute$: Observable<boolean>,
+    /**
+     * Forces the mute like `forceMute$`, but when it lets go the device
+     * comes back as the user last chose it. Used for Low bandwidth mode.
+     */
+    private readonly holdOff$: Observable<boolean> = constant(false),
   ) {}
 }
 
@@ -222,11 +249,6 @@ export class MuteStates {
     }),
   );
 
-  private readonly videoHeld$ = new BehaviorSubject(false);
-  private readonly hostVideoOff = new Subject<void>();
-  /** The host turned the camera off while it was held off. */
-  public readonly hostVideoOff$: Observable<void> = this.hostVideoOff;
-
   public readonly audio = new MuteState(
     this.scope,
     this.mediaDevices.audioInput,
@@ -237,19 +259,9 @@ export class MuteStates {
     this.scope,
     this.mediaDevices.videoInput,
     this.initialMuteState.videoEnabled,
-    combineLatest(
-      [this.isEarpiece$, this.videoHeld$],
-      (earpiece, held) => earpiece || held,
-    ),
+    this.isEarpiece$,
+    this.lowBandwidth$,
   );
-
-  /**
-   * Keeps the camera off, and every way of turning it on closed, until
-   * released. Released, the camera comes back off.
-   */
-  public holdVideoOff(held: boolean): void {
-    this.videoHeld$.next(held);
-  }
 
   public constructor(
     private readonly scope: ObservableScope,
@@ -259,6 +271,11 @@ export class MuteStates {
       videoEnabled: boolean;
     },
     hostBridge: HostBridge,
+    /**
+     * Whether the call has given up video to keep audio flowing. The camera
+     * is held off meanwhile, and comes back as the user last chose it.
+     */
+    private readonly lowBandwidth$: Observable<boolean> = constant(false),
   ) {
     // Keep the host informed of our mute state
     const muteState$ = combineLatest(
@@ -301,11 +318,8 @@ export class MuteStates {
         ) {
           newState.video_enabled = request.data.video_enabled;
           setVideoEnabled(newState.video_enabled);
-        } else if (
-          request.data.video_enabled === false &&
-          this.videoHeld$.value
-        ) {
-          this.hostVideoOff.next();
+        } else if (request.data.video_enabled === false) {
+          this.video.chooseOff();
         }
         request.reply(newState);
       });

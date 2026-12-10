@@ -24,10 +24,6 @@ import userEvent from "@testing-library/user-event";
 import { ActiveCall, InCallView, rtcParticipationOptions } from "./InCallView";
 import { getUrlParams } from "../UrlParams";
 import {
-  createLowBandwidthMode,
-  type LowBandwidthMode,
-} from "../state/LowBandwidthMode";
-import {
   mockConfig,
   mockMediaDevices,
   mockMuteStates,
@@ -138,7 +134,7 @@ interface CreateInCallViewArgs {
 }
 function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
   vm: CallViewModel;
-  lowBandwidthMode: LowBandwidthMode;
+  lowBandwidth$: BehaviorSubject<boolean>;
 } {
   const mediaDevices = args.mediaDevices ?? mockMediaDevices({});
   const muteState = mockMuteStates();
@@ -148,7 +144,7 @@ function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
     developerSettingsVm,
     lowBandwidthModeVm,
     lowBandwidthIndicatorVm,
-    lowBandwidthMode,
+    lowBandwidth$,
     matrixRoom,
     client,
   } = getBasicCallViewModelEnvironment(
@@ -187,7 +183,7 @@ function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
   return {
     ...renderResult,
     vm,
-    lowBandwidthMode,
+    lowBandwidth$,
   };
 }
 
@@ -202,8 +198,8 @@ describe("InCallView", () => {
   describe("the camera shortcut in low bandwidth mode", () => {
     it("says why the camera stays off, as the camera button does", async () => {
       const user = userEvent.setup();
-      const { container, lowBandwidthMode } = createInCallView();
-      act(() => lowBandwidthMode.setEnabled(true));
+      const { container, lowBandwidth$ } = createInCallView();
+      act(() => lowBandwidth$.next(true));
 
       await user.keyboard("v");
 
@@ -221,19 +217,19 @@ describe("InCallView", () => {
   describe("the Low bandwidth mode indicator", () => {
     it("shows while the mode is on, and Cancel turns the mode off", async () => {
       const user = userEvent.setup();
-      const { container, lowBandwidthMode } = createInCallView();
+      const { container, lowBandwidth$ } = createInCallView();
       const cancel = (): HTMLElement | null =>
         screen.queryByRole("button", { name: "Cancel Low bandwidth mode" });
       expect(cancel()).toBeNull();
 
-      act(() => lowBandwidthMode.setEnabled(true));
+      act(() => lowBandwidth$.next(true));
       const regions = [
         ...container.querySelectorAll('[aria-live="polite"]'),
       ].map((region) => region.textContent);
       expect(regions).toContain("Low bandwidth mode on");
 
       await user.click(cancel()!);
-      expect(lowBandwidthMode.enabled$.value).toBe(false);
+      expect(lowBandwidth$.value).toBe(false);
       expect(cancel()).toBeNull();
     });
   });
@@ -304,7 +300,7 @@ function renderActiveCall(slot: RTCSlot): RenderResult {
               sentCallNotification$={NEVER}
               matrixRoom={matrixRoom}
               muteStates={mockMuteStates()}
-              lowBandwidthMode={createLowBandwidthMode(testScope())}
+              lowBandwidth$={new BehaviorSubject(false)}
               matrixInfo={matrixInfo}
               onShareClick={null}
               e2eeSystem={{ kind: E2eeType.NONE }}
@@ -401,7 +397,7 @@ describe("ActiveCall", () => {
                     sentCallNotification$={NEVER}
                     matrixRoom={matrixRoom}
                     muteStates={mockMuteStates()}
-                    lowBandwidthMode={createLowBandwidthMode(testScope())}
+                    lowBandwidth$={new BehaviorSubject(false)}
                     matrixInfo={matrixInfo}
                     onShareClick={null}
                     e2eeSystem={{ kind: E2eeType.NONE }}

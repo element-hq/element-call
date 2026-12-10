@@ -5,10 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { BehaviorSubject } from "rxjs";
 import { describe, expect, test } from "vitest";
 
 import { createLowBandwidthIndicatorViewModel } from "./LowBandwidthIndicatorViewModel";
-import { createLowBandwidthMode } from "../state/LowBandwidthMode";
 import { constant } from "../state/Behavior";
 import { type Layout } from "../state/layout-types";
 import { testScope, withTestScheduler } from "../utils/test";
@@ -16,16 +16,16 @@ import { testScope, withTestScheduler } from "../utils/test";
 describe("LowBandwidthIndicatorViewModel", () => {
   test("is shown while the mode is on, in the desktop picture-in-picture window too", () => {
     withTestScheduler(({ behavior, schedule, expectObservable }) => {
-      const mode = createLowBandwidthMode(testScope());
+      const lowBandwidth$ = new BehaviorSubject(false);
       const vm = createLowBandwidthIndicatorViewModel(
         testScope(),
-        mode,
+        lowBandwidth$,
         behavior("g--p-g", { g: grid, p: pip }),
         { showControls: true, platform: "desktop" },
       );
       schedule("-yn-y", {
-        y: () => mode.setEnabled(true),
-        n: () => mode.setEnabled(false),
+        y: () => lowBandwidth$.next(true),
+        n: () => lowBandwidth$.next(false),
       });
       expectObservable(vm.shown$).toBe("nyn-y", { y: true, n: false });
       expectObservable(vm.inline$).toBe("n--y-n", { y: true, n: false });
@@ -34,43 +34,43 @@ describe("LowBandwidthIndicatorViewModel", () => {
 
   test("is not shown in the mobile picture-in-picture window, which has no controls", () => {
     withTestScheduler(({ behavior, schedule, expectObservable }) => {
-      const mode = createLowBandwidthMode(testScope());
+      const lowBandwidth$ = new BehaviorSubject(false);
       const vm = createLowBandwidthIndicatorViewModel(
         testScope(),
-        mode,
+        lowBandwidth$,
         behavior("g--p-g", { g: grid, p: pip }),
         { showControls: true, platform: "ios" },
       );
-      schedule("-y", { y: () => mode.setEnabled(true) });
+      schedule("-y", { y: () => lowBandwidth$.next(true) });
       expectObservable(vm.shown$).toBe("ny-n-y", { y: true, n: false });
     });
   });
 
   test("turns the mode off with Cancel", () => {
-    const mode = createLowBandwidthMode(testScope());
+    const lowBandwidth$ = new BehaviorSubject(false);
     const vm = createLowBandwidthIndicatorViewModel(
       testScope(),
-      mode,
+      lowBandwidth$,
       constant(grid),
       { showControls: true, platform: "desktop" },
     );
-    mode.setEnabled(true);
+    lowBandwidth$.next(true);
 
     vm.cancel$.value!();
 
-    expect(mode.enabled$.value).toBe(false);
+    expect(lowBandwidth$.value).toBe(false);
     expect(vm.shown$.value).toBe(false);
   });
 
   test("has no Cancel where the host hides the call's controls", () => {
-    const mode = createLowBandwidthMode(testScope());
+    const lowBandwidth$ = new BehaviorSubject(false);
     const vm = createLowBandwidthIndicatorViewModel(
       testScope(),
-      mode,
+      lowBandwidth$,
       constant(grid),
       { showControls: false, platform: "desktop" },
     );
-    mode.setEnabled(true);
+    lowBandwidth$.next(true);
 
     expect(vm.shown$.value).toBe(true);
     expect(vm.cancel$.value).toBeUndefined();

@@ -18,7 +18,7 @@ import {
   type ReactNode,
 } from "react";
 import useMeasure from "react-use-measure";
-import { filter, type Observable, skip } from "rxjs";
+import { type BehaviorSubject, filter, type Observable, skip } from "rxjs";
 import classNames from "classnames";
 import { logger as rootLogger } from "matrix-js-sdk/lib/logger";
 import { useTranslation } from "react-i18next";
@@ -45,7 +45,6 @@ import { useMergedRefs } from "../useMergedRefs";
 import { type MuteStates } from "../state/MuteStates";
 import {
   createLowBandwidthSwitchViewModel,
-  type LowBandwidthMode,
   type LowBandwidthSwitchSnapshot,
 } from "../state/LowBandwidthMode";
 import { type MatrixInfo } from "./VideoPreview";
@@ -212,7 +211,8 @@ export interface ActiveCallProps extends Omit<
   media: LocalMedia;
   /** Whether the homeserver supports sticky events (MSC4354), which Matrix 2.0 needs. */
   stickyEventsSupported: boolean;
-  lowBandwidthMode: LowBandwidthMode;
+  /** Whether the call has given up video to keep audio flowing. */
+  lowBandwidth$: BehaviorSubject<boolean>;
   // TODO refactor those reasons into an enum
   onLeft: (
     reason: "user" | "timeout" | "decline" | "allOthersLeft" | "error",
@@ -251,7 +251,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
     const capture = captureSettings();
     const rtcParticipation = props.slot.join({
       ...rtcParticipationOptions(urlParams, props.stickyEventsSupported),
-      receiveVideo: !props.lowBandwidthMode.enabled$.value,
+      receiveVideo: !props.lowBandwidth$.value,
       // Without a lobby nothing was captured and the join captures itself
       publish:
         props.media.requests.length > 0
@@ -272,7 +272,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
         client: props.client,
         mediaDevices,
         muteStates: props.muteStates,
-        lowBandwidthMode: props.lowBandwidthMode,
+        lowBandwidth$: props.lowBandwidth$,
         encryptionSystem: props.e2eeSystem,
         viewSize$: scope.behavior(observeElementSize$(rootElement)),
         handsRaisedSubject$: reactionsReader.raisedHands$,
@@ -305,7 +305,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
     props.sentCallNotification$,
     props.matrixRoom,
     props.muteStates,
-    props.lowBandwidthMode,
+    props.lowBandwidth$,
     props.e2eeSystem,
     props.onLeft,
     urlParams,
@@ -326,7 +326,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
       scope,
       vm,
       props.muteStates,
-      props.lowBandwidthMode.enabled$,
+      props.lowBandwidth$,
       mediaDevices,
       backgroundEffectsState$,
       `${props.client.getUserId()}:${props.client.getDeviceId()}`,
@@ -337,7 +337,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
     setLowBandwidthIndicatorVm(
       createLowBandwidthIndicatorViewModel(
         scope,
-        props.lowBandwidthMode,
+        props.lowBandwidth$,
         vm.layout$,
         { showControls: urlParams.showControls, platform },
       ),
@@ -349,7 +349,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
   }, [
     props.matrixRoom,
     props.muteStates,
-    props.lowBandwidthMode,
+    props.lowBandwidth$,
     props.e2eeSystem,
     props.onLeft,
     urlParams,
@@ -360,8 +360,8 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
   ]);
 
   const lowBandwidthModeVm = useMemo(
-    () => createLowBandwidthSwitchViewModel(props.lowBandwidthMode),
-    [props.lowBandwidthMode],
+    () => createLowBandwidthSwitchViewModel(props.lowBandwidth$),
+    [props.lowBandwidth$],
   );
 
   if (vm === null) return null;

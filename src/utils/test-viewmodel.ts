@@ -6,9 +6,7 @@ Please see LICENSE in the repository root for full details.
 */
 
 import {
-  createLowBandwidthMode,
   createLowBandwidthSwitchViewModel,
-  type LowBandwidthMode,
   type LowBandwidthSwitchSnapshot,
 } from "../state/LowBandwidthMode";
 import { type CallMembership } from "matrix-js-sdk/lib/matrixrtc";
@@ -181,7 +179,7 @@ export function getBasicCallViewModelEnvironment(
   developerSettingsVm: ViewModel<DeveloperSettingsSnapshot>;
   lowBandwidthModeVm: ViewModel<LowBandwidthSwitchSnapshot>;
   lowBandwidthIndicatorVm: ViewModel<LowBandwidthIndicatorSnapshot>;
-  lowBandwidthMode: LowBandwidthMode;
+  lowBandwidth$: BehaviorSubject<boolean>;
   rtcMemberships$: BehaviorSubject<CallMembership[]>;
   rtcSession: MockRTCSession;
   matrixRoom: Room;
@@ -232,7 +230,7 @@ export function getBasicCallViewModelEnvironment(
       ),
     ),
   });
-  const lowBandwidthMode = createLowBandwidthMode(scope);
+  const lowBandwidth$ = new BehaviorSubject(false);
   const vm = createCallViewModel$(
     scope,
     {
@@ -241,7 +239,7 @@ export function getBasicCallViewModelEnvironment(
       client,
       mediaDevices,
       muteStates,
-      lowBandwidthMode,
+      lowBandwidth$,
       encryptionSystem: { kind: E2eeType.PER_PARTICIPANT },
       viewSize$: constant({ width: 1000, height: 800 }),
       handsRaisedSubject$: handRaisedSubject$,
@@ -259,7 +257,7 @@ export function getBasicCallViewModelEnvironment(
     testScope(),
     vm,
     muteStates,
-    lowBandwidthMode.enabled$,
+    lowBandwidth$,
     mediaDevices,
     constant({ supported: false, processor: undefined }),
     "reactionId",
@@ -269,14 +267,14 @@ export function getBasicCallViewModelEnvironment(
     vm,
     footerVm,
     developerSettingsVm: createDeveloperSettingsTabViewModel(testScope(), vm),
-    lowBandwidthModeVm: createLowBandwidthSwitchViewModel(lowBandwidthMode),
+    lowBandwidthModeVm: createLowBandwidthSwitchViewModel(lowBandwidth$),
     lowBandwidthIndicatorVm: createLowBandwidthIndicatorViewModel(
       testScope(),
-      lowBandwidthMode,
+      lowBandwidth$,
       vm.layout$,
       { showControls: true, platform: "desktop" },
     ),
-    lowBandwidthMode,
+    lowBandwidth$,
     rtcMemberships$,
     rtcSession,
     matrixRoom,

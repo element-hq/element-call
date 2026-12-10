@@ -28,7 +28,7 @@ import {
   type MatrixRTCSession,
   type Statistics,
 } from "matrix-js-sdk/lib/matrixrtc";
-import { type Observable } from "rxjs";
+import { BehaviorSubject, type Observable } from "rxjs";
 import {
   createRTCSlot,
   type EncryptionSystem,
@@ -78,10 +78,6 @@ import { useMuteStates } from "../state/useMuteStates.ts";
 import { useLeaveToHome } from "../LeaveToHomeContext.ts";
 import { useLocalMedia } from "../useLocalMedia.ts";
 import { ObservableScope } from "../state/ObservableScope.ts";
-import {
-  createLowBandwidthMode,
-  type LowBandwidthMode,
-} from "../state/LowBandwidthMode.ts";
 import { type CallNotificationWrapper } from "../state/CallViewModel/CallNotificationLifecycle.ts";
 import { type CallMatrixBackend } from "../CallMatrixBackend.ts";
 
@@ -154,16 +150,11 @@ export const CallView: FC<Props> = ({
   // Held here rather than below so that it survives the mute state being
   // rebuilt.
   const [joined, setJoined] = useState(false);
-  const muteStates = useMuteStates();
-  // Held here too, so that it also survives the call failing and being
-  // reconnected. The lobby starts every new call with it off
-  const [lowBandwidthMode, setLowBandwidthMode] =
-    useState<LowBandwidthMode | null>(null);
-  useEffect(() => {
-    const scope = new ObservableScope();
-    setLowBandwidthMode(createLowBandwidthMode(scope));
-    return (): void => scope.end();
-  }, []);
+  // Whether the call has given up video to keep audio flowing on a slow
+  // network. Held here too, so that it survives the call failing and being
+  // reconnected; leaving the call turns it off
+  const [lowBandwidth$] = useState(() => new BehaviorSubject(false));
+  const muteStates = useMuteStates(lowBandwidth$);
   const e2eeSystem = useRoomEncryptionSystem(backend.roomId);
 
   // One slot for every join of this call: leaving and joining again, to
@@ -211,12 +202,7 @@ export const CallView: FC<Props> = ({
     };
   }, [backend]);
 
-  if (
-    muteStates === null ||
-    slot === null ||
-    lowBandwidthMode === null ||
-    stickyEventsSupported === null
-  )
+  if (muteStates === null || slot === null || stickyEventsSupported === null)
     return null;
 
   return (
@@ -232,7 +218,7 @@ export const CallView: FC<Props> = ({
       setJoined={setJoined}
       muteStates={muteStates}
       stickyEventsSupported={stickyEventsSupported}
-      lowBandwidthMode={lowBandwidthMode}
+      lowBandwidth$={lowBandwidth$}
     />
   );
 };
@@ -304,7 +290,7 @@ interface LoadedProps extends Omit<Props, "rtcSession" | "backend"> {
   muteStates: MuteStates;
   /** Whether the homeserver supports sticky events (MSC4354), which Matrix 2.0 needs. */
   stickyEventsSupported: boolean;
-  lowBandwidthMode: LowBandwidthMode;
+  lowBandwidth$: BehaviorSubject<boolean>;
 }
 
 /**
@@ -338,7 +324,7 @@ const LoadedCallView: FC<LoadedProps> = ({
   setJoined,
   muteStates,
   stickyEventsSupported,
-  lowBandwidthMode,
+  lowBandwidth$,
 }) => {
   // Used to thread through any errors that occur outside the error boundary
   const [externalError, setExternalError] = useState<ElementCallError | null>(
@@ -367,11 +353,6 @@ const LoadedCallView: FC<LoadedProps> = ({
       muteStates.audio.setEnabled$.value?.(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  useEffect(
-    () => lowBandwidthMode.bind(muteStates),
-    [lowBandwidthMode, muteStates],
-  );
 
   useEffect(() => {
     logger.info("[Lifecycle] CallView Component mounted");
@@ -541,6 +522,8 @@ const LoadedCallView: FC<LoadedProps> = ({
 
       setJoined(false);
       setLeft(true);
+      // An error is followed by a reconnect, which keeps the mode
+      if (reason !== "error") lowBandwidth$.next(false);
 
       // We need to wait until the callEnded event is tracked on PostHog,
       // otherwise we may be torn down first.
@@ -595,6 +578,7 @@ const LoadedCallView: FC<LoadedProps> = ({
     },
     [
       setJoined,
+      lowBandwidth$,
       leaveSoundContext,
       hostBridge,
       hostControlsLifetime,
@@ -650,10 +634,7 @@ const LoadedCallView: FC<LoadedProps> = ({
         matrixInfo={matrixInfo}
         media={media}
         muteStates={muteStates}
-        onEnter={() => {
-          lowBandwidthMode.reset();
-          setJoined(true);
-        }}
+        onEnter={() => setJoined(true)}
         confineToRoom={confineToRoom}
         hideHeader={header !== HeaderStyle.Standard}
         participantCount={participantCount}
@@ -684,7 +665,7 @@ const LoadedCallView: FC<LoadedProps> = ({
           onLeft={onLeft}
           media={media}
           muteStates={muteStates}
-          lowBandwidthMode={lowBandwidthMode}
+          lowBandwidth$={lowBandwidth$}
           e2eeSystem={e2eeSystem}
           stickyEventsSupported={stickyEventsSupported}
           //otelGroupCallMembership={otelGroupCallMembership}
