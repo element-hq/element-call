@@ -1,7 +1,7 @@
 name: Claude review
 on:
   pull_request:
-    types: [labeled]
+    types: [labeled, ready_for_review]
 
 permissions:
   # The action exchanges the GitHub OIDC token for a short-lived Anthropic
@@ -11,8 +11,11 @@ permissions:
 jobs:
   review:
     name: Review
-    # Only run on labelling and skip forks.
-    if: github.event.label.name == 'Claude-Review' && github.event.pull_request.head.repo.full_name == github.repository
+    # Only run on undrafting or labelling and skip forks.
+    if: >-
+      (github.event.action == 'ready_for_review' ||
+      (github.event.action == 'labeled' && github.event.label.name == 'Claude-Review')) &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     # The turn limit below is generous, so bound the job by time instead.
     timeout-minutes: 30
