@@ -7,10 +7,6 @@ Please see LICENSE in the repository root for full details.
 */
 
 import {
-  createLowBandwidthMode,
-  type LowBandwidthMode,
-} from "../LowBandwidthMode";
-import {
   type Behavior,
   constant,
   E2eeType,
@@ -99,7 +95,7 @@ export interface CallViewModelInputs {
   mediaDevices: MediaDevices;
   initialSyncState: SyncState;
   viewSize$: Behavior<{ width: number; height: number }>;
-  lowBandwidthMode: LowBandwidthMode;
+  lowBandwidth$: BehaviorSubject<boolean>;
 }
 
 export const localParticipant: Participant = { identity: "" };
@@ -126,7 +122,7 @@ export function withCallViewModel(mode: MatrixRTCMode) {
       mediaDevices = mockMediaDevices({}),
       initialSyncState = SyncState.Syncing,
       viewSize$ = constant({ width: 1000, height: 800 }),
-      lowBandwidthMode = createLowBandwidthMode(),
+      lowBandwidth$ = new BehaviorSubject(false),
     }: Partial<CallViewModelInputs> = {},
     continuation: (
       vm: CallViewModel,
@@ -296,7 +292,7 @@ export function withCallViewModel(mode: MatrixRTCMode) {
         client: room.client,
         mediaDevices,
         muteStates,
-        lowBandwidthMode,
+        lowBandwidth$,
         encryptionSystem: { kind: E2eeType.PER_PARTICIPANT },
         viewSize$,
         handsRaisedSubject$: raisedHands$,

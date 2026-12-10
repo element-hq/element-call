@@ -6,9 +6,7 @@ Please see LICENSE in the repository root for full details.
 */
 
 import {
-  createLowBandwidthMode,
   createLowBandwidthSwitchViewModel,
-  type LowBandwidthMode,
   type LowBandwidthSwitchSnapshot,
 } from "../state/LowBandwidthMode";
 import { type CallMembership } from "matrix-js-sdk/lib/matrixrtc";
@@ -178,7 +176,7 @@ export function getBasicCallViewModelEnvironment(
   footerVm: ViewModel<FooterSnapshot>;
   developerSettingsVm: ViewModel<DeveloperSettingsSnapshot>;
   lowBandwidthModeVm: ViewModel<LowBandwidthSwitchSnapshot>;
-  lowBandwidthMode: LowBandwidthMode;
+  lowBandwidth$: BehaviorSubject<boolean>;
   rtcMemberships$: BehaviorSubject<CallMembership[]>;
   rtcSession: MockRTCSession;
   matrixRoom: Room;
@@ -229,7 +227,7 @@ export function getBasicCallViewModelEnvironment(
       ),
     ),
   });
-  const lowBandwidthMode = createLowBandwidthMode();
+  const lowBandwidth$ = new BehaviorSubject(false);
   const vm = createCallViewModel$(
     scope,
     {
@@ -238,7 +236,7 @@ export function getBasicCallViewModelEnvironment(
       client,
       mediaDevices,
       muteStates,
-      lowBandwidthMode,
+      lowBandwidth$,
       encryptionSystem: { kind: E2eeType.PER_PARTICIPANT },
       viewSize$: constant({ width: 1000, height: 800 }),
       handsRaisedSubject$: handRaisedSubject$,
@@ -265,8 +263,8 @@ export function getBasicCallViewModelEnvironment(
     vm,
     footerVm,
     developerSettingsVm: createDeveloperSettingsTabViewModel(testScope(), vm),
-    lowBandwidthModeVm: createLowBandwidthSwitchViewModel(lowBandwidthMode),
-    lowBandwidthMode,
+    lowBandwidthModeVm: createLowBandwidthSwitchViewModel(lowBandwidth$),
+    lowBandwidth$,
     rtcMemberships$,
     rtcSession,
     matrixRoom,

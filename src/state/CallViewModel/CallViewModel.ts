@@ -82,7 +82,6 @@ import {
 import { type BackgroundEffectsState } from "../BackgroundEffects";
 import { shallowEquals as arrayShallowEquals } from "../../utils/array";
 import { type MediaDevices } from "../MediaDevices";
-import { type LowBandwidthMode } from "../LowBandwidthMode";
 import { type MuteStates } from "../MuteStates";
 import {
   followDevice,
@@ -208,8 +207,11 @@ export interface CallViewModelProps {
   client: Pick<MatrixClient, "getUserId" | "getDeviceId">;
   mediaDevices: MediaDevices;
   muteStates: MuteStates;
-  /** The call's low bandwidth mode, which outlives this view model. */
-  lowBandwidthMode: LowBandwidthMode;
+  /**
+   * Whether the call has given up video to keep audio flowing on a slow
+   * network. Outlives this view model.
+   */
+  lowBandwidth$: Behavior<boolean>;
   encryptionSystem: EncryptionSystem;
   /**
    * The size of the space the call is drawn in: the page when Element Call
@@ -504,7 +506,7 @@ export function createCallViewModel$(
     client,
     mediaDevices,
     muteStates,
-    lowBandwidthMode,
+    lowBandwidth$,
     encryptionSystem,
     viewSize$,
     handsRaisedSubject$,
@@ -652,7 +654,7 @@ export function createCallViewModel$(
         });
       });
 
-  lowBandwidthMode.enabled$
+  lowBandwidth$
     .pipe(scope.bind())
     .subscribe((enabled) => rtcParticipation.setReceiveVideo(!enabled));
 
@@ -753,7 +755,7 @@ export function createCallViewModel$(
             ),
             mediaDevices,
             pretendToBeDisconnected$: reconnecting$,
-            videoPaused$: lowBandwidthMode.enabled$,
+            videoPaused$: lowBandwidth$,
             displayName$: member.displayName$,
             mxcAvatarUrl$: member.avatarUrl$,
             handRaised$: scope.behavior(
