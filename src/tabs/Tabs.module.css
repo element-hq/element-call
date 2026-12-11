@@ -14,6 +14,7 @@ Please see LICENSE in the repository root for full details.
 .tabList {
   overflow-y: auto;
   max-width: 100%;
+  margin-block-start: 0;
 
   /*no scrollbars*/
   scrollbar-width: none; /* Firefox */

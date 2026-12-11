@@ -16,7 +16,6 @@ import {
   Close as DialogClose,
 } from "@radix-ui/react-dialog";
 import { Drawer } from "vaul";
-import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { CloseIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 import classNames from "classnames";
 import { Heading, Glass } from "@vector-im/compound-web";
@@ -28,11 +27,6 @@ import { useRootElement } from "./RootElementContext";
 
 export interface Props {
   title: string;
-  /**
-   * Hide the modal header. Used for smaller popups where the context is readily apparent.
-   * A title should still be specified for users using assistive technology.
-   */
-  hideHeader?: boolean;
   children: ReactNode;
   className?: string;
   /**
@@ -55,11 +49,6 @@ export interface Props {
    * will be non-dismissable.
    */
   onDismiss?: () => void;
-  /**
-   * Whether the modal content has tabs.
-   */
-  // TODO: Better tabs support
-  tabbed?: boolean;
 }
 
 /**
@@ -68,14 +57,12 @@ export interface Props {
  */
 export const Modal: FC<Props> = ({
   title,
-  hideHeader,
   children,
   className,
   classNameDrawer,
   classNameModal,
   open,
   onDismiss,
-  tabbed,
   ...rest
 }) => {
   const { t } = useTranslation();
@@ -111,7 +98,6 @@ export const Modal: FC<Props> = ({
               overlayStyles.overlay,
               styles.modal,
               styles.drawer,
-              { [styles.tabbed]: tabbed },
             )}
             role="dialog"
             // Suppress the warning about there being no description; the modal
@@ -120,41 +106,21 @@ export const Modal: FC<Props> = ({
             {...rest}
           >
             <div className={styles.content}>
-              <div className={styles.header}>
-                <div className={styles.handle} />
-                <VisuallyHidden asChild>
-                  <Drawer.Title>{title}</Drawer.Title>
-                </VisuallyHidden>
+              <div className={styles.handle} />
+              <div className={styles.body}>
+                <Drawer.Title asChild>
+                  <Heading as="h2" weight="semibold" size="sm">
+                    {title}
+                  </Heading>
+                </Drawer.Title>
+                {children}
               </div>
-              <div className={styles.body}>{children}</div>
             </div>
           </Drawer.Content>
         </Drawer.Portal>
       </Drawer.Root>
     );
   } else {
-    const titleNode = (
-      <DialogTitle asChild>
-        <Heading as="h2" weight="semibold" size="md">
-          {title}
-        </Heading>
-      </DialogTitle>
-    );
-    const header = (
-      <div className={styles.header}>
-        {titleNode}
-        {onDismiss !== undefined && (
-          <DialogClose
-            className={styles.close}
-            data-testid="modal_close"
-            aria-label={t("action.close")}
-          >
-            <CloseIcon width={20} height={20} />
-          </DialogClose>
-        )}
-      </div>
-    );
-
     return (
       <DialogRoot open={open} onOpenChange={onOpenChange}>
         <DialogPortal container={rootElement}>
@@ -183,15 +149,26 @@ export const Modal: FC<Props> = ({
                 overlayStyles.animate,
                 styles.modal,
                 styles.dialog,
-                { [styles.tabbed]: tabbed },
               )}
             >
               <div className={styles.content}>
-                {!hideHeader ? header : null}
-                {hideHeader ? (
-                  <VisuallyHidden asChild>{titleNode}</VisuallyHidden>
-                ) : null}
-                <div className={styles.body}>{children}</div>
+                {onDismiss !== undefined && (
+                  <DialogClose
+                    className={styles.close}
+                    data-testid="modal_close"
+                    aria-label={t("action.close")}
+                  >
+                    <CloseIcon width={20} height={20} />
+                  </DialogClose>
+                )}
+                <div className={styles.body}>
+                  <DialogTitle asChild>
+                    <Heading as="h2" weight="semibold" size="md">
+                      {title}
+                    </Heading>
+                  </DialogTitle>
+                  {children}
+                </div>
               </div>
             </Glass>
           </DialogContent>
