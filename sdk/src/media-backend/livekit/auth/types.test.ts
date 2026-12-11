@@ -8,7 +8,45 @@ Please see LICENSE in the repository root for full details.
 import { describe, expect, it } from "vitest";
 
 import { MatrixRTCError } from "../../../errors";
-import { decodeSFUJWTPayload, extractFullConfigFromToken } from "./types";
+import {
+  decodeSFUJWTPayload,
+  extractFullConfigFromToken,
+  resolvedKey,
+  type SFUConfig,
+} from "./types";
+
+describe("resolvedKey", () => {
+  const config: SFUConfig = {
+    url: "wss://sfu.example.org",
+    jwt: "one token",
+    livekitAlias: "room",
+    livekitIdentity: "identity",
+  };
+
+  it("is the same for two tokens to the same SFU, room and identity", () => {
+    expect(resolvedKey({ ...config, jwt: "another token" })).toBe(
+      resolvedKey(config),
+    );
+  });
+
+  it.each([
+    ["SFU", { url: "wss://sfu.sample.com" }],
+    ["room", { livekitAlias: "another room" }],
+    ["identity", { livekitIdentity: "another identity" }],
+  ])("differs for another %s", (_what, difference) => {
+    expect(resolvedKey({ ...config, ...difference })).not.toBe(
+      resolvedKey(config),
+    );
+  });
+
+  it.each([
+    ["a trailing slash", "wss://sfu.example.org/"],
+    ["the case of the host", "wss://SFU.example.org"],
+    ["an explicit default port", "wss://sfu.example.org:443"],
+  ])("tells SFU urls apart by %s", (_what, url) => {
+    expect(resolvedKey({ ...config, url })).not.toBe(resolvedKey(config));
+  });
+});
 
 describe("decodeSFUJWTPayload", () => {
   it("decodes a payload whose base64url has - and _ and no padding", () => {

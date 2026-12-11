@@ -60,6 +60,25 @@ export function extractFullConfigFromToken(sfuConfig: {
   };
 }
 
+// Branded, so that only values returned by `resolvedKey` can be used as keys
+export type ResolvedKey = string & { __resolvedKey: true };
+
+/**
+ * What a token leads to: the SFU it is presented to, and the room and the
+ * identity it carries. Two tokens with the same key would have us connect to
+ * the same SFU room twice under the same participant identity, which leaves
+ * only one working connection.
+ */
+export function resolvedKey({
+  url,
+  livekitAlias,
+  livekitIdentity,
+}: SFUConfig): ResolvedKey {
+  // The token service compares SFU urls as plain strings, so normalising the
+  // url here would merge two that it tells apart
+  return JSON.stringify([url, livekitAlias, livekitIdentity]) as ResolvedKey;
+}
+
 /**
  * Decodes the payload of an SFU JWT, without verifying its signature.
  *
