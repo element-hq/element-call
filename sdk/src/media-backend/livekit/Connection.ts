@@ -43,6 +43,12 @@ import { type ConnectionRole, type ResolvedKey, type SFUConfig } from "./auth";
 import { resolvedKey } from "./auth/types";
 import { type ConnectionSlots } from "./ConnectionSlots";
 
+/**
+ * How long a stopped connection keeps its slot while disconnecting. A
+ * disconnect that stalls would otherwise hold back its replacement for good.
+ */
+export const DISCONNECT_TIMEOUT_MS = 5000;
+
 export interface ConnectionOpts {
   /** Whether we publish on this connection or only subscribe. */
   role: ConnectionRole;
@@ -404,7 +410,8 @@ export class Connection {
    * Stops the connection.
    *
    * This will disconnect from the LiveKit room and only then give up the
-   * slot, so that a connection replacing this one never overlaps with it.
+   * slot, so that a connection replacing this one never overlaps with it,
+   * unless the disconnect takes longer than {@link DISCONNECT_TIMEOUT_MS}.
    * If the connection is already stopped, this is a no-op.
    */
   public async stop(): Promise<void> {
@@ -414,11 +421,28 @@ export class Connection {
     // disconnect sees the flag and does not report the abort as an error.
     this.stopped = true;
     try {
-      await this.livekitRoom.disconnect();
+      await this.disconnectLivekitRoom();
     } finally {
       this.slots.release(this.key, this);
     }
     this.setState({ state: "stopped" });
     this.logger.debug("stop: DONE disconnecting from lk room");
+  }
+
+  private async disconnectLivekitRoom(): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const timedOut = new Promise<void>((resolve) => {
+      timer = setTimeout(() => {
+        this.logger.warn(
+          `stop: still disconnecting after ${DISCONNECT_TIMEOUT_MS} ms, giving up the slot`,
+        );
+        resolve();
+      }, DISCONNECT_TIMEOUT_MS);
+    });
+    try {
+      await Promise.race([this.livekitRoom.disconnect(), timedOut]);
+    } finally {
+      clearTimeout(timer);
+    }
   }
 }

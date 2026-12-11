@@ -35,6 +35,7 @@ import { ObservableScope } from "../../reactive/ObservableScope";
 import { flushPromises } from "../../utils/test";
 import {
   Connection,
+  DISCONNECT_TIMEOUT_MS,
   type ConnectionState,
   type ConnectionOpts,
 } from "./Connection.ts";
@@ -405,6 +406,25 @@ describe("the slot for an SFU room and identity", () => {
     disconnecting.resolve();
     await stopping;
     await flushPromises();
+    expect(room.connect).toHaveBeenCalledExactlyOnceWith(url, "another token");
+  });
+
+  it("connects once the connection before it has been disconnecting for too long", async () => {
+    setupTest();
+    vi.useFakeTimers();
+    fakeLivekitRoom.disconnect.mockReturnValue(new Promise<void>(() => {}));
+    const first = new Connection(connectionOpts(), logger);
+    const { duplicate, room } = setupDuplicate();
+    await first.start();
+    void duplicate.start();
+
+    const stopping = first.stop();
+    await vi.advanceTimersByTimeAsync(DISCONNECT_TIMEOUT_MS - 1);
+    expect(room.connect).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(1);
+    await stopping;
+    expect(first.state$.value).toEqual({ state: "stopped" });
     expect(room.connect).toHaveBeenCalledExactlyOnceWith(url, "another token");
   });
 
