@@ -1,7 +1,7 @@
 name: Claude review
 on:
   pull_request:
-    types: [labeled, ready_for_review]
+    types: [opened, ready_for_review, review_requested]
 
 permissions: {}
 
@@ -19,10 +19,17 @@ jobs:
     outputs:
       sha: ${{ steps.head.outputs.sha }}
       review: ${{ steps.review.outputs.structured_output }}
-    # Only run on undrafting or labelling and skip forks.
+    # Only run on opening as non-draft, undrafting or requesting a review from
+    # the account that posts the reviews and skip forks. PRs opened by bots such
+    # as Renovate are only reviewed on request. ElementBot is a machine account
+    # of type User, so it is excluded by name.
     if: >-
-      (github.event.action == 'ready_for_review' ||
-      (github.event.action == 'labeled' && github.event.label.name == 'Claude-Review')) &&
+      ((github.event.action == 'opened' && !github.event.pull_request.draft &&
+      github.event.pull_request.user.type != 'Bot' &&
+      github.event.pull_request.user.login != 'ElementBot') ||
+      github.event.action == 'ready_for_review' ||
+      (github.event.action == 'review_requested' &&
+      github.event.requested_reviewer.login == 'ElementBot')) &&
       github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     # Set a backstop timeout against any hanging step other than the review which has a
@@ -303,7 +310,7 @@ jobs:
           BODY: >-
             The automated Claude review failed. See the
             [workflow run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
-            for details.
+            for details. You may re-request my review to retry.
         run: |
           jq -n '{event: "COMMENT", body: env.BODY}' |
             gh api --silent -X POST "repos/$GH_REPO/pulls/$PR/reviews" --input -
