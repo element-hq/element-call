@@ -68,7 +68,7 @@ test.describe("Low bandwidth mode", () => {
     });
     expect(widths.length).toBeGreaterThan(0);
     for (const width of widths) expect(width).toBeLessThanOrEqual(960);
-    await bob.getByRole("switch", { name: "Share screen" }).click();
+    await bob.getByRole("switch", { name: "Sharing screen" }).click();
 
     await setLowBandwidthMode(alice, false);
     const firstFrameMs = await expectInboundVideo(alice);
