@@ -221,7 +221,6 @@ export function getBasicCallViewModelEnvironment(
       ),
     ),
   });
-  const lowBandwidth$ = new BehaviorSubject(false);
   const vm = createCallViewModel$(
     scope,
     {
@@ -230,7 +229,6 @@ export function getBasicCallViewModelEnvironment(
       client,
       mediaDevices,
       muteStates,
-      lowBandwidth$,
       encryptionSystem: { kind: E2eeType.PER_PARTICIPANT },
       viewSize$: constant({ width: 1000, height: 800 }),
       handsRaisedSubject$: handRaisedSubject$,

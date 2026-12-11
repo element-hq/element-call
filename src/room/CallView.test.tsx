@@ -11,7 +11,6 @@ Please see LICENSE in the repository root for full details.
 
 import {
   beforeEach,
-  describe,
   expect,
   type MockedFunction,
   onTestFinished,
@@ -29,7 +28,7 @@ import userEvent, {
 import { type RelationsContainer } from "matrix-js-sdk/lib/models/relations-container";
 import { useState } from "react";
 import { TooltipProvider } from "@vector-im/compound-web";
-import { type BehaviorSubject, Subject } from "rxjs";
+import { Subject } from "rxjs";
 import { Room as LivekitRoom } from "livekit-client";
 
 import { prefetchSounds } from "../soundUtils";
@@ -399,35 +398,4 @@ test("user can reconnect after losing the connection", async () => {
   );
   // In-call controls should be visible again
   await waitFor(() => screen.getByRole("button", { name: "Leave" }));
-});
-
-describe("Low bandwidth mode", () => {
-  let lowBandwidth$: BehaviorSubject<boolean> | undefined;
-  beforeEach(() => {
-    (ActiveCall as MockedFunction<typeof ActiveCall>).mockImplementation(
-      (props) => {
-        lowBandwidth$ = props.lowBandwidth$;
-        return (
-          <div>
-            <button onClick={() => props.onLeft("user")}>Leave</button>
-            <button onClick={() => props.onLeft("error")}>
-              SimulateErrorLeft
-            </button>
-          </div>
-        );
-      },
-    );
-  });
-
-  test.each([
-    ["Leave", false],
-    // An error is followed by a reconnect, which keeps the mode
-    ["SimulateErrorLeft", true],
-  ])("after %s, is on: %s", async (button, expected) => {
-    const user = userEvent.setup();
-    const { getByText } = await createCallView(nullHostBridge);
-    act(() => lowBandwidth$!.next(true));
-    await user.click(getByText(button));
-    expect(lowBandwidth$!.value).toBe(expected);
-  });
 });

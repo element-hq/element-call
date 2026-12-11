@@ -207,11 +207,6 @@ export interface CallViewModelProps {
   client: Pick<MatrixClient, "getUserId" | "getDeviceId">;
   mediaDevices: MediaDevices;
   muteStates: MuteStates;
-  /**
-   * Whether the call has given up video to keep audio flowing on a slow
-   * network. Outlives this view model.
-   */
-  lowBandwidth$: BehaviorSubject<boolean>;
   encryptionSystem: EncryptionSystem;
   /**
    * The size of the space the call is drawn in: the page when Element Call
@@ -406,6 +401,7 @@ export interface CallViewModel {
    * - true: no remote camera is received, and screen shares come at their
    *   lowest layer.
    * - false: every remote video is received in full.
+   * Off when the call starts, including a call joined again after an error.
    */
   lowBandwidth$: Behavior<boolean>;
   setLowBandwidth: (enabled: boolean) => void;
@@ -514,7 +510,6 @@ export function createCallViewModel$(
     client,
     mediaDevices,
     muteStates,
-    lowBandwidth$,
     encryptionSystem,
     viewSize$,
     handsRaisedSubject$,
@@ -662,6 +657,7 @@ export function createCallViewModel$(
         });
       });
 
+  const lowBandwidth$ = new BehaviorSubject(false);
   lowBandwidth$
     .pipe(scope.bind())
     .subscribe((enabled) => rtcParticipation.setReceiveVideo(!enabled));

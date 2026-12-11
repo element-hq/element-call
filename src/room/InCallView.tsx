@@ -18,7 +18,7 @@ import {
   type ReactNode,
 } from "react";
 import useMeasure from "react-use-measure";
-import { type BehaviorSubject, type Observable } from "rxjs";
+import { type Observable } from "rxjs";
 import classNames from "classnames";
 import { logger as rootLogger } from "matrix-js-sdk/lib/logger";
 import { useTranslation } from "react-i18next";
@@ -196,8 +196,6 @@ export interface ActiveCallProps extends Omit<
   media: LocalMedia;
   /** Whether the homeserver supports sticky events (MSC4354), which Matrix 2.0 needs. */
   stickyEventsSupported: boolean;
-  /** Whether the call has given up video to keep audio flowing. */
-  lowBandwidth$: BehaviorSubject<boolean>;
   // TODO refactor those reasons into an enum
   onLeft: (
     reason: "user" | "timeout" | "decline" | "allOthersLeft" | "error",
@@ -234,7 +232,6 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
     const capture = captureSettings();
     const rtcParticipation = props.slot.join({
       ...rtcParticipationOptions(urlParams, props.stickyEventsSupported),
-      receiveVideo: !props.lowBandwidth$.value,
       // Without a lobby nothing was captured and the join captures itself
       publish:
         props.media.requests.length > 0
@@ -255,7 +252,6 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
         client: props.client,
         mediaDevices,
         muteStates: props.muteStates,
-        lowBandwidth$: props.lowBandwidth$,
         encryptionSystem: props.e2eeSystem,
         viewSize$: scope.behavior(observeElementSize$(rootElement)),
         handsRaisedSubject$: reactionsReader.raisedHands$,
@@ -288,7 +284,6 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
     props.sentCallNotification$,
     props.matrixRoom,
     props.muteStates,
-    props.lowBandwidth$,
     props.e2eeSystem,
     props.onLeft,
     urlParams,
