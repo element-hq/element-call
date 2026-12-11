@@ -7,6 +7,8 @@ Please see LICENSE in the repository root for full details.
 
 import { type UnstableLivekitTransport } from "matrix-js-sdk/lib/matrixrtc";
 
+import { MatrixRTCError } from "../../../errors";
+
 /**
  * A transport and the homeserver it belongs to. The server name is what our
  * homeserver asks for a token for a transport with a `url`, over federation
@@ -58,8 +60,66 @@ export function extractFullConfigFromToken(sfuConfig: {
   };
 }
 
-/** Decodes the payload of an SFU JWT, without verifying its signature. */
+// Branded, so that only values returned by `resolvedKey` can be used as keys
+export type ResolvedKey = string & { __resolvedKey: true };
+
+/**
+ * What a token leads to: the SFU it is presented to, and the room and the
+ * identity it carries. Two tokens with the same key would have us connect to
+ * the same SFU room twice under the same participant identity, which leaves
+ * only one working connection.
+ */
+export function resolvedKey({
+  url,
+  livekitAlias,
+  livekitIdentity,
+}: SFUConfig): ResolvedKey {
+  // The token service compares SFU urls as plain strings, so normalising the
+  // url here would merge two that it tells apart
+  return JSON.stringify([url, livekitAlias, livekitIdentity]) as ResolvedKey;
+}
+
+/**
+ * Decodes the payload of an SFU JWT, without verifying its signature.
+ *
+ * @throws {@link MatrixRTCError} if the room or the identity cannot be read.
+ */
 export function decodeSFUJWTPayload(jwt: string): SFUJWTPayload {
-  const [, payloadStr] = jwt.split(".");
-  return JSON.parse(global.atob(payloadStr)) as SFUJWTPayload;
+  let payload: unknown;
+  try {
+    payload = JSON.parse(decodeBase64Url(jwt.split(".")[1]));
+  } catch (e) {
+    throw new MatrixRTCError(
+      "The SFU token cannot be decoded",
+      undefined,
+      undefined,
+      { cause: e },
+    );
+  }
+  if (!isSFUJWTPayload(payload))
+    throw new MatrixRTCError("The SFU token names no room or no identity");
+  return payload;
+}
+
+function isSFUJWTPayload(payload: unknown): payload is SFUJWTPayload {
+  if (typeof payload !== "object" || payload === null) return false;
+  const { sub, video } = payload as Partial<SFUJWTPayload>;
+  return (
+    isNonEmptyString(sub) &&
+    typeof video === "object" &&
+    video !== null &&
+    isNonEmptyString(video.room)
+  );
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === "string" && value !== "";
+}
+
+function decodeBase64Url(encoded: string): string {
+  // JWT segments are base64url, which `atob` rejects
+  const binary = global.atob(encoded.replace(/-/g, "+").replace(/_/g, "/"));
+  return new TextDecoder().decode(
+    Uint8Array.from(binary, (char) => char.charCodeAt(0)),
+  );
 }

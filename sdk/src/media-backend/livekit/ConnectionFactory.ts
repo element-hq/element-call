@@ -14,11 +14,8 @@ import {
 // origin than the page
 import E2EEWorker from "livekit-client/e2ee-worker?worker&inline";
 import { type Logger } from "matrix-js-sdk/lib/logger";
-import { type UnstableLivekitTransport } from "matrix-js-sdk/lib/matrixrtc";
 import { type CallMembershipIdentityParts } from "matrix-js-sdk/lib/matrixrtc/EncryptionManager";
-import { BehaviorSubject, combineLatest, map } from "rxjs";
 
-import { type ResolvedTransport } from "../../api";
 import { type MediaQuality } from "../../config";
 import { type PublishRequest } from "../../media-api";
 import { type Behavior } from "../../reactive/Behavior";
@@ -29,8 +26,10 @@ import {
   type ClientOpenIDParts,
   type ConnectionRole,
   type SFUConfig,
+  type TransportLocator,
 } from "./auth";
-import { Connection, type ConnectionOpts } from "./Connection";
+import { Connection } from "./Connection";
+import { type ConnectionSlots } from "./ConnectionSlots";
 import { buildLiveKitOptions } from "./livekitOptions";
 import {
   audioCaptureOptions,
@@ -38,68 +37,35 @@ import {
   videoCaptureOptions,
   videoPublishOptions,
 } from "./publishOptions";
+import {
+  createTransportResolution,
+  type TransportResolution,
+} from "./TransportResolution";
 
 export interface ConnectionFactory {
+  /** Starts fetching the token for a transport. */
+  createResolution(
+    scope: ObservableScope,
+    role: ConnectionRole,
+    locator: TransportLocator,
+    flow: AuthFlow,
+    ownMembershipIdentity: CallMembershipIdentityParts,
+    logger: Logger,
+  ): TransportResolution;
+  /** Creates the connection a fetched token leads to; the caller starts it. */
   createConnection(
     scope: ObservableScope,
     role: ConnectionRole,
-    transport: UnstableLivekitTransport,
-    serverName: string,
-    flow: AuthFlow,
-    ownMembershipIdentity: CallMembershipIdentityParts,
+    config: SFUConfig,
+    slots: ConnectionSlots,
     logger: Logger,
   ): Connection;
 }
 
 /**
- * A connection that keeps what it fetched when authenticating, so that the
- * transport can report it as `resolved$`. Nothing while the token is still
- * being fetched, and nothing again once the connection has stopped or failed.
- */
-export class ResolvedConnection extends Connection {
-  private readonly sfuConfig$ = new BehaviorSubject<SFUConfig | undefined>(
-    undefined,
-  );
-  public readonly resolved$: Behavior<ResolvedTransport | undefined>;
-
-  public constructor(opts: ConnectionOpts, logger: Logger) {
-    super(opts, logger);
-    // One object per fetch, so that a change of state does not read as a
-    // change of what was fetched
-    const resolved$ = this.sfuConfig$.pipe(
-      map((config) => config && resolvedTransport(config)),
-    );
-    this.resolved$ = opts.scope.behavior(
-      combineLatest([resolved$, this.state$]).pipe(
-        map(([resolved, state]) =>
-          state.state === "stopped" || state.state === "error"
-            ? undefined
-            : resolved,
-        ),
-      ),
-    );
-  }
-
-  protected override async getSFUConfig(): Promise<SFUConfig> {
-    const config = await super.getSFUConfig();
-    this.sfuConfig$.next(config);
-    return config;
-  }
-}
-
-function resolvedTransport(config: SFUConfig): ResolvedTransport {
-  return {
-    type: "livekit",
-    url: config.url,
-    token: config.jwt,
-    roomAlias: config.livekitAlias,
-    identity: config.livekitIdentity,
-  };
-}
-
-/**
- * Creates a `ResolvedConnection` per transport, each with a LiveKit room of
- * its own that captures from the devices the host selected.
+ * Fetches a token per transport and creates a connection per SFU room and
+ * identity the tokens lead to, each with a LiveKit room of its own that
+ * captures from the devices the host selected.
  */
 export class LivekitConnectionFactory implements ConnectionFactory {
   public constructor(
@@ -113,25 +79,39 @@ export class LivekitConnectionFactory implements ConnectionFactory {
     private readonly mediaQuality: MediaQuality | undefined,
   ) {}
 
-  public createConnection(
+  public createResolution(
     scope: ObservableScope,
     role: ConnectionRole,
-    transport: UnstableLivekitTransport,
-    serverName: string,
+    locator: TransportLocator,
     flow: AuthFlow,
     ownMembershipIdentity: CallMembershipIdentityParts,
     logger: Logger,
+  ): TransportResolution {
+    return createTransportResolution(scope, {
+      role,
+      locator,
+      flow,
+      client: this.client,
+      ownMembershipIdentity,
+      roomId: this.roomId,
+      slotId: this.slotId,
+      onCsApiMissing: this.onCsApiMissing,
+      logger,
+    });
+  }
+
+  public createConnection(
+    scope: ObservableScope,
+    role: ConnectionRole,
+    config: SFUConfig,
+    slots: ConnectionSlots,
+    logger: Logger,
   ): Connection {
-    return new ResolvedConnection(
+    return new Connection(
       {
-        roomId: this.roomId,
-        slotId: this.slotId,
         role,
-        transport,
-        serverName,
-        flow,
-        client: this.client,
-        onCsApiMissing: this.onCsApiMissing,
+        config,
+        slots,
         scope,
         livekitRoomFactory: () =>
           new LivekitRoom(
@@ -142,7 +122,6 @@ export class LivekitConnectionFactory implements ConnectionFactory {
               this.mediaQuality,
             ),
           ),
-        ownMembershipIdentity,
       },
       logger,
     );

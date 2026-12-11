@@ -10,7 +10,6 @@ import {
   type RoomOptions,
 } from "livekit-client";
 import { logger } from "matrix-js-sdk/lib/logger";
-import { type UnstableLivekitTransport } from "matrix-js-sdk/lib/matrixrtc";
 import { describe, expect, it, vi } from "vitest";
 
 import { type MediaQuality } from "../../config";
@@ -18,21 +17,13 @@ import { type PublishRequest } from "../../media-api";
 import { constant } from "../../reactive/Behavior";
 import { ownMemberMock, testScope } from "../../utils/test";
 import { testJWTToken } from "../../utils/test-fixtures";
-import {
-  type ClientGetTokenParts,
-  type ClientOpenIDParts,
-  chooseAuthFlow,
-} from "./auth";
-import {
-  LivekitConnectionFactory,
-  type ResolvedConnection,
-} from "./ConnectionFactory";
-import { exampleTransport } from "./test";
+import { type ClientGetTokenParts, type ClientOpenIDParts } from "./auth";
+import { type Connection } from "./Connection";
+import { LivekitConnectionFactory } from "./ConnectionFactory";
+import { ConnectionSlots } from "./ConnectionSlots";
+import { sfuConfig } from "./test";
 
-const urlTransport: UnstableLivekitTransport = {
-  type: "livekit",
-  url: "wss://sfu.example.org",
-};
+const config = sfuConfig("wss://sfu.example.org");
 
 function client(): ClientGetTokenParts & ClientOpenIDParts {
   return {
@@ -50,10 +41,29 @@ function create(
   publish: PublishRequest[],
   mediaQuality?: MediaQuality,
   audioOutputDeviceId?: string,
-  transport = exampleTransport,
-): { connection: ResolvedConnection; options: RoomOptions } {
-  const factory = new LivekitConnectionFactory(
-    client(),
+): { connection: Connection; options: RoomOptions } {
+  const connection = factory(
+    publish,
+    mediaQuality,
+    audioOutputDeviceId,
+  ).createConnection(
+    testScope(),
+    "subscriber",
+    config,
+    new ConnectionSlots(),
+    logger,
+  );
+  return { connection, options: connection.livekitRoom.options };
+}
+
+function factory(
+  publish: PublishRequest[] = [],
+  mediaQuality?: MediaQuality,
+  audioOutputDeviceId?: string,
+  matrixClient = client(),
+): LivekitConnectionFactory {
+  return new LivekitConnectionFactory(
+    matrixClient,
     () => {},
     "!room:example.org",
     "m.call#ROOM",
@@ -62,16 +72,6 @@ function create(
     undefined,
     mediaQuality,
   );
-  const connection = factory.createConnection(
-    testScope(),
-    "subscriber",
-    transport,
-    "example.org",
-    chooseAuthFlow(transport, true),
-    ownMemberMock,
-    logger,
-  ) as ResolvedConnection;
-  return { connection, options: connection.livekitRoom.options };
 }
 
 describe("LivekitConnectionFactory", () => {
@@ -152,28 +152,63 @@ describe("LivekitConnectionFactory", () => {
     expect(options.audioOutput).toEqual({ deviceId: "speaker" });
   });
 
-  it("reports what it fetched while connected, and nothing before or after", async () => {
-    const { connection } = create([], undefined, undefined, urlTransport);
+  it("connects the room it built with the token it was given, and nothing before", async () => {
+    const { connection } = create([]);
     // The room must not reach for the network; its state is left as it is
-    vi.spyOn(connection.livekitRoom, "connect").mockResolvedValue(undefined);
+    const connect = vi
+      .spyOn(connection.livekitRoom, "connect")
+      .mockResolvedValue(undefined);
     vi.spyOn(connection.livekitRoom, "disconnect").mockResolvedValue(undefined);
-    expect(connection.resolved$.value).toBeUndefined();
+    expect(connect).not.toHaveBeenCalled();
 
     await connection.start();
 
+    expect(connect).toHaveBeenCalledExactlyOnceWith(config.url, config.jwt);
     expect(connection.state$.value).toEqual({
       state: "authenticated",
       livekitState: LivekitConnectionState.Disconnected,
     });
-    expect(connection.resolved$.value).toEqual({
-      type: "livekit",
-      url: "wss://sfu.example.org",
-      token: testJWTToken,
-      roomAlias: "!example_room_id",
-      identity: "@me:example.org:ABCDEF",
-    });
+    expect(connection.role).toBe("subscriber");
+  });
 
-    await connection.stop();
-    expect(connection.resolved$.value).toBeUndefined();
+  it("fetches a transport's token with the session's client, room and slot", async () => {
+    const matrixClient = client();
+    const resolution = factory(
+      [],
+      undefined,
+      undefined,
+      matrixClient,
+    ).createResolution(
+      testScope(),
+      "subscriber",
+      {
+        transport: { type: "livekit", url: "wss://sfu.example.org" },
+        serverName: "example.org",
+      },
+      { kind: "csApi", url: "wss://sfu.example.org" },
+      ownMemberMock,
+      logger,
+    );
+    expect(resolution.state$.value).toEqual({ state: "resolving" });
+
+    await vi.waitFor(() =>
+      expect(resolution.state$.value.state).toBe("resolved"),
+    );
+
+    expect(matrixClient.getLivekitToken).toHaveBeenCalledExactlyOnceWith({
+      url: "wss://sfu.example.org",
+      server_name: "example.org",
+      room_id: "!room:example.org",
+      slot_id: "m.call#ROOM",
+      member_id: ownMemberMock.memberId,
+    });
+    expect(resolution.state$.value).toMatchObject({
+      config: {
+        url: "wss://sfu.example.org",
+        jwt: testJWTToken,
+        livekitAlias: "!example_room_id",
+        livekitIdentity: "@me:example.org:ABCDEF",
+      },
+    });
   });
 });

@@ -18,16 +18,29 @@ import {
   mapEpoch,
   type ObservableScope,
 } from "../../reactive/ObservableScope";
-import { chooseAuthFlow, type TransportLocator } from "./auth";
+import {
+  chooseAuthFlow,
+  type ConnectionRole,
+  type ResolvedKey,
+  type SFUConfig,
+  type TransportLocator,
+} from "./auth";
 import { type Connection } from "./Connection";
 import { type ConnectionFactory } from "./ConnectionFactory";
+import { type ConnectionSlots } from "./ConnectionSlots";
+import {
+  type ResolutionState,
+  type TransportResolution,
+} from "./TransportResolution";
 
-// Branded, so that only values returned by `connectionKey` can be used as keys
-type ConnectionKey = string & { __connectionKey: true };
+// Branded, so that only values returned by `tokenRequestKey` can be used as keys
+type TokenRequestKey = string & { __tokenRequestKey: true };
 
 /**
- * Converts a {@link TransportLocator} to a key suitable for identifying it in a
- * map of connections.
+ * Converts a {@link TransportLocator} to a key identifying the token request
+ * it leads to: transports with the same key would send the very same request,
+ * so they share one. Which connection a transport leads to is only known from
+ * the token, see `resolvedKey`.
  *
  * @param csApiUsable - Whether the map the key is for uses the client-server API
  * where a transport leaves the choice.
@@ -36,21 +49,17 @@ type ConnectionKey = string & { __connectionKey: true };
  * `csApiUsable`. That setting would be transport-specific. Instead, `csApiUsable`
  * is passed in from the connection map's own setting, fixed at creation time.
  */
-function connectionKey(
+function tokenRequestKey(
   { transport, serverName }: TransportLocator,
   csApiUsable: boolean,
-): ConnectionKey {
-  // Base the key on the auth flow we would use, so that we never create two
-  // connections that share the same auth details. (That would be bad, as we
-  // might then try to connect to the same SFU twice with the same participant
-  // ID, resulting in only one working connection.)
+): TokenRequestKey {
   const flow = chooseAuthFlow(transport, csApiUsable);
   // Serialize the fields in a consistent order
   return JSON.stringify([
     flow.kind,
     // With the CS API flow, we additionally need to distinguish server names
     ...(flow.kind === "csApi" ? [flow.url, serverName] : [flow.serviceUrl]),
-  ]) as ConnectionKey;
+  ]) as TokenRequestKey;
 }
 
 /** The transport we publish on, with what is fixed for its connection map. */
@@ -62,38 +71,60 @@ export interface TransportLocatorWithCsSupport extends TransportLocator {
   csApiUsable: boolean;
 }
 
-/** The connections at one moment, with the remote participants seen on each. */
+/** A transport's token request at one moment. */
+export interface ResolutionSnapshot {
+  resolution: TransportResolution;
+  state: ResolutionState;
+}
+
+/**
+ * The token requests and the connections at one moment, with the remote
+ * participants seen on each connection. A transport reaches its connection
+ * only through its own token.
+ */
 export class ConnectionMap {
-  private readonly map = new Map<
-    ConnectionKey,
+  private readonly resolutions = new Map<TokenRequestKey, ResolutionSnapshot>();
+  private readonly connections = new Map<
+    ResolvedKey,
     { connection: Connection; participants: RemoteParticipant[] }
   >();
 
   /**
-   * @param csApiUsable - What the connections were keyed with.
+   * @param csApiUsable - What the token requests were keyed with.
    */
-  public constructor(
-    private readonly csApiUsable: boolean,
-    private readonly logger?: Logger,
-  ) {}
+  public constructor(private readonly csApiUsable: boolean) {}
+
+  public addResolution(
+    resolution: TransportResolution,
+    state: ResolutionState,
+  ): void {
+    const key = tokenRequestKey(resolution.locator, this.csApiUsable);
+    this.resolutions.set(key, { resolution, state });
+  }
 
   public add(connection: Connection, participants: RemoteParticipant[]): void {
-    const key = connectionKey(connection, this.csApiUsable);
-    const existing = this.map.get(key);
-    if (!existing) {
-      this.map.set(key, { connection, participants });
-    } else {
-      // Transports are deduplicated by key upstream, so this should never
-      // happen; if it does, members may be matched against the wrong room.
-      this.logger?.warn(
-        `Merging participants from a second connection to ${key}: existing [${existing.participants.map((p) => p.identity).join(", ")}], adding [${participants.map((p) => p.identity).join(", ")}]`,
-      );
-      existing.participants.push(...participants);
-    }
+    this.connections.set(connection.key, { connection, participants });
+  }
+
+  /** Every token request, one per group of transports that share it. */
+  public getResolutions(): ResolutionSnapshot[] {
+    return [...this.resolutions.values()];
+  }
+
+  /** The token request for the transport we publish on, or `null` in a map without one. */
+  public getLocalResolution(): ResolutionSnapshot | null {
+    return (
+      this.getResolutions().find(
+        ({ resolution }) => resolution.role === "publisher",
+      ) ?? null
+    );
   }
 
   public getConnections(): Connection[] {
-    return Array.from(this.map.values()).map(({ connection }) => connection);
+    return Array.from(
+      this.connections.values(),
+      ({ connection }) => connection,
+    );
   }
 
   /** The connection we publish on or `null` if no publishing connection exists in the map. */
@@ -103,47 +134,67 @@ export class ConnectionMap {
     );
   }
 
+  /** The connection a token led to, or `null` where there is none for it. */
+  public getConnection(key: ResolvedKey): Connection | null {
+    return this.connections.get(key)?.connection ?? null;
+  }
+
   public getConnectionForTransport(
     transport: TransportLocator,
   ): Connection | null {
-    const key = connectionKey(transport, this.csApiUsable);
-    return this.map.get(key)?.connection ?? null;
+    return this.entryForTransport(transport)?.connection ?? null;
   }
 
   public getParticipantsForTransport(
     transport: TransportLocator,
   ): RemoteParticipant[] {
-    const key = connectionKey(transport, this.csApiUsable);
-    return this.map.get(key)?.participants ?? [];
+    return this.entryForTransport(transport)?.participants ?? [];
+  }
+
+  // Never look a transport up by what its connection would look like: without
+  // its own token, nothing says that a connection we hold is the one it leads to
+  private entryForTransport(
+    transport: TransportLocator,
+  ): { connection: Connection; participants: RemoteParticipant[] } | undefined {
+    const key = tokenRequestKey(transport, this.csApiUsable);
+    const state = this.resolutions.get(key)?.state;
+    return state?.state === "resolved"
+      ? this.connections.get(state.key)
+      : undefined;
   }
 }
 
 interface Props {
   scope: ObservableScope;
   connectionFactory: ConnectionFactory;
-  /** The transport we publish on; the one connection with the publisher role. */
+  /** The transport we publish on; its token makes the one connection with the publisher role. */
   localTransport: TransportLocatorWithCsSupport;
   /** Every transport some member is on, deduplicated against the local one. */
   remoteTransports$: Behavior<Epoch<TransportLocator[]>>;
+  /** The gate every connect passes; it outlives the map. */
+  slots: ConnectionSlots;
   logger: Logger;
   ownMembershipIdentity: CallMembershipIdentityParts;
 }
 
 /**
- * One connection per transport in use by one or more session members, with
- * the remote participants each one sees. The connections start as they are
- * created and stop as their transport drops out of the list.
+ * One token request per transport in use by one or more session members, and
+ * one connection per SFU room and identity the tokens lead to, with the
+ * remote participants each connection sees. A connection starts when the
+ * first token leading to it arrives and stops when no transport leads to it
+ * any more.
  */
 export function createConnectionMap$({
   scope,
   connectionFactory,
   localTransport,
   remoteTransports$,
+  slots,
   logger: parentLogger,
   ownMembershipIdentity,
 }: Props): Behavior<Epoch<ConnectionMap>> {
   const logger = parentLogger.getChild("[ConnectionMap]");
-  const { csApiUsable } = localTransport;
+  const { csApiUsable, ...localLocator } = localTransport;
 
   const transportsByKey$ = scope.behavior(
     remoteTransports$.pipe(
@@ -151,8 +202,8 @@ export function createConnectionMap$({
         (remote) =>
           // The last locator wins a key, so the local one goes last
           new Map(
-            [...remote, localTransport].map((transport) => [
-              connectionKey(transport, csApiUsable),
+            [...remote, localLocator].map((transport) => [
+              tokenRequestKey(transport, csApiUsable),
               transport,
             ]),
           ),
@@ -163,26 +214,56 @@ export function createConnectionMap$({
     ),
   );
 
-  const localTransportKey = connectionKey(localTransport, csApiUsable);
-  const connections$ = scope.behavior(
+  const localTransportKey = tokenRequestKey(localLocator, csApiUsable);
+  const resolutions$ = scope.behavior(
     transportsByKey$.pipe(
       generateItemsWithEpoch(
-        "ConnectionMap connections$",
+        "ConnectionMap resolutions$",
         // The locator is an object, so a stable key stands in for it
         (byKey) => Array.from(byKey, ([key, data]) => ({ keys: [key], data })),
-        (scope, locator$, key) => {
-          const { transport, serverName } = locator$.value;
-          const connection = connectionFactory.createConnection(
+        (scope, locator$, key) =>
+          connectionFactory.createResolution(
             scope,
             key === localTransportKey ? "publisher" : "subscriber",
-            transport,
-            serverName,
-            chooseAuthFlow(transport, csApiUsable),
+            locator$.value,
+            chooseAuthFlow(locator$.value.transport, csApiUsable),
             ownMembershipIdentity,
+            logger,
+          ),
+      ),
+    ),
+  );
+
+  const resolutionSnapshots$ = scope.behavior<Epoch<ResolutionSnapshot[]>>(
+    resolutions$.pipe(
+      switchMap(({ value: resolutions, epoch }) =>
+        combineLatest(
+          resolutions.map((resolution) =>
+            resolution.state$.pipe(map((state) => ({ resolution, state }))),
+          ),
+          (...snapshots) => new Epoch(snapshots, epoch),
+        ),
+      ),
+    ),
+  );
+
+  const connections$ = scope.behavior(
+    resolutionSnapshots$.pipe(
+      generateItemsWithEpoch(
+        "ConnectionMap connections$",
+        connectionsToHold,
+        (scope, config$, _key, role) => {
+          // Read once: a transport leaving must not move the connection to
+          // another transport's token
+          const connection = connectionFactory.createConnection(
+            scope,
+            role,
+            config$.value,
+            slots,
             logger,
           );
           // The state carries the progress, errors included
-          void connection.start();
+          connection.start().catch(() => {});
           return connection;
         },
       ),
@@ -192,22 +273,50 @@ export function createConnectionMap$({
   return scope.behavior(
     connections$.pipe(
       switchMap(({ value: connections, epoch }) => {
-        if (connections.length === 0)
-          return of(new Epoch(new ConnectionMap(csApiUsable), epoch));
+        // Current: `connections$` emits from within the emission of the
+        // snapshots it is derived from
+        const resolutions = resolutionSnapshots$.value.value;
+        const snapshot = (
+          participants: RemoteParticipant[][],
+        ): Epoch<ConnectionMap> => {
+          const map = new ConnectionMap(csApiUsable);
+          for (const { resolution, state } of resolutions)
+            map.addResolution(resolution, state);
+          connections.forEach((connection, i) =>
+            map.add(connection, participants[i]),
+          );
+          return new Epoch(map, epoch);
+        };
+        if (connections.length === 0) return of(snapshot([]));
         return combineLatest(
-          connections.map((connection) =>
-            connection.remoteParticipants$.pipe(
-              map((participants) => ({ connection, participants })),
-            ),
-          ),
-          (...list) => {
-            const map = new ConnectionMap(csApiUsable, logger);
-            for (const item of list)
-              map.add(item.connection, item.participants);
-            return new Epoch(map, epoch);
-          },
+          connections.map((connection) => connection.remoteParticipants$),
+          (...participants) => snapshot(participants),
         );
       }),
     ),
   );
+}
+
+/**
+ * One connection per SFU room and identity that a token leads to. A group of
+ * tokens holding the one for the transport we publish on is a key of its own,
+ * so that a connection first made for another member's transport is replaced
+ * by one made with our token: only that one is sure to let us publish.
+ */
+function connectionsToHold(
+  resolutions: ResolutionSnapshot[],
+): { keys: readonly [ResolvedKey, ConnectionRole]; data: SFUConfig }[] {
+  const groups = new Map<
+    ResolvedKey,
+    { role: ConnectionRole; config: SFUConfig }
+  >();
+  for (const { resolution, state } of resolutions) {
+    if (state.state !== "resolved") continue;
+    if (!groups.has(state.key) || resolution.role === "publisher")
+      groups.set(state.key, { role: resolution.role, config: state.config });
+  }
+  return Array.from(groups, ([key, { role, config }]) => ({
+    keys: [key, role] as const,
+    data: config,
+  }));
 }

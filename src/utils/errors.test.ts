@@ -6,6 +6,7 @@ Please see LICENSE in the repository root for full details.
 */
 
 import {
+  DuplicateIdentityError as RTCDuplicateIdentityError,
   ErrorCode as RTCErrorCode,
   FailToGetOpenIdToken as RTCFailToGetOpenIdToken,
   FailToStartLivekitConnection as RTCFailToStartLivekitConnection,
@@ -152,6 +153,12 @@ describe("fromMatrixRTCError", () => {
       code: ErrorCode.SFU_ERROR,
     },
     {
+      name: "connection the SFU closed for a duplicate identity",
+      input: new RTCDuplicateIdentityError(),
+      expected: LivekitConnectionError,
+      code: ErrorCode.SFU_ERROR,
+    },
+    {
       name: "lost connection",
       input: new MatrixRTCError("gone", RTCErrorCode.CONNECTION_LOST_ERROR),
       expected: ConnectionLostError,
@@ -197,5 +204,15 @@ describe("fromMatrixRTCError", () => {
       "error.livekit_connection_error_description",
     );
     expect(error.localisedMessageValues?.reason).toBe("Timeout");
+  });
+
+  test("names the duplicate identity as the reason, on a page without a way to reconnect", () => {
+    const error = fromMatrixRTCError(new RTCDuplicateIdentityError());
+
+    expect(error).not.toBeInstanceOf(ConnectionLostError);
+    expect(error.localisedMessageKey).toBe(
+      "error.livekit_connection_error_description",
+    );
+    expect(error.localisedMessageValues?.reason).toBe("DUPLICATE_IDENTITY");
   });
 });
