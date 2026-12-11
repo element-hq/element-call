@@ -7,7 +7,7 @@ Please see LICENSE in the repository root for full details.
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type MatrixClient } from "matrix-js-sdk";
-import { type ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 
 import { MediaDevicesContext } from "../MediaDevicesContext";
@@ -17,6 +17,7 @@ import { MediaDevices } from "../state/MediaDevices";
 import { globalScope } from "../state/ObservableScope";
 import { useStaticViewModel } from "../state/ViewModel";
 import { BackgroundEffectsProvider } from "../tracks/BackgroundEffectsContext";
+import { type DeveloperSettingsSnapshot } from "./DeveloperSettingsTab";
 import { SettingsModal } from "./SettingsModal";
 
 const mediaDevices = new MediaDevices(globalScope, {
@@ -41,7 +42,11 @@ function VideoTabStoryWrapper({
   enabled: boolean;
   setEnabled: (enabled: boolean) => void;
 }): ReactNode {
-  const lowBandwidthModeVm = useStaticViewModel({ enabled, setEnabled });
+  const snapshot = useMemo<DeveloperSettingsSnapshot>(
+    () => ({ keyRotation: null, lowBandwidthMode: { enabled, setEnabled } }),
+    [enabled, setEnabled],
+  );
+  const developerSettingsVm = useStaticViewModel(snapshot);
   return (
     <MediaDevicesContext value={mediaDevices}>
       <BackgroundEffectsProvider effects={backgroundEffects}>
@@ -51,7 +56,7 @@ function VideoTabStoryWrapper({
           tab="video"
           onTabChange={fn()}
           client={client}
-          lowBandwidthModeVm={inCall ? lowBandwidthModeVm : undefined}
+          developerSettingsVm={inCall ? developerSettingsVm : undefined}
         />
       </BackgroundEffectsProvider>
     </MediaDevicesContext>

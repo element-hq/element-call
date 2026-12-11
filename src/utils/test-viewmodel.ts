@@ -35,10 +35,6 @@ import {
   createCallViewModel$,
   type CallViewModelOptions,
 } from "../state/CallViewModel/CallViewModel";
-import {
-  createLowBandwidthSwitchViewModel,
-  type LowBandwidthSwitchSnapshot,
-} from "../state/LowBandwidthMode";
 import { type MediaDevices } from "../state/MediaDevices";
 import { type ViewModel } from "../state/ViewModel";
 import { HeaderStyle } from "../UrlParams";
@@ -175,8 +171,6 @@ export function getBasicCallViewModelEnvironment(
   vm: CallViewModel;
   footerVm: ViewModel<FooterSnapshot>;
   developerSettingsVm: ViewModel<DeveloperSettingsSnapshot>;
-  lowBandwidthModeVm: ViewModel<LowBandwidthSwitchSnapshot>;
-  lowBandwidth$: BehaviorSubject<boolean>;
   rtcMemberships$: BehaviorSubject<CallMembership[]>;
   rtcSession: MockRTCSession;
   matrixRoom: Room;
@@ -263,8 +257,6 @@ export function getBasicCallViewModelEnvironment(
     vm,
     footerVm,
     developerSettingsVm: createDeveloperSettingsTabViewModel(testScope(), vm),
-    lowBandwidthModeVm: createLowBandwidthSwitchViewModel(lowBandwidth$),
-    lowBandwidth$,
     rtcMemberships$,
     rtcSession,
     matrixRoom,

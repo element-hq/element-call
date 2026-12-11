@@ -14,10 +14,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { MediaDevicesContext } from "../MediaDevicesContext";
 import { type BackgroundEffectsState } from "../state/BackgroundEffects";
 import { constant } from "../state/Behavior";
-import { type LowBandwidthSwitchSnapshot } from "../state/LowBandwidthMode";
 import { type MediaDevices } from "../state/MediaDevices";
 import { createStaticViewModel, type ViewModel } from "../state/ViewModel";
 import { mockMediaDevices } from "../utils/test";
+import { type DeveloperSettingsSnapshot } from "./DeveloperSettingsTab";
 import { backgroundEffect } from "./settings";
 import { SettingsModal } from "./SettingsModal";
 
@@ -36,7 +36,7 @@ const noDevices = {
 };
 
 function renderVideoTab(
-  lowBandwidthModeVm?: ViewModel<LowBandwidthSwitchSnapshot>,
+  developerSettingsVm?: ViewModel<DeveloperSettingsSnapshot>,
 ): void {
   render(
     <TooltipProvider>
@@ -59,7 +59,7 @@ function renderVideoTab(
               getUser: () => null,
             } as unknown as MatrixClient
           }
-          lowBandwidthModeVm={lowBandwidthModeVm}
+          developerSettingsVm={developerSettingsVm}
         />
       </MediaDevicesContext>
     </TooltipProvider>,
@@ -100,9 +100,9 @@ describe("SettingsModal", () => {
     const user = userEvent.setup();
     const setEnabled = vi.fn();
     renderVideoTab(
-      createStaticViewModel<LowBandwidthSwitchSnapshot>({
-        enabled: false,
-        setEnabled,
+      createStaticViewModel<DeveloperSettingsSnapshot>({
+        keyRotation: null,
+        lowBandwidthMode: { enabled: false, setEnabled },
       }),
     );
 

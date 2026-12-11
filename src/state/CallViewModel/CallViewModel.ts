@@ -211,7 +211,7 @@ export interface CallViewModelProps {
    * Whether the call has given up video to keep audio flowing on a slow
    * network. Outlives this view model.
    */
-  lowBandwidth$: Behavior<boolean>;
+  lowBandwidth$: BehaviorSubject<boolean>;
   encryptionSystem: EncryptionSystem;
   /**
    * The size of the space the call is drawn in: the page when Element Call
@@ -401,6 +401,14 @@ export interface CallViewModel {
    * key is generated when someone joins or leaves.
    */
   keyRotationSuppressed$: Behavior<boolean>;
+  /**
+   * Low bandwidth mode:
+   * - true: no remote camera is received, and screen shares come at their
+   *   lowest layer.
+   * - false: every remote video is received in full.
+   */
+  lowBandwidth$: Behavior<boolean>;
+  setLowBandwidth: (enabled: boolean) => void;
   /** The local member, once our membership has been seen in the room. */
   localMember$: Behavior<LocalRTCMember | null>;
   /** Our own camera track, while one is published. */
@@ -1624,6 +1632,8 @@ export function createCallViewModel$(
     ),
     participantCount$: participantCount$,
     keyRotationSuppressed$: keyRotationSuppressed$,
+    lowBandwidth$,
+    setLowBandwidth: (enabled: boolean): void => lowBandwidth$.next(enabled),
     localMember$: rtcParticipation.localMember$,
     remoteMembers$: rtcParticipation.remoteMembers$,
     connectedTransports$: rtcParticipation.connectedTransports$,
