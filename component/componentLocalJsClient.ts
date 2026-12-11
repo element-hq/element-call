@@ -30,6 +30,7 @@ export type HostClientPart = Pick<
   | "getCrypto"
   | "sendEvent"
   | "redactEvent"
+  | "cancelPendingEvent"
   | "decryptEventIfNeeded"
   | "_unstable_sendStickyEvent"
   | "_unstable_sendStickyDelayedEvent"
@@ -86,6 +87,8 @@ export function createComponentLocalJsClient(
     sendEvent: adoptingHostErrors(host.sendEvent.bind(host)),
     // Not encrypted, but the local echo goes to `getRoom()`: only the host's
     redactEvent: adoptingHostErrors(host.redactEvent.bind(host)),
+    // The local echoes of the two above are in the host's rooms
+    cancelPendingEvent: host.cancelPendingEvent.bind(host),
     // `attemptDecryption` only runs `if (this.getCrypto())`: a no-op on own
     decryptEventIfNeeded: adoptingHostErrors(
       host.decryptEventIfNeeded.bind(host),

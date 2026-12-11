@@ -9,13 +9,23 @@ import { describe, expect, it, vi } from "vitest";
 import {
   ClientEvent,
   createClient,
+  EventStatus,
+  EventType,
   type MatrixClient,
+  MsgType,
   Room,
   RoomEvent,
   SyncState,
 } from "matrix-js-sdk";
+import { type RoomMessageEventContent } from "matrix-js-sdk/lib/@types/events";
 
 import { createSdkMatrixBackend, withEmitter } from "./SdkMatrixBackend";
+import { clientWithHomeserver } from "./utils/test";
+
+const message: RoomMessageEventContent = {
+  msgtype: MsgType.Text,
+  body: "Hello",
+};
 
 describe("createSdkMatrixBackend", () => {
   it("calls each member on the client or the room it came from", () => {
@@ -41,6 +51,76 @@ describe("createSdkMatrixBackend", () => {
 
     room.emit(RoomEvent.Name, room);
     expect(onRoom).toHaveBeenCalledOnce();
+  });
+
+  it("leaves the room open after a sticky event that fails", async () => {
+    const { client, room, respond } = clientWithHomeserver();
+    const backend = createSdkMatrixBackend(client, room);
+
+    respond(403);
+    await expect(
+      backend._unstable_sendStickyEvent(
+        room.roomId,
+        60_000,
+        null,
+        EventType.RoomMessage,
+        message,
+      ),
+    ).rejects.toThrow();
+    expect(room.getPendingEvents()).toEqual([]);
+
+    respond(200);
+    await expect(
+      client.sendEvent(room.roomId, EventType.RoomMessage, message),
+    ).resolves.toEqual({ event_id: "$sent" });
+  });
+
+  it("leaves the room open after an event that fails", async () => {
+    const { client, room, respond } = clientWithHomeserver();
+    const backend = createSdkMatrixBackend(client, room);
+
+    respond(403);
+    await expect(
+      backend.sendEvent(room.roomId, EventType.RoomMessage, message),
+    ).rejects.toThrow();
+    await expect(
+      backend.sendEvent(room.roomId, null, EventType.RoomMessage, message),
+    ).rejects.toThrow();
+    expect(room.getPendingEvents()).toEqual([]);
+
+    respond(200);
+    await expect(
+      client.sendEvent(room.roomId, EventType.RoomMessage, message),
+    ).resolves.toEqual({ event_id: "$sent" });
+  });
+
+  it("leaves an event's echo to a caller that names the transaction", async () => {
+    const { client, room, respond } = clientWithHomeserver();
+    const backend = createSdkMatrixBackend(client, room);
+
+    respond(403);
+    await expect(
+      backend.sendEvent(room.roomId, EventType.RoomMessage, message, "own-txn"),
+    ).rejects.toThrow();
+    expect(room.getEventForTxnId("own-txn")?.status).toBe(EventStatus.NOT_SENT);
+  });
+
+  it("leaves a sticky event's echo to a caller that names the transaction", async () => {
+    const { client, room, respond } = clientWithHomeserver();
+    const backend = createSdkMatrixBackend(client, room);
+
+    respond(403);
+    await expect(
+      backend._unstable_sendStickyEvent(
+        room.roomId,
+        60_000,
+        null,
+        EventType.RoomMessage,
+        message,
+        "own-txn",
+      ),
+    ).rejects.toThrow();
+    expect(room.getEventForTxnId("own-txn")?.status).toBe(EventStatus.NOT_SENT);
   });
 });
 

@@ -25,7 +25,10 @@ import { useTranslation } from "react-i18next";
 import { logger } from "matrix-js-sdk/lib/logger";
 import classNames from "classnames";
 
-import { useReactionsSender } from "../reactions/useReactionsSender";
+import {
+  ReactionRateLimitedError,
+  useReactionsSender,
+} from "../reactions/useReactionsSender";
 import styles from "./ReactionToggleButton.module.css";
 import {
   type RaisedHandInfo,
@@ -196,6 +199,15 @@ export function ReactionToggleButton({
     setErrorText(undefined);
   }, [showReactionsMenu]);
 
+  const describeError = useCallback(
+    (ex: unknown): string => {
+      if (ex instanceof ReactionRateLimitedError)
+        return t("error.reactions_rate_limited");
+      return ex instanceof Error ? ex.message : "Unknown error";
+    },
+    [t],
+  );
+
   const sendRelation = useCallback(
     async (reaction: ReactionOption) => {
       try {
@@ -204,13 +216,13 @@ export function ReactionToggleButton({
         setErrorText(undefined);
         setShowReactionsMenu(false);
       } catch (ex) {
-        setErrorText(ex instanceof Error ? ex.message : "Unknown error");
+        setErrorText(describeError(ex));
         logger.error("Failed to send reaction", ex);
       } finally {
         setBusy(false);
       }
     },
-    [sendReaction],
+    [sendReaction, describeError],
   );
 
   const wrappedToggleRaisedHand = useCallback(() => {
@@ -220,7 +232,7 @@ export function ReactionToggleButton({
         await toggleRaisedHand();
         setShowReactionsMenu(false);
       } catch (ex) {
-        setErrorText(ex instanceof Error ? ex.message : "Unknown error");
+        setErrorText(describeError(ex));
         logger.error("Failed to raise/lower hand", ex);
       } finally {
         setBusy(false);
@@ -228,7 +240,7 @@ export function ReactionToggleButton({
     };
 
     void toggleHand();
-  }, [toggleRaisedHand]);
+  }, [toggleRaisedHand, describeError]);
 
   return (
     <>

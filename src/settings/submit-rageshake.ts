@@ -9,10 +9,12 @@ import { type ComponentProps, useCallback, useEffect, useState } from "react";
 import { logger } from "matrix-js-sdk/lib/logger";
 import {
   ClientEvent,
+  type ISendEventResponse,
   type MatrixClient,
   type MatrixEvent,
 } from "matrix-js-sdk";
 import { type CryptoApi } from "matrix-js-sdk/lib/crypto-api";
+import { sendWithoutBlockingRoom } from "@element-hq/matrixrtc-sdk";
 
 import { getLogsForReport } from "./rageshake";
 import { useClient } from "../ClientContext";
@@ -336,14 +338,20 @@ export function useRageshakeRequest(): (
 
   const sendRageshakeRequest = useCallback(
     (roomId: string, rageshakeRequestId: string) => {
-      client!
+      const send = async (txnId?: string): Promise<ISendEventResponse> =>
         // @ts-expect-error - org.matrix.rageshake_request is not part of `keyof TimelineEvents` but it is okay to sent a custom event.
-        .sendEvent(roomId, "org.matrix.rageshake_request", {
-          request_id: rageshakeRequestId,
-        })
-        .catch((e) => {
+        client!.sendEvent(
+          roomId,
+          "org.matrix.rageshake_request",
+          { request_id: rageshakeRequestId },
+          txnId,
+        );
+      const room = client!.getRoom(roomId);
+      (room ? sendWithoutBlockingRoom(client!, room, send) : send()).catch(
+        (e) => {
           logger.error("Failed to send org.matrix.rageshake_request event", e);
-        });
+        },
+      );
     },
     [client],
   );

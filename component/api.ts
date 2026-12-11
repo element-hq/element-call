@@ -91,6 +91,7 @@ type HostRoomPart = Pick<
   | "getMxcAvatarUrl"
   | "getJoinRule"
   | "relations"
+  | "getEventForTxnId"
 >;
 
 export interface ElementCallProps {

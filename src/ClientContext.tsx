@@ -190,6 +190,7 @@ export type SuppliedClient = Pick<
   | "secretStorage"
   | "isKeyBackupKeyStored"
   | "sendEvent"
+  | "cancelPendingEvent"
 >;
 
 /**

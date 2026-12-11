@@ -11,11 +11,16 @@ import { map, type SchedulerLike } from "rxjs";
 import { type RunHelpers, TestScheduler } from "rxjs/testing";
 import { expect, type MockedObject, onTestFinished, vi, vitest } from "vitest";
 import {
+  createClient,
   EventType,
+  type MatrixClient,
   MatrixEvent,
+  PendingEventOrdering,
   type Room,
+  Room as MatrixRoomClass,
   type Room as MatrixRoom,
   type RoomMember,
+  UNSTABLE_MSC4354_STICKY_EVENTS,
 } from "matrix-js-sdk";
 import {
   CallMembership,
@@ -333,4 +338,55 @@ export class MockRTCSession extends TypedEventEmitter<
   public async join(): Promise<void> {
     return Promise.resolve();
   }
+}
+
+/**
+ * A real client and room, talking to a homeserver that supports sticky events
+ * and answers every send with the status last given to `respond`. The room
+ * keeps its unsent events apart, as Element Web's does.
+ */
+export function clientWithHomeserver(): {
+  client: MatrixClient;
+  room: Room;
+  respond: (status: 200 | 403) => void;
+} {
+  let status = 200;
+  const client = createClient({
+    baseUrl: "https://matrix.example.org",
+    userId: "@alice:example.org",
+    deviceId: "DEVICE",
+    accessToken: "token",
+    fetchFn: async (input) => {
+      const url = new URL(input instanceof Request ? input.url : input);
+      if (url.pathname === "/_matrix/client/versions")
+        return Promise.resolve(
+          Response.json({
+            versions: ["v1.12"],
+            unstable_features: { [UNSTABLE_MSC4354_STICKY_EVENTS]: true },
+          }),
+        );
+      return Promise.resolve(
+        status === 200
+          ? Response.json({ event_id: "$sent" })
+          : Response.json(
+              { errcode: "M_FORBIDDEN", error: "Forbidden" },
+              { status },
+            ),
+      );
+    },
+  });
+  const room = new MatrixRoomClass(
+    "!room:example.org",
+    client,
+    "@alice:example.org",
+    { pendingEventOrdering: PendingEventOrdering.Detached },
+  );
+  client.store.storeRoom(room);
+  return {
+    client,
+    room,
+    respond: (next): void => {
+      status = next;
+    },
+  };
 }

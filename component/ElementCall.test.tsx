@@ -43,6 +43,7 @@ beforeEach(() => {
     _unstable_getStickyEvents: vi.fn(),
     getMxcAvatarUrl: vi.fn(),
     getJoinRule: vi.fn(),
+    getEventForTxnId: vi.fn(),
   });
 });
 

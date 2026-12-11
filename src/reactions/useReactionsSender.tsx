@@ -7,19 +7,25 @@ Please see LICENSE in the repository root for full details.
 
 import {
   EventType,
+  HTTPError,
+  type ISendEventResponse,
   type MatrixClient,
   RelationType,
   type Room,
+  safeGetRetryAfterMs,
 } from "matrix-js-sdk";
 import {
   createContext,
+  type RefObject,
   use,
   type ReactNode,
   useCallback,
   useMemo,
+  useRef,
   type JSX,
 } from "react";
 import { logger } from "matrix-js-sdk/lib/logger";
+import { sendWithoutBlockingRoom } from "@element-hq/matrixrtc-sdk";
 
 import { useClientState } from "../ClientContext";
 import { ElementCallReactionEventType, type ReactionOption } from ".";
@@ -28,6 +34,20 @@ import { useBehavior } from "../useBehavior";
 import { constant } from "../state/Behavior";
 
 const noMembershipEvent$ = constant(undefined);
+
+/** How long to hold back when the homeserver rate limits us without saying. */
+const DEFAULT_RATE_LIMIT_MS = 5000;
+
+/**
+ * A reaction or raised hand that was not sent because the homeserver is rate
+ * limiting us.
+ */
+export class ReactionRateLimitedError extends Error {
+  public constructor(public readonly retryAfterMs: number) {
+    super(`Rate limited, retry after ${retryAfterMs}ms`);
+    this.name = "ReactionRateLimitedError";
+  }
+}
 
 interface ReactionsSenderContextType {
   supportsReactions: boolean;
@@ -57,8 +77,8 @@ export const ReactionsSenderProvider = ({
   vm,
 }: {
   children: ReactNode;
-  /** The room the reactions are sent in. */
-  room: Pick<Room, "roomId">;
+  /** The room the reactions are sent in, and its local echo of each. */
+  room: Pick<Room, "roomId" | "getEventForTxnId">;
   client: Pick<
     MatrixClient,
     // Our own identity, which reactions and raised hands are keyed by
@@ -68,6 +88,8 @@ export const ReactionsSenderProvider = ({
     | "sendEvent"
     // Lowering a hand
     | "redactEvent"
+    // Dropping the local echo of one that failed
+    | "cancelPendingEvent"
   >;
   /** Our own membership, which the reactions relate to, and the current reactions. */
   vm: CallViewModel;
@@ -100,6 +122,15 @@ export const ReactionsSenderProvider = ({
     [myMembershipIdentifier, handsRaised],
   );
 
+  const rateLimitedUntil = useRef(0);
+  const send = useCallback(
+    async (
+      sendWithTxnId: (txnId: string) => Promise<ISendEventResponse>,
+    ): Promise<ISendEventResponse> =>
+      sendUnlessRateLimited(client, room, rateLimitedUntil, sendWithTxnId),
+    [client, room],
+  );
+
   const toggleRaisedHand = useCallback(async () => {
     if (!myMembershipIdentifier) {
       return;
@@ -111,31 +142,44 @@ export const ReactionsSenderProvider = ({
         if (!myMembershipEvent) {
           throw new Error("Cannot find own membership event");
         }
-        const reaction = await client.sendEvent(
-          room.roomId,
-          EventType.Reaction,
-          {
-            "m.relates_to": {
-              rel_type: RelationType.Annotation,
-              event_id: myMembershipEvent,
-              key: "🖐️",
+        const reaction = await send(async (txnId) =>
+          client.sendEvent(
+            room.roomId,
+            EventType.Reaction,
+            {
+              "m.relates_to": {
+                rel_type: RelationType.Annotation,
+                event_id: myMembershipEvent,
+                key: "🖐️",
+              },
             },
-          },
+            txnId,
+          ),
         );
         logger.debug("Sent raise hand event", reaction.event_id);
       } catch (ex) {
         logger.error("Failed to send raised hand", ex);
+        if (ex instanceof ReactionRateLimitedError) throw ex;
       }
     } else {
       try {
-        await client.redactEvent(room.roomId, myReactionId);
+        await send(async (txnId) =>
+          client.redactEvent(room.roomId, myReactionId, txnId),
+        );
         logger.debug("Redacted raise hand event");
       } catch (ex) {
         logger.error("Failed to redact reaction event", myReactionId, ex);
         throw ex;
       }
     }
-  }, [myMembershipEvent, myMembershipIdentifier, myRaisedHand, client, room]);
+  }, [
+    myMembershipEvent,
+    myMembershipIdentifier,
+    myRaisedHand,
+    client,
+    room,
+    send,
+  ]);
 
   const sendReaction = useCallback(
     async (reaction: ReactionOption) => {
@@ -146,16 +190,23 @@ export const ReactionsSenderProvider = ({
       if (!myMembershipEvent) {
         throw new Error("Cannot find own membership event");
       }
-      await client.sendEvent(room.roomId, ElementCallReactionEventType, {
-        "m.relates_to": {
-          rel_type: RelationType.Reference,
-          event_id: myMembershipEvent,
-        },
-        emoji: reaction.emoji,
-        name: reaction.name,
-      });
+      await send(async (txnId) =>
+        client.sendEvent(
+          room.roomId,
+          ElementCallReactionEventType,
+          {
+            "m.relates_to": {
+              rel_type: RelationType.Reference,
+              event_id: myMembershipEvent,
+            },
+            emoji: reaction.emoji,
+            name: reaction.name,
+          },
+          txnId,
+        ),
+      );
     },
-    [myMembershipEvent, myReaction, client, room, myMembershipIdentifier],
+    [myMembershipEvent, myReaction, client, room, myMembershipIdentifier, send],
   );
 
   return (
@@ -170,3 +221,28 @@ export const ReactionsSenderProvider = ({
     </ReactionsSenderContext>
   );
 };
+
+/**
+ * Sends one of our events unless the homeserver has asked us to wait, and
+ * remembers for how long when it does.
+ */
+async function sendUnlessRateLimited(
+  client: Pick<MatrixClient, "cancelPendingEvent">,
+  room: Pick<Room, "getEventForTxnId">,
+  rateLimitedUntil: RefObject<number>,
+  send: (txnId: string) => Promise<ISendEventResponse>,
+): Promise<ISendEventResponse> {
+  const waitMs = rateLimitedUntil.current - Date.now();
+  if (waitMs > 0) throw new ReactionRateLimitedError(waitMs);
+
+  try {
+    return await sendWithoutBlockingRoom(client, room, send);
+  } catch (e) {
+    if (e instanceof HTTPError && e.isRateLimitError()) {
+      const retryAfterMs = safeGetRetryAfterMs(e, DEFAULT_RATE_LIMIT_MS);
+      rateLimitedUntil.current = Date.now() + retryAfterMs;
+      throw new ReactionRateLimitedError(retryAfterMs);
+    }
+    throw e;
+  }
+}

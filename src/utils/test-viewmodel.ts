@@ -76,6 +76,7 @@ export function getBasicRTCSession(
     getAccessToken: () => "fake-token",
     sendEvent: vitest.fn().mockResolvedValue({ event_id: "$fake:event" }),
     redactEvent: vitest.fn().mockResolvedValue({ event_id: "$fake:event" }),
+    cancelPendingEvent: vitest.fn(),
     decryptEventIfNeeded: vitest.fn().mockResolvedValue(undefined),
     on: vitest
       .fn()
@@ -103,6 +104,7 @@ export function getBasicRTCSession(
     getMembers: () => Array.from(matrixRoomMembers.values()),
     getMembersWithMembership: () => Array.from(matrixRoomMembers.values()),
     guessDMUserId: vitest.fn(),
+    getEventForTxnId: vitest.fn(),
     roomId: matrixRoomId,
     on: vitest
       .fn()

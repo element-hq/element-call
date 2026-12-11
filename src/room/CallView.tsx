@@ -234,6 +234,7 @@ interface LoadedProps extends Omit<Props, "rtcSession" | "backend"> {
     | "getLivekitToken"
     | "sendEvent"
     | "redactEvent"
+    | "cancelPendingEvent"
     | "decryptEventIfNeeded"
     | "getUser"
     | "setDisplayName"
@@ -252,6 +253,7 @@ interface LoadedProps extends Omit<Props, "rtcSession" | "backend"> {
   room: Pick<
     Room,
     | "roomId"
+    | "getEventForTxnId"
     | "name"
     | "getMxcAvatarUrl"
     | "getJoinRule"

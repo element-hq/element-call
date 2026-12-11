@@ -149,9 +149,11 @@ export interface ActiveCallProps extends Omit<
     | "getDomain"
     | "getOpenIdToken"
     | "getLivekitToken"
-    // Reactions and raised hands: sending, lowering, and decrypting
+    // Reactions and raised hands: sending, lowering, dropping one that
+    // failed, and decrypting
     | "sendEvent"
     | "redactEvent"
+    | "cancelPendingEvent"
     | "decryptEventIfNeeded"
     // `on`/`off`, to listen for `MatrixEventEvent.Decrypted` (reactions once
     // decrypted)
@@ -170,6 +172,8 @@ export interface ActiveCallProps extends Omit<
     MatrixRoom,
     // Call view model and reactions
     | "roomId"
+    // The local echo of a reaction that failed, to drop it
+    | "getEventForTxnId"
     // Joined and invited members, for the call view model
     | "getMembersWithMembership"
     // Call notifications, for the call view model
