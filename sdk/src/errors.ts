@@ -157,6 +157,17 @@ export class PeerConnectionTimeoutError extends MatrixRTCError {
   }
 }
 
+/** The media server closed our connection because another one joined under its identity. */
+export class DuplicateIdentityError extends MatrixRTCError {
+  public constructor() {
+    super(
+      "The media server closed the connection: another connection joined under the same identity",
+      ErrorCode.SFU_ERROR,
+      ErrorCategory.NETWORK_CONNECTIVITY,
+    );
+  }
+}
+
 export class LivekitConnectionError extends MatrixRTCError {
   public constructor(cause: ConnectionError) {
     super(
