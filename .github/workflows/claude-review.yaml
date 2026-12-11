@@ -31,6 +31,22 @@ jobs:
       (github.event.action == 'review_requested' &&
       github.event.requested_reviewer.login == 'ElementBot')) &&
       github.event.pull_request.head.repo.full_name == github.repository
+    # Only allow a single review at a time per PR. Events that skip the job, such
+    # as requesting a review from somebody else, get a group of their own so that
+    # they cannot cancel a running review. This condition needs to be kept in sync with the
+    # `if` above.
+    concurrency:
+      group: >-
+        ${{ github.workflow }}-review-${{
+        ((github.event.action == 'opened' && !github.event.pull_request.draft &&
+        github.event.pull_request.user.type != 'Bot' &&
+        github.event.pull_request.user.login != 'ElementBot') ||
+        github.event.action == 'ready_for_review' ||
+        (github.event.action == 'review_requested' &&
+        github.event.requested_reviewer.login == 'ElementBot')) &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        github.event.pull_request.number || github.run_id }}
+      cancel-in-progress: true
     runs-on: ubuntu-24.04
     # Set a backstop timeout against any hanging step other than the review which has a
     # timeout of its own.
