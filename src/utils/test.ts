@@ -717,12 +717,9 @@ export function mockMediaDevices(data: Partial<MediaDevices>): MediaDevices {
   } as MediaDevices;
 }
 
-export function mockMuteStates(
-  joined$: Observable<boolean> = of(true),
-): MuteStates {
-  const observableScope = new ObservableScope();
+export function mockMuteStates(): MuteStates {
   return new MuteStates(
-    observableScope,
+    testScope(),
     mockMediaDevices({}),
     { audioEnabled: false, videoEnabled: false },
     nullHostBridge,

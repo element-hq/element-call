@@ -104,7 +104,7 @@ export class ReactionsReader {
       .subscribe((reactions) => {
         const date = new Date();
         const nextEntries = Object.fromEntries(
-          Object.entries(reactions).filter(([_, hr]) => hr.expireAfter > date),
+          Object.entries(reactions).filter(([, hr]) => hr.expireAfter > date),
         );
         if (Object.keys(reactions).length === Object.keys(nextEntries).length) {
           return;

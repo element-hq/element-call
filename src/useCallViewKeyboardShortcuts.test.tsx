@@ -12,11 +12,7 @@ import { Button } from "@vector-im/compound-web";
 import userEvent from "@testing-library/user-event";
 
 import { useCallViewKeyboardShortcuts } from "../src/useCallViewKeyboardShortcuts";
-import {
-  type ReactionOption,
-  ReactionSet,
-  ReactionsRowSize,
-} from "./reactions";
+import { ReactionSet, ReactionsRowSize } from "./reactions";
 import { type Controls } from "./controls";
 import { RootElementProvider } from "./RootElementContext";
 
@@ -35,7 +31,7 @@ interface TestComponentProps {
 const TestComponent: FC<TestComponentProps> = ({
   setAudioEnabled = (): void => {},
   onButtonClick = (): void => {},
-  sendReaction = (reaction: ReactionOption): void => {},
+  sendReaction = (): void => {},
   toggleHandRaised = (): void => {},
   initialModalOpen = false,
 }) => {

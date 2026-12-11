@@ -46,7 +46,6 @@ import { type MemberMediaViewModel } from "../state/media/MemberMediaViewModel";
 import { type LocalUserMediaViewModel } from "../state/media/LocalUserMediaViewModel";
 import { type RemoteUserMediaViewModel } from "../state/media/RemoteUserMediaViewModel";
 import { type UserMediaViewModel } from "../state/media/UserMediaViewModel";
-import { type ScreenShareViewModel } from "../state/media/ScreenShareViewModel";
 import { type RemoteScreenShareViewModel } from "../state/media/RemoteScreenShareViewModel";
 import { type MediaViewModel } from "../state/media/MediaViewModel";
 import { Slider } from "../Slider";
@@ -144,14 +143,10 @@ const SpotlightUserMediaItem: FC<SpotlightUserMediaItemProps> = ({
 SpotlightUserMediaItem.displayName = "SpotlightUserMediaItem";
 
 interface SpotlightScreenShareItemProps extends SpotlightMemberMediaItemBaseProps {
-  vm: ScreenShareViewModel;
   videoEnabled: boolean;
 }
 
-const SpotlightScreenShareItem: FC<SpotlightScreenShareItemProps> = ({
-  vm,
-  ...props
-}) => {
+const SpotlightScreenShareItem: FC<SpotlightScreenShareItemProps> = (props) => {
   return <MediaView videoFit="contain" mirror={false} {...props} />;
 };
 
@@ -163,9 +158,7 @@ const SpotlightRemoteScreenShareItem: FC<
   SpotlightRemoteScreenShareItemProps
 > = ({ vm, ...props }) => {
   const videoEnabled = useBehavior(vm.videoEnabled$);
-  return (
-    <SpotlightScreenShareItem vm={vm} videoEnabled={videoEnabled} {...props} />
-  );
+  return <SpotlightScreenShareItem videoEnabled={videoEnabled} {...props} />;
 };
 
 interface SpotlightMemberMediaItemProps extends SpotlightItemBaseProps {
@@ -191,7 +184,7 @@ const SpotlightMemberMediaItem: FC<SpotlightMemberMediaItemProps> = ({
   if (vm.type === "user")
     return <SpotlightUserMediaItem vm={vm} {...baseProps} />;
   return vm.local ? (
-    <SpotlightScreenShareItem vm={vm} videoEnabled {...baseProps} />
+    <SpotlightScreenShareItem videoEnabled {...baseProps} />
   ) : (
     <SpotlightRemoteScreenShareItem vm={vm} {...baseProps} />
   );
