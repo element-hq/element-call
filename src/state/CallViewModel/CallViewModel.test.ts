@@ -1905,50 +1905,25 @@ describe("low bandwidth mode", () => {
   const withCallViewModel = withCallViewModelInMode(MatrixRTCMode.Matrix_2_0);
   const onOff = { y: true, n: false };
 
-  test("stops and resumes receiving video as the mode is turned on and off", () => {
-    const lowBandwidth$ = new BehaviorSubject(false);
-    withCallViewModel(
-      { lowBandwidth$ },
-      (_vm, _session, { rtcParticipation }) => {
-        expect(rtcParticipation.setReceiveVideo).toHaveBeenLastCalledWith(true);
-        lowBandwidth$.next(true);
-        expect(rtcParticipation.setReceiveVideo).toHaveBeenLastCalledWith(
-          false,
-        );
-        lowBandwidth$.next(false);
-        expect(rtcParticipation.setReceiveVideo).toHaveBeenLastCalledWith(true);
-      },
-    );
-  });
+  test("starts off, and stops and resumes receiving video as it is turned on and off", () => {
+    withCallViewModel({}, (vm, _session, { rtcParticipation }) => {
+      expect(vm.lowBandwidth$.value).toBe(false);
+      expect(rtcParticipation.setReceiveVideo).toHaveBeenLastCalledWith(true);
 
-  test("is turned on and off through the view model, into the call's mode", () => {
-    const lowBandwidth$ = new BehaviorSubject(false);
-    withCallViewModel(
-      { lowBandwidth$ },
-      (vm, _session, { rtcParticipation }) => {
-        expect(vm.lowBandwidth$.value).toBe(false);
+      vm.setLowBandwidth(true);
+      expect(vm.lowBandwidth$.value).toBe(true);
+      expect(rtcParticipation.setReceiveVideo).toHaveBeenLastCalledWith(false);
 
-        vm.setLowBandwidth(true);
-        expect(vm.lowBandwidth$.value).toBe(true);
-        expect(lowBandwidth$.value).toBe(true);
-        expect(rtcParticipation.setReceiveVideo).toHaveBeenLastCalledWith(
-          false,
-        );
-
-        vm.setLowBandwidth(false);
-        expect(vm.lowBandwidth$.value).toBe(false);
-        expect(lowBandwidth$.value).toBe(false);
-        expect(rtcParticipation.setReceiveVideo).toHaveBeenLastCalledWith(true);
-      },
-    );
+      vm.setLowBandwidth(false);
+      expect(vm.lowBandwidth$.value).toBe(false);
+      expect(rtcParticipation.setReceiveVideo).toHaveBeenLastCalledWith(true);
+    });
   });
 
   test("shows a camera that is still sending as off while on", () => {
     withTestScheduler(({ schedule, expectObservable }) => {
-      const lowBandwidth$ = new BehaviorSubject(false);
       withCallViewModel(
         {
-          lowBandwidth$,
           // Three, for the grid
           remoteParticipants$: constant([aliceParticipant, bobParticipant]),
           rtcMembers$: constant([localRtcMember, aliceRtcMember, bobRtcMember]),
@@ -1956,8 +1931,8 @@ describe("low bandwidth mode", () => {
         },
         (vm) => {
           schedule("-yn", {
-            y: () => lowBandwidth$.next(true),
-            n: () => lowBandwidth$.next(false),
+            y: () => vm.setLowBandwidth(true),
+            n: () => vm.setLowBandwidth(false),
           });
           expectObservable(
             gridMedia$(vm.layout$, `${aliceId}:0`).pipe(
@@ -1972,18 +1947,16 @@ describe("low bandwidth mode", () => {
 
   test("shows a remote screen share as usual while on", () => {
     withTestScheduler(({ schedule, expectObservable }) => {
-      const lowBandwidth$ = new BehaviorSubject(false);
       withCallViewModel(
         {
-          lowBandwidth$,
           remoteParticipants$: constant([aliceParticipant]),
           rtcMembers$: constant([localRtcMember, aliceRtcMember]),
           sharingScreen: new Map([[aliceParticipant, constant(true)]]),
         },
         (vm) => {
           schedule("-yn", {
-            y: () => lowBandwidth$.next(true),
-            n: () => lowBandwidth$.next(false),
+            y: () => vm.setLowBandwidth(true),
+            n: () => vm.setLowBandwidth(false),
           });
           expectObservable(
             spotlightMedia$(vm.layout$, `${aliceId}:0:screen-share`).pipe(
