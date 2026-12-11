@@ -9,6 +9,7 @@ Please see LICENSE in the repository root for full details.
 import EventEmitter from "events";
 import {
   ConnectionError,
+  DisconnectReason,
   type LocalParticipant,
   type RemoteParticipant,
   type RemoteTrack,
@@ -29,7 +30,7 @@ import {
   vi,
 } from "vitest";
 
-import { LivekitConnectionError } from "../../errors";
+import { DuplicateIdentityError, LivekitConnectionError } from "../../errors";
 import { ObservableScope } from "../../reactive/ObservableScope";
 import { flushPromises } from "../../utils/test";
 import {
@@ -109,6 +110,12 @@ function setupRemoteConnection(): Connection {
   });
 
   return new Connection(opts, logger);
+}
+
+/** What livekit-client does when the SFU closes the connection. */
+function disconnectedByServer(reason: DisconnectReason): void {
+  setLivekitState(fakeLivekitRoom, LivekitConnectionState.Disconnected);
+  fakeLivekitRoom.emit(RoomEvent.Disconnected, reason);
 }
 
 function captureStates(connection: Connection): ConnectionState[] {
@@ -461,6 +468,131 @@ describe("the slot for an SFU room and identity", () => {
     const { duplicate, room } = setupDuplicate();
     await duplicate.start();
     expect(room.connect).toHaveBeenCalledOnce();
+  });
+});
+
+describe("eviction by the SFU", () => {
+  it("fails with a duplicate identity error and stays failed", async () => {
+    setupTest();
+    const connection = setupRemoteConnection();
+    await connection.start();
+
+    disconnectedByServer(DisconnectReason.DUPLICATE_IDENTITY);
+
+    const failed = connection.state$.value;
+    expect(failed).toEqual({
+      state: "error",
+      error: expect.any(DuplicateIdentityError),
+    });
+
+    // The room goes on reporting its state
+    setLivekitState(fakeLivekitRoom, LivekitConnectionState.Disconnected);
+    setLivekitState(fakeLivekitRoom, LivekitConnectionState.Reconnecting);
+    expect(connection.state$.value).toBe(failed);
+  });
+
+  it("does not connect again", async () => {
+    setupTest();
+    const connection = setupRemoteConnection();
+    await connection.start();
+    disconnectedByServer(DisconnectReason.DUPLICATE_IDENTITY);
+
+    await connection.start().catch(() => {});
+    await flushPromises();
+
+    expect(fakeLivekitRoom.connect).toHaveBeenCalledOnce();
+  });
+
+  it("keeps a later connection to the same SFU room and identity from connecting, while it is held and after", async () => {
+    setupTest();
+    const evicted = setupRemoteConnection();
+    await evicted.start();
+    disconnectedByServer(DisconnectReason.DUPLICATE_IDENTITY);
+
+    const rooms = [createFakeLivekitRoom(), createFakeLivekitRoom()];
+    const [whileHeld, after] = rooms.map(
+      (room) =>
+        new Connection(
+          { ...connectionOpts(), livekitRoomFactory: () => room },
+          logger,
+        ),
+    );
+
+    const started = whileHeld.start();
+    await evicted.stop();
+    await expect(started).rejects.toThrow(DuplicateIdentityError);
+    await expect(after.start()).rejects.toThrow(DuplicateIdentityError);
+
+    for (const room of rooms) expect(room.connect).not.toHaveBeenCalled();
+    for (const connection of [whileHeld, after])
+      expect(connection.state$.value).toEqual({
+        state: "error",
+        error: expect.any(DuplicateIdentityError),
+      });
+  });
+
+  it("still connects to another room on the same SFU", async () => {
+    setupTest();
+    const evicted = setupRemoteConnection();
+    await evicted.start();
+    disconnectedByServer(DisconnectReason.DUPLICATE_IDENTITY);
+
+    const room = createFakeLivekitRoom();
+    const other = new Connection(
+      {
+        ...connectionOpts(),
+        config: sfuConfig(url, "another room"),
+        livekitRoomFactory: () => room,
+      },
+      logger,
+    );
+    await other.start();
+
+    expect(room.connect).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["the server shutting down", DisconnectReason.SERVER_SHUTDOWN],
+    ["being removed from the room", DisconnectReason.PARTICIPANT_REMOVED],
+    ["no reason", undefined],
+  ])(
+    "does not take a disconnect for %s as an eviction",
+    async (_what, reason) => {
+      setupTest();
+      const connection = setupRemoteConnection();
+      await connection.start();
+
+      setLivekitState(fakeLivekitRoom, LivekitConnectionState.Disconnected);
+      fakeLivekitRoom.emit(RoomEvent.Disconnected, reason);
+
+      expect(connection.state$.value).toEqual({
+        state: "authenticated",
+        livekitState: LivekitConnectionState.Disconnected,
+      });
+      // Nothing was remembered either
+      await connection.stop();
+      const room = createFakeLivekitRoom();
+      await new Connection(
+        { ...connectionOpts(), livekitRoomFactory: () => room },
+        logger,
+      ).start();
+      expect(room.connect).toHaveBeenCalledOnce();
+    },
+  );
+
+  it("is not an error once we stopped the connection ourselves", async () => {
+    setupTest();
+    const connection = setupRemoteConnection();
+    await connection.start();
+    const disconnecting = Promise.withResolvers<void>();
+    fakeLivekitRoom.disconnect.mockReturnValue(disconnecting.promise);
+
+    const stopping = connection.stop();
+    disconnectedByServer(DisconnectReason.DUPLICATE_IDENTITY);
+    disconnecting.resolve();
+    await stopping;
+
+    expect(connection.state$.value).toEqual({ state: "stopped" });
   });
 });
 

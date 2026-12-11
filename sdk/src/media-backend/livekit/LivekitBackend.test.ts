@@ -19,7 +19,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type RTCMember } from "../../api";
 import { defaultSessionTimings } from "../../config";
 import { E2eeType } from "../../encryption";
-import { MatrixRTCError, NoMatrix2AuthorizationService } from "../../errors";
+import {
+  DuplicateIdentityError,
+  MatrixRTCError,
+  NoMatrix2AuthorizationService,
+} from "../../errors";
+import { participationState } from "../../participationState";
 import { constant } from "../../reactive/Behavior";
 import { ObservableScope } from "../../reactive/ObservableScope";
 import {
@@ -862,6 +867,53 @@ describe("createLivekitBackend", () => {
       ours.participants$.next([carlOnTheSfu()]);
       await flushPromises();
       expect(media.tracks$.value).toEqual([]);
+    });
+  });
+
+  describe("a subscriber connection the SFU closed for a duplicate identity", () => {
+    it("leaves its members without media and the call going", async () => {
+      fetchMock.post(`${exampleServiceUrl}/delegate_delayed_leave`, 404);
+      const b = backend();
+      await b.prepareLocalTransport(bothTransport);
+      const media = b.mediaFor(testScope(), bob(otherTransport, [legacyId]));
+      await flushPromises();
+      const remote = connectionFor(otherTransport)!;
+      remote.participants$.next([
+        mockRemoteParticipant({
+          identity: legacyId,
+          trackPublications: new Map(),
+        }),
+      ]);
+      await flushPromises();
+      expect(media.tracks$.value).toEqual([]);
+
+      // livekit-client empties the room as it reports the disconnect
+      const error = new DuplicateIdentityError();
+      remote.participants$.next([]);
+      remote.state$.next({ state: "error", error });
+      await flushPromises();
+
+      expect(media.tracks$.value).toBeNull();
+      expect(b.local.connectionState$.value).toBe(
+        MediaConnectionState.Connected,
+      );
+      expect(
+        participationState(
+          { kind: "connected" },
+          { kind: "joined" },
+          b.local.connectionState$.value,
+        ),
+      ).toEqual({ kind: "connected" });
+      expect(
+        b.connections$.value.find(
+          ({ transport }) => transport === otherTransport,
+        ),
+      ).toEqual({
+        transport: otherTransport,
+        state: error,
+        resolved: undefined,
+      });
+      expect(connections).toHaveLength(2);
     });
   });
 });

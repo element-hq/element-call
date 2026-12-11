@@ -19,7 +19,11 @@ import { BehaviorSubject } from "rxjs";
 import { describe, expect, it, vi } from "vitest";
 
 import { E2eeType } from "../../encryption";
-import { FailToStartLivekitConnection, MatrixRTCError } from "../../errors";
+import {
+  DuplicateIdentityError,
+  FailToStartLivekitConnection,
+  MatrixRTCError,
+} from "../../errors";
 import { participationState } from "../../participationState";
 import { Epoch, type ObservableScope } from "../../reactive/ObservableScope";
 import { flushPromises, mockEmitter, testScope } from "../../utils/test";
@@ -163,6 +167,31 @@ describe("createLivekitLocalMedia", () => {
         media.connectionState$.value,
       ),
     ).toEqual({ kind: "connecting" });
+  });
+
+  it("fails the participation for good when the SFU evicts the connection we publish on", () => {
+    const { media, connectionMap$ } = setup();
+    const { connection, state$ } = fakeConnection();
+    connectionMap$.next(mapOf(connection));
+
+    const error = new DuplicateIdentityError();
+    state$.next({ state: "error", error });
+
+    expect(media.connectionState$.value).toBe(error);
+    const failed = participationState(
+      { kind: "connected" },
+      { kind: "joined" },
+      media.connectionState$.value,
+    );
+    expect(failed).toEqual({ kind: "failed", error });
+    // Not `reconnecting`, and nothing brings it back
+    expect(
+      participationState(
+        failed,
+        { kind: "joined" },
+        MediaConnectionState.Connected,
+      ),
+    ).toBe(failed);
   });
 
   it("creates the tracks on the first publish and holds them back until then", async () => {

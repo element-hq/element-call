@@ -6,6 +6,7 @@ Please see LICENSE in the repository root for full details.
 */
 
 import {
+  DisconnectReason,
   type RemoteParticipant,
   type Room as LivekitRoom,
   RoomEvent,
@@ -22,7 +23,7 @@ import {
   vi,
 } from "vitest";
 
-import { MatrixRTCError } from "../../errors";
+import { DuplicateIdentityError, MatrixRTCError } from "../../errors";
 import { type Behavior } from "../../reactive/Behavior";
 import { Epoch, ObservableScope } from "../../reactive/ObservableScope";
 import { flushPromises, ownMemberMock } from "../../utils/test";
@@ -736,6 +737,108 @@ describe("a rebuilt map", () => {
     disconnecting.resolve();
     await flushPromises();
     expect(rebuilt.room.connect).toHaveBeenCalledOnce();
+  });
+});
+
+describe("a connection the SFU closed for a duplicate identity", () => {
+  async function evictedSubscriber(): Promise<{
+    map$: Behavior<Epoch<ConnectionMap>>;
+    remoteTransports$: BehaviorSubject<Epoch<TransportLocator[]>>;
+    evicted: CreatedConnection;
+  }> {
+    tokens.set(keyFor(URL_TRANSPORT_ELSEWHERE), SHARED);
+    tokens.set(keyFor(URL_TRANSPORT_THIRD), SHARED);
+    const created = createMap(TRANSPORT_1, [URL_TRANSPORT_ELSEWHERE]);
+    await flushPromises();
+    const [evicted] = connectionTo(SHARED);
+    evicted.room.emit(
+      RoomEvent.Disconnected,
+      DisconnectReason.DUPLICATE_IDENTITY,
+    );
+    return { ...created, evicted };
+  }
+
+  const failed = {
+    state: "error",
+    error: expect.any(DuplicateIdentityError),
+  };
+
+  test("Is not reconnected or replaced while members are on it, and leaves the other connections alone", async () => {
+    const { map$, evicted } = await evictedSubscriber();
+    await flushPromises();
+
+    expect(evicted.connection.state$.value).toEqual(failed);
+    expect(evicted.room.connect).toHaveBeenCalledOnce();
+    expect(connectionTo(SHARED)).toEqual([evicted]);
+    const map = map$.value.value;
+    expect(map.getConnectionForTransport(URL_TRANSPORT_ELSEWHERE)).toBe(
+      evicted.connection,
+    );
+    const publisher = map.getPublisherConnection()!;
+    expect(publisher.state$.value.state).toBe("authenticated");
+  });
+
+  test("Is not connected for a member who joins later on another transport that leads to it", async () => {
+    const { map$, remoteTransports$, evicted } = await evictedSubscriber();
+
+    remoteTransports$.next(
+      new Epoch([URL_TRANSPORT_ELSEWHERE, URL_TRANSPORT_THIRD], 1),
+    );
+    await flushPromises();
+
+    expect(connectionTo(SHARED)).toEqual([evicted]);
+    expect(evicted.room.connect).toHaveBeenCalledOnce();
+    expect(
+      map$.value.value.getConnectionForTransport(URL_TRANSPORT_THIRD),
+    ).toBe(evicted.connection);
+  });
+
+  test("Is not connected again once every member on it has left and one returns", async () => {
+    const { map$, remoteTransports$, evicted } = await evictedSubscriber();
+    remoteTransports$.next(new Epoch([], 1));
+    await flushPromises();
+    expect(evicted.connection.state$.value).toEqual({ state: "stopped" });
+
+    remoteTransports$.next(new Epoch([URL_TRANSPORT_THIRD], 2));
+    await flushPromises();
+
+    const [, later] = connectionTo(SHARED);
+    expect(later.room.connect).not.toHaveBeenCalled();
+    expect(later.connection.state$.value).toEqual(failed);
+    expect(
+      map$.value.value.getParticipantsForTransport(URL_TRANSPORT_THIRD),
+    ).toEqual([]);
+  });
+
+  test("Is not connected again by a rebuilt map", async () => {
+    await evictedSubscriber();
+    testScope.end();
+    await flushPromises();
+
+    testScope = new ObservableScope();
+    createMap(TRANSPORT_1, [URL_TRANSPORT_ELSEWHERE]);
+    await flushPromises();
+
+    const [, rebuilt] = connectionTo(SHARED);
+    expect(rebuilt.room.connect).not.toHaveBeenCalled();
+    expect(rebuilt.connection.state$.value).toEqual(failed);
+  });
+
+  test("Fails the connection we publish on where it is the one evicted", async () => {
+    tokens.set(keyFor(URL_TRANSPORT), SHARED);
+    tokens.set(keyFor(URL_TRANSPORT_ELSEWHERE), SHARED);
+    const { map$ } = createMap(URL_TRANSPORT, [URL_TRANSPORT_ELSEWHERE]);
+    await flushPromises();
+    const [ours] = connectionTo(SHARED);
+
+    ours.room.emit(RoomEvent.Disconnected, DisconnectReason.DUPLICATE_IDENTITY);
+    await flushPromises();
+
+    expect(map$.value.value.getPublisherConnection()?.state$.value).toEqual(
+      failed,
+    );
+    expect(connectionTo(SHARED)).toEqual([ours]);
+    expect(ours.room.connect).toHaveBeenCalledOnce();
   });
 });
 

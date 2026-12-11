@@ -126,7 +126,8 @@ export function createLivekitBackend(
     mediaQuality,
   );
 
-  // Outlives the maps: a new map's connections wait for the old map's to close
+  // Outlives the maps: a connection the SFU evicted stays remembered, and a
+  // new map's connections wait for the old map's to close
   const slots = new ConnectionSlots();
 
   // A new map, in a scope of its own, whenever the local transport changes:

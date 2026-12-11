@@ -658,7 +658,11 @@ Every connect passes `ConnectionSlots`, which lets one connection per key
 through and holds the next back until the first has disconnected. Where our
 own token leads to a connection made for another member's transport, ours
 replaces it, since only our token is sure to let us publish, and connects once
-the other has closed; the join does not wait for that.
+the other has closed; the join does not wait for that. A connection the SFU
+closes for a duplicate identity fails with `DuplicateIdentityError` and its
+key is not connected again for the rest of the participation: reconnecting
+would evict whoever took its place. On the connection we publish on this
+fails the participation; on another, its members are without media.
 
 ## Media: `tracks$` and `MediaTrack`
 

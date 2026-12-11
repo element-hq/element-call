@@ -14,6 +14,7 @@ import {
   ConnectionError,
   ConnectionErrorReason,
   type ConnectionState as LivekitConnectionState,
+  DisconnectReason,
   getBrowser,
   type Participant,
   type RemoteParticipant,
@@ -28,6 +29,7 @@ import { type Logger } from "matrix-js-sdk/lib/logger";
 import { BehaviorSubject } from "rxjs";
 
 import {
+  DuplicateIdentityError,
   MatrixRTCError,
   InsufficientCapacityError,
   LivekitConnectionError,
@@ -138,11 +140,42 @@ export class Connection {
       connectedParticipantsObserver(this.livekitRoom),
     );
     this.logRemoteTrackEvents();
+    this.failOnEviction();
 
     scope.onEnd(() => {
       this.logger.info(`Connection scope ended, stopping connection`);
       void this.stop();
     });
+  }
+
+  /**
+   * Turns the SFU closing this connection because another one joined under
+   * its identity into an error, and has the slots remember it. Nothing
+   * reconnects from an error; connecting again would evict the other
+   * connection in turn.
+   */
+  private failOnEviction(): void {
+    const onDisconnected = (reason?: DisconnectReason): void => {
+      if (this.stopped || reason !== DisconnectReason.DUPLICATE_IDENTITY)
+        return;
+      this.logger.warn(
+        "The SFU closed this connection: another one joined under its identity",
+      );
+      this.slots.evict(this.key);
+      this.setState({ state: "error", error: new DuplicateIdentityError() });
+    };
+    this.livekitRoom.on(RoomEvent.Disconnected, onDisconnected);
+    this.scope.onEnd(() => {
+      this.livekitRoom.off(RoomEvent.Disconnected, onDisconnected);
+    });
+  }
+
+  private setState(state: ConnectionState): void {
+    // The room goes on reporting its own state after a failure; the first
+    // error stays until the connection is stopped
+    if (this._state$.value.state === "error" && state.state !== "stopped")
+      return;
+    this._state$.next(state);
   }
 
   /**
@@ -263,6 +296,7 @@ export class Connection {
    *
    * The errors are also represented as a state in the `state$` observable.
    * It is safe to ignore those errors and handle them accordingly via the `state$` observable.
+   * @throws {DuplicateIdentityError} if the SFU evicted a connection to this room under this identity earlier in the call.
    * @throws {InsufficientCapacityError} if the LiveKit server indicates that it has insufficient capacity to accept the connection.
    * @throws {SFURoomCreationRestrictedError} if the LiveKit server indicates that the room does not exist and cannot be created.
    */
@@ -274,7 +308,7 @@ export class Connection {
     this.logger.debug("Starting Connection");
     const { url, jwt } = this.config;
     try {
-      this._state$.next({ state: "waitingForSlot" });
+      this.setState({ state: "waitingForSlot" });
       await this.slots.acquire(this.key, this);
       // If we were stopped while waiting, don't proceed to connect
       if (this.stopped) return;
@@ -282,7 +316,7 @@ export class Connection {
       connectionStateObserver(this.livekitRoom)
         .pipe(this.scope.bind())
         .subscribe((livekitState) =>
-          this._state$.next({ state: "authenticated", livekitState }),
+          this.setState({ state: "authenticated", livekitState }),
         );
 
       try {
@@ -333,7 +367,7 @@ export class Connection {
         return;
       }
       this.logger.debug(`Failed to connect to LiveKit room: ${error}`);
-      this._state$.next({
+      this.setState({
         state: "error",
         error:
           error instanceof MatrixRTCError
@@ -384,7 +418,7 @@ export class Connection {
     } finally {
       this.slots.release(this.key, this);
     }
-    this._state$.next({ state: "stopped" });
+    this.setState({ state: "stopped" });
     this.logger.debug("stop: DONE disconnecting from lk room");
   }
 }
