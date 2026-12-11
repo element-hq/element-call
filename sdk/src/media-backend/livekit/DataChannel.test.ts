@@ -18,10 +18,11 @@ import { constant } from "../../reactive/Behavior";
 import { Epoch } from "../../reactive/ObservableScope";
 import { testScope } from "../../utils/test";
 import { type DataPacket } from "../api";
+import { resolvedKey } from "./auth/types";
 import { type Connection, type ConnectionState } from "./Connection";
 import { ConnectionMap } from "./ConnectionMap";
 import { createDataChannel$ } from "./DataChannel";
-import { exampleTransport } from "./test";
+import { sfuConfig } from "./test";
 
 const encode = (text: string): Uint8Array => new TextEncoder().encode(text);
 
@@ -41,8 +42,7 @@ function fakeConnection(
   const room = new EventEmitter();
   const publishData = vi.fn(async () => Promise.resolve());
   const connection = {
-    transport: { ...exampleTransport, livekit_service_url: url },
-    serverName: "example.org",
+    key: resolvedKey(sfuConfig(url)),
     state$: constant(state),
     livekitRoom: Object.assign(room, { localParticipant: { publishData } }),
   } as unknown as Connection;

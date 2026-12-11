@@ -92,13 +92,29 @@ export function createLivekitLocalMedia({
     ),
   );
 
-  const connectionState$ = scope.behavior<MediaConnectionState | Error>(
-    connection$.pipe(
-      switchMap(
-        (connection) =>
-          connection?.state$.pipe(map(toMediaConnectionState)) ??
-          of(MediaConnectionState.Initialized),
+  const localResolutionState$ = scope.behavior(
+    connectionMap$.pipe(
+      map(
+        ({ value: connections }) =>
+          connections.getLocalResolution()?.state ?? null,
       ),
+    ),
+  );
+
+  // Until the token leads to a connection, the token request is all there is
+  // to report, and its failure is as fatal as the connection's
+  const connectionState$ = scope.behavior<MediaConnectionState | Error>(
+    combineLatest([connection$, localResolutionState$]).pipe(
+      switchMap(([connection, resolution]) => {
+        if (connection !== null)
+          return connection.state$.pipe(map(toMediaConnectionState));
+        if (resolution === null) return of(MediaConnectionState.Initialized);
+        return of(
+          resolution.state === "error"
+            ? resolution.error
+            : MediaConnectionState.Preparing,
+        );
+      }),
     ),
   );
 
@@ -117,7 +133,7 @@ export function createLivekitLocalMedia({
     const publisher = new Publisher(
       connection.livekitRoom,
       desired,
-      logger.getChild(`[Publisher ${JSON.stringify(connection.transport)}]`),
+      logger.getChild(`[Publisher ${connection.config.url}]`),
       media,
     );
     publisher$.next(publisher);

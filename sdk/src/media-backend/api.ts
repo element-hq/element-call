@@ -93,15 +93,19 @@ export interface TransportCapabilities {
   canDelegateDelayedLeave: boolean;
 }
 
-/** One connection a backend holds, for diagnostics. */
+/**
+ * One transport and the connection it led to, for diagnostics. Several
+ * transports may share a connection, and then report its state alike.
+ */
 export interface BackendConnection {
   /** The transport as it appears in memberships; what the registry keys on. */
   transport: Transport;
   state: MediaConnectionState | Error;
   /**
-   * What the backend fetched to connect; undefined until it has, and again
-   * after the connection stops. One object per fetch, so that a change of
-   * state does not read as a change of this.
+   * What the connection this transport led to connected with, which another
+   * transport sharing the connection may have fetched; undefined until there
+   * is a connection, and again after it stops. One object per fetch, so that
+   * a change of state does not read as a change of this.
    */
   resolved: ResolvedTransport | undefined;
 }

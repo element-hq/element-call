@@ -20,13 +20,19 @@ import { describe, expect, it, vi } from "vitest";
 
 import { E2eeType } from "../../encryption";
 import { FailToStartLivekitConnection, MatrixRTCError } from "../../errors";
+import { participationState } from "../../participationState";
 import { Epoch, type ObservableScope } from "../../reactive/ObservableScope";
 import { flushPromises, mockEmitter, testScope } from "../../utils/test";
 import { MediaConnectionState } from "../api";
+import { resolvedKey } from "./auth/types";
 import { type Connection, type ConnectionState } from "./Connection";
 import { ConnectionMap } from "./ConnectionMap";
 import { createLivekitLocalMedia } from "./LocalMedia";
-import { exampleTransport } from "./test";
+import { exampleTransport, sfuConfig } from "./test";
+import {
+  type ResolutionState,
+  type TransportResolution,
+} from "./TransportResolution";
 
 const connected: ConnectionState = {
   state: "authenticated",
@@ -53,10 +59,11 @@ function fakeConnection(state: ConnectionState = connected): FakeConnection {
     ...mockEmitter(),
   } as unknown as LivekitRoom;
   const state$ = new BehaviorSubject<ConnectionState>(state);
+  const config = sfuConfig("wss://sfu.example.org");
   const connection = {
     role: "publisher",
-    transport: exampleTransport,
-    serverName: "example.org",
+    config,
+    key: resolvedKey(config),
     state$,
     livekitRoom: room,
   } as unknown as Connection;
@@ -66,6 +73,19 @@ function fakeConnection(state: ConnectionState = connected): FakeConnection {
 function mapOf(...connections: Connection[]): Epoch<ConnectionMap> {
   const map = new ConnectionMap(true);
   for (const connection of connections) map.add(connection, []);
+  return new Epoch(map);
+}
+
+/** A map that holds only the token request for the local transport. */
+function tokenRequested(state: ResolutionState): Epoch<ConnectionMap> {
+  const map = new ConnectionMap(true);
+  map.addResolution(
+    {
+      role: "publisher",
+      locator: { transport: exampleTransport, serverName: "example.org" },
+    } as TransportResolution,
+    state,
+  );
   return new Epoch(map);
 }
 
@@ -99,7 +119,7 @@ describe("createLivekitLocalMedia", () => {
     const subscriber = {
       ...fakeConnection().connection,
       role: "subscriber",
-      transport: { type: "livekit", livekit_service_url: "https://other" },
+      key: resolvedKey(sfuConfig("wss://other")),
     } as unknown as Connection;
     expect(media.connection$.value).toBeNull();
     expect(media.connectionState$.value).toBe(MediaConnectionState.Initialized);
@@ -109,15 +129,40 @@ describe("createLivekitLocalMedia", () => {
     expect(media.connectionState$.value).toBe(MediaConnectionState.Connected);
   });
 
-  it("follows the connection's state", () => {
+  it("reports the token request for the local transport until its token leads to a connection", () => {
     const { media, connectionMap$ } = setup();
-    const { connection, state$ } = fakeConnection({ state: "authenticating" });
-    connectionMap$.next(mapOf(connection));
+    connectionMap$.next(tokenRequested({ state: "resolving" }));
+    expect(media.connection$.value).toBeNull();
     expect(media.connectionState$.value).toBe(MediaConnectionState.Preparing);
 
     const error = new MatrixRTCError("no token");
+    connectionMap$.next(tokenRequested({ state: "error", error }));
+    expect(media.connectionState$.value).toBe(error);
+  });
+
+  it("follows the connection's state", () => {
+    const { media, connectionMap$ } = setup();
+    const { connection, state$ } = fakeConnection({ state: "waitingForSlot" });
+    connectionMap$.next(mapOf(connection));
+    expect(media.connectionState$.value).toBe(MediaConnectionState.Connecting);
+
+    const error = new MatrixRTCError("refused");
     state$.next({ state: "error", error });
     expect(media.connectionState$.value).toBe(error);
+  });
+
+  it("does not fail the participation while our connection waits to replace another member's", () => {
+    const { media, connectionMap$ } = setup();
+    const { connection } = fakeConnection({ state: "waitingForSlot" });
+    connectionMap$.next(mapOf(connection));
+
+    expect(
+      participationState(
+        { kind: "connecting" },
+        { kind: "joined" },
+        media.connectionState$.value,
+      ),
+    ).toEqual({ kind: "connecting" });
   });
 
   it("creates the tracks on the first publish and holds them back until then", async () => {

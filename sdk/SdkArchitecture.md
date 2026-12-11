@@ -39,11 +39,11 @@ therefore `Element Call → sdk`, never the reverse.
 │  │   crate behind a bridge   │   Transport ───▶│ auth: MSC4195 CS API or   │ │
 │  │ memberships from room     │ delegateDelayed │   JWT service, by shape   │ │
 │  │   state and sticky events │   Leave ───────▶│   and role; delegation    │ │
-│  │ own membership, delayed   │                 │ ConnectionMap: one        │ │
-│  │   leave, retries          │ mediaKeys$ ────▶│   LiveKit room per        │ │
-│  │ discovery of the local    │ mediaFor$ ─────▶│   transport locator,      │ │
-│  │   transport (homeserver)  │ ◀─ tracks$,     │   local published,        │ │
-│  │ membership state machine  │ encryptionError$│   remote subscribed       │ │
+│  │ own membership, delayed   │                 │ ConnectionMap: a token per│ │
+│  │   leave, retries          │ mediaKeys$ ────▶│   transport, a LiveKit    │ │
+│  │ discovery of the local    │ mediaFor$ ─────▶│   room per SFU room and   │ │
+│  │   transport (homeserver)  │ ◀─ tracks$,     │   identity they lead to,  │ │
+│  │ membership state machine  │ encryptionError$│   ours published on       │ │
 │  │   (LocalMembership)       │ local.publish,  │ Publisher: local tracks,  │ │
 │  │ transport registry        │   setPublishing▶│   upstream paused until   │ │
 │  │   (TransportMetadata)     │ ◀─ connections$ │   joined                  │ │
@@ -533,9 +533,9 @@ place in the SDK that imports `livekit-client`; the import boundary lint rule
 enforces that outside `sdk/src/media-backend/` the LiveKit packages appear in type
 imports only.
 
-The seam sits above the connection manager on purpose. One connection per
-transport url, with a subscribe-only connection to every remote SFU, is the
-LiveKit multi-SFU strategy, not a MatrixRTC concept: a cascading SFU keeps the
+The seam sits above the connection manager on purpose. One connection per SFU
+room and identity that the transports' tokens lead to, subscribe-only except
+for our own, is the LiveKit multi-SFU strategy, not a MatrixRTC concept: a cascading SFU keeps the
 membership transport as it is and only changes which SFUs the client connects to,
 and full mesh has one peer connection per member and no token service. So a
 backend is handed the whole session's view and gives back media:
@@ -613,18 +613,18 @@ go through that service from the start.
 A homeserver may advertise a `url` and still lack the endpoints, as may a
 widget host. A token request is then answered with a 404, `M_NOT_FOUND` or
 `M_UNRECOGNIZED` (`isCsApiUnavailable`) and fails with
-`NoMatrix2AuthorizationService`, which the publisher connection reports to
+`NoMatrix2AuthorizationService`, which the publisher's token request reports to
 the backend before the error surfaces. Where our transport names a JWT service
 too, the backend stores the local transport again with the API ruled out; the
-failed connection is stopped with its map and never shows as an error. Only
+failed request is dropped with its map and never shows as an error. Only
 the publisher's request rules the API out: it is the first one made, and a
-subscriber's 404 once we publish through the API fails that connection alone.
+subscriber's 404 once we publish through the API fails that request alone.
 A transport with a `url` alone has no fallback and fails the join. The MatrixRTC mode
 plays no part in the choice.
 
-A connection is created with its flow and keeps it for life. The delayed leave
-is delegated through the publisher connection's flow, the one that issued its
-token, so that the service watches for the identity we publish under. A
+A token request is made with its flow and keeps it for life. The delayed leave
+is delegated through the flow of the request for the local transport, the one
+that issued the token we publish with, so that the service watches for the identity we publish under. A
 homeserver that issued the token is assumed to delegate. Only a JWT service is
 probed, before the join.
 
@@ -632,14 +632,33 @@ The client-server API needs the name of the homeserver the transport belongs to:
 our own homeserver asks that server for the token, over federation where it is
 not ours. The backend derives it from the member's user id, and from our own for
 the local transport. A JWT service is reached directly, so members of several
-homeservers advertising the same one share a connection.
+homeservers advertising the same one share a token request.
 
-Connections are keyed on the flow and what it authenticates against: the `url`
-plus the server name for the client-server API, the service URL for the JWT
-service. Transports with the same key would get us the same identity on the
-same SFU, so they share a connection. A connection map is built per local
-transport, so whether the API is usable is fixed for the life of a map and of
-every key in it; ruling the API out replaces the map.
+The token is fetched first, per transport (`TransportResolution`), and only
+then is a connection made for what the token leads to. Token requests are
+keyed on the flow and what it authenticates against: the `url` plus the server
+name for the client-server API, the service URL for the JWT service.
+Transports with the same key would send the same request, so they share one.
+No request is skipped because of what another token led to. A connection map
+is built per local transport, so whether the API is usable is fixed for the
+life of a map and of every key in it; ruling the API out replaces the map.
+
+Connections are keyed on what the token leads to (`resolvedKey`): the SFU url
+it is presented to, as a plain string, and the room (`video.room`) and identity
+(`sub`) it carries. Two homeservers in front of one SFU issue tokens with the
+same three, and a second connection under them would have the SFU evict the
+first, so every transport whose token leads there shares one connection. It
+stays while any of them is in use, whichever it was first made for. A member
+is looked up from their own transport to its token and from there to the
+connection: without a token of their own they have no media, even where their
+participant sits in a room we hold. A token whose room or identity cannot be
+read is a failed request.
+
+Every connect passes `ConnectionSlots`, which lets one connection per key
+through and holds the next back until the first has disconnected. Where our
+own token leads to a connection made for another member's transport, ours
+replaces it, since only our token is sure to let us publish, and connects once
+the other has closed; the join does not wait for that.
 
 ## Media: `tracks$` and `MediaTrack`
 
