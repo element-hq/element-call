@@ -5,13 +5,13 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { type MatrixClient, MatrixError } from "matrix-js-sdk";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { type Session } from "../ClientContext";
+import { Config } from "../config/Config";
 import { initClient } from "./initClient";
 import { initSPA } from "./spa";
-import { Config } from "../config/Config";
-import { type Session } from "../ClientContext";
 
 vi.mock("./initClient", () => ({ initClient: vi.fn() }));
 

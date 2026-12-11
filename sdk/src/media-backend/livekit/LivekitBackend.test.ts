@@ -5,23 +5,23 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import fetchMock from "fetch-mock";
 import {
   ConnectionState as LivekitConnectionState,
   type Room as LivekitRoom,
   type RemoteParticipant,
 } from "livekit-client";
-import fetchMock from "fetch-mock";
 import { logger } from "matrix-js-sdk/lib/logger";
 import { type UnstableLivekitTransport } from "matrix-js-sdk/lib/matrixrtc";
 import { BehaviorSubject, NEVER } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { type RTCMember } from "../../api";
+import { defaultSessionTimings } from "../../config";
 import { E2eeType } from "../../encryption";
 import { MatrixRTCError, NoMatrix2AuthorizationService } from "../../errors";
 import { constant } from "../../reactive/Behavior";
 import { ObservableScope } from "../../reactive/ObservableScope";
-import { type RTCMember } from "../../api";
-import { defaultSessionTimings } from "../../config";
 import {
   flushPromises,
   mockEmitter,

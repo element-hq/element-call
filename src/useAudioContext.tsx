@@ -8,14 +8,14 @@ Please see LICENSE in the repository root for full details.
 import { logger } from "matrix-js-sdk/lib/logger";
 import { useState, useEffect } from "react";
 
+import * as controls from "./controls";
+import { useEarpieceAudioConfig, useMediaDevices } from "./MediaDevicesContext";
 import {
   soundEffectVolume as soundEffectVolumeSetting,
   useSetting,
 } from "./settings/settings";
-import { useEarpieceAudioConfig, useMediaDevices } from "./MediaDevicesContext";
 import { type PrefetchedSounds } from "./soundUtils";
 import { useUrlParams } from "./UrlParams";
-import * as controls from "./controls";
 import { useBehavior } from "./useBehavior";
 
 /**

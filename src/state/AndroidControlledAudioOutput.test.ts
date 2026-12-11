@@ -5,18 +5,18 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { it, vi, expect, beforeEach, afterEach, describe } from "vitest";
-import { firstValueFrom, of, Subject, take, toArray } from "rxjs";
 import {
   RTC_CALL_INTENT_AUDIO,
   RTC_CALL_INTENT_VIDEO,
   type RTCCallIntent,
 } from "matrix-js-sdk/lib/matrixrtc";
+import { firstValueFrom, of, Subject, take, toArray } from "rxjs";
+import { it, vi, expect, beforeEach, afterEach, describe } from "vitest";
 
-import { AndroidControlledAudioOutput } from "./AndroidControlledAudioOutput.ts";
 import type { Controls, OutputDevice } from "../controls";
-import { ObservableScope } from "./ObservableScope";
 import { withTestScheduler } from "../utils/test";
+import { AndroidControlledAudioOutput } from "./AndroidControlledAudioOutput.ts";
+import { ObservableScope } from "./ObservableScope";
 
 // All the following device types are real device types that have been observed in the wild on Android devices,
 // gathered from logs.

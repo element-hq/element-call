@@ -5,6 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { Heading, Text } from "@vector-im/compound-web";
+import { Button } from "@vector-im/compound-web";
+import { type MatrixClient } from "matrix-js-sdk";
+import { logger } from "matrix-js-sdk/lib/logger";
 import {
   useState,
   useCallback,
@@ -12,32 +16,28 @@ import {
   type FormEventHandler,
   type FC,
 } from "react";
-import { type MatrixClient } from "matrix-js-sdk";
 import { useTranslation } from "react-i18next";
-import { Heading, Text } from "@vector-im/compound-web";
-import { logger } from "matrix-js-sdk/lib/logger";
-import { Button } from "@vector-im/compound-web";
 import { useNavigate } from "react-router-dom";
 
+import { AnalyticsNotice } from "../analytics/AnalyticsNotice";
+import { E2eeType } from "../e2ee/e2eeType";
+import { Form } from "../form/Form";
+import { Header, HeaderLogo, LeftNav, RightNav } from "../Header";
+import { FieldRow, InputField, ErrorMessage } from "../input/Input";
+import { useOptInAnalytics } from "../settings/settings";
+import { useUrlParams } from "../UrlParams";
+import { UserMenuContainer } from "../UserMenuContainer";
 import {
   createRoom,
   getRelativeRoomUrl,
   roomAliasLocalpartFromRoomName,
   sanitiseRoomNameInput,
 } from "../utils/matrix";
-import { useGroupCallRooms } from "./useGroupCallRooms";
-import { Header, HeaderLogo, LeftNav, RightNav } from "../Header";
-import commonStyles from "./common.module.css";
-import styles from "./RegisteredView.module.css";
-import { FieldRow, InputField, ErrorMessage } from "../input/Input";
 import { CallList } from "./CallList";
-import { UserMenuContainer } from "../UserMenuContainer";
+import commonStyles from "./common.module.css";
 import { JoinExistingCallModal } from "./JoinExistingCallModal";
-import { Form } from "../form/Form";
-import { AnalyticsNotice } from "../analytics/AnalyticsNotice";
-import { E2eeType } from "../e2ee/e2eeType";
-import { useOptInAnalytics } from "../settings/settings";
-import { useUrlParams } from "../UrlParams";
+import styles from "./RegisteredView.module.css";
+import { useGroupCallRooms } from "./useGroupCallRooms";
 
 interface Props {
   client: MatrixClient;

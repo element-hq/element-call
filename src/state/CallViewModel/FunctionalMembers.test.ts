@@ -5,7 +5,6 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { beforeEach, describe, it } from "vitest";
 import {
   type MatrixEvent,
   type Room as MatrixRoom,
@@ -13,6 +12,7 @@ import {
   RoomStateEvent,
   UNSTABLE_ELEMENT_FUNCTIONAL_USERS,
 } from "matrix-js-sdk";
+import { beforeEach, describe, it } from "vitest";
 
 import {
   mockLiveTimeline,

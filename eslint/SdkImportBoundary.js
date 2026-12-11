@@ -5,8 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { dirname, resolve, sep } from "node:path";
 import { ESLintUtils } from "@typescript-eslint/utils";
+import { dirname, resolve, sep } from "node:path";
 
 /**
  * Packages a host supplies and the SDK must not know about: UI, i18n and

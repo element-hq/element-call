@@ -37,7 +37,12 @@ Please see LICENSE in the repository root for full details.
 // declares unlayered is custom properties on Element Call's root, which
 // components inherit rather than compete with.
 import "../src/base.css";
-
+import { shouldPolyfill as shouldPolyfillDurationFormat } from "@formatjs/intl-durationformat/should-polyfill.js";
+import { shouldPolyfill as shouldPolyfillSegmenter } from "@formatjs/intl-segmenter/should-polyfill";
+import { ErrorBoundary } from "@sentry/react";
+import { TooltipProvider } from "@vector-im/compound-web";
+import LanguageDetector from "i18next-browser-languagedetector";
+import { logger } from "matrix-js-sdk/lib/logger";
 import {
   type FC,
   type JSX,
@@ -48,21 +53,21 @@ import {
   useRef,
   useState,
 } from "react";
-import { logger } from "matrix-js-sdk/lib/logger";
 import { I18nextProvider } from "react-i18next";
-import { TooltipProvider } from "@vector-im/compound-web";
-import { ErrorBoundary } from "@sentry/react";
-import { shouldPolyfill as shouldPolyfillSegmenter } from "@formatjs/intl-segmenter/should-polyfill";
-import { shouldPolyfill as shouldPolyfillDurationFormat } from "@formatjs/intl-durationformat/should-polyfill.js";
-
-import LanguageDetector from "i18next-browser-languagedetector";
 
 import EN from "../locales/en/app.json";
-import { CallView } from "../src/room/CallView";
-import { ErrorPage } from "../src/FullScreenView";
+import { createCallMatrixBackend } from "../src/CallMatrixBackend";
 import { ClientProvider } from "../src/ClientContext";
+import { Config } from "../src/config/Config";
+import { type ConfigOptions } from "../src/config/ConfigOptions";
+import { ErrorPage } from "../src/FullScreenView";
 import { HostBridgeProvider } from "../src/HostBridge";
+import { MediaDevicesContext } from "../src/MediaDevicesContext";
+import { CallView } from "../src/room/CallView";
 import { RootElementProvider, useRootElement } from "../src/RootElementContext";
+import { AppViewModel } from "../src/state/AppViewModel";
+import { ObservableScope } from "../src/state/ObservableScope";
+import { BackgroundEffectsProvider } from "../src/tracks/BackgroundEffectsContext";
 import {
   configurationForIntent,
   componentProperties,
@@ -71,22 +76,15 @@ import {
   UserIntent,
   useUrlParams,
 } from "../src/UrlParams";
-import { MediaDevicesContext } from "../src/MediaDevicesContext";
-import { AppViewModel } from "../src/state/AppViewModel";
-import { ObservableScope } from "../src/state/ObservableScope";
-import { BackgroundEffectsProvider } from "../src/tracks/BackgroundEffectsContext";
-import { Config } from "../src/config/Config";
-import { type ConfigOptions } from "../src/config/ConfigOptions";
-import { i18n } from "../src/utils/i18n";
-import { useTheme } from "../src/useTheme";
 import { useStableValue } from "../src/useStableValue";
+import { useTheme } from "../src/useTheme";
+import { i18n } from "../src/utils/i18n";
+import { type ElementCallProps } from "./api";
+import { CallPortalRoot } from "./CallPortalRoot";
+import { createComponentLocalJsClient } from "./componentLocalJsClient";
 import styles from "./ElementCall.module.css";
 import { useComponentHostBridge } from "./host";
-import { CallPortalRoot } from "./CallPortalRoot";
-import { type ElementCallProps } from "./api";
-import { createComponentLocalJsClient } from "./componentLocalJsClient";
 import { supportedLanguages, translationsBackend } from "./localization";
-import { createCallMatrixBackend } from "../src/CallMatrixBackend";
 
 // The languages Element Call can be shown in
 export { supportedLanguages } from "./localization";

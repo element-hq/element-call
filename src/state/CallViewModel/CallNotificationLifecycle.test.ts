@@ -6,7 +6,6 @@ Please see LICENSE in the repository root for full details.
 */
 
 import EventEmitter from "events";
-import { expect, test } from "vitest";
 import {
   EventType,
   MatrixEvent,
@@ -20,6 +19,7 @@ import {
   type RTCCallIntent,
 } from "matrix-js-sdk/lib/matrixrtc";
 import { map, mergeMap, NEVER, type Observable, startWith } from "rxjs";
+import { expect, test } from "vitest";
 
 import { withTestScheduler } from "../../utils/test";
 import {
@@ -28,13 +28,13 @@ import {
   local,
   localRtcMember,
 } from "../../utils/test-fixtures";
+import { constant } from "../Behavior";
 import {
   type CallNotificationWrapper,
   createCallNotificationLifecycle$,
   createReceivedDecline$,
   type RingAttempt,
 } from "./CallNotificationLifecycle";
-import { constant } from "../Behavior";
 
 function mockRingEvent(
   eventId: string,

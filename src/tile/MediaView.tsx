@@ -7,6 +7,10 @@ Please see LICENSE in the repository root for full details.
 
 import { type VideoMediaTrack } from "@element-hq/matrixrtc-sdk";
 import { animated } from "@react-spring/web";
+import { ErrorSolidIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
+import { Text, Tooltip } from "@vector-im/compound-web";
+import classNames from "classnames";
+import { type Transport } from "matrix-js-sdk/lib/matrixrtc";
 import {
   type ComponentProps,
   type FC,
@@ -17,24 +21,20 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import classNames from "classnames";
-import { Text, Tooltip } from "@vector-im/compound-web";
-import { ErrorSolidIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 
-import styles from "./MediaView.module.css";
 import { Avatar } from "../Avatar";
+import videoPlaceholder from "../graphics/video-placeholder.gif";
+import { type ReactionOption } from "../reactions";
 import { RaisedHandIndicator } from "../reactions/RaisedHandIndicator";
+import { ReactionIndicator } from "../reactions/ReactionIndicator";
+import { RTCConnectionStats } from "../RTCConnectionStats";
 import {
   showConnectionStats as showConnectionStatsSetting,
   showHandRaisedTimer,
   useSetting,
 } from "../settings/settings";
-import { type ReactionOption } from "../reactions";
-import { ReactionIndicator } from "../reactions/ReactionIndicator";
-import { RTCConnectionStats } from "../RTCConnectionStats";
-import videoPlaceholder from "../graphics/video-placeholder.gif";
 import { autoVideoFit } from "../utils/videoFit";
-import { type Transport } from "matrix-js-sdk/lib/matrixrtc";
+import styles from "./MediaView.module.css";
 
 interface Props extends ComponentProps<typeof animated.div> {
   className?: string;

@@ -5,17 +5,17 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { expect, vi, afterEach, beforeEach, test } from "vitest";
-import { type FC } from "react";
 import { render } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
+import { type FC } from "react";
 import { BrowserRouter } from "react-router-dom";
+import { expect, vi, afterEach, beforeEach, test } from "vitest";
 
 import { MediaDevicesContext } from "./MediaDevicesContext";
-import { useAudioContext } from "./useAudioContext";
 import { soundEffectVolume as soundEffectVolumeSetting } from "./settings/settings";
-import { mockMediaDevices } from "./utils/test";
 import { constant } from "./state/Behavior";
+import { useAudioContext } from "./useAudioContext";
+import { mockMediaDevices } from "./utils/test";
 
 const staticSounds = Promise.resolve({
   aSound: new ArrayBuffer(0),

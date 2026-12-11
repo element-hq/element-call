@@ -7,7 +7,9 @@ Please see LICENSE in the repository root for full details.
 
 import { describe, expect, test } from "vitest";
 
+import { roomToMembersMap } from "../matrixrtc/MatrixMemberMetadata";
 import { calculateDisplayName, shouldDisambiguate } from "./displayname";
+import { mockMatrixRoom } from "./test";
 import {
   alice,
   aliceDoppelganger,
@@ -19,8 +21,6 @@ import {
   bobZeroWidthSpaceRtcMember,
   daveRTL,
 } from "./test-fixtures";
-import { mockMatrixRoom } from "./test";
-import { roomToMembersMap } from "../matrixrtc/MatrixMemberMetadata";
 
 describe("shouldDisambiguate", () => {
   test("should not disambiguate a solo member", () => {

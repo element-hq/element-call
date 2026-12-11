@@ -7,12 +7,12 @@ Please see LICENSE in the repository root for full details.
 
 import "@formatjs/intl-durationformat/polyfill.js";
 import "@formatjs/intl-segmenter/polyfill";
+import { cleanup } from "@testing-library/react";
+import { logger } from "matrix-js-sdk/lib/logger";
 import posthog from "posthog-js";
 import { initReactI18next } from "react-i18next";
-import { afterEach } from "vitest";
-import { cleanup } from "@testing-library/react";
 import "vitest-axe/extend-expect";
-import { logger } from "matrix-js-sdk/lib/logger";
+import { afterEach } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
 import EN from "../locales/en/app.json";

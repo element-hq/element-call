@@ -5,16 +5,16 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { useEffect, type FC } from "react";
 import { logger } from "matrix-js-sdk/lib/logger";
+import { useEffect, type FC } from "react";
 
-import { type RingingMediaViewModel } from "../state/media/RingingMediaViewModel";
-import { useBehavior } from "../useBehavior";
-import { useInitial } from "../useInitial";
-import { prefetchSounds } from "../soundUtils";
 import ringtoneMp3 from "../sound/ringtone.mp3?url&no-inline";
 import ringtoneOgg from "../sound/ringtone.ogg?url&no-inline";
+import { prefetchSounds } from "../soundUtils";
+import { type RingingMediaViewModel } from "../state/media/RingingMediaViewModel";
 import { type UseAudioContext, useAudioContext } from "../useAudioContext";
+import { useBehavior } from "../useBehavior";
+import { useInitial } from "../useInitial";
 import { useLatest } from "../useLatest";
 
 interface RingingAudioRendererProps {

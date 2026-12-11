@@ -13,15 +13,15 @@ import {
   type BackgroundOptions,
   type SegmenterOptions,
 } from "@livekit/track-processors";
-import { logger } from "matrix-js-sdk/lib/logger";
 import { ImageSegmenter } from "@mediapipe/tasks-vision";
-
 // Only the SIMD build of MediaPipe's runtime: every browser Element Call
 // supports has WebAssembly SIMD. As files rather than data URLs, so that a
 // host's bundler serves them as assets of its own, and a browser fetches them
 // only when an effect is first switched on.
 import wasmLoaderPath from "@mediapipe/tasks-vision/vision_wasm_internal.js?url&no-inline";
 import wasmBinaryPath from "@mediapipe/tasks-vision/vision_wasm_internal.wasm?url&no-inline";
+import { logger } from "matrix-js-sdk/lib/logger";
+
 import modelAssetPath from "../mediapipe/imageSegmenter/selfie_segmenter.tflite?url&no-inline";
 
 interface WasmFileset {

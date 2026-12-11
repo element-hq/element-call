@@ -6,11 +6,11 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { render, screen } from "@testing-library/react";
-import { expect, test, vi } from "vitest";
-import { type Room } from "matrix-js-sdk";
-import { axe } from "vitest-axe";
-import { BrowserRouter } from "react-router-dom";
 import userEvent from "@testing-library/user-event";
+import { type Room } from "matrix-js-sdk";
+import { BrowserRouter } from "react-router-dom";
+import { expect, test, vi } from "vitest";
+import { axe } from "vitest-axe";
 
 import { InviteModal } from "./InviteModal";
 

@@ -5,13 +5,12 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { useCallback, useEffect, useSyncExternalStore } from "react";
-
 import type {
   Listener,
   ListenerMap,
   TypedEventEmitter,
 } from "matrix-js-sdk/lib/models/typed-event-emitter";
+import { useCallback, useEffect, useSyncExternalStore } from "react";
 
 /**
  * Shortcut for registering a listener on an EventTarget.

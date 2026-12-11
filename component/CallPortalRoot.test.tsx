@@ -5,10 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { expect, test } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { type ReactNode } from "react";
 import { Tooltip, TooltipProvider } from "@vector-im/compound-web";
+import { type ReactNode } from "react";
+import { expect, test } from "vitest";
 
 import { CallPortalRoot } from "./CallPortalRoot";
 

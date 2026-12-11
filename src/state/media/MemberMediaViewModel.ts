@@ -32,8 +32,8 @@ import {
 } from "rxjs";
 
 import { type BaseMediaViewModel, createBaseMedia } from "./MediaViewModel";
-import { type UserMediaViewModel } from "./UserMediaViewModel";
 import { type ScreenShareViewModel } from "./ScreenShareViewModel";
+import { type UserMediaViewModel } from "./UserMediaViewModel";
 
 /** How often a view model reads a track's RTP statistics while it needs them. */
 export const statsIntervalMs = 1000;

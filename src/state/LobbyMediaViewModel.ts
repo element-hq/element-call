@@ -17,14 +17,14 @@ import {
 import { logger as rootLogger } from "matrix-js-sdk/lib/logger";
 import { combineLatest, debounceTime, map } from "rxjs";
 
+import { type BackgroundEffectsState } from "./BackgroundEffects";
 import {
   type CaptureSettings,
   publishRequest,
 } from "./CallViewModel/CallViewModel";
+import { followDevice, followProcessor } from "./localMediaControls";
 import { type MediaDevices } from "./MediaDevices";
 import { type MuteStates } from "./MuteStates";
-import { followDevice, followProcessor } from "./localMediaControls";
-import { type BackgroundEffectsState } from "./BackgroundEffects";
 
 export interface LobbyMediaViewModel {
   /** The camera, once open, for the preview. */

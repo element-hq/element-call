@@ -24,12 +24,9 @@ Please see LICENSE in the repository root for full details.
  * point of this module is what it does not import.
  */
 
-import type { Ref } from "react";
 import type { Room } from "matrix-js-sdk";
+import type { Ref } from "react";
 
-import type { UrlProperties } from "../src/UrlParams";
-import type { ElementCallHandle, ElementCallHostBridge } from "./host";
-import type { HostClientPart } from "./componentLocalJsClient";
 import type { SuppliedClient } from "../src/ClientContext";
 import {
   BackgroundStyle,
@@ -38,6 +35,9 @@ import {
   type UrlConfiguration,
   UserIntent,
 } from "../src/UrlConfiguration";
+import type { UrlProperties } from "../src/UrlParams";
+import type { HostClientPart } from "./componentLocalJsClient";
+import type { ElementCallHandle, ElementCallHostBridge } from "./host";
 
 // How the host and Element Call talk to each other, and what they say
 export type { ElementCallHandle, ElementCallHostBridge } from "./host";

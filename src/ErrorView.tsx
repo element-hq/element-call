@@ -6,6 +6,7 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { BigIcon, Button, Heading } from "@vector-im/compound-web";
+import { logger } from "matrix-js-sdk/lib/logger";
 import {
   useCallback,
   type ComponentType,
@@ -15,13 +16,12 @@ import {
   type ReactElement,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { logger } from "matrix-js-sdk/lib/logger";
 
-import { RageshakeButton } from "./settings/RageshakeButton";
 import styles from "./ErrorView.module.css";
-import { useUrlParams } from "./UrlParams";
-import { useLeaveToHome } from "./LeaveToHomeContext";
 import { useHostBridge } from "./HostBridge.ts";
+import { useLeaveToHome } from "./LeaveToHomeContext";
+import { RageshakeButton } from "./settings/RageshakeButton";
+import { useUrlParams } from "./UrlParams";
 
 interface Props {
   Icon: ComponentType<SVGAttributes<SVGElement>>;

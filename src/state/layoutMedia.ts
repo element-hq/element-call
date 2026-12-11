@@ -5,7 +5,6 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type LayoutMode } from "./LayoutSwitchViewModel.ts";
 import {
   type GridLayoutMedia,
   type LayoutMedia,
@@ -16,6 +15,7 @@ import {
   type SpotlightPortraitLayoutMedia,
   type WindowMode,
 } from "./layout-types.ts";
+import { type LayoutMode } from "./LayoutSwitchViewModel.ts";
 import { type LocalUserMediaViewModel } from "./media/LocalUserMediaViewModel.ts";
 import { type MediaViewModel } from "./media/MediaViewModel.ts";
 import { type RingingMediaViewModel } from "./media/RingingMediaViewModel.ts";

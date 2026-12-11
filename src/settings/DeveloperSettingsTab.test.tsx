@@ -5,34 +5,34 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { afterEach, describe, expect, it, type Mock, vi } from "vitest";
-import { render, waitFor, screen } from "@testing-library/react";
-import userEvent, { type UserEvent } from "@testing-library/user-event";
-import { TooltipProvider } from "@vector-im/compound-web";
-
-import type { MatrixClient } from "matrix-js-sdk";
-import {
-  DeveloperSettingsTab,
-  type DeveloperSettingsSnapshot,
-  type TransportInfo,
-} from "./DeveloperSettingsTab";
-import { outOfCallDeveloperSettingsTabViewModel } from "./DeveloperSettingsTabViewModel";
-import { createStaticViewModel } from "../state/ViewModel";
-import {
-  customTransport as customTransportSetting,
-  enableExtendedLivekitLogs as enableExtendedLivekitLogsSetting,
-  matrixRTCMode as matrixRTCModeSetting,
-} from "./settings";
 import {
   authenticateWithTransport,
   constant,
   MatrixRTCMode,
 } from "@element-hq/matrixrtc-sdk";
 import type * as MatrixRTCSdk from "@element-hq/matrixrtc-sdk";
-import { exampleTransport, mockConfig } from "../utils/test";
-import { GroupCallErrorBoundary } from "../room/GroupCallErrorBoundary";
+import { render, waitFor, screen } from "@testing-library/react";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
+import { TooltipProvider } from "@vector-im/compound-web";
+import type { MatrixClient } from "matrix-js-sdk";
+import { afterEach, describe, expect, it, type Mock, vi } from "vitest";
+
 import { LeaveToHomeProvider } from "../LeaveToHomeContext";
+import { GroupCallErrorBoundary } from "../room/GroupCallErrorBoundary";
+import { createStaticViewModel } from "../state/ViewModel";
 import { ElementCallError, ErrorCode } from "../utils/errors";
+import { exampleTransport, mockConfig } from "../utils/test";
+import {
+  DeveloperSettingsTab,
+  type DeveloperSettingsSnapshot,
+  type TransportInfo,
+} from "./DeveloperSettingsTab";
+import { outOfCallDeveloperSettingsTabViewModel } from "./DeveloperSettingsTabViewModel";
+import {
+  customTransport as customTransportSetting,
+  enableExtendedLivekitLogs as enableExtendedLivekitLogsSetting,
+  matrixRTCMode as matrixRTCModeSetting,
+} from "./settings";
 
 // Mock url params hook to avoid environment-dependent snapshot churn.
 vi.mock("../UrlParams", () => ({

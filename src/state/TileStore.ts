@@ -5,15 +5,15 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { BehaviorSubject } from "rxjs";
 import { logger } from "matrix-js-sdk/lib/logger";
+import { BehaviorSubject } from "rxjs";
 
-import { GridTileViewModel, SpotlightTileViewModel } from "./TileViewModel";
-import { fillGaps } from "../utils/iter";
 import { debugTileLayout } from "../settings/settings";
+import { fillGaps } from "../utils/iter";
 import { type MediaViewModel } from "./media/MediaViewModel";
-import { type UserMediaViewModel } from "./media/UserMediaViewModel";
 import { type RingingMediaViewModel } from "./media/RingingMediaViewModel";
+import { type UserMediaViewModel } from "./media/UserMediaViewModel";
+import { GridTileViewModel, SpotlightTileViewModel } from "./TileViewModel";
 
 type SpotlightBackground = "solid" | "transparent";
 

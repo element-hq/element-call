@@ -6,13 +6,6 @@ Please see LICENSE in the repository root for full details.
 */
 
 import {
-  type ComponentType,
-  type FC,
-  type SVGAttributes,
-  useCallback,
-  useEffect,
-} from "react";
-import {
   Root as DialogRoot,
   Portal as DialogPortal,
   Overlay as DialogOverlay,
@@ -20,12 +13,19 @@ import {
   Close as DialogClose,
   Title as DialogTitle,
 } from "@radix-ui/react-dialog";
-import classNames from "classnames";
 import { Text } from "@vector-im/compound-web";
+import classNames from "classnames";
+import {
+  type ComponentType,
+  type FC,
+  type SVGAttributes,
+  useCallback,
+  useEffect,
+} from "react";
 
-import styles from "./Toast.module.css";
 import overlayStyles from "./Overlay.module.css";
 import { useRootElement } from "./RootElementContext";
+import styles from "./Toast.module.css";
 
 interface Props {
   /**

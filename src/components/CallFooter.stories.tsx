@@ -5,23 +5,23 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { expect, fn, userEvent, waitFor, within } from "storybook/test";
-import { BehaviorSubject } from "rxjs";
-import { type JSX, type ReactNode } from "react";
-import { Link } from "@vector-im/compound-web";
-
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { CallFooter, type FooterSnapshot } from "./CallFooter";
-import inCallViewStyles from "../room/InCallView.module.css";
-import styles from "./CallFooter.module.css";
-import { useStaticViewModel } from "../state/ViewModel";
-import { ReactionsSenderContext } from "../reactions/useReactionsSender";
-import { type ReactionOption } from "../reactions";
+import { Link } from "@vector-im/compound-web";
+import { type JSX, type ReactNode } from "react";
+import { BehaviorSubject } from "rxjs";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
+
 import { MediaDevicesContext } from "../MediaDevicesContext";
-import { MediaDevices } from "../state/MediaDevices";
-import { globalScope } from "../state/ObservableScope";
+import { type ReactionOption } from "../reactions";
+import { ReactionsSenderContext } from "../reactions/useReactionsSender";
+import inCallViewStyles from "../room/InCallView.module.css";
 import { constant } from "../state/Behavior";
 import { type LayoutMode } from "../state/LayoutSwitchViewModel";
+import { MediaDevices } from "../state/MediaDevices";
+import { globalScope } from "../state/ObservableScope";
+import { useStaticViewModel } from "../state/ViewModel";
+import { CallFooter, type FooterSnapshot } from "./CallFooter";
+import styles from "./CallFooter.module.css";
 import { type MediaMenuSnapshot } from "./MediaMenuViewModel";
 
 // consts for tests

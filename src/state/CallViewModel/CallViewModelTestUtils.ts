@@ -17,8 +17,7 @@ import {
   type ObservableScope,
   type RemoteRTCMember,
 } from "@element-hq/matrixrtc-sdk";
-import { SyncState } from "matrix-js-sdk/lib/sync";
-import { BehaviorSubject, map, of, switchMap } from "rxjs";
+import EventEmitter from "events";
 import {
   ClientEvent,
   KnownMembership,
@@ -27,19 +26,11 @@ import {
   type MatrixClient,
   UNSTABLE_ELEMENT_FUNCTIONAL_USERS,
 } from "matrix-js-sdk";
-import EventEmitter from "events";
-
 import type { CallMembership } from "matrix-js-sdk/lib/matrixrtc";
+import { SyncState } from "matrix-js-sdk/lib/sync";
+import { BehaviorSubject, map, of, switchMap } from "rxjs";
+
 import { type RaisedHandInfo, type ReactionInfo } from "../../reactions";
-import {
-  type CallViewModel,
-  createCallViewModel$,
-  type CallViewModelOptions,
-} from "./CallViewModel";
-import {
-  createSentCallNotification$,
-  observeSentCallNotification$,
-} from "./CallNotificationLifecycle";
 import {
   mockConfig,
   mockLiveTimeline,
@@ -66,6 +57,15 @@ import {
   localRtcMember,
 } from "../../utils/test-fixtures";
 import { type MediaDevices } from "../MediaDevices";
+import {
+  createSentCallNotification$,
+  observeSentCallNotification$,
+} from "./CallNotificationLifecycle";
+import {
+  type CallViewModel,
+  createCallViewModel$,
+  type CallViewModelOptions,
+} from "./CallViewModel";
 
 mockConfig({
   livekit: { livekit_service_url: "http://my-default-service-url.com" },

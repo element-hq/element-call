@@ -6,17 +6,17 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { ClientEvent, Preset, Visibility } from "matrix-js-sdk";
+import type { MatrixClient, Room } from "matrix-js-sdk";
 import { logger } from "matrix-js-sdk/lib/logger";
 import { secureRandomBase64Url } from "matrix-js-sdk/lib/randomstring";
 
-import type { MatrixClient, Room } from "matrix-js-sdk";
-import { generateUrlSearchParams } from "../UrlParams";
 import { Config } from "../config/Config";
 import { E2eeType } from "../e2ee/e2eeType";
 import {
   type EncryptionSystem,
   saveKeyForRoom,
 } from "../e2ee/sharedKeyManagement";
+import { generateUrlSearchParams } from "../UrlParams";
 
 // Shared with the component, which reaches this module for the room URLs. So
 // nothing in here may import the client store worker: the bundler emits the

@@ -5,8 +5,6 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { describe, expect, it, vi } from "vitest";
-import { BehaviorSubject, of } from "rxjs";
 import {
   constant,
   type LocalAudioMediaTrack,
@@ -15,13 +13,15 @@ import {
   type PublishRequest,
   type VideoProcessor,
 } from "@element-hq/matrixrtc-sdk";
+import { BehaviorSubject, of } from "rxjs";
+import { describe, expect, it, vi } from "vitest";
 
-import { createLobbyMediaViewModel } from "./LobbyMediaViewModel";
-import { type MediaDevices } from "./MediaDevices";
-import { MuteStates } from "./MuteStates";
 import { nullHostBridge } from "../HostBridge";
 import { flushPromises, mockMediaDevices, testScope } from "../utils/test";
 import { type BackgroundEffectsState } from "./BackgroundEffects";
+import { createLobbyMediaViewModel } from "./LobbyMediaViewModel";
+import { type MediaDevices } from "./MediaDevices";
+import { MuteStates } from "./MuteStates";
 
 describe("LobbyMediaViewModel", () => {
   it("opens what starts enabled in one capture and follows the devices", async () => {

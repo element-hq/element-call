@@ -5,31 +5,30 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { EMPTY } from "rxjs";
-import { describe, expect, it, vi } from "vitest";
 import { type MatrixClient, type Room, SyncState } from "matrix-js-sdk";
 import { EventType } from "matrix-js-sdk/lib/@types/event";
+import {
+  MatrixRTCSessionEvent,
+  type MatrixRTCSessionEventHandlerMap,
+} from "matrix-js-sdk/lib/matrixrtc";
 import { type MatrixEvent } from "matrix-js-sdk/lib/models/event";
 import {
   type RoomState,
   RoomStateEvent,
 } from "matrix-js-sdk/lib/models/room-state";
 import { RoomStickyEventsEvent } from "matrix-js-sdk/lib/models/room-sticky-events";
+import { EMPTY } from "rxjs";
+import { describe, expect, it, vi } from "vitest";
 
-import {
-  MatrixRTCSessionEvent,
-  type MatrixRTCSessionEventHandlerMap,
-} from "matrix-js-sdk/lib/matrixrtc";
-
-import { createRTCSlot } from "./RTCSlot";
-import { type SdkMatrixBackend } from "./SdkMatrixBackend";
-import { ObservableScope } from "./reactive/ObservableScope";
 import { type RTCParticipationOptions, type RTCSlotOptions } from "./api";
 import { MatrixRTCMode } from "./config";
 import { E2eeType } from "./encryption";
 import { MatrixRTCError } from "./errors";
 import { type MediaBackend, MediaConnectionState } from "./media-backend/api";
 import { constant } from "./reactive/Behavior";
+import { ObservableScope } from "./reactive/ObservableScope";
+import { createRTCSlot } from "./RTCSlot";
+import { type SdkMatrixBackend } from "./SdkMatrixBackend";
 import {
   mockEmitter,
   mockRtcMembership,

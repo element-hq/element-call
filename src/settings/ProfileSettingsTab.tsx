@@ -5,13 +5,13 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { logger } from "matrix-js-sdk/lib/logger";
 import { type FC, useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { logger } from "matrix-js-sdk/lib/logger";
 
-import { type ProfileClientParts, useProfile } from "../profile/useProfile";
-import { FieldRow, InputField, ErrorMessage } from "../input/Input";
 import { AvatarInputField } from "../input/AvatarInputField";
+import { FieldRow, InputField, ErrorMessage } from "../input/Input";
+import { type ProfileClientParts, useProfile } from "../profile/useProfile";
 import styles from "./ProfileSettingsTab.module.css";
 
 interface Props {

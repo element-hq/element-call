@@ -5,6 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import * as Sentry from "@sentry/react";
+import { TooltipProvider } from "@vector-im/compound-web";
+import { type MatrixClient } from "matrix-js-sdk";
+import { logger } from "matrix-js-sdk/lib/logger";
 import {
   type FC,
   type JSX,
@@ -13,6 +17,7 @@ import {
   useEffect,
   useState,
 } from "react";
+import { I18nextProvider } from "react-i18next";
 import {
   BrowserRouter,
   Route,
@@ -20,40 +25,35 @@ import {
   useNavigate,
   Routes,
 } from "react-router-dom";
-import * as Sentry from "@sentry/react";
-import { TooltipProvider } from "@vector-im/compound-web";
-import { logger } from "matrix-js-sdk/lib/logger";
-import { type MatrixClient } from "matrix-js-sdk";
-import { I18nextProvider } from "react-i18next";
 
-import { HomePage } from "./home/HomePage";
+import { AppBar } from "./AppBar";
 import { LoginPage } from "./auth/LoginPage";
 import { RegisterPage } from "./auth/RegisterPage";
-import { RoomPage } from "./room/RoomPage";
 import { type ClientLoader, ClientProvider } from "./ClientContext";
 import { ErrorPage, LoadingPage } from "./FullScreenView";
+import { HomePage } from "./home/HomePage";
+import {
+  createWidgetHostBridge,
+  HostBridgeProvider,
+  nullHostBridge,
+} from "./HostBridge";
 import { Initializer } from "./initializer";
-import { type WidgetHelpers } from "./widget";
-import { useTheme } from "./useTheme";
-import { BackgroundEffectsProvider } from "./tracks/BackgroundEffectsContext";
-import { type AppViewModel } from "./state/AppViewModel";
+import { LeaveToHomeProvider } from "./LeaveToHomeContext";
 import { MediaDevicesContext } from "./MediaDevicesContext";
+import { RoomPage } from "./room/RoomPage";
+import { useRootElement } from "./RootElementContext";
+import { type AppViewModel } from "./state/AppViewModel";
+import { BackgroundEffectsProvider } from "./tracks/BackgroundEffectsContext";
 import {
   HeaderStyle,
   UrlParamsProvider,
   useUrlParams,
   useUrlParamsFromLocation,
 } from "./UrlParams";
-import { AppBar } from "./AppBar";
-import { i18n } from "./utils/i18n";
-import { useRootElement } from "./RootElementContext";
-import {
-  createWidgetHostBridge,
-  HostBridgeProvider,
-  nullHostBridge,
-} from "./HostBridge";
 import { useInitial } from "./useInitial";
-import { LeaveToHomeProvider } from "./LeaveToHomeContext";
+import { useTheme } from "./useTheme";
+import { i18n } from "./utils/i18n";
+import { type WidgetHelpers } from "./widget";
 
 const SentryRoute = Sentry.withSentryReactRouterV7Routing(Route);
 

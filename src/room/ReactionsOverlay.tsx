@@ -7,9 +7,9 @@ Please see LICENSE in the repository root for full details.
 
 import { type ReactNode } from "react";
 
-import styles from "./ReactionsOverlay.module.css";
 import { type CallViewModel } from "../state/CallViewModel/CallViewModel";
 import { useBehavior } from "../useBehavior";
+import styles from "./ReactionsOverlay.module.css";
 
 export function ReactionsOverlay({ vm }: { vm: CallViewModel }): ReactNode {
   const reactionsIcons = useBehavior(vm.visibleReactions$);

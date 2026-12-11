@@ -6,10 +6,11 @@ Please see LICENSE in the repository root for full details.
 */
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Popover } from "./Popover";
-import { Button } from "@vector-im/compound-web";
 import { VideoCallOffSolidIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
+import { Button } from "@vector-im/compound-web";
 import { useState } from "react";
+
+import { Popover } from "./Popover";
 
 const meta = {
   component: Popover,

@@ -5,18 +5,18 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BehaviorSubject, combineLatest, Subject } from "rxjs";
 import { logger } from "matrix-js-sdk/lib/logger";
 import { sleep } from "matrix-js-sdk/lib/utils";
+import { BehaviorSubject, combineLatest, Subject } from "rxjs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { testScope, withTestScheduler } from "../utils/test";
 import {
   Epoch,
   mapEpoch,
   ObservableScope,
   trackEpoch,
 } from "./ObservableScope";
-import { testScope, withTestScheduler } from "../utils/test";
 
 describe("Epoch", () => {
   it("should map the value correctly", () => {

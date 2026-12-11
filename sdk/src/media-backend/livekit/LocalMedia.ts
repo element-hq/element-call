@@ -25,6 +25,8 @@ import {
   switchMap,
 } from "rxjs";
 
+import { type EncryptionSystem } from "../../encryption";
+import { FailToStartLivekitConnection, toMatrixRTCError } from "../../errors";
 import {
   type LocalAudioMediaTrack,
   type LocalMedia,
@@ -32,8 +34,6 @@ import {
   type MediaSource,
   type PublishRequest,
 } from "../../media-api";
-import { type EncryptionSystem } from "../../encryption";
-import { FailToStartLivekitConnection, toMatrixRTCError } from "../../errors";
 import { type Behavior } from "../../reactive/Behavior";
 import {
   type Epoch,
@@ -42,14 +42,14 @@ import {
 import { type LocalMediaBackend, MediaConnectionState } from "../api";
 import { type Connection } from "./Connection";
 import { type ConnectionMap } from "./ConnectionMap";
+import { toMediaConnectionState } from "./connectionState";
+import { livekitSources } from "./LivekitMediaTrack";
 import {
   createLocalLivekitMemberMedia,
   type ParticipantSource,
   participantSourcesEqual,
 } from "./LivekitMemberMedia";
-import { livekitSources } from "./LivekitMediaTrack";
 import { type DesiredMedia, Publisher } from "./Publisher";
-import { toMediaConnectionState } from "./connectionState";
 
 interface Props {
   scope: ObservableScope;

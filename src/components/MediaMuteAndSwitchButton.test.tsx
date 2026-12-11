@@ -5,8 +5,6 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
-import { axe } from "vitest-axe";
 import {
   act,
   fireEvent,
@@ -16,17 +14,19 @@ import {
   type RenderResult,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Profiler, type JSX, useState, type ReactNode } from "react";
 import { TooltipProvider } from "@vector-im/compound-web";
+import { Profiler, type JSX, useState, type ReactNode } from "react";
+import { afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
+import { axe } from "vitest-axe";
 
+import { MediaDevicesContext } from "../MediaDevicesContext";
+import { type MediaDevices } from "../state/MediaDevices";
+import { restoreAudioCapture, stubAudioCapture } from "../utils/test";
+import { type BackgroundEffectGridItem } from "./BackgroundEffectGrid";
 import {
   MediaMuteAndSwitchButton,
   type MenuOptions,
 } from "./MediaMuteAndSwitchButton";
-import { type BackgroundEffectGridItem } from "./BackgroundEffectGrid";
-import { MediaDevicesContext } from "../MediaDevicesContext";
-import { type MediaDevices } from "../state/MediaDevices";
-import { restoreAudioCapture, stubAudioCapture } from "../utils/test";
 
 const effects: BackgroundEffectGridItem[] = [
   { id: "none", kind: "none" },

@@ -5,25 +5,25 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { logger } from "matrix-js-sdk/lib/logger";
 import {
   EventType,
   createRoomWidgetClient,
   type MatrixClient,
   UNSTABLE_ELEMENT_FUNCTIONAL_USERS,
 } from "matrix-js-sdk";
+import { logger } from "matrix-js-sdk/lib/logger";
 import {
   WidgetApi,
   MatrixCapabilities,
   WidgetApiToWidgetAction,
 } from "matrix-widget-api";
-
 import type { IWidgetApiRequest } from "matrix-widget-api";
-import { LazyEventEmitter } from "./LazyEventEmitter";
-import { getUrlParams } from "./UrlParams";
+
 import { Config } from "./config/Config";
-import { seedSettingsFromConfig } from "./settings/settings";
+import { LazyEventEmitter } from "./LazyEventEmitter";
 import { ElementCallReactionEventType } from "./reactions";
+import { seedSettingsFromConfig } from "./settings/settings";
+import { getUrlParams } from "./UrlParams";
 
 // Subset of the actions in element-web
 export enum ElementWidgetActions {

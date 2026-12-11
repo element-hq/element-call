@@ -6,15 +6,8 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import {
-  afterEach,
-  describe,
-  expect,
-  it,
-  type MockedObject,
-  onTestFinished,
-  vi,
-} from "vitest";
+import EventEmitter from "events";
+import fetchMock from "fetch-mock";
 import {
   ConnectionError,
   type LocalParticipant,
@@ -26,29 +19,36 @@ import {
   Track,
   ConnectionState as LivekitConnectionState,
 } from "livekit-client";
-import fetchMock from "fetch-mock";
-import EventEmitter from "events";
 import { MatrixError } from "matrix-js-sdk";
 import { logger, type Logger } from "matrix-js-sdk/lib/logger";
 import {
   type LivekitGetTokenResponse,
   type UnstableLivekitTransport,
 } from "matrix-js-sdk/lib/matrixrtc";
-
 import {
-  Connection,
-  type ConnectionState,
-  type ConnectionOpts,
-} from "./Connection.ts";
-import { ObservableScope } from "../../reactive/ObservableScope";
-import { type ClientGetTokenParts, type ClientOpenIDParts } from "./auth";
+  afterEach,
+  describe,
+  expect,
+  it,
+  type MockedObject,
+  onTestFinished,
+  vi,
+} from "vitest";
+
 import {
   LivekitConnectionError,
   MatrixRTCError,
   NoMatrix2AuthorizationService,
 } from "../../errors";
-import { testJWTToken } from "../../utils/test-fixtures";
+import { ObservableScope } from "../../reactive/ObservableScope";
 import { ownMemberMock } from "../../utils/test";
+import { testJWTToken } from "../../utils/test-fixtures";
+import { type ClientGetTokenParts, type ClientOpenIDParts } from "./auth";
+import {
+  Connection,
+  type ConnectionState,
+  type ConnectionOpts,
+} from "./Connection.ts";
 import { mockRemoteParticipant } from "./test";
 
 let testScope: ObservableScope;

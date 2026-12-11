@@ -6,16 +6,11 @@ Please see LICENSE in the repository root for full details.
 */
 
 import {
-  useCallback,
-  useId,
-  useRef,
-  useState,
-  type CSSProperties,
-  type FC,
-  useEffect,
-  type ReactElement,
-  type ReactNode,
-} from "react";
+  ChevronUpIcon,
+  ChevronDownIcon,
+  InfoIcon,
+  SpinnerIcon,
+} from "@vector-im/compound-design-tokens/assets/web/icons";
 import {
   Alert,
   Button,
@@ -26,30 +21,35 @@ import {
   MenuScrollSection,
   RadioInput,
 } from "@vector-im/compound-web";
-import {
-  ChevronUpIcon,
-  ChevronDownIcon,
-  InfoIcon,
-  SpinnerIcon,
-} from "@vector-im/compound-design-tokens/assets/web/icons";
 import classNames from "classnames";
+import {
+  useCallback,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FC,
+  useEffect,
+  type ReactElement,
+  type ReactNode,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { distinctUntilChanged, map } from "rxjs";
 
-import styles from "./MediaMuteAndSwitchButton.module.css";
 import { MicButton, VideoButton } from "../button";
+import { useMediaDevices } from "../MediaDevicesContext";
+import { useRootElement } from "../RootElementContext";
 import {
   type AudioOutputDeviceLabel,
   type DeviceLabel,
 } from "../state/MediaDevices";
-import { useMediaDevices } from "../MediaDevicesContext";
-import { useRootElement } from "../RootElementContext";
 import { observeElementSize$ } from "../utils/elementSize";
-import { LiveMicrophoneLevelMeter } from "./MicrophoneLevelMeter";
 import {
   BackgroundEffectGrid,
   type BackgroundEffectGridItem,
 } from "./BackgroundEffectGrid";
+import styles from "./MediaMuteAndSwitchButton.module.css";
+import { LiveMicrophoneLevelMeter } from "./MicrophoneLevelMeter";
 
 export interface MenuOptions {
   label: DeviceLabel | AudioOutputDeviceLabel;

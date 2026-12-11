@@ -7,9 +7,9 @@ Please see LICENSE in the repository root for full details.
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import styles from "./StarRatingInput.module.css";
 import StarSelected from "../icons/StarSelected.svg?react";
 import StarUnselected from "../icons/StarUnselected.svg?react";
+import styles from "./StarRatingInput.module.css";
 
 interface Props {
   starCount: number;

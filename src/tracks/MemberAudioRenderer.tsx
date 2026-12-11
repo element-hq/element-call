@@ -13,9 +13,9 @@ import {
 } from "@element-hq/matrixrtc-sdk";
 import { type FC, useEffect, useMemo, useState } from "react";
 
+import * as controls from "../controls";
 import { useEarpieceAudioConfig } from "../MediaDevicesContext";
 import { useBehavior } from "../useBehavior";
-import * as controls from "../controls";
 
 export interface MemberAudioRendererProps {
   /** The remote members whose audio should be heard; never the local one. */

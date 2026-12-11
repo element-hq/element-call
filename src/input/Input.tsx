@@ -5,6 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import classNames from "classnames";
 import {
   type ChangeEvent,
   type FC,
@@ -13,10 +14,9 @@ import {
   type JSX,
   type Ref,
 } from "react";
-import classNames from "classnames";
 
-import styles from "./Input.module.css";
 import { TranslatedError } from "../TranslatedError";
+import styles from "./Input.module.css";
 
 interface FieldRowProps {
   children: ReactNode;

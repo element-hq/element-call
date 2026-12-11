@@ -6,7 +6,6 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { renderHook } from "@testing-library/react";
-import { afterEach, test, vitest } from "vitest";
 import {
   RoomEvent as MatrixRoomEvent,
   MatrixEvent,
@@ -14,8 +13,10 @@ import {
   EventType,
   MatrixEventEvent,
 } from "matrix-js-sdk";
+import { afterEach, test, vitest } from "vitest";
 
-import { ReactionsReader, REACTION_ACTIVE_TIME_MS } from "./ReactionsReader";
+import { ElementCallReactionEventType, ReactionSet } from ".";
+import { mockRtcMembership, testScope, withTestScheduler } from "../utils/test";
 import {
   alice,
   aliceRtcMember,
@@ -23,8 +24,7 @@ import {
   localRtcMember,
 } from "../utils/test-fixtures";
 import { getBasicRTCSession } from "../utils/test-viewmodel";
-import { mockRtcMembership, testScope, withTestScheduler } from "../utils/test";
-import { ElementCallReactionEventType, ReactionSet } from ".";
+import { ReactionsReader, REACTION_ACTIVE_TIME_MS } from "./ReactionsReader";
 
 afterEach(() => {
   vitest.useRealTimers();

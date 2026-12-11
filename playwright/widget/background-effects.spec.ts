@@ -8,8 +8,8 @@ Please see LICENSE in the repository root for full details.
 import { expect, test } from "@playwright/test";
 
 import { widgetTest } from "../fixtures/widget-user.ts";
-import { TestHelpers } from "./test-helpers.ts";
 import { averageColour, cameraColour, expectWearing } from "../utils/colour.ts";
+import { TestHelpers } from "./test-helpers.ts";
 
 // Background effects need WebGL2, and headless Firefox on a CI runner has none,
 // so it rightly offers none of them.

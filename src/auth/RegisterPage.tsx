@@ -5,6 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { captureException } from "@sentry/react";
+import { Button, Text } from "@vector-im/compound-web";
+import { logger } from "matrix-js-sdk/lib/logger";
+import { sleep } from "matrix-js-sdk/lib/utils";
 import {
   type ChangeEvent,
   type FC,
@@ -14,24 +18,20 @@ import {
   useRef,
   useState,
 } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
-import { captureException } from "@sentry/react";
-import { sleep } from "matrix-js-sdk/lib/utils";
 import { Trans, useTranslation } from "react-i18next";
-import { logger } from "matrix-js-sdk/lib/logger";
-import { Button, Text } from "@vector-im/compound-web";
+import { useNavigate, useLocation } from "react-router-dom";
 
-import { FieldRow, InputField, ErrorMessage } from "../input/Input";
-import { useClientLegacy } from "../ClientContext";
-import { useInteractiveRegistration } from "./useInteractiveRegistration";
-import styles from "./LoginPage.module.css";
-import Logo from "../icons/LogoLarge.svg?react";
-import { LoadingPage } from "../FullScreenView";
-import { useRecaptcha } from "./useRecaptcha";
-import { usePageTitle } from "../usePageTitle";
 import { PosthogAnalytics } from "../analytics/PosthogAnalytics";
-import { Config } from "../config/Config";
 import { ExternalLink, Link } from "../button/Link";
+import { useClientLegacy } from "../ClientContext";
+import { Config } from "../config/Config";
+import { LoadingPage } from "../FullScreenView";
+import Logo from "../icons/LogoLarge.svg?react";
+import { FieldRow, InputField, ErrorMessage } from "../input/Input";
+import { usePageTitle } from "../usePageTitle";
+import styles from "./LoginPage.module.css";
+import { useInteractiveRegistration } from "./useInteractiveRegistration";
+import { useRecaptcha } from "./useRecaptcha";
 
 export const RegisterPage: FC = () => {
   const { t } = useTranslation();

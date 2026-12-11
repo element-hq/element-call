@@ -6,7 +6,6 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { fileURLToPath } from "node:url";
-
 import { defineConfig } from "vite";
 import nodePolyfills from "vite-plugin-node-stdlib-browser";
 

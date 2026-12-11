@@ -6,12 +6,12 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { act, render } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
 import { BehaviorSubject } from "rxjs";
+import { describe, expect, it } from "vitest";
 
+import { mockVideoTrack } from "../utils/test";
 import { SelfPreview } from "./SelfPreview";
 import styles from "./SelfPreview.module.css";
-import { mockVideoTrack } from "../utils/test";
 
 describe("SelfPreview", () => {
   it("detaches only its own element from a camera shown twice", () => {

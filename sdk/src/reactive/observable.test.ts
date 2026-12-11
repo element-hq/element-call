@@ -5,12 +5,12 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { expect, test } from "vitest";
 import { type Observable, of, Subject, switchMap } from "rxjs";
+import { expect, test } from "vitest";
 
 import { withTestScheduler } from "../utils/test";
-import { filterBehavior, generateItems, pauseWhen } from "./observable";
 import { type Behavior } from "./Behavior";
+import { filterBehavior, generateItems, pauseWhen } from "./observable";
 
 test("pauseWhen", () => {
   withTestScheduler(({ behavior, expectObservable }) => {

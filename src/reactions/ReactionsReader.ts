@@ -5,19 +5,20 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { logger } from "matrix-js-sdk/lib/logger";
+import { type RTCMember } from "@element-hq/matrixrtc-sdk";
 import {
   type MatrixClient,
   type MatrixEvent,
   MatrixEventEvent,
   type Room,
 } from "matrix-js-sdk";
-import { type ReactionEventContent } from "matrix-js-sdk/lib/types";
 import {
   RelationType,
   EventType,
   RoomEvent as MatrixRoomEvent,
 } from "matrix-js-sdk";
+import { logger } from "matrix-js-sdk/lib/logger";
+import { type ReactionEventContent } from "matrix-js-sdk/lib/types";
 import {
   BehaviorSubject,
   combineLatest,
@@ -26,7 +27,6 @@ import {
   of,
   switchMap,
 } from "rxjs";
-import { type RTCMember } from "@element-hq/matrixrtc-sdk";
 
 import {
   ElementCallReactionEventType,
@@ -36,8 +36,8 @@ import {
   type RaisedHandInfo,
   type ReactionInfo,
 } from ".";
-import { type ObservableScope } from "../state/ObservableScope";
 import { type Behavior } from "../state/Behavior";
+import { type ObservableScope } from "../state/ObservableScope";
 
 export const REACTION_ACTIVE_TIME_MS = 3000;
 

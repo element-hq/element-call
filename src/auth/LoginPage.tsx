@@ -5,20 +5,20 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type FC, type FormEvent, useCallback, useRef, useState } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
-import { Trans, useTranslation } from "react-i18next";
 import { Button } from "@vector-im/compound-web";
+import { type FC, type FormEvent, useCallback, useRef, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
+import { useNavigate, useLocation } from "react-router-dom";
 
-import Logo from "../icons/LogoLarge.svg?react";
+import { PosthogAnalytics } from "../analytics/PosthogAnalytics";
+import { Link } from "../button/Link";
 import { useClient } from "../ClientContext";
+import { Config } from "../config/Config";
+import Logo from "../icons/LogoLarge.svg?react";
 import { FieldRow, InputField, ErrorMessage } from "../input/Input";
+import { usePageTitle } from "../usePageTitle";
 import styles from "./LoginPage.module.css";
 import { useInteractiveLogin } from "./useInteractiveLogin";
-import { usePageTitle } from "../usePageTitle";
-import { PosthogAnalytics } from "../analytics/PosthogAnalytics";
-import { Config } from "../config/Config";
-import { Link } from "../button/Link";
 
 export const LoginPage: FC = () => {
   const { t } = useTranslation();

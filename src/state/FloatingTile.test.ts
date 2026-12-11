@@ -6,6 +6,7 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { test } from "vitest";
+
 import { withTestScheduler } from "../utils/test";
 import { createFloatingTile } from "./FloatingTile";
 

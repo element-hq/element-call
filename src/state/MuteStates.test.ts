@@ -5,9 +5,9 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
-import { BehaviorSubject, NEVER, Subject } from "rxjs";
 import { logger } from "matrix-js-sdk/lib/logger";
+import { BehaviorSubject, NEVER, Subject } from "rxjs";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import {
   type DeviceMuteRequest,
@@ -16,7 +16,9 @@ import {
   type HostRequest,
   nullHostBridge,
 } from "../HostBridge";
-import { MuteStates, MuteState } from "./MuteStates";
+import { flushPromises, mockMediaDevices } from "../utils/test";
+import { initializeWidget } from "../widget";
+import { constant } from "./Behavior";
 import {
   type AudioOutputDeviceLabel,
   type DeviceLabel,
@@ -25,10 +27,8 @@ import {
   type SelectedAudioOutputDevice,
   type SelectedDevice,
 } from "./MediaDevices";
-import { constant } from "./Behavior";
+import { MuteStates, MuteState } from "./MuteStates";
 import { ObservableScope } from "./ObservableScope";
-import { flushPromises, mockMediaDevices } from "../utils/test";
-import { initializeWidget } from "../widget";
 initializeWidget();
 
 const getUrlParams = vi.hoisted(() => vi.fn(() => ({})));

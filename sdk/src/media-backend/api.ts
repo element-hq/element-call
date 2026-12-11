@@ -18,6 +18,8 @@ import { type CallMembershipIdentityParts } from "matrix-js-sdk/lib/matrixrtc/En
 import { type Observable } from "rxjs";
 
 import { type ResolvedTransport, type RTCMember } from "../api";
+import { type SessionTimings } from "../config";
+import { type EncryptionSystem } from "../encryption";
 import {
   type LocalAudioMediaTrack,
   type LocalMedia,
@@ -27,8 +29,6 @@ import {
   type MemberMedia,
   type PublishRequest,
 } from "../media-api";
-import { type SessionTimings } from "../config";
-import { type EncryptionSystem } from "../encryption";
 import { type Behavior } from "../reactive/Behavior";
 import { type ObservableScope } from "../reactive/ObservableScope";
 

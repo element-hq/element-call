@@ -12,6 +12,19 @@ Please see LICENSE in the repository root for full details.
  * nothing of Element Call's app.
  */
 
+import {
+  type Behavior,
+  createRTCSlot,
+  createSdkMatrixBackend,
+  type DelayedLeaveTimings,
+  E2eeType,
+  type LocalRTCMember,
+  MatrixRTCMode,
+  ObservableScope,
+  type RemoteRTCMember,
+  type RTCParticipation,
+  type RTCParticipationOptions,
+} from "@element-hq/matrixrtc-sdk";
 import { logger as rootLogger } from "matrix-js-sdk/lib/logger";
 import {
   createRoomWidgetClient,
@@ -29,19 +42,6 @@ import {
   switchMap,
   take,
 } from "rxjs";
-import {
-  type Behavior,
-  createRTCSlot,
-  createSdkMatrixBackend,
-  type DelayedLeaveTimings,
-  E2eeType,
-  type LocalRTCMember,
-  MatrixRTCMode,
-  ObservableScope,
-  type RemoteRTCMember,
-  type RTCParticipation,
-  type RTCParticipationOptions,
-} from "@element-hq/matrixrtc-sdk";
 
 /** The data channel topic this bundle has always used, so that old and new builds talk. */
 const TOPIC = "matrixRTC";

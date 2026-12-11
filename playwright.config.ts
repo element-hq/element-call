@@ -7,9 +7,9 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { defineConfig, devices } from "@playwright/test";
-import { join } from "path";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { join } from "path";
 
 import { COMPONENT_HARNESS_URL } from "./playwright/component/harness.ts";
 import { SDK_HARNESS_URL } from "./playwright/sdk/harness.ts";
