@@ -209,7 +209,7 @@ jobs:
             as files, commits, issues, pull requests, workflow runs, etc.
           # Set a generous turn limit. It's bounded by timeout-minutes above.
           claude_args: |
-            --model claude-fable-5-1
+            --model claude-fable-5-2
             --tools "Read,Glob,Grep"
             --max-turns 150
             --json-schema '{"type":"object","additionalProperties":false,"required":["summary","comments"],"properties":{"summary":{"type":"string"},"comments":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["path","line","side","body"],"properties":{"path":{"type":"string"},"start_line":{"type":"integer"},"line":{"type":"integer"},"side":{"enum":["LEFT","RIGHT"]},"body":{"type":"string"}}}}}}'
