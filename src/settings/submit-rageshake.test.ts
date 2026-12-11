@@ -15,9 +15,9 @@ import {
   beforeEach,
 } from "vitest";
 
-import { getRageshakeSubmitUrl } from "./submit-rageshake";
 import { getUrlParams } from "../UrlParams";
 import { mockConfig } from "../utils/test";
+import { getRageshakeSubmitUrl } from "./submit-rageshake";
 
 vi.mock("../UrlParams", () => ({ getUrlParams: vi.fn() }));
 

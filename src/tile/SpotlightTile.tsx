@@ -5,16 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import {
-  type ComponentProps,
-  type FC,
-  type Ref,
-  type RefAttributes,
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { type VideoMediaTrack } from "@element-hq/matrixrtc-sdk";
+import { animated } from "@react-spring/web";
 import {
   ExpandIcon,
   CollapseIcon,
@@ -25,36 +17,44 @@ import {
   VolumeOffSolidIcon,
   VolumeOnSolidIcon,
 } from "@vector-im/compound-design-tokens/assets/web/icons";
-import { animated } from "@react-spring/web";
-import { BehaviorSubject, type Observable, map } from "rxjs";
-import { useTranslation } from "react-i18next";
-import classNames from "classnames";
-import { type VideoMediaTrack } from "@element-hq/matrixrtc-sdk";
 import { Menu, MenuItem, Text } from "@vector-im/compound-web";
+import classNames from "classnames";
+import { type Transport } from "matrix-js-sdk/lib/matrixrtc";
+import {
+  type ComponentProps,
+  type FC,
+  type Ref,
+  type RefAttributes,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import { useTranslation } from "react-i18next";
+import { BehaviorSubject, type Observable, map } from "rxjs";
 
 import FullScreenMaximiseIcon from "../icons/FullScreenMaximise.svg?react";
 import FullScreenMinimiseIcon from "../icons/FullScreenMinimise.svg?react";
-import { MediaView } from "./MediaView";
-import styles from "./SpotlightTile.module.css";
-import { useInitial } from "../useInitial";
-import { useMergedRefs } from "../useMergedRefs";
-import { useReactiveState } from "../useReactiveState";
-import { useLatest } from "../useLatest";
+import { platform } from "../Platform";
+import { useRootElement } from "../RootElementContext";
+import { Slider } from "../Slider";
+import { type LocalUserMediaViewModel } from "../state/media/LocalUserMediaViewModel";
+import { type MediaViewModel } from "../state/media/MediaViewModel";
+import { type MemberMediaViewModel } from "../state/media/MemberMediaViewModel";
+import { type RemoteScreenShareViewModel } from "../state/media/RemoteScreenShareViewModel";
+import { type RemoteUserMediaViewModel } from "../state/media/RemoteUserMediaViewModel";
+import { type RingingMediaViewModel } from "../state/media/RingingMediaViewModel";
+import { type ScreenShareViewModel } from "../state/media/ScreenShareViewModel";
+import { type UserMediaViewModel } from "../state/media/UserMediaViewModel";
 import { type SpotlightTileViewModel } from "../state/TileViewModel";
 import { useBehavior } from "../useBehavior";
-import { type MemberMediaViewModel } from "../state/media/MemberMediaViewModel";
-import { type LocalUserMediaViewModel } from "../state/media/LocalUserMediaViewModel";
-import { type RemoteUserMediaViewModel } from "../state/media/RemoteUserMediaViewModel";
-import { type UserMediaViewModel } from "../state/media/UserMediaViewModel";
-import { type ScreenShareViewModel } from "../state/media/ScreenShareViewModel";
-import { type RemoteScreenShareViewModel } from "../state/media/RemoteScreenShareViewModel";
-import { type MediaViewModel } from "../state/media/MediaViewModel";
-import { Slider } from "../Slider";
-import { platform } from "../Platform";
-import { type RingingMediaViewModel } from "../state/media/RingingMediaViewModel";
+import { useInitial } from "../useInitial";
+import { useLatest } from "../useLatest";
+import { useMergedRefs } from "../useMergedRefs";
+import { useReactiveState } from "../useReactiveState";
+import { MediaView } from "./MediaView";
 import { RingingStatus } from "./RingingStatus";
-import { useRootElement } from "../RootElementContext";
-import { type Transport } from "matrix-js-sdk/lib/matrixrtc";
+import styles from "./SpotlightTile.module.css";
 
 interface SpotlightItemBaseProps {
   ref?: Ref<HTMLDivElement>;

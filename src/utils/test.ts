@@ -4,25 +4,27 @@ Copyright 2023, 2024 New Vector Ltd.
 SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
+
 import {
-  BehaviorSubject,
-  combineLatest,
-  map,
-  NEVER,
-  type Observable,
-  of,
-  type SchedulerLike,
-} from "rxjs";
-import { type RunHelpers, TestScheduler } from "rxjs/testing";
-import {
-  expect,
-  type Mock,
-  type MockedObject,
-  type MockInstance,
-  onTestFinished,
-  vi,
-  vitest,
-} from "vitest";
+  type AudioMediaTrack,
+  type Behavior,
+  constant,
+  type EncryptionError,
+  type LocalAudioMediaTrack,
+  type LocalRTCMember,
+  type LocalVideoMediaTrack,
+  type RTCMember,
+  type RTCParticipation,
+  type RTCSlot,
+  type ParticipationState,
+  type PublishRequest,
+  type RemoteRTCMember,
+  type TransportMetadata,
+  type VideoMediaTrack,
+} from "@element-hq/matrixrtc-sdk";
+import { randomUUID } from "crypto";
+import EventEmitter from "events";
+import { type RemoteParticipant } from "livekit-client";
 import {
   type EventTimeline,
   EventType,
@@ -45,54 +47,53 @@ import {
   Status,
   type Transport,
 } from "matrix-js-sdk/lib/matrixrtc";
-import { type MembershipManagerEventHandlerMap } from "matrix-js-sdk/lib/matrixrtc/IMembershipManager";
-import { type RemoteParticipant } from "livekit-client";
-import { randomUUID } from "crypto";
-import EventEmitter from "events";
 import {
   type KeyTransportEvents,
   type KeyTransportEventsHandlerMap,
 } from "matrix-js-sdk/lib/matrixrtc/IKeyTransport";
+import { type MembershipManagerEventHandlerMap } from "matrix-js-sdk/lib/matrixrtc/IMembershipManager";
+import {
+  BehaviorSubject,
+  combineLatest,
+  map,
+  NEVER,
+  type Observable,
+  of,
+  type SchedulerLike,
+} from "rxjs";
+import { type RunHelpers, TestScheduler } from "rxjs/testing";
+import {
+  expect,
+  type Mock,
+  type MockedObject,
+  type MockInstance,
+  onTestFinished,
+  vi,
+  vitest,
+} from "vitest";
 
-import { E2eeType } from "../e2ee/e2eeType";
+import { Config } from "../config/Config";
 import {
   DEFAULT_CONFIG,
   type ResolvedConfigOptions,
 } from "../config/ConfigOptions";
-import { Config } from "../config/Config";
-import { type MediaDevices } from "../state/MediaDevices";
-import {
-  type AudioMediaTrack,
-  type Behavior,
-  constant,
-  type EncryptionError,
-  type LocalAudioMediaTrack,
-  type LocalRTCMember,
-  type LocalVideoMediaTrack,
-  type RTCMember,
-  type RTCParticipation,
-  type RTCSlot,
-  type ParticipationState,
-  type PublishRequest,
-  type RemoteRTCMember,
-  type TransportMetadata,
-  type VideoMediaTrack,
-} from "@element-hq/matrixrtc-sdk";
-import { ObservableScope } from "../state/ObservableScope";
-import { MuteStates } from "../state/MuteStates";
+import { E2eeType } from "../e2ee/e2eeType";
 import { nullHostBridge } from "../HostBridge";
 import {
   createLocalUserMedia,
   type LocalUserMediaViewModel,
 } from "../state/media/LocalUserMediaViewModel";
 import {
-  createRemoteUserMedia,
-  type RemoteUserMediaViewModel,
-} from "../state/media/RemoteUserMediaViewModel";
-import {
   createRemoteScreenShare,
   type RemoteScreenShareViewModel,
 } from "../state/media/RemoteScreenShareViewModel";
+import {
+  createRemoteUserMedia,
+  type RemoteUserMediaViewModel,
+} from "../state/media/RemoteUserMediaViewModel";
+import { type MediaDevices } from "../state/MediaDevices";
+import { MuteStates } from "../state/MuteStates";
+import { ObservableScope } from "../state/ObservableScope";
 
 export function withFakeTimers(continuation: () => void): void {
   vi.useFakeTimers();

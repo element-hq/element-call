@@ -8,11 +8,6 @@ Please see LICENSE in the repository root for full details.
 import { render } from "@testing-library/react";
 import { expect, test, vi } from "vitest";
 
-import { type CallLayout } from "./CallLayout";
-import { makeGridLayout } from "./GridLayout";
-import { makeSpotlightLandscapeLayout } from "./SpotlightLandscapeLayout";
-import { makeSpotlightPortraitLayout } from "./SpotlightPortraitLayout";
-import { type LayoutProps } from "./Grid";
 import { constant } from "../state/Behavior";
 import { type Alignment } from "../state/layout-types";
 import { type UserMediaViewModel } from "../state/media/UserMediaViewModel";
@@ -21,9 +16,14 @@ import {
   SpotlightTileViewModel,
   type TileViewModel,
 } from "../state/TileViewModel";
+import { type CallLayout } from "./CallLayout";
+import { type LayoutProps } from "./Grid";
+import { makeGridLayout } from "./GridLayout";
+import { makeOneOnOneDesktopLayout } from "./OneOnOneDesktopLayout";
 import { makeOneOnOneMobileLayout } from "./OneOnOneMobileLayout";
 import { makeSpotlightExpandedLayout } from "./SpotlightExpandedLayout";
-import { makeOneOnOneDesktopLayout } from "./OneOnOneDesktopLayout";
+import { makeSpotlightLandscapeLayout } from "./SpotlightLandscapeLayout";
+import { makeSpotlightPortraitLayout } from "./SpotlightPortraitLayout";
 
 // Grid supplies these hooks to the layouts it renders; on their own the
 // layouts have no grid to report to

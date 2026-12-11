@@ -8,10 +8,10 @@ Please see LICENSE in the repository root for full details.
 import { type Transport } from "matrix-js-sdk/lib/matrixrtc";
 import { distinctUntilChanged, map } from "rxjs";
 
-import { type Behavior } from "../reactive/Behavior";
-import { type ObservableScope } from "../reactive/ObservableScope";
 import { type TransportMetadata } from "../api";
 import { type MediaBackend, MediaConnectionState } from "../media-backend/api";
+import { type Behavior } from "../reactive/Behavior";
+import { type ObservableScope } from "../reactive/ObservableScope";
 
 export interface TransportRegistry {
   /** The one `TransportMetadata` for a transport, however many memberships name it. */

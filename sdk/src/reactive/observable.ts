@@ -5,6 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { logger } from "matrix-js-sdk/lib/logger";
 import {
   type Observable,
   audit,
@@ -20,7 +21,6 @@ import {
   type OperatorFunction,
   distinctUntilChanged,
 } from "rxjs";
-import { logger } from "matrix-js-sdk/lib/logger";
 
 import { type Behavior } from "./Behavior";
 import { Epoch, ObservableScope } from "./ObservableScope";

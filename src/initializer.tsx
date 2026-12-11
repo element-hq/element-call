@@ -5,40 +5,40 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import React from "react";
+import { shouldPolyfill as shouldPolyfillDurationFormat } from "@formatjs/intl-durationformat/should-polyfill.js";
+import { shouldPolyfill as shouldPolyfillSegmenter } from "@formatjs/intl-segmenter/should-polyfill";
+import * as Sentry from "@sentry/react";
 import {
   type BackendModule,
   type ReadCallback,
   type ResourceKey,
 } from "i18next";
 import LanguageDetector from "i18next-browser-languagedetector";
-import * as Sentry from "@sentry/react";
+import {
+  setLogExtension as setLKLogExtension,
+  setLogLevel as setLKLogLevel,
+  LoggerNames as LKLoggerNames,
+} from "livekit-client";
 import { logger } from "matrix-js-sdk/lib/logger";
-import { shouldPolyfill as shouldPolyfillSegmenter } from "@formatjs/intl-segmenter/should-polyfill";
-import { shouldPolyfill as shouldPolyfillDurationFormat } from "@formatjs/intl-durationformat/should-polyfill.js";
+import React from "react";
 import {
   useLocation,
   useNavigationType,
   createRoutesFromChildren,
   matchRoutes,
 } from "react-router-dom";
-import {
-  setLogExtension as setLKLogExtension,
-  setLogLevel as setLKLogLevel,
-  LoggerNames as LKLoggerNames,
-} from "livekit-client";
 
-import { getUrlParams } from "./UrlParams";
-import { Config } from "./config/Config";
-import { seedSettingsFromConfig } from "./settings/settings";
-import { isFailure } from "./utils/fetch";
-import { initializeWidget, type WidgetHelpers } from "./widget";
-import { enableExtendedLivekitLogs } from "./settings/settings.ts";
 import {
   type AnalyticsConfig,
   PosthogAnalytics,
 } from "./analytics/PosthogAnalytics.ts";
+import { Config } from "./config/Config";
+import { seedSettingsFromConfig } from "./settings/settings";
+import { enableExtendedLivekitLogs } from "./settings/settings.ts";
+import { getUrlParams } from "./UrlParams";
+import { isFailure } from "./utils/fetch";
 import { i18n, languageOfLocalePath } from "./utils/i18n.ts";
+import { initializeWidget, type WidgetHelpers } from "./widget";
 
 // This generates a map of locale names to their URL (based on import.meta.url), which looks like this:
 // {

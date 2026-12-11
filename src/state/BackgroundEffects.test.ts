@@ -5,19 +5,19 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { BehaviorSubject, distinctUntilChanged, map, of } from "rxjs";
 import { type BackgroundProcessorWrapper } from "@livekit/track-processors";
+import { BehaviorSubject, distinctUntilChanged, map, of } from "rxjs";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { shippedBackgrounds } from "../tracks/backgroundEffectCatalog";
+import { type AddedBackground } from "../tracks/backgroundImages";
+import { flushPromises, testScope, withTestScheduler } from "../utils/test";
 import {
   type BackgroundEffects,
   createBackgroundEffects,
   type BackgroundEffectsOptions,
   type BackgroundEffectsState,
 } from "./BackgroundEffects";
-import { type AddedBackground } from "../tracks/backgroundImages";
-import { shippedBackgrounds } from "../tracks/backgroundEffectCatalog";
-import { flushPromises, testScope, withTestScheduler } from "../utils/test";
 
 /** A pipeline that records what it is switched to. */
 function fakePipeline(): {

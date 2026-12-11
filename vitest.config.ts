@@ -1,9 +1,10 @@
-import { defineConfig, mergeConfig } from "vitest/config";
-import { playwright } from "@vitest/browser-playwright";
-import { vitePluginsConfig } from "./vite.config.ts";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
+import { playwright } from "@vitest/browser-playwright";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { defineConfig, mergeConfig } from "vitest/config";
+
+import { vitePluginsConfig } from "./vite.config.ts";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 

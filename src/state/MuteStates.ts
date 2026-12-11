@@ -21,10 +21,10 @@ import {
   withLatestFrom,
 } from "rxjs";
 
-import { type MediaDevices, type MediaDevice } from "../state/MediaDevices";
 import { type DeviceMuteState, type HostBridge } from "../HostBridge";
-import { type ObservableScope } from "./ObservableScope";
+import { type MediaDevices, type MediaDevice } from "../state/MediaDevices";
 import { type Behavior, constant } from "./Behavior";
+import { type ObservableScope } from "./ObservableScope";
 
 interface MuteStateData {
   enabled$: Observable<boolean>;

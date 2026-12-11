@@ -5,14 +5,14 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type FC } from "react";
 import {
   VideoCallSolidIcon,
   VoiceCallSolidIcon,
   EndCallIcon,
 } from "@vector-im/compound-design-tokens/assets/web/icons";
-import { useTranslation } from "react-i18next";
 import { RTC_CALL_INTENT_VIDEO } from "matrix-js-sdk/lib/matrixrtc";
+import { type FC } from "react";
+import { useTranslation } from "react-i18next";
 
 import { type RingingMediaViewModel } from "../state/media/RingingMediaViewModel";
 import { useBehavior } from "../useBehavior";

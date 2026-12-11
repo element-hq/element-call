@@ -7,13 +7,13 @@ Please see LICENSE in the repository root for full details.
 
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
+import { SpaHelpers } from "../spa-helpers.ts";
 import {
   createUserAndRoom,
   expectWithin,
   resizeContainer,
   startHarness,
 } from "./harness.ts";
-import { SpaHelpers } from "../spa-helpers.ts";
 
 /**
  * Element Call embedded as a React component, driven through the development

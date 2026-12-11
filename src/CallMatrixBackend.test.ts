@@ -5,9 +5,9 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { expect, test } from "vitest";
-import { createClient, Room } from "matrix-js-sdk";
 import { withEmitter } from "@element-hq/matrixrtc-sdk";
+import { createClient, Room } from "matrix-js-sdk";
+import { expect, test } from "vitest";
 
 import { createCallMatrixBackend } from "./CallMatrixBackend";
 

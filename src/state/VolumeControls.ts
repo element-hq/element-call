@@ -7,9 +7,9 @@ Please see LICENSE in the repository root for full details.
 
 import { combineLatest, map, merge, of, Subject, switchMap } from "rxjs";
 
+import { accumulate } from "../utils/observable";
 import { type Behavior } from "./Behavior";
 import { type ObservableScope } from "./ObservableScope";
-import { accumulate } from "../utils/observable";
 
 /**
  * Controls for audio playback volume.

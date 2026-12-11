@@ -6,19 +6,19 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { act, render } from "@testing-library/react";
-import { expect, test } from "vitest";
-import { TooltipProvider } from "@vector-im/compound-web";
 import { userEvent } from "@testing-library/user-event";
-import { type ReactNode } from "react";
+import { TooltipProvider } from "@vector-im/compound-web";
 import { type MatrixClient, type Room } from "matrix-js-sdk";
+import { type ReactNode } from "react";
+import { expect, test } from "vitest";
 
-import { ReactionToggleButton } from "./ReactionToggleButton";
 import { ElementCallReactionEventType } from "../reactions";
-import { type CallViewModel } from "../state/CallViewModel/CallViewModel";
-import { getBasicCallViewModelEnvironment } from "../utils/test-viewmodel";
-import { alice, local, localRtcMember } from "../utils/test-fixtures";
 import { ReactionsSenderProvider } from "../reactions/useReactionsSender";
+import { type CallViewModel } from "../state/CallViewModel/CallViewModel";
+import { alice, local, localRtcMember } from "../utils/test-fixtures";
+import { getBasicCallViewModelEnvironment } from "../utils/test-viewmodel";
 import { initializeWidget } from "../widget";
+import { ReactionToggleButton } from "./ReactionToggleButton";
 initializeWidget();
 
 const localIdent = `${localRtcMember.userId}:${localRtcMember.deviceId}`;

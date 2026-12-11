@@ -31,14 +31,15 @@ vi.mock("@livekit/components-core", async () => {
   };
 });
 
-import { AudioOutput, MediaDevices } from "./MediaDevices";
-import { AndroidControlledAudioOutput } from "./AndroidControlledAudioOutput";
-import { IOSControlledAudioOutput } from "./IOSControlledAudioOutput";
-import { ObservableScope } from "./ObservableScope";
 import {
   RTC_CALL_INTENT_AUDIO,
   RTC_CALL_INTENT_VIDEO,
 } from "matrix-js-sdk/lib/matrixrtc";
+
+import { AndroidControlledAudioOutput } from "./AndroidControlledAudioOutput";
+import { IOSControlledAudioOutput } from "./IOSControlledAudioOutput";
+import { AudioOutput, MediaDevices } from "./MediaDevices";
+import { ObservableScope } from "./ObservableScope";
 
 // Which audio output implementation is used is decided by what the app hosting
 // Element Call told it, rather than being discovered from the environment.

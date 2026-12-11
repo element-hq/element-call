@@ -6,12 +6,13 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { ClientEvent, type MatrixClient, SyncState } from "matrix-js-sdk";
+import { logger as rootLogger } from "matrix-js-sdk/lib/logger";
 import {
   MembershipManagerEvent,
   Status,
   type MatrixRTCSession,
 } from "matrix-js-sdk/lib/matrixrtc";
-import { ClientEvent, type MatrixClient, SyncState } from "matrix-js-sdk";
 import {
   fromEvent,
   startWith,
@@ -23,12 +24,11 @@ import {
   delay,
   combineLatest,
 } from "rxjs";
-import { logger as rootLogger } from "matrix-js-sdk/lib/logger";
 
-import { type ObservableScope } from "../reactive/ObservableScope";
-import { type Behavior } from "../reactive/Behavior";
-import { defaultSessionTimings } from "../config";
 import { type MatrixDisconnectReason } from "../api";
+import { defaultSessionTimings } from "../config";
+import { type Behavior } from "../reactive/Behavior";
+import { type ObservableScope } from "../reactive/ObservableScope";
 
 type NodeEventHandler = (...args: unknown[]) => void;
 

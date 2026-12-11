@@ -28,8 +28,6 @@ import {
   switchMap,
 } from "rxjs";
 
-import { ObservableScope } from "./reactive/ObservableScope";
-import { generateItems } from "./reactive/observable";
 import {
   type ParticipationSlot,
   type RTCMember,
@@ -39,10 +37,6 @@ import {
   type RTCSlotOptions,
 } from "./api";
 import { MatrixRTCError } from "./errors";
-import {
-  createRTCParticipation,
-  type ParticipationInternals,
-} from "./RTCParticipation";
 import { createMemberships$ } from "./matrixrtc/JsRtcSessionBehaviors";
 import {
   createMatrixMemberMetadata$,
@@ -54,6 +48,12 @@ import {
   membershipKeys,
 } from "./matrixrtc/Members";
 import { createTransportRegistry } from "./matrixrtc/Transports";
+import { generateItems } from "./reactive/observable";
+import { ObservableScope } from "./reactive/ObservableScope";
+import {
+  createRTCParticipation,
+  type ParticipationInternals,
+} from "./RTCParticipation";
 import {
   type createSdkMatrixBackend,
   type SdkMatrixBackend,

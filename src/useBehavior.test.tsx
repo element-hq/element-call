@@ -6,12 +6,12 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { act, renderHook } from "@testing-library/react";
+import { useCallback, useSyncExternalStore } from "react";
 import { BehaviorSubject } from "rxjs";
 import { describe, expect, test } from "vitest";
-import { useCallback, useSyncExternalStore } from "react";
 
-import { useBehavior } from "./useBehavior";
 import { type Behavior } from "./state/Behavior";
+import { useBehavior } from "./useBehavior";
 
 /**
  * The implementation `useBehavior` replaced, kept here as proof of why. The

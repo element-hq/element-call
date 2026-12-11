@@ -6,14 +6,14 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type ReactNode, useMemo } from "react";
 import classNames from "classnames";
+import { type ReactNode, useMemo } from "react";
 
 import { type OneOnOneDesktopLayout as OneOnOneDesktopLayoutModel } from "../state/layout-types.ts";
-import { type CallLayout, arrangeTiles } from "./CallLayout";
-import styles from "./OneOnOneDesktopLayout.module.css";
-import { useUpdateLayout } from "./Grid";
 import { useBehavior } from "../useBehavior";
+import { type CallLayout, arrangeTiles } from "./CallLayout";
+import { useUpdateLayout } from "./Grid";
+import styles from "./OneOnOneDesktopLayout.module.css";
 
 /**
  * An implementation of the "one-on-one" layout for desktop platforms, in which

@@ -13,17 +13,17 @@ import {
   type ObservableScope,
   trackBySource$,
 } from "@element-hq/matrixrtc-sdk";
-import { map, of, switchMap } from "rxjs";
 import { logger } from "matrix-js-sdk/lib/logger";
+import { map, of, switchMap } from "rxjs";
 
+import { platform } from "../../Platform";
+import { alwaysShowSelf } from "../../settings/settings";
+import { type MediaDevices } from "../MediaDevices";
 import {
   type BaseUserMediaInputs,
   type BaseUserMediaViewModel,
   createBaseUserMedia,
 } from "./UserMediaViewModel";
-import { alwaysShowSelf } from "../../settings/settings";
-import { platform } from "../../Platform";
-import { type MediaDevices } from "../MediaDevices";
 
 export interface LocalUserMediaViewModel extends BaseUserMediaViewModel {
   local: true;

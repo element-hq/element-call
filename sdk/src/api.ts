@@ -19,7 +19,13 @@ import {
 } from "matrix-js-sdk/lib/matrixrtc";
 import { type Observable } from "rxjs";
 
-import { type Behavior } from "./reactive/Behavior";
+import {
+  type MatrixRTCMode,
+  type MediaQuality,
+  type SessionTimings,
+} from "./config";
+import { type EncryptionSystem } from "./encryption";
+import { type MatrixRTCError } from "./errors";
 import {
   type LocalAudioMediaTrack,
   type LocalMedia,
@@ -30,13 +36,7 @@ import {
   type PublishRequest,
 } from "./media-api";
 import { type MediaBackendFactory } from "./media-backend/api";
-import { type EncryptionSystem } from "./encryption";
-import {
-  type MatrixRTCMode,
-  type MediaQuality,
-  type SessionTimings,
-} from "./config";
-import { type MatrixRTCError } from "./errors";
+import { type Behavior } from "./reactive/Behavior";
 
 export { MatrixRTCError } from "./errors";
 

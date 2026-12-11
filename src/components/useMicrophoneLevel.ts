@@ -7,11 +7,11 @@ Please see LICENSE in the repository root for full details.
 
 import { useEffect, useState } from "react";
 
+import { constant } from "../state/Behavior";
 import {
   type MicrophoneState,
   observeMicrophoneState$,
 } from "../state/MicrophoneLevel";
-import { constant } from "../state/Behavior";
 
 const IDLE: MicrophoneState = { type: "level", level$: constant(0) };
 

@@ -12,8 +12,8 @@ import {
   UserEvent,
   type FileType,
 } from "matrix-js-sdk";
-import { useState, useCallback, useEffect } from "react";
 import { logger } from "matrix-js-sdk/lib/logger";
+import { useState, useCallback, useEffect } from "react";
 
 interface ProfileLoadState {
   success: boolean;

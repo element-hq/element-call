@@ -5,22 +5,22 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { act, createElement, type FC } from "react";
 import { render } from "@testing-library/react";
+import { act, createElement, type FC } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { backgroundEffect } from "../settings/settings";
+import {
+  type BackgroundEffects,
+  type BackgroundEffectsState,
+} from "../state/BackgroundEffects";
+import { flushPromises, testScope } from "../utils/test";
 import {
   BackgroundEffectsProvider,
   useBackgroundEffects,
   createAppBackgroundEffects,
 } from "./BackgroundEffectsContext";
-import {
-  type BackgroundEffects,
-  type BackgroundEffectsState,
-} from "../state/BackgroundEffects";
-import { backgroundEffect } from "../settings/settings";
 import { type AddedBackground } from "./backgroundImages";
-import { flushPromises, testScope } from "../utils/test";
 
 const sdkSupportMock = vi.hoisted(() => vi.fn(() => true));
 const pipelines = vi.hoisted(() => ({

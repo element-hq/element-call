@@ -5,6 +5,9 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { createMediaDeviceObserver } from "@livekit/components-core";
+import { type Logger, logger as rootLogger } from "matrix-js-sdk/lib/logger";
+import { type RTCCallIntent } from "matrix-js-sdk/lib/matrixrtc";
 import {
   combineLatest,
   filter,
@@ -14,23 +17,20 @@ import {
   Subject,
   switchMap,
 } from "rxjs";
-import { createMediaDeviceObserver } from "@livekit/components-core";
-import { type Logger, logger as rootLogger } from "matrix-js-sdk/lib/logger";
-import { type RTCCallIntent } from "matrix-js-sdk/lib/matrixrtc";
 
+import { availableOutputDevices$ as controlledAvailableOutputDevices$ } from "../controls";
+import { platform } from "../Platform";
 import {
   alwaysShowIphoneEarpiece as alwaysShowIphoneEarpieceSetting,
   audioInput as audioInputSetting,
   audioOutput as audioOutputSetting,
   videoInput as videoInputSetting,
 } from "../settings/settings";
-import { type ObservableScope } from "./ObservableScope";
-import { availableOutputDevices$ as controlledAvailableOutputDevices$ } from "../controls";
-import { platform } from "../Platform";
 import { switchWhen } from "../utils/observable";
-import { type Behavior, constant } from "./Behavior";
 import { AndroidControlledAudioOutput } from "./AndroidControlledAudioOutput.ts";
+import { type Behavior, constant } from "./Behavior";
 import { IOSControlledAudioOutput } from "./IOSControlledAudioOutput.ts";
+import { type ObservableScope } from "./ObservableScope";
 
 export type DeviceLabel =
   | { type: "name"; name: string }

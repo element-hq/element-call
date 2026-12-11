@@ -6,21 +6,9 @@ Please see LICENSE in the repository root for full details.
 */
 
 import {
-  type ChangeEvent,
-  type FC,
-  type ReactNode,
-  useCallback,
-  useEffect,
-  useId,
-  useState,
-} from "react";
-import { useTranslation } from "react-i18next";
-import {
-  UNSTABLE_MSC4354_STICKY_EVENTS,
-  type MatrixClient,
-} from "matrix-js-sdk";
-import { logger } from "matrix-js-sdk/lib/logger";
-import { type UnstableLivekitTransport } from "matrix-js-sdk/lib/matrixrtc";
+  authenticateWithTransport,
+  type TransportMetadata,
+} from "@element-hq/matrixrtc-sdk";
 import {
   Button,
   EditInPlace,
@@ -34,9 +22,32 @@ import {
   CheckboxControl,
   Separator,
 } from "@vector-im/compound-web";
+import {
+  UNSTABLE_MSC4354_STICKY_EVENTS,
+  type MatrixClient,
+} from "matrix-js-sdk";
+import { logger } from "matrix-js-sdk/lib/logger";
+import { type UnstableLivekitTransport } from "matrix-js-sdk/lib/matrixrtc";
+import {
+  type ChangeEvent,
+  type FC,
+  type ReactNode,
+  useCallback,
+  useEffect,
+  useId,
+  useState,
+} from "react";
+import { useTranslation } from "react-i18next";
 
-import { FieldRow, InputField } from "../input/Input";
 import { Config } from "../config/Config";
+import { MatrixRTCMode } from "../config/ConfigOptions";
+import { FieldRow, InputField } from "../input/Input";
+import { Slider } from "../Slider";
+import { type ViewModel } from "../state/ViewModel.ts";
+import { useUrlParams } from "../UrlParams";
+import { useBehavior } from "../useBehavior";
+import { type ElementCallError, UnknownCallError } from "../utils/errors.ts";
+import styles from "./DeveloperSettingsTab.module.css";
 import {
   type Setting,
   useSetting,
@@ -63,18 +74,7 @@ import {
   type VideoCodec,
   enableExtendedLivekitLogs as enableExtendedLivekitLogsSetting,
 } from "./settings";
-import { MatrixRTCMode } from "../config/ConfigOptions";
-import styles from "./DeveloperSettingsTab.module.css";
 import settingsStyles from "./SettingsModal.module.css";
-import { Slider } from "../Slider";
-import { useUrlParams } from "../UrlParams";
-import {
-  authenticateWithTransport,
-  type TransportMetadata,
-} from "@element-hq/matrixrtc-sdk";
-import { useBehavior } from "../useBehavior";
-import { type ViewModel } from "../state/ViewModel.ts";
-import { type ElementCallError, UnknownCallError } from "../utils/errors.ts";
 
 /**
  * The state of MatrixRTC's media key rotation.

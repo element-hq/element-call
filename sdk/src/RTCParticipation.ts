@@ -13,10 +13,9 @@ import {
   MembershipManagerEvent,
   type Transport,
 } from "matrix-js-sdk/lib/matrixrtc";
-import { type IMembershipManager } from "matrix-js-sdk/lib/matrixrtc/IMembershipManager";
 import { type CallMembershipIdentityParts } from "matrix-js-sdk/lib/matrixrtc/EncryptionManager";
+import { type IMembershipManager } from "matrix-js-sdk/lib/matrixrtc/IMembershipManager";
 import { deepCompare } from "matrix-js-sdk/lib/utils";
-import { v4 as uuidv4 } from "uuid";
 import {
   combineLatest,
   distinctUntilChanged,
@@ -27,12 +26,8 @@ import {
   Observable,
   scan,
 } from "rxjs";
+import { v4 as uuidv4 } from "uuid";
 
-import { defaultSessionTimings, MatrixRTCMode } from "./config";
-import { E2eeType } from "./encryption";
-import { type ObservableScope } from "./reactive/ObservableScope";
-import { generateItems } from "./reactive/observable";
-import { mapScoped } from "./utils/mapScoped";
 import {
   type ParticipationSlot,
   type DataMessage,
@@ -43,15 +38,11 @@ import {
   type RTCParticipationOptions,
   type RTCSlotOptions,
 } from "./api";
-import {
-  type MediaBackend,
-  type MediaBackendContext,
-  type MediaKey,
-} from "./media-backend/api";
-import { createLivekitBackend } from "./media-backend/livekit/LivekitBackend";
-import { findRemotePublishLivekitTransport } from "./media-backend/livekit/RemotePublishTransport";
+import { defaultSessionTimings, MatrixRTCMode } from "./config";
+import { E2eeType } from "./encryption";
 import { createHomeserverConnected$ } from "./matrixrtc/HomeserverConnected";
 import { joinJsSdkSession } from "./matrixrtc/joinJsSdkSession";
+import { createKeyRotationSuppressed$ } from "./matrixrtc/JsRtcSessionBehaviors";
 import {
   createLocalMembership$,
   type PreparedTransport,
@@ -61,9 +52,18 @@ import {
   createLocalRTCMember,
   createRemoteRTCMember,
 } from "./matrixrtc/Members";
-import { createKeyRotationSuppressed$ } from "./matrixrtc/JsRtcSessionBehaviors";
 import { type TransportRegistry } from "./matrixrtc/Transports";
+import {
+  type MediaBackend,
+  type MediaBackendContext,
+  type MediaKey,
+} from "./media-backend/api";
+import { createLivekitBackend } from "./media-backend/livekit/LivekitBackend";
+import { findRemotePublishLivekitTransport } from "./media-backend/livekit/RemotePublishTransport";
 import { participationState } from "./participationState";
+import { generateItems } from "./reactive/observable";
+import { type ObservableScope } from "./reactive/ObservableScope";
+import { mapScoped } from "./utils/mapScoped";
 
 /** What is needed for our own participation. */
 export interface ParticipationDeps {

@@ -6,6 +6,12 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { render } from "@testing-library/react";
+import { type RoomMember } from "matrix-js-sdk";
+import {
+  type UnstableLivekitTransport,
+  type CallMembership,
+} from "matrix-js-sdk/lib/matrixrtc";
+import { act } from "react";
 import {
   beforeEach,
   expect,
@@ -14,22 +20,15 @@ import {
   vitest,
   afterEach,
 } from "vitest";
-import { act } from "react";
-import { type RoomMember } from "matrix-js-sdk";
-import {
-  type UnstableLivekitTransport,
-  type CallMembership,
-} from "matrix-js-sdk/lib/matrixrtc";
 
+import { prefetchSounds } from "../soundUtils";
+import { MAX_PARTICIPANT_COUNT_FOR_SOUND } from "../state/CallViewModel/CallViewModel";
+import { useAudioContext } from "../useAudioContext";
 import {
   exampleTransport,
   mockMatrixRoomMember,
   mockRtcMembership,
 } from "../utils/test";
-import { CallEventAudioRenderer } from "./CallEventAudioRenderer";
-import { useAudioContext } from "../useAudioContext";
-import { prefetchSounds } from "../soundUtils";
-import { getBasicCallViewModelEnvironment } from "../utils/test-viewmodel";
 import {
   alice,
   aliceRtcMember,
@@ -38,8 +37,9 @@ import {
   local,
   localRtcMember,
 } from "../utils/test-fixtures";
-import { MAX_PARTICIPANT_COUNT_FOR_SOUND } from "../state/CallViewModel/CallViewModel";
+import { getBasicCallViewModelEnvironment } from "../utils/test-viewmodel";
 import { initializeWidget } from "../widget";
+import { CallEventAudioRenderer } from "./CallEventAudioRenderer";
 initializeWidget();
 vitest.mock("../useAudioContext");
 vitest.mock("../soundUtils");

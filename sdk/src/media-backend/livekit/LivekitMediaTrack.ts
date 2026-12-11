@@ -37,8 +37,7 @@ import {
   timer,
 } from "rxjs";
 
-import { type Behavior } from "../../reactive/Behavior";
-import { type ObservableScope } from "../../reactive/ObservableScope";
+import { MatrixRTCError } from "../../errors";
 import {
   type AudioMediaTrack,
   type LocalAudioMediaTrack,
@@ -48,7 +47,8 @@ import {
   type MediaTrack,
   type VideoMediaTrack,
 } from "../../media-api";
-import { MatrixRTCError } from "../../errors";
+import { type Behavior } from "../../reactive/Behavior";
+import { type ObservableScope } from "../../reactive/ObservableScope";
 import { facingModeOf } from "../../utils/facingMode";
 import { toLivekitProcessor, type LivekitProcessor } from "./videoProcessor";
 

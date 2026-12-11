@@ -33,6 +33,7 @@ import {
   type RoomMember,
   RoomStateEvent,
 } from "matrix-js-sdk";
+import { logger as rootLogger } from "matrix-js-sdk/lib/logger";
 import {
   BehaviorSubject,
   combineLatest,
@@ -58,39 +59,32 @@ import {
   timer,
   takeUntil,
 } from "rxjs";
-import { logger as rootLogger } from "matrix-js-sdk/lib/logger";
 
-import { createToggle$ } from "../../utils/observable";
-import {
-  duplicateTiles,
-  playReactionsSound,
-  showReactions,
-} from "../../settings/settings";
-import { isFirefox, platform } from "../../Platform";
+import { PosthogAnalytics } from "../../analytics/PosthogAnalytics.ts";
 import { setPipEnabled$ } from "../../controls";
-import { TileStore } from "../TileStore";
-import { gridLikeLayout } from "../GridLikeLayout";
-import { spotlightExpandedLayout } from "../SpotlightExpandedLayout";
-import { oneOnOneDesktopLayout } from "../OneOnOneDesktopLayout";
-import { oneOnOneMobileLayout } from "../OneOnOneMobileLayout";
-import { pipLayout } from "../PipLayout";
+import { type HostBridge, nullHostBridge } from "../../HostBridge";
+import { isFirefox, platform } from "../../Platform";
 import {
   type RaisedHandInfo,
   type ReactionInfo,
   type ReactionOption,
 } from "../../reactions";
-import { type BackgroundEffectsState } from "../BackgroundEffects";
-import { shallowEquals as arrayShallowEquals } from "../../utils/array";
-import { type MediaDevices } from "../MediaDevices";
-import { type MuteStates } from "../MuteStates";
 import {
-  followDevice,
-  followMuteState,
-  followProcessor,
-  type TrackSupply,
-} from "../localMediaControls";
+  duplicateTiles,
+  playReactionsSound,
+  showReactions,
+} from "../../settings/settings";
 import { HeaderStyle, type UrlParams } from "../../UrlParams";
-import { type HostBridge, nullHostBridge } from "../../HostBridge";
+import { shallowEquals as arrayShallowEquals } from "../../utils/array";
+import {
+  type ElementCallError,
+  fromMatrixRTCError,
+  UnknownCallError,
+} from "../../utils/errors.ts";
+import { createToggle$ } from "../../utils/observable";
+import { type BackgroundEffectsState } from "../BackgroundEffects";
+import { createFloatingTile } from "../FloatingTile.ts";
+import { gridLikeLayout } from "../GridLikeLayout";
 import {
   layoutShallowEquals,
   type Layout,
@@ -104,11 +98,36 @@ import {
   type OneOnOneMedia,
 } from "../layoutMedia.ts";
 import {
-  type ElementCallError,
-  fromMatrixRTCError,
-  UnknownCallError,
-} from "../../utils/errors.ts";
-import { PosthogAnalytics } from "../../analytics/PosthogAnalytics.ts";
+  type LayoutSwitchViewModel,
+  createLayoutSwitchViewModel,
+} from "../LayoutSwitchViewModel.ts";
+import {
+  followDevice,
+  followMuteState,
+  followProcessor,
+  type TrackSupply,
+} from "../localMediaControls";
+import { type LocalUserMediaViewModel } from "../media/LocalUserMediaViewModel.ts";
+import { type MediaViewModel } from "../media/MediaViewModel.ts";
+import { type RemoteUserMediaViewModel } from "../media/RemoteUserMediaViewModel.ts";
+import {
+  createRingingMedia,
+  type RingingMediaViewModel,
+} from "../media/RingingMediaViewModel.ts";
+import { type ScreenShareViewModel } from "../media/ScreenShareViewModel.ts";
+import { type UserMediaViewModel } from "../media/UserMediaViewModel.ts";
+import {
+  createWrappedUserMedia,
+  type WrappedUserMediaViewModel,
+} from "../media/WrappedUserMediaViewModel.ts";
+import { type MediaDevices } from "../MediaDevices";
+import { type MuteStates } from "../MuteStates";
+import { oneOnOneDesktopLayout } from "../OneOnOneDesktopLayout";
+import { oneOnOneMobileLayout } from "../OneOnOneMobileLayout";
+import { pipLayout } from "../PipLayout";
+import { spotlightExpandedLayout } from "../SpotlightExpandedLayout";
+import { TileStore } from "../TileStore";
+import { type GridTileViewModel } from "../TileViewModel.ts";
 import {
   type AutoLeaveReason,
   type CallNotificationWrapper,
@@ -116,25 +135,6 @@ import {
   createReceivedDecline$,
 } from "./CallNotificationLifecycle.ts";
 import { createFunctionalMembers$ } from "./FunctionalMembers.ts";
-import {
-  type LayoutSwitchViewModel,
-  createLayoutSwitchViewModel,
-} from "../LayoutSwitchViewModel.ts";
-import {
-  createWrappedUserMedia,
-  type WrappedUserMediaViewModel,
-} from "../media/WrappedUserMediaViewModel.ts";
-import { type ScreenShareViewModel } from "../media/ScreenShareViewModel.ts";
-import { type UserMediaViewModel } from "../media/UserMediaViewModel.ts";
-import { type MediaViewModel } from "../media/MediaViewModel.ts";
-import { type LocalUserMediaViewModel } from "../media/LocalUserMediaViewModel.ts";
-import { type RemoteUserMediaViewModel } from "../media/RemoteUserMediaViewModel.ts";
-import {
-  createRingingMedia,
-  type RingingMediaViewModel,
-} from "../media/RingingMediaViewModel.ts";
-import { type GridTileViewModel } from "../TileViewModel.ts";
-import { createFloatingTile } from "../FloatingTile.ts";
 
 /** How a call captures and encodes the tracks it publishes. */
 export interface CaptureSettings {

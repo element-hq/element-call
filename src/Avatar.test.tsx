@@ -5,19 +5,19 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { afterEach, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { type MatrixClient } from "matrix-js-sdk";
 import { type FC, type PropsWithChildren } from "react";
+import { afterEach, expect, test, vi } from "vitest";
 
-import { ClientContextProvider } from "./ClientContext";
 import { Avatar } from "./Avatar";
-import { mockMatrixRoomMember, mockRtcMembership } from "./utils/test";
+import { ClientContextProvider } from "./ClientContext";
 import {
   type HostBridge,
   HostBridgeProvider,
   nullHostBridge,
 } from "./HostBridge";
+import { mockMatrixRoomMember, mockRtcMembership } from "./utils/test";
 
 const TestComponent: FC<
   PropsWithChildren<{

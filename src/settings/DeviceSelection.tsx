@@ -6,6 +6,13 @@ Please see LICENSE in the repository root for full details.
 */
 
 import {
+  Heading,
+  InlineField,
+  Label,
+  RadioControl,
+  Separator,
+} from "@vector-im/compound-web";
+import {
   type ChangeEvent,
   type FC,
   type ReactElement,
@@ -13,13 +20,6 @@ import {
   useCallback,
   useId,
 } from "react";
-import {
-  Heading,
-  InlineField,
-  Label,
-  RadioControl,
-  Separator,
-} from "@vector-im/compound-web";
 import { Trans, useTranslation } from "react-i18next";
 
 import {
@@ -28,8 +28,8 @@ import {
   type SelectedDevice,
   type MediaDevice,
 } from "../state/MediaDevices";
-import styles from "./DeviceSelection.module.css";
 import { useBehavior } from "../useBehavior";
+import styles from "./DeviceSelection.module.css";
 
 interface Props {
   device: MediaDevice<DeviceLabel | AudioOutputDeviceLabel, SelectedDevice>;

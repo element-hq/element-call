@@ -5,13 +5,13 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type FC } from "react";
-import { Tooltip } from "@vector-im/compound-web";
-import { useTranslation } from "react-i18next";
 import {
   LockSolidIcon,
   LockOffIcon,
 } from "@vector-im/compound-design-tokens/assets/web/icons";
+import { Tooltip } from "@vector-im/compound-web";
+import { type FC } from "react";
+import { useTranslation } from "react-i18next";
 
 import styles from "./EncryptionLock.module.css";
 

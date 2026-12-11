@@ -6,14 +6,14 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { logger } from "matrix-js-sdk/lib/logger";
+import { type UnstableLivekitTransport } from "matrix-js-sdk/lib/matrixrtc";
 import { BehaviorSubject } from "rxjs";
 
 import { PosthogAnalytics } from "../analytics/PosthogAnalytics";
-import { type Behavior } from "../state/Behavior";
-import { useBehavior } from "../useBehavior";
 import { MatrixRTCMode } from "../config/ConfigOptions";
-import { type UnstableLivekitTransport } from "matrix-js-sdk/lib/matrixrtc";
+import { type Behavior } from "../state/Behavior";
 import { type EffectId } from "../tracks/backgroundEffectCatalog";
+import { useBehavior } from "../useBehavior";
 
 export class Setting<T> {
   public constructor(

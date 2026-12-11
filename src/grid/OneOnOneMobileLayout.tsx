@@ -6,20 +6,20 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type ComponentType, type FC, type ReactNode } from "react";
 import classNames from "classnames";
+import { type ComponentType, type FC, type ReactNode } from "react";
 
-import { type OneOnOneMobileLayout as OneOnOneMobileLayoutModel } from "../state/layout-types.ts";
-import { type CallLayout } from "./CallLayout";
-import styles from "./OneOnOneMobileLayout.module.css";
-import { type SlotProps, useUpdateLayout } from "./Grid";
-import { useBehavior } from "../useBehavior";
+import { type Behavior } from "../state/Behavior.ts";
 import { type FloatingTile } from "../state/FloatingTile.ts";
+import { type OneOnOneMobileLayout as OneOnOneMobileLayoutModel } from "../state/layout-types.ts";
 import {
   type GridTileViewModel,
   type TileViewModel,
 } from "../state/TileViewModel.ts";
-import { type Behavior } from "../state/Behavior.ts";
+import { useBehavior } from "../useBehavior";
+import { type CallLayout } from "./CallLayout";
+import { type SlotProps, useUpdateLayout } from "./Grid";
+import styles from "./OneOnOneMobileLayout.module.css";
 
 interface PipSlotProps {
   model: FloatingTile & { vm: GridTileViewModel; size$: Behavior<"sm" | "lg"> };

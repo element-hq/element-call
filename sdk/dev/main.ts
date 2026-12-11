@@ -11,8 +11,6 @@ Please see LICENSE in the repository root for full details.
  * writes, and nothing a host would not.
  */
 
-import { logger } from "matrix-js-sdk/lib/logger";
-import { combineLatest, type Observable, of, switchMap } from "rxjs";
 import {
   type AudioMediaTrack,
   createRTCSlot,
@@ -26,6 +24,8 @@ import {
   trackBySource$,
   type VideoMediaTrack,
 } from "@element-hq/matrixrtc-sdk";
+import { logger } from "matrix-js-sdk/lib/logger";
+import { combineLatest, type Observable, of, switchMap } from "rxjs";
 
 import { createSession, joinRoom, type Login } from "./session";
 

@@ -5,10 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { expect, test, afterEach } from "vitest";
 import { render } from "@testing-library/react";
-import { type ReactNode, useState } from "react";
 import userEvent from "@testing-library/user-event";
+import { type ReactNode, useState } from "react";
+import { expect, test, afterEach } from "vitest";
 
 import { Modal } from "./Modal";
 import { RootElementProvider } from "./RootElementContext";

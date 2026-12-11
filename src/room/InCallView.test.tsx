@@ -6,6 +6,17 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import type * as MatrixRTCSdk from "@element-hq/matrixrtc-sdk";
+import {
+  constant,
+  MatrixRTCMode,
+  type RTCSlot,
+} from "@element-hq/matrixrtc-sdk";
+import { act, render, type RenderResult } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { TooltipProvider } from "@vector-im/compound-web";
+import { BrowserRouter } from "react-router-dom";
+import { BehaviorSubject, NEVER } from "rxjs";
 import {
   afterEach,
   beforeEach,
@@ -15,13 +26,23 @@ import {
   type MockedFunction,
   vi,
 } from "vitest";
-import { act, render, type RenderResult } from "@testing-library/react";
-import { BehaviorSubject, NEVER } from "rxjs";
-import { BrowserRouter } from "react-router-dom";
-import { TooltipProvider } from "@vector-im/compound-web";
-import userEvent from "@testing-library/user-event";
 
-import { ActiveCall, InCallView, rtcParticipationOptions } from "./InCallView";
+import { AppBar } from "../AppBar";
+import { E2eeType } from "../e2ee/e2eeType";
+import { useRoomEncryptionSystem } from "../e2ee/sharedKeyManagement";
+import { MediaDevicesContext } from "../MediaDevicesContext";
+import { ReactionsSenderProvider } from "../reactions/useReactionsSender";
+import { RootElementProvider } from "../RootElementContext";
+import {
+  type CallViewModel,
+  type CallViewModelOptions,
+} from "../state/CallViewModel/CallViewModel";
+import { type MediaDevices as ECMediaDevices } from "../state/MediaDevices";
+import {
+  BackgroundEffectsProvider,
+  createAppBackgroundEffects,
+} from "../tracks/BackgroundEffectsContext";
+import { MemberAudioRenderer } from "../tracks/MemberAudioRenderer";
 import { getUrlParams } from "../UrlParams";
 import {
   mockConfig,
@@ -32,35 +53,14 @@ import {
   mockRTCMember,
   testScope,
 } from "../utils/test";
-import { E2eeType } from "../e2ee/e2eeType";
+import { alice, local, aliceRtcMember } from "../utils/test-fixtures";
 import {
   getBasicCallViewModelEnvironment,
   getBasicRTCSession,
 } from "../utils/test-viewmodel";
-import {
-  type CallViewModel,
-  type CallViewModelOptions,
-} from "../state/CallViewModel/CallViewModel";
-import { alice, local, aliceRtcMember } from "../utils/test-fixtures";
-import { ReactionsSenderProvider } from "../reactions/useReactionsSender";
-import { useRoomEncryptionSystem } from "../e2ee/sharedKeyManagement";
-import { MemberAudioRenderer } from "../tracks/MemberAudioRenderer";
-import type * as MatrixRTCSdk from "@element-hq/matrixrtc-sdk";
-import {
-  constant,
-  MatrixRTCMode,
-  type RTCSlot,
-} from "@element-hq/matrixrtc-sdk";
-import { MediaDevicesContext } from "../MediaDevicesContext";
-import { type MediaDevices as ECMediaDevices } from "../state/MediaDevices";
-import { AppBar } from "../AppBar";
-import { type MatrixInfo } from "./VideoPreview";
-import {
-  BackgroundEffectsProvider,
-  createAppBackgroundEffects,
-} from "../tracks/BackgroundEffectsContext";
 import { initializeWidget } from "../widget";
-import { RootElementProvider } from "../RootElementContext";
+import { ActiveCall, InCallView, rtcParticipationOptions } from "./InCallView";
+import { type MatrixInfo } from "./VideoPreview";
 
 initializeWidget();
 vi.hoisted(

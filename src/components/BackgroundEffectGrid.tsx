@@ -5,10 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type FC, type KeyboardEvent, type ReactElement } from "react";
-import { useTranslation } from "react-i18next";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
-import { InlineSpinner, MenuItem, Tooltip } from "@vector-im/compound-web";
 import {
   BlockIcon,
   BlurIcon,
@@ -16,6 +13,9 @@ import {
   CloseIcon,
   PlusIcon,
 } from "@vector-im/compound-design-tokens/assets/web/icons";
+import { InlineSpinner, MenuItem, Tooltip } from "@vector-im/compound-web";
+import { type FC, type KeyboardEvent, type ReactElement } from "react";
+import { useTranslation } from "react-i18next";
 
 import styles from "./BackgroundEffectGrid.module.css";
 

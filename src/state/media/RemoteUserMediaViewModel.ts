@@ -11,8 +11,8 @@ import {
   type ObservableScope,
   trackBySource$,
 } from "@element-hq/matrixrtc-sdk";
-import { combineLatest, map, of, switchMap } from "rxjs";
 import { logger } from "matrix-js-sdk/lib/logger";
+import { combineLatest, map, of, switchMap } from "rxjs";
 
 import { createVolumeControls, type VolumeControls } from "../VolumeControls";
 import {

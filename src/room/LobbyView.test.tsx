@@ -5,39 +5,39 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { of } from "rxjs";
-import { LeaveToHomeProvider } from "../LeaveToHomeContext";
-import { TooltipProvider } from "@vector-im/compound-web";
-import { type MatrixClient } from "matrix-js-sdk";
 import {
   type Behavior,
   constant,
   type LocalMedia,
 } from "@element-hq/matrixrtc-sdk";
-import { axe } from "vitest-axe";
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import {
   ArrowLeftIcon,
   ChevronLeftIcon,
 } from "@vector-im/compound-design-tokens/assets/web/icons";
+import { TooltipProvider } from "@vector-im/compound-web";
+import { type MatrixClient } from "matrix-js-sdk";
+import { of } from "rxjs";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { axe } from "vitest-axe";
 
-import { LobbyView } from "./LobbyView";
+import { AppBar } from "../AppBar";
 import { E2eeType } from "../e2ee/e2eeType";
+import { type EncryptionSystem } from "../e2ee/sharedKeyManagement";
+import headerStyles from "../Header.module.css";
+import { LeaveToHomeProvider } from "../LeaveToHomeContext";
+import { MediaDevicesContext } from "../MediaDevicesContext";
+import { type BackgroundEffectsState } from "../state/BackgroundEffects";
+import { type MediaDevices } from "../state/MediaDevices";
 import {
   mockMediaDevices,
   mockMuteStates,
   restoreAudioCapture,
   stubAudioCapture,
 } from "../utils/test";
-import { type MediaDevices } from "../state/MediaDevices";
-import { MediaDevicesContext } from "../MediaDevicesContext";
-import { type BackgroundEffectsState } from "../state/BackgroundEffects";
-import { type EncryptionSystem } from "../e2ee/sharedKeyManagement";
+import { LobbyView } from "./LobbyView";
 import lobbyStyles from "./LobbyView.module.css";
-import headerStyles from "../Header.module.css";
-import { AppBar } from "../AppBar";
 
 // Somewhere to go home to, so that the lobby offers the way back
 const leaveToHome = vi.fn();

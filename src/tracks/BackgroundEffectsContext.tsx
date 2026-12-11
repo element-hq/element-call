@@ -13,18 +13,18 @@ import { createContext, type FC, type JSX, use } from "react";
 
 import { backgroundEffect as backgroundEffectSetting } from "../settings/settings";
 import {
-  BackgroundEffectTransformer,
-  canSegment,
-} from "./BackgroundEffectTransformer";
-import { addedBackgrounds } from "./backgroundImages";
-import { type Behavior } from "../state/Behavior";
-import { type ObservableScope } from "../state/ObservableScope";
-import {
   type BackgroundEffects,
   type BackgroundEffectsState,
   createBackgroundEffects,
 } from "../state/BackgroundEffects";
+import { type Behavior } from "../state/Behavior";
+import { type ObservableScope } from "../state/ObservableScope";
 import { useBehavior } from "../useBehavior";
+import {
+  BackgroundEffectTransformer,
+  canSegment,
+} from "./BackgroundEffectTransformer";
+import { addedBackgrounds } from "./backgroundImages";
 
 const BackgroundEffectsContext = createContext<BackgroundEffects | undefined>(
   undefined,

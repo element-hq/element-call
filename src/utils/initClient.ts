@@ -14,9 +14,10 @@ import {
   type MatrixClient,
   MemoryStore,
 } from "matrix-js-sdk";
-import { type ISyncStateData, type SyncState } from "matrix-js-sdk/lib/sync";
 import { logger } from "matrix-js-sdk/lib/logger";
+import { type ISyncStateData, type SyncState } from "matrix-js-sdk/lib/sync";
 
+import { Config } from "../config/Config";
 // This import is why `initClient` has a module of its own:
 // - The bundler emits the worker file (11 MB: the Matrix SDK and its crypto
 //   wasm) the moment it loads this import — whether or not anything ever calls
@@ -26,7 +27,6 @@ import { logger } from "matrix-js-sdk/lib/logger";
 //   and the worker shipped in the package, unused and unusable by any host.
 import IndexedDBWorker from "../IndexedDBWorker?worker";
 import { getUrlParams } from "../UrlParams";
-import { Config } from "../config/Config";
 import { fallbackICEServerAllowed } from "./matrix";
 
 const SYNC_STORE_NAME = "element-call-sync";

@@ -5,17 +5,17 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type FC, useMemo, useState } from "react";
-import { useLocation } from "react-router-dom";
-import { useTranslation } from "react-i18next";
 import { Menu, MenuItem } from "@vector-im/compound-web";
+import { type FC, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useLocation } from "react-router-dom";
 
-import { LinkButton } from "./button";
 import { Avatar, Size } from "./Avatar";
-import UserIcon from "./icons/User.svg?react";
-import SettingsIcon from "./icons/Settings.svg?react";
+import { LinkButton } from "./button";
 import LoginIcon from "./icons/Login.svg?react";
 import LogoutIcon from "./icons/Logout.svg?react";
+import SettingsIcon from "./icons/Settings.svg?react";
+import UserIcon from "./icons/User.svg?react";
 import styles from "./UserMenu.module.css";
 
 interface Props {

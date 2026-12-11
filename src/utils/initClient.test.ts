@@ -7,6 +7,14 @@ Please see LICENSE in the repository root for full details.
 
 import { EventEmitter } from "events";
 import {
+  ClientEvent,
+  createClient,
+  type ICreateClientOpts,
+  IndexedDBStore,
+  MemoryStore,
+} from "matrix-js-sdk";
+import type * as MatrixSdk from "matrix-js-sdk";
+import {
   afterEach,
   beforeEach,
   describe,
@@ -15,14 +23,6 @@ import {
   type Mock,
   vi,
 } from "vitest";
-import {
-  ClientEvent,
-  createClient,
-  type ICreateClientOpts,
-  IndexedDBStore,
-  MemoryStore,
-} from "matrix-js-sdk";
-import type * as MatrixSdk from "matrix-js-sdk";
 
 import { initClient } from "./initClient";
 import { flushPromises } from "./test";

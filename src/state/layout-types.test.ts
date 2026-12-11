@@ -6,12 +6,13 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { test, expect } from "vitest";
+
+import { type FloatingTile } from "./FloatingTile";
 import { layoutShallowEquals, type Layout } from "./layout-types";
 import {
   type SpotlightTileViewModel,
   type GridTileViewModel,
 } from "./TileViewModel";
-import { type FloatingTile } from "./FloatingTile";
 
 const spotlightTile = {} as unknown as SpotlightTileViewModel;
 const gridTile = {} as unknown as GridTileViewModel;

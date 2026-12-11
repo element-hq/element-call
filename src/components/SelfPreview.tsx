@@ -5,12 +5,12 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type FC, useEffect, useRef } from "react";
 import { constant, type LocalVideoMediaTrack } from "@element-hq/matrixrtc-sdk";
 import { VideoCallOffIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
+import { type FC, useEffect, useRef } from "react";
 
-import styles from "./SelfPreview.module.css";
 import { useBehavior } from "../useBehavior";
+import styles from "./SelfPreview.module.css";
 
 const noFacingMode = constant(undefined);
 

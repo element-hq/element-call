@@ -5,9 +5,9 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { defineConfig, searchForWorkspaceRoot } from "vite";
 import { realpathSync } from "node:fs";
 import * as fs from "node:fs";
+import { defineConfig, searchForWorkspaceRoot } from "vite";
 
 import { vitePluginsConfig, withoutMatrixCrypto } from "./vite.config.ts";
 

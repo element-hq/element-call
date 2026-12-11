@@ -5,36 +5,36 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type FC, useCallback, useState, type FormEventHandler } from "react";
-import { secureRandomString } from "matrix-js-sdk/lib/randomstring";
-import { Trans, useTranslation } from "react-i18next";
 import { Button, Heading, Text } from "@vector-im/compound-web";
 import { logger } from "matrix-js-sdk/lib/logger";
+import { secureRandomString } from "matrix-js-sdk/lib/randomstring";
+import { type FC, useCallback, useState, type FormEventHandler } from "react";
+import { Trans, useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 
+import { AnalyticsNotice } from "../analytics/AnalyticsNotice";
+import { generateRandomName } from "../auth/generateRandomName";
+import { useInteractiveRegistration } from "../auth/useInteractiveRegistration";
+import { useRecaptcha } from "../auth/useRecaptcha";
+import { ExternalLink, Link } from "../button/Link";
 import { useClient } from "../ClientContext";
+import { Config } from "../config/Config";
+import { E2eeType } from "../e2ee/e2eeType";
+import { Form } from "../form/Form";
 import { Header, HeaderLogo, LeftNav, RightNav } from "../Header";
-import { UserMenuContainer } from "../UserMenuContainer";
 import { FieldRow, InputField, ErrorMessage } from "../input/Input";
+import { useOptInAnalytics } from "../settings/settings";
+import { useUrlParams } from "../UrlParams";
+import { UserMenuContainer } from "../UserMenuContainer";
 import {
   createRoom,
   getRelativeRoomUrl,
   roomAliasLocalpartFromRoomName,
   sanitiseRoomNameInput,
 } from "../utils/matrix";
-import { useInteractiveRegistration } from "../auth/useInteractiveRegistration";
-import { JoinExistingCallModal } from "./JoinExistingCallModal";
-import { useRecaptcha } from "../auth/useRecaptcha";
-import { Form } from "../form/Form";
-import styles from "./UnauthenticatedView.module.css";
 import commonStyles from "./common.module.css";
-import { generateRandomName } from "../auth/generateRandomName";
-import { AnalyticsNotice } from "../analytics/AnalyticsNotice";
-import { Config } from "../config/Config";
-import { E2eeType } from "../e2ee/e2eeType";
-import { useOptInAnalytics } from "../settings/settings";
-import { ExternalLink, Link } from "../button/Link";
-import { useUrlParams } from "../UrlParams";
+import { JoinExistingCallModal } from "./JoinExistingCallModal";
+import styles from "./UnauthenticatedView.module.css";
 
 export const UnauthenticatedView: FC = () => {
   const { setClient } = useClient();

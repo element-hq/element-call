@@ -6,6 +6,13 @@ Please see LICENSE in the repository root for full details.
 */
 
 import {
+  LinkIcon,
+  CheckIcon,
+} from "@vector-im/compound-design-tokens/assets/web/icons";
+import { Button, Text } from "@vector-im/compound-web";
+import copy from "copy-to-clipboard";
+import { type Room } from "matrix-js-sdk";
+import {
   type FC,
   type MouseEvent,
   useCallback,
@@ -13,20 +20,13 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { type Room } from "matrix-js-sdk";
-import { Button, Text } from "@vector-im/compound-web";
-import {
-  LinkIcon,
-  CheckIcon,
-} from "@vector-im/compound-design-tokens/assets/web/icons";
-import copy from "copy-to-clipboard";
 
+import { useRoomEncryptionSystem } from "../e2ee/sharedKeyManagement";
 import { Modal } from "../Modal";
+import { QrCode } from "../QrCode";
+import { Toast } from "../Toast";
 import { getAbsoluteRoomUrl } from "../utils/matrix";
 import styles from "./InviteModal.module.css";
-import { Toast } from "../Toast";
-import { useRoomEncryptionSystem } from "../e2ee/sharedKeyManagement";
-import { QrCode } from "../QrCode";
 
 interface Props {
   room: Pick<Room, "roomId" | "name">;
