@@ -113,21 +113,52 @@ async function setRtcModeFromSettings(
 }
 
 /**
- * Makes the delayed-leave delegation support probes fail so that the client
+ * Makes the delayed-leave delegation support probe fail so that the client
  * manages its delayed leave event itself instead of delegating it to the
  * backend.
  *
  * Must be installed before the page joins a call.
  */
 async function disableLeaveDelegation(page: Page): Promise<void> {
-  // Covers both the transport probe (<livekit_service_url>/delegate_delayed_leave)
-  // and the homeserver probe (MSC4195, .../rtc/livekit/delegate_delayed_leave).
+  // Only the JWT service flow probes for delegation
+  // (<livekit_service_url>/delegate_delayed_leave). Through the homeserver
+  // the client takes it for granted and schedules the long, delegated leave
+  // before it ever asks.
+  await advertiseTransport(page, legacyTransport);
   await page.route("**/delegate_delayed_leave", async (route) =>
     route.fulfill({
       status: 404,
       headers: { "Access-Control-Allow-Origin": "*" },
     }),
   );
+}
+
+export interface Transport {
+  type: "livekit" | "m.livekit";
+  url?: string;
+  livekit_service_url?: string;
+}
+
+export const legacyTransport: Transport = {
+  type: "livekit",
+  livekit_service_url: "https://matrix-rtc.m.localhost/livekit/jwt",
+};
+
+/**
+ * Replaces the transports the homeserver advertises to this page. The real
+ * response is fetched first so its CORS headers carry over.
+ *
+ * Must be installed before the page loads the app.
+ */
+async function advertiseTransport(
+  page: Page,
+  transport: Transport,
+): Promise<void> {
+  await page.route("**/org.matrix.msc4143/rtc/transports", async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { rtc_transports: [transport] } });
+  });
 }
 
 /**
@@ -153,5 +184,6 @@ export const SpaHelpers = {
   getCallInviteLink,
   joinCallFromInviteLink,
   disableLeaveDelegation,
+  advertiseTransport,
   expectVideoTilesCount,
 };
