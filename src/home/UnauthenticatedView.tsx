@@ -8,14 +8,13 @@ Please see LICENSE in the repository root for full details.
 import { type FC, useCallback, useState, type FormEventHandler } from "react";
 import { secureRandomString } from "matrix-js-sdk/lib/randomstring";
 import { Trans, useTranslation } from "react-i18next";
-import { Button, Heading, Text } from "@vector-im/compound-web";
+import { Form, Heading, Text } from "@vector-im/compound-web";
 import { logger } from "matrix-js-sdk/lib/logger";
 import { useNavigate } from "react-router-dom";
 
 import { useClient } from "../ClientContext";
 import { Header, HeaderLogo, LeftNav, RightNav } from "../Header";
 import { UserMenuContainer } from "../UserMenuContainer";
-import { FieldRow, InputField, ErrorMessage } from "../input/Input";
 import {
   createRoom,
   getRelativeRoomUrl,
@@ -25,7 +24,6 @@ import {
 import { useInteractiveRegistration } from "../auth/useInteractiveRegistration";
 import { JoinExistingCallModal } from "./JoinExistingCallModal";
 import { useRecaptcha } from "../auth/useRecaptcha";
-import { Form } from "../form/Form";
 import styles from "./UnauthenticatedView.module.css";
 import commonStyles from "./common.module.css";
 import { generateRandomName } from "../auth/generateRandomName";
@@ -35,6 +33,7 @@ import { E2eeType } from "../e2ee/e2eeType";
 import { useOptInAnalytics } from "../settings/settings";
 import { ExternalLink, Link } from "../button/Link";
 import { useUrlParams } from "../UrlParams";
+import { TranslatedError } from "../TranslatedError";
 
 export const UnauthenticatedView: FC = () => {
   const { setClient } = useClient();
@@ -158,31 +157,24 @@ export const UnauthenticatedView: FC = () => {
           <Heading size="lg" weight="semibold">
             {t("start_new_call")}
           </Heading>
-          <Form className={styles.form} onSubmit={onSubmit}>
-            <FieldRow>
-              <InputField
-                id="callName"
-                name="callName"
-                label={t("call_name")}
-                placeholder={t("call_name")}
-                type="text"
+          <Form.Root className={styles.form} onSubmit={onSubmit}>
+            <Form.Field name="callName">
+              <Form.Label>{t("call_name")}</Form.Label>
+              <Form.TextControl
                 required
                 autoComplete="off"
                 data-testid="home_callName"
               />
-            </FieldRow>
-            <FieldRow>
-              <InputField
-                id="displayName"
+            </Form.Field>
+            <Form.Field name="displayName">
+              <Form.Label>{t("common.display_name")}</Form.Label>
+              <Form.TextControl
                 name="displayName"
-                label={t("common.display_name")}
-                placeholder={t("common.display_name")}
-                type="text"
                 required
                 data-testid="home_displayName"
                 autoComplete="off"
               />
-            </FieldRow>
+            </Form.Field>
             {optInAnalytics === null && (
               <Text size="sm" className={styles.notice}>
                 <AnalyticsNotice />
@@ -197,20 +189,19 @@ export const UnauthenticatedView: FC = () => {
               </Trans>
             </Text>
             {error && (
-              <FieldRow>
-                <ErrorMessage error={error} />
-              </FieldRow>
+              <Form.Field name="error">
+                <Form.ErrorMessage>
+                  {error instanceof TranslatedError
+                    ? error.translatedMessage
+                    : error.message}
+                </Form.ErrorMessage>
+              </Form.Field>
             )}
-            <Button
-              type="submit"
-              size="lg"
-              disabled={loading}
-              data-testid="home_go"
-            >
+            <Form.Submit size="lg" disabled={loading} data-testid="home_go">
               {loading ? t("common.loading") : t("action.go")}
-            </Button>
+            </Form.Submit>
             <div id={recaptchaId} />
-          </Form>
+          </Form.Root>
         </main>
         <footer className={styles.footer}>
           <Text className={styles.mobileLoginLink}>

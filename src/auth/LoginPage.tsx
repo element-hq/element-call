@@ -8,17 +8,17 @@ Please see LICENSE in the repository root for full details.
 import { type FC, type FormEvent, useCallback, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { Trans, useTranslation } from "react-i18next";
-import { Button } from "@vector-im/compound-web";
+import { Form } from "@vector-im/compound-web";
 
 import Logo from "../icons/LogoLarge.svg?react";
 import { useClient } from "../ClientContext";
-import { FieldRow, InputField, ErrorMessage } from "../input/Input";
 import styles from "./LoginPage.module.css";
 import { useInteractiveLogin } from "./useInteractiveLogin";
 import { usePageTitle } from "../usePageTitle";
 import { PosthogAnalytics } from "../analytics/PosthogAnalytics";
 import { Config } from "../config/Config";
 import { Link } from "../button/Link";
+import { TranslatedError } from "../TranslatedError";
 
 export const LoginPage: FC = () => {
   const { t } = useTranslation();
@@ -74,12 +74,7 @@ export const LoginPage: FC = () => {
     },
     [login, location, navigate, homeserver, setClient],
   );
-  // we need to limit the length of the homserver name to not cover the whole loginview input with the string.
-  let shortendHomeserverName = Config.defaultServerName()?.slice(0, 25);
-  shortendHomeserverName =
-    shortendHomeserverName?.length !== Config.defaultServerName()?.length
-      ? shortendHomeserverName + "..."
-      : shortendHomeserverName;
+
   return (
     <>
       <div className={styles.container}>
@@ -89,44 +84,36 @@ export const LoginPage: FC = () => {
 
             <h2>{t("log_in")}</h2>
             <h4>{t("login_subheading")}</h4>
-            <form onSubmit={onSubmitLoginForm}>
-              <FieldRow>
-                <InputField
-                  type="text"
+            <Form.Root onSubmit={onSubmitLoginForm}>
+              <Form.Field name="username">
+                <Form.Label>{t("common.username")}</Form.Label>
+                <Form.TextControl
                   ref={usernameRef}
-                  placeholder={t("common.username")}
-                  label={t("common.username")}
                   autoCorrect="off"
                   autoCapitalize="none"
-                  prefix="@"
-                  suffix={`:${shortendHomeserverName}`}
                   data-testid="login_username"
                 />
-              </FieldRow>
-              <FieldRow>
-                <InputField
-                  type="password"
+              </Form.Field>
+              <Form.Field name="password">
+                <Form.Label>{t("common.password")}</Form.Label>
+                <Form.PasswordControl
                   ref={passwordRef}
-                  placeholder={t("common.password")}
-                  label={t("common.password")}
                   data-testid="login_password"
                 />
-              </FieldRow>
+              </Form.Field>
               {error && (
-                <FieldRow>
-                  <ErrorMessage error={error} />
-                </FieldRow>
+                <Form.Field name="error">
+                  <Form.ErrorMessage>
+                    {error instanceof TranslatedError
+                      ? error.translatedMessage
+                      : error.message}
+                  </Form.ErrorMessage>
+                </Form.Field>
               )}
-              <FieldRow>
-                <Button
-                  type="submit"
-                  disabled={loading}
-                  data-testid="login_login"
-                >
-                  {loading ? t("logging_in") : t("login_title")}
-                </Button>
-              </FieldRow>
-            </form>
+              <Form.Submit disabled={loading} data-testid="login_login">
+                {loading ? t("logging_in") : t("login_title")}
+              </Form.Submit>
+            </Form.Root>
           </div>
           <div className={styles.authLinks}>
             <p>{t("login_auth_links_prompt")}</p>

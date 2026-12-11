@@ -8,11 +8,12 @@ Please see LICENSE in the repository root for full details.
 import { type FC, useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { logger } from "matrix-js-sdk/lib/logger";
+import { Form } from "@vector-im/compound-web";
 
 import { type ProfileClientParts, useProfile } from "../profile/useProfile";
-import { FieldRow, InputField, ErrorMessage } from "../input/Input";
 import { AvatarInputField } from "../input/AvatarInputField";
 import styles from "./ProfileSettingsTab.module.css";
+import { TranslatedError } from "../TranslatedError";
 
 interface Props {
   client: ProfileClientParts;
@@ -69,12 +70,10 @@ export const ProfileSettingsTab: FC<Props> = ({ client }) => {
   }, [saveProfile]);
 
   return (
-    <form onChange={onFormChange} ref={formRef} className={styles.content}>
-      <FieldRow className={styles.avatarFieldRow}>
+    <Form.Root onChange={onFormChange} ref={formRef} className={styles.content}>
+      <Form.Field name="avatar" className={styles.avatarField}>
         {userId && displayName && (
           <AvatarInputField
-            id="avatar"
-            name="avatar"
             label={t("common.avatar")}
             avatarUrl={avatarUrl}
             userId={userId}
@@ -82,35 +81,29 @@ export const ProfileSettingsTab: FC<Props> = ({ client }) => {
             onRemoveAvatar={onRemoveAvatar}
           />
         )}
-      </FieldRow>
-      <FieldRow>
-        <InputField
-          id="userId"
-          name="userId"
-          label={t("common.username")}
-          type="text"
-          disabled
-          value={client.getUserId()!}
-        />
-      </FieldRow>
-      <FieldRow>
-        <InputField
-          id="displayName"
-          name="displayName"
-          label={t("common.display_name")}
-          type="text"
+      </Form.Field>
+      <Form.Field name="userId">
+        <Form.Label>{t("common.username")}</Form.Label>
+        <Form.TextControl readOnly value={client.getUserId()!} />
+      </Form.Field>
+      <Form.Field name="displayName">
+        <Form.Label>{t("common.display_name")}</Form.Label>
+        <Form.TextControl
           required
           autoComplete="off"
-          placeholder={t("common.display_name")}
           defaultValue={displayName}
           data-testid="profile_displayname"
         />
-      </FieldRow>
+      </Form.Field>
       {error && (
-        <FieldRow>
-          <ErrorMessage error={error} />
-        </FieldRow>
+        <Form.Field name="error">
+          <Form.ErrorMessage>
+            {error instanceof TranslatedError
+              ? error.translatedMessage
+              : error.message}
+          </Form.ErrorMessage>
+        </Form.Field>
       )}
-    </form>
+    </Form.Root>
   );
 };

@@ -23,40 +23,40 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
     data-orientation="horizontal"
     role="separator"
   />
-  <div
-    class="_fieldRow_1bd8c0"
+  <form
+    class="_root_1n5tw_17"
   >
     <div
-      class="_field_1bd8c0 _inputField_1bd8c0"
+      class="_field_1n5tw_27"
     >
-      <input
-        id="duplicateTiles"
-        min="0"
-        type="number"
-        value="0"
-      />
       <label
-        for="duplicateTiles"
+        class="_label_1n5tw_60"
+        for="radix-_r_1_"
       >
         Number of additional tile copies per participant
       </label>
+      <input
+        class="_control_ursic_10"
+        id="radix-_r_1_"
+        min="0"
+        name="duplicateTiles"
+        title=""
+        type="number"
+        value="0"
+      />
     </div>
-  </div>
-  <form
-    class="_root_1o4d9_17"
-  >
     <div
-      class="_inline-field_1o4d9_33"
+      class="_inline-field_1n5tw_33"
     >
       <div
-        class="_inline-field-control_1o4d9_45"
+        class="_inline-field-control_1n5tw_45"
       >
         <div
           class="_container_153f2_10"
         >
           <input
             class="_input_153f2_18"
-            id="radix-_r_1_"
+            id="radix-_r_2_"
             name="debugTileLayout"
             title=""
             type="checkbox"
@@ -80,28 +80,28 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
         </div>
       </div>
       <div
-        class="_inline-field-body_1o4d9_39"
+        class="_inline-field-body_1n5tw_39"
       >
         <label
-          class="_label_1o4d9_60"
-          for="radix-_r_1_"
+          class="_label_1n5tw_60"
+          for="radix-_r_2_"
         >
           Debug tile layout
         </label>
       </div>
     </div>
     <div
-      class="_inline-field_1o4d9_33"
+      class="_inline-field_1n5tw_33"
     >
       <div
-        class="_inline-field-control_1o4d9_45"
+        class="_inline-field-control_1n5tw_45"
       >
         <div
           class="_container_153f2_10"
         >
           <input
             class="_input_153f2_18"
-            id="radix-_r_2_"
+            id="radix-_r_3_"
             name="showConnectionStats"
             title=""
             type="checkbox"
@@ -125,28 +125,28 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
         </div>
       </div>
       <div
-        class="_inline-field-body_1o4d9_39"
+        class="_inline-field-body_1n5tw_39"
       >
         <label
-          class="_label_1o4d9_60"
-          for="radix-_r_2_"
+          class="_label_1n5tw_60"
+          for="radix-_r_3_"
         >
           Show connection statistics
         </label>
       </div>
     </div>
     <div
-      class="_inline-field_1o4d9_33"
+      class="_inline-field_1n5tw_33"
     >
       <div
-        class="_inline-field-control_1o4d9_45"
+        class="_inline-field-control_1n5tw_45"
       >
         <div
           class="_container_153f2_10"
         >
           <input
             class="_input_153f2_18"
-            id="radix-_r_3_"
+            id="radix-_r_4_"
             name="muteAllAudio"
             title=""
             type="checkbox"
@@ -170,28 +170,28 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
         </div>
       </div>
       <div
-        class="_inline-field-body_1o4d9_39"
+        class="_inline-field-body_1n5tw_39"
       >
         <label
-          class="_label_1o4d9_60"
-          for="radix-_r_3_"
+          class="_label_1n5tw_60"
+          for="radix-_r_4_"
         >
           Mute all audio (participants, reactions, join sounds)
         </label>
       </div>
     </div>
     <div
-      class="_inline-field_1o4d9_33"
+      class="_inline-field_1n5tw_33"
     >
       <div
-        class="_inline-field-control_1o4d9_45"
+        class="_inline-field-control_1n5tw_45"
       >
         <div
           class="_container_153f2_10"
         >
           <input
             class="_input_153f2_18"
-            id="radix-_r_4_"
+            id="radix-_r_5_"
             name="alwaysShowIphoneEarpiece"
             title=""
             type="checkbox"
@@ -215,28 +215,28 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
         </div>
       </div>
       <div
-        class="_inline-field-body_1o4d9_39"
+        class="_inline-field-body_1n5tw_39"
       >
         <label
-          class="_label_1o4d9_60"
-          for="radix-_r_4_"
+          class="_label_1n5tw_60"
+          for="radix-_r_5_"
         >
           Show iPhone earpiece option on all platforms
         </label>
       </div>
     </div>
     <div
-      class="_inline-field_1o4d9_33"
+      class="_inline-field_1n5tw_33"
     >
       <div
-        class="_inline-field-control_1o4d9_45"
+        class="_inline-field-control_1n5tw_45"
       >
         <div
           class="_container_153f2_10"
         >
           <input
             class="_input_153f2_18"
-            id="radix-_r_5_"
+            id="radix-_r_6_"
             name="enableLivekitExtendedLogs"
             title=""
             type="checkbox"
@@ -260,11 +260,11 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
         </div>
       </div>
       <div
-        class="_inline-field-body_1o4d9_39"
+        class="_inline-field-body_1n5tw_39"
       >
         <label
-          class="_label_1o4d9_60"
-          for="radix-_r_5_"
+          class="_label_1n5tw_60"
+          for="radix-_r_6_"
         >
           Enable extended livekit logs
         </label>
@@ -272,14 +272,14 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
     </div>
   </form>
   <form
-    class="_root_1o4d9_17"
+    class="_root_1n5tw_17"
   >
     <div
-      class="_field_1o4d9_27"
+      class="_field_1n5tw_27"
     >
       <label
-        class="_label_1o4d9_60"
-        for="radix-_r_6_"
+        class="_label_1n5tw_60"
+        for="radix-_r_7_"
       >
         Custom transport JSON
       </label>
@@ -287,17 +287,17 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
         class="_controls_17lij_8"
       >
         <input
-          aria-describedby="radix-_r_7_"
-          class="_control_d83jn_10"
-          id="radix-_r_6_"
+          aria-describedby="radix-_r_8_"
+          class="_control_ursic_10"
+          id="radix-_r_7_"
           name="input"
           title=""
           value=""
         />
       </div>
       <span
-        class="_message_1o4d9_86 _help-message_1o4d9_92"
-        id="radix-_r_7_"
+        class="_message_1n5tw_86 _help-message_1n5tw_92"
+        id="radix-_r_8_"
       >
         Currently, no overwrite is set. Url from config is used.
       </span>
@@ -315,22 +315,22 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
     MatrixRTC mode
   </h3>
   <form
-    class="_root_1o4d9_17"
+    class="_root_1n5tw_17"
   >
     <div
-      class="_inline-field_1o4d9_33"
+      class="_inline-field_1n5tw_33"
     >
       <div
-        class="_inline-field-control_1o4d9_45"
+        class="_inline-field-control_1n5tw_45"
       >
         <div
           class="_container_1ug7n_10"
         >
           <input
-            aria-describedby="radix-_r_9_ radix-_r_b_"
+            aria-describedby="radix-_r_a_ radix-_r_c_"
             checked=""
             class="_input_1ug7n_18"
-            id="radix-_r_8_"
+            id="radix-_r_9_"
             name="_r_0_"
             title=""
             type="radio"
@@ -342,35 +342,35 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
         </div>
       </div>
       <div
-        class="_inline-field-body_1o4d9_39"
+        class="_inline-field-body_1n5tw_39"
       >
         <label
-          class="_label_1o4d9_60"
-          for="radix-_r_8_"
+          class="_label_1n5tw_60"
+          for="radix-_r_9_"
         >
           Compatibility: state events & multi SFU
         </label>
         <span
-          class="_message_1o4d9_86 _help-message_1o4d9_92"
-          id="radix-_r_9_"
+          class="_message_1n5tw_86 _help-message_1n5tw_92"
+          id="radix-_r_a_"
         >
           Compatible with homeservers that do not support sticky events (but all other EC clients are v0.17.0 or later)
         </span>
       </div>
     </div>
     <div
-      class="_inline-field_1o4d9_33"
+      class="_inline-field_1n5tw_33"
     >
       <div
-        class="_inline-field-control_1o4d9_45"
+        class="_inline-field-control_1n5tw_45"
       >
         <div
           class="_container_1ug7n_10"
         >
           <input
-            aria-describedby="radix-_r_9_ radix-_r_b_"
+            aria-describedby="radix-_r_a_ radix-_r_c_"
             class="_input_1ug7n_18"
-            id="radix-_r_a_"
+            id="radix-_r_b_"
             name="_r_0_"
             title=""
             type="radio"
@@ -382,17 +382,17 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
         </div>
       </div>
       <div
-        class="_inline-field-body_1o4d9_39"
+        class="_inline-field-body_1n5tw_39"
       >
         <label
-          class="_label_1o4d9_60"
-          for="radix-_r_a_"
+          class="_label_1n5tw_60"
+          for="radix-_r_b_"
         >
           Matrix 2.0: sticky events & multi SFU
         </label>
         <span
-          class="_message_1o4d9_86 _help-message_1o4d9_92"
-          id="radix-_r_b_"
+          class="_message_1n5tw_86 _help-message_1n5tw_92"
+          id="radix-_r_c_"
         >
           Compatible only with homservers supporting sticky events and all EC clients v0.17.0 or later
         </span>
@@ -451,21 +451,21 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
     Camera quality
   </h4>
   <form
-    class="_root_1o4d9_17"
+    class="_root_1n5tw_17"
   >
     <div
-      class="_inline-field_1o4d9_33"
+      class="_inline-field_1n5tw_33"
     >
       <div
-        class="_inline-field-control_1o4d9_45"
+        class="_inline-field-control_1n5tw_45"
       >
         <div
           class="_container_153f2_10"
         >
           <input
-            aria-describedby="radix-_r_k_"
+            aria-describedby="radix-_r_l_"
             class="_input_153f2_18"
-            id="radix-_r_j_"
+            id="radix-_r_k_"
             name="cameraToggle"
             title=""
             type="checkbox"
@@ -489,17 +489,17 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
         </div>
       </div>
       <div
-        class="_inline-field-body_1o4d9_39"
+        class="_inline-field-body_1n5tw_39"
       >
         <label
-          class="_label_1o4d9_60"
-          for="radix-_r_j_"
+          class="_label_1n5tw_60"
+          for="radix-_r_k_"
         >
           Advanced camera settings
         </label>
         <span
-          class="_message_1o4d9_86 _help-message_1o4d9_92"
-          id="radix-_r_k_"
+          class="_message_1n5tw_86 _help-message_1n5tw_92"
+          id="radix-_r_l_"
         >
           Configure resolution, framerate, bitrate, and codec for camera video. Changes apply on next call join.
         </span>
@@ -516,21 +516,21 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
     Screen sharing
   </h4>
   <form
-    class="_root_1o4d9_17"
+    class="_root_1n5tw_17"
   >
     <div
-      class="_inline-field_1o4d9_33"
+      class="_inline-field_1n5tw_33"
     >
       <div
-        class="_inline-field-control_1o4d9_45"
+        class="_inline-field-control_1n5tw_45"
       >
         <div
           class="_container_153f2_10"
         >
           <input
-            aria-describedby="radix-_r_m_"
+            aria-describedby="radix-_r_n_"
             class="_input_153f2_18"
-            id="radix-_r_l_"
+            id="radix-_r_m_"
             name="screenShareToggle"
             title=""
             type="checkbox"
@@ -554,17 +554,17 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
         </div>
       </div>
       <div
-        class="_inline-field-body_1o4d9_39"
+        class="_inline-field-body_1n5tw_39"
       >
         <label
-          class="_label_1o4d9_60"
-          for="radix-_r_l_"
+          class="_label_1n5tw_60"
+          for="radix-_r_m_"
         >
           Advanced screen share settings
         </label>
         <span
-          class="_message_1o4d9_86 _help-message_1o4d9_92"
-          id="radix-_r_m_"
+          class="_message_1n5tw_86 _help-message_1n5tw_92"
+          id="radix-_r_n_"
         >
           Configure resolution, framerate, bitrate, and codec for screen sharing
         </span>
@@ -584,13 +584,13 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
     Changes apply on next call join.
   </p>
   <form
-    class="_root_1o4d9_17"
+    class="_root_1n5tw_17"
   >
     <div
-      class="_inline-field_1o4d9_33"
+      class="_inline-field_1n5tw_33"
     >
       <div
-        class="_inline-field-control_1o4d9_45"
+        class="_inline-field-control_1n5tw_45"
       >
         <div
           class="_container_153f2_10"
@@ -598,7 +598,7 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
           <input
             checked=""
             class="_input_153f2_18"
-            id="radix-_r_n_"
+            id="radix-_r_o_"
             name="echoCancellation"
             title=""
             type="checkbox"
@@ -622,21 +622,21 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
         </div>
       </div>
       <div
-        class="_inline-field-body_1o4d9_39"
+        class="_inline-field-body_1n5tw_39"
       >
         <label
-          class="_label_1o4d9_60"
-          for="radix-_r_n_"
+          class="_label_1n5tw_60"
+          for="radix-_r_o_"
         >
           Echo cancellation
         </label>
       </div>
     </div>
     <div
-      class="_inline-field_1o4d9_33"
+      class="_inline-field_1n5tw_33"
     >
       <div
-        class="_inline-field-control_1o4d9_45"
+        class="_inline-field-control_1n5tw_45"
       >
         <div
           class="_container_153f2_10"
@@ -644,7 +644,7 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
           <input
             checked=""
             class="_input_153f2_18"
-            id="radix-_r_o_"
+            id="radix-_r_p_"
             name="noiseSuppression"
             title=""
             type="checkbox"
@@ -668,21 +668,21 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
         </div>
       </div>
       <div
-        class="_inline-field-body_1o4d9_39"
+        class="_inline-field-body_1n5tw_39"
       >
         <label
-          class="_label_1o4d9_60"
-          for="radix-_r_o_"
+          class="_label_1n5tw_60"
+          for="radix-_r_p_"
         >
           Noise suppression
         </label>
       </div>
     </div>
     <div
-      class="_inline-field_1o4d9_33"
+      class="_inline-field_1n5tw_33"
     >
       <div
-        class="_inline-field-control_1o4d9_45"
+        class="_inline-field-control_1n5tw_45"
       >
         <div
           class="_container_153f2_10"
@@ -690,7 +690,7 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
           <input
             checked=""
             class="_input_153f2_18"
-            id="radix-_r_p_"
+            id="radix-_r_q_"
             name="autoGainControl"
             title=""
             type="checkbox"
@@ -714,11 +714,11 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
         </div>
       </div>
       <div
-        class="_inline-field-body_1o4d9_39"
+        class="_inline-field-body_1n5tw_39"
       >
         <label
-          class="_label_1o4d9_60"
-          for="radix-_r_p_"
+          class="_label_1n5tw_60"
+          for="radix-_r_q_"
         >
           Automatic gain control
         </label>

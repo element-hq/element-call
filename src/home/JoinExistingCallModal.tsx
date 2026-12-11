@@ -10,7 +10,6 @@ import { type FC, type MouseEvent } from "react";
 import { Button } from "@vector-im/compound-web";
 
 import { Modal } from "../Modal";
-import { FieldRow } from "../input/Input";
 import styles from "./JoinExistingCallModal.module.css";
 
 interface Props {
@@ -33,12 +32,14 @@ export const JoinExistingCallModal: FC<Props> = ({
       onDismiss={onDismiss}
     >
       <p>{t("join_existing_call_modal.text")}</p>
-      <FieldRow rightAlign className={styles.buttons}>
-        <Button onClick={onDismiss}>{t("action.no")}</Button>
+      <div className={styles.buttons}>
+        <Button kind="secondary" onClick={onDismiss}>
+          {t("action.no")}
+        </Button>
         <Button onClick={onJoin} data-testid="home_joinExistingRoom">
           {t("join_existing_call_modal.join_button")}
         </Button>
-      </FieldRow>
+      </div>
     </Modal>
   );
 };

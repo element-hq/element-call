@@ -21,21 +21,8 @@ import {
 } from "matrix-js-sdk";
 import { logger } from "matrix-js-sdk/lib/logger";
 import { type UnstableLivekitTransport } from "matrix-js-sdk/lib/matrixrtc";
-import {
-  Button,
-  EditInPlace,
-  ErrorMessage,
-  Root as Form,
-  Heading,
-  HelpMessage,
-  InlineField,
-  Label,
-  RadioControl,
-  CheckboxControl,
-  Separator,
-} from "@vector-im/compound-web";
+import { Button, Form, Heading, Separator } from "@vector-im/compound-web";
 
-import { FieldRow, InputField } from "../input/Input";
 import { Config } from "../config/Config";
 import {
   type Setting,
@@ -267,20 +254,20 @@ export const DeveloperSettingsTab: FC<Props> = ({
     return (
       <>
         <h4>{header}</h4>
-        <Form>
-          <InlineField
+        <Form.Root>
+          <Form.InlineField
             name={`${id}Toggle`}
             control={
-              <CheckboxControl
+              <Form.CheckboxControl
                 checked={advancedEnabled}
                 onChange={(e): void => setAdvancedEnabled(e.target.checked)}
               />
             }
           >
-            <Label>{toggleLabel}</Label>
-            <HelpMessage>{description}</HelpMessage>
-          </InlineField>
-        </Form>
+            <Form.Label>{toggleLabel}</Form.Label>
+            <Form.HelpMessage>{description}</Form.HelpMessage>
+          </Form.InlineField>
+        </Form.Root>
         {advancedEnabled && (
           <>
             <div className={settingsStyles.volumeSlider}>
@@ -380,47 +367,47 @@ export const DeveloperSettingsTab: FC<Props> = ({
             "Changes apply on next call join.",
           )}
         </p>
-        <Form>
-          <InlineField
+        <Form.Root>
+          <Form.InlineField
             name="echoCancellation"
             control={
-              <CheckboxControl
+              <Form.CheckboxControl
                 checked={echoCancellation}
                 onChange={(e): void => setEchoCancellation(e.target.checked)}
               />
             }
           >
-            <Label>
+            <Form.Label>
               {t("settings.echo_cancellation_label", "Echo cancellation")}
-            </Label>
-          </InlineField>
-          <InlineField
+            </Form.Label>
+          </Form.InlineField>
+          <Form.InlineField
             name="noiseSuppression"
             control={
-              <CheckboxControl
+              <Form.CheckboxControl
                 checked={noiseSuppression}
                 onChange={(e): void => setNoiseSuppression(e.target.checked)}
               />
             }
           >
-            <Label>
+            <Form.Label>
               {t("settings.noise_suppression_label", "Noise suppression")}
-            </Label>
-          </InlineField>
-          <InlineField
+            </Form.Label>
+          </Form.InlineField>
+          <Form.InlineField
             name="autoGainControl"
             control={
-              <CheckboxControl
+              <Form.CheckboxControl
                 checked={autoGainControl}
                 onChange={(e): void => setAutoGainControl(e.target.checked)}
               />
             }
           >
-            <Label>
+            <Form.Label>
               {t("settings.auto_gain_control_label", "Automatic gain control")}
-            </Label>
-          </InlineField>
-        </Form>
+            </Form.Label>
+          </Form.InlineField>
+        </Form.Root>
       </>
     );
   };
@@ -455,30 +442,29 @@ export const DeveloperSettingsTab: FC<Props> = ({
       </p>
       {keyRotation !== null && <KeyRotationStatus info={keyRotation} />}
       <Separator />
-      <FieldRow>
-        <InputField
-          id="duplicateTiles"
-          type="number"
-          label={t("developer_mode.duplicate_tiles_label")}
-          value={duplicateTiles.toString()}
-          min={0}
-          onChange={useCallback(
-            (event: ChangeEvent<HTMLInputElement>): void => {
-              const value = event.target.valueAsNumber;
-              if (value < 0) {
-                return;
-              }
-              setDuplicateTiles(Number.isNaN(value) ? 0 : value);
-            },
-            [setDuplicateTiles],
-          )}
-        />
-      </FieldRow>
-      <Form>
-        <InlineField
+      <Form.Root>
+        <Form.Field name="duplicateTiles">
+          <Form.Label>{t("developer_mode.duplicate_tiles_label")}</Form.Label>
+          <Form.TextControl
+            type="number"
+            value={duplicateTiles.toString()}
+            min={0}
+            onChange={useCallback(
+              (event: ChangeEvent<HTMLInputElement>): void => {
+                const value = event.target.valueAsNumber;
+                if (value < 0) {
+                  return;
+                }
+                setDuplicateTiles(Number.isNaN(value) ? 0 : value);
+              },
+              [setDuplicateTiles],
+            )}
+          />
+        </Form.Field>
+        <Form.InlineField
           name="debugTileLayout"
           control={
-            <CheckboxControl
+            <Form.CheckboxControl
               checked={debugTileLayout}
               onChange={(event: ChangeEvent<HTMLInputElement>): void =>
                 setDebugTileLayout(event.target.checked)
@@ -486,12 +472,12 @@ export const DeveloperSettingsTab: FC<Props> = ({
             />
           }
         >
-          <Label>{t("developer_mode.debug_tile_layout_label")}</Label>
-        </InlineField>
-        <InlineField
+          <Form.Label>{t("developer_mode.debug_tile_layout_label")}</Form.Label>
+        </Form.InlineField>
+        <Form.InlineField
           name="showConnectionStats"
           control={
-            <CheckboxControl
+            <Form.CheckboxControl
               checked={!!showConnectionStats}
               onChange={useCallback(
                 (event: ChangeEvent<HTMLInputElement>): void => {
@@ -502,12 +488,12 @@ export const DeveloperSettingsTab: FC<Props> = ({
             />
           }
         >
-          <Label>{t("developer_mode.show_connection_stats")}</Label>
-        </InlineField>
-        <InlineField
+          <Form.Label>{t("developer_mode.show_connection_stats")}</Form.Label>
+        </Form.InlineField>
+        <Form.InlineField
           name="muteAllAudio"
           control={
-            <CheckboxControl
+            <Form.CheckboxControl
               checked={muteAllAudio}
               onChange={useCallback(
                 (event: ChangeEvent<HTMLInputElement>): void => {
@@ -518,12 +504,12 @@ export const DeveloperSettingsTab: FC<Props> = ({
             />
           }
         >
-          <Label>{t("developer_mode.mute_all_audio")}</Label>
-        </InlineField>
-        <InlineField
+          <Form.Label>{t("developer_mode.mute_all_audio")}</Form.Label>
+        </Form.InlineField>
+        <Form.InlineField
           name="alwaysShowIphoneEarpiece"
           control={
-            <CheckboxControl
+            <Form.CheckboxControl
               checked={alwaysShowIphoneEarpiece}
               onChange={useCallback(
                 (event: ChangeEvent<HTMLInputElement>): void => {
@@ -534,12 +520,14 @@ export const DeveloperSettingsTab: FC<Props> = ({
             />
           }
         >
-          <Label>{t("developer_mode.always_show_iphone_earpiece")}</Label>
-        </InlineField>
-        <InlineField
+          <Form.Label>
+            {t("developer_mode.always_show_iphone_earpiece")}
+          </Form.Label>
+        </Form.InlineField>
+        <Form.InlineField
           name="enableLivekitExtendedLogs"
           control={
-            <CheckboxControl
+            <Form.CheckboxControl
               checked={enableExtendedLivekitLogs}
               onChange={useCallback(
                 (event: ChangeEvent<HTMLInputElement>): void => {
@@ -550,10 +538,10 @@ export const DeveloperSettingsTab: FC<Props> = ({
             />
           }
         >
-          <Label>Enable extended livekit logs</Label>
-        </InlineField>
-      </Form>
-      <EditInPlace
+          <Form.Label>Enable extended livekit logs</Form.Label>
+        </Form.InlineField>
+      </Form.Root>
+      <Form.EditInPlace
         onSubmit={(e) => e.preventDefault()}
         helpLabel={
           customTransport === null
@@ -618,9 +606,9 @@ export const DeveloperSettingsTab: FC<Props> = ({
         serverInvalid={customTransportUpdateError !== null}
       >
         {customTransportUpdateError !== null && (
-          <ErrorMessage>{customTransportUpdateError}</ErrorMessage>
+          <Form.ErrorMessage>{customTransportUpdateError}</Form.ErrorMessage>
         )}
-      </EditInPlace>
+      </Form.EditInPlace>
       <Separator />
       <Heading as="h3" type="body" weight="semibold" size="lg">
         {t("developer_mode.matrixRTCMode.title")}
@@ -632,11 +620,11 @@ export const DeveloperSettingsTab: FC<Props> = ({
           fall back to compatibility mode.
         </p>
       )}
-      <Form>
-        <InlineField
+      <Form.Root>
+        <Form.InlineField
           name={matrixRTCModeRadioGroup}
           control={
-            <RadioControl
+            <Form.RadioControl
               checked={effectiveMatrixRTCMode === MatrixRTCMode.Compatibility}
               value={MatrixRTCMode.Compatibility}
               disabled={matrixRTCModeForced}
@@ -644,15 +632,17 @@ export const DeveloperSettingsTab: FC<Props> = ({
             />
           }
         >
-          <Label>{t("developer_mode.matrixRTCMode.Comptibility.label")}</Label>
-          <HelpMessage>
+          <Form.Label>
+            {t("developer_mode.matrixRTCMode.Comptibility.label")}
+          </Form.Label>
+          <Form.HelpMessage>
             {t("developer_mode.matrixRTCMode.Comptibility.description")}
-          </HelpMessage>
-        </InlineField>
-        <InlineField
+          </Form.HelpMessage>
+        </Form.InlineField>
+        <Form.InlineField
           name={matrixRTCModeRadioGroup}
           control={
-            <RadioControl
+            <Form.RadioControl
               checked={effectiveMatrixRTCMode === MatrixRTCMode.Matrix_2_0}
               value={MatrixRTCMode.Matrix_2_0}
               disabled={matrixRTCModeForced || stickyEventsSupported !== true}
@@ -660,12 +650,14 @@ export const DeveloperSettingsTab: FC<Props> = ({
             />
           }
         >
-          <Label>{t("developer_mode.matrixRTCMode.Matrix_2_0.label")}</Label>
-          <HelpMessage>
+          <Form.Label>
+            {t("developer_mode.matrixRTCMode.Matrix_2_0.label")}
+          </Form.Label>
+          <Form.HelpMessage>
             {t("developer_mode.matrixRTCMode.Matrix_2_0.description")}
-          </HelpMessage>
-        </InlineField>
-      </Form>
+          </Form.HelpMessage>
+        </Form.InlineField>
+      </Form.Root>
       {transports?.map(({ transport, local }) => (
         <TransportBox key={transport.id} transport={transport} local={local} />
       ))}
