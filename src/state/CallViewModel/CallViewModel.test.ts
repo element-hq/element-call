@@ -1921,6 +1921,28 @@ describe("low bandwidth mode", () => {
     );
   });
 
+  test("is turned on and off through the view model, into the call's mode", () => {
+    const lowBandwidth$ = new BehaviorSubject(false);
+    withCallViewModel(
+      { lowBandwidth$ },
+      (vm, _session, { rtcParticipation }) => {
+        expect(vm.lowBandwidth$.value).toBe(false);
+
+        vm.setLowBandwidth(true);
+        expect(vm.lowBandwidth$.value).toBe(true);
+        expect(lowBandwidth$.value).toBe(true);
+        expect(rtcParticipation.setReceiveVideo).toHaveBeenLastCalledWith(
+          false,
+        );
+
+        vm.setLowBandwidth(false);
+        expect(vm.lowBandwidth$.value).toBe(false);
+        expect(lowBandwidth$.value).toBe(false);
+        expect(rtcParticipation.setReceiveVideo).toHaveBeenLastCalledWith(true);
+      },
+    );
+  });
+
   test("shows a camera that is still sending as off while on", () => {
     withTestScheduler(({ schedule, expectObservable }) => {
       const lowBandwidth$ = new BehaviorSubject(false);

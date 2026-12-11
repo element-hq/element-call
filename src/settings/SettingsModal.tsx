@@ -49,7 +49,6 @@ import { useSubmitRageshake } from "./submit-rageshake";
 import { useUrlParams } from "../UrlParams";
 import { useBehavior } from "../useBehavior";
 import { type ViewModel } from "../state/ViewModel.ts";
-import { type LowBandwidthSwitchSnapshot } from "../state/LowBandwidthMode";
 import { outOfCallDeveloperSettingsTabViewModel } from "./DeveloperSettingsTabViewModel";
 
 type SettingsTab =
@@ -89,10 +88,11 @@ interface Props {
   roomId?: string;
   /** The transports the client is connected to, while in a call. */
   transports?: TransportInfo[];
-  /** Only available while in a call. Used by the developer tab. */
+  /**
+   * Only available while in a call. Used by the developer tab, and for the
+   * Low bandwidth mode switch in the video tab.
+   */
   developerSettingsVm?: ViewModel<DeveloperSettingsSnapshot>;
-  /** The call's Low bandwidth mode switch: in a call only, never in the lobby. */
-  lowBandwidthModeVm?: ViewModel<LowBandwidthSwitchSnapshot>;
 }
 
 export const defaultSettingsTab: SettingsTab = "audio";
@@ -105,8 +105,7 @@ export const SettingsModal: FC<Props> = ({
   client,
   roomId,
   transports,
-  developerSettingsVm,
-  lowBandwidthModeVm,
+  developerSettingsVm = outOfCallDeveloperSettingsTabViewModel,
 }) => {
   const { t } = useTranslation();
 
@@ -243,9 +242,7 @@ export const SettingsModal: FC<Props> = ({
         </Form>
         <Separator />
         <BlurCheckbox />
-        {lowBandwidthModeVm && (
-          <LowBandwidthModeSwitch vm={lowBandwidthModeVm} />
-        )}
+        <LowBandwidthModeSwitch vm={developerSettingsVm} />
       </>
     ),
   };
@@ -277,7 +274,7 @@ export const SettingsModal: FC<Props> = ({
         client={client}
         transports={transports}
         roomId={roomId}
-        vm={developerSettingsVm ?? outOfCallDeveloperSettingsTabViewModel}
+        vm={developerSettingsVm}
       />
     ),
   };
@@ -314,11 +311,12 @@ export const SettingsModal: FC<Props> = ({
 function LowBandwidthModeSwitch({
   vm,
 }: {
-  vm: ViewModel<LowBandwidthSwitchSnapshot>;
+  vm: ViewModel<DeveloperSettingsSnapshot>;
 }): ReactNode {
   const { t } = useTranslation();
-  const enabled = useBehavior(vm.enabled$);
-  const setEnabled = useBehavior(vm.setEnabled$);
+  const lowBandwidthMode = useBehavior(vm.lowBandwidthMode$);
+  if (lowBandwidthMode === null) return null;
+  const { enabled, setEnabled } = lowBandwidthMode;
   return (
     <>
       <Separator />

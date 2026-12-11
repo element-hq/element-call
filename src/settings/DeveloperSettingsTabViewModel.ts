@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { combineLatest } from "rxjs";
+import { combineLatest, map } from "rxjs";
 
 import { type CallViewModel } from "../state/CallViewModel/CallViewModel.ts";
 import { type ObservableScope } from "../state/ObservableScope.ts";
@@ -19,7 +19,8 @@ import { type DeveloperSettingsSnapshot } from "./DeveloperSettingsTab.tsx";
  * tab does not need to know about the CallViewModel.
  *
  * @param scope - ObservableScope that bounds the lifetime of derived behaviors.
- * @param callModel - The root CallViewModel; provides the key rotation state.
+ * @param callModel - The root CallViewModel; provides the key rotation state
+ *   and Low bandwidth mode.
  */
 export function createDeveloperSettingsTabViewModel(
   scope: ObservableScope,
@@ -32,6 +33,11 @@ export function createDeveloperSettingsTabViewModel(
         (suppressed, participantCount) => ({ suppressed, participantCount }),
       ),
     ),
+    lowBandwidthMode$: scope.behavior(
+      callModel.lowBandwidth$.pipe(
+        map((enabled) => ({ enabled, setEnabled: callModel.setLowBandwidth })),
+      ),
+    ),
   };
 }
 
@@ -40,4 +46,7 @@ export function createDeveloperSettingsTabViewModel(
  * menu), where no call state exists. All call specific fields are `null`.
  */
 export const outOfCallDeveloperSettingsTabViewModel: ViewModel<DeveloperSettingsSnapshot> =
-  createStaticViewModel<DeveloperSettingsSnapshot>({ keyRotation: null });
+  createStaticViewModel<DeveloperSettingsSnapshot>({
+    keyRotation: null,
+    lowBandwidthMode: null,
+  });
