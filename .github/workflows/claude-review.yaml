@@ -28,6 +28,35 @@ jobs:
     # The turn limit below is generous, so bound the job by time instead.
     timeout-minutes: 30
     steps:
+      # Restrict outgoing network requests to the bare minimum to mitigate prompt
+      # injection.
+      - name: Restrict network access
+        uses: step-security/harden-runner@a0aec960f8e7f7f2a0335a089fb53d28a4bedeab # v2.24.0
+        with:
+          # If updates to the allow-list are needed in future, run an audit by
+          # setting `egress-policy: audit` and removing `disable-telemetry`.
+          egress-policy: block
+          disable-telemetry: true
+          # sudo would allow switching the filter off again.
+          disable-sudo-and-containers: true
+          # Allowed endpoints:
+          # - github.com: For checking out code, looking up the Bun release (which
+          #   the Claude action runs on) and fetching the base branch (from which
+          #   the action reads .claude, CLAUDE.md, etc.).
+          # - api.github.com: For verifying that whoever triggered the run has write
+          #   access.
+          # - release-assets.githubusercontent.com: For downloading Bun.
+          # - registry.npmjs.org: For installing the action's dependencies.
+          # - claude.ai and downloads.claude.ai: For installing Claude Code.
+          # - api.anthropic.com: For exchanging the OIDC token and running the review.
+          allowed-endpoints: >
+            github.com:443
+            api.github.com:443
+            release-assets.githubusercontent.com:443
+            registry.npmjs.org:443
+            claude.ai:443
+            downloads.claude.ai:443
+            api.anthropic.com:443
       - name: Checkout code
         uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
