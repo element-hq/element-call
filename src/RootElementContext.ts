@@ -16,9 +16,9 @@ import { createContext, use } from "react";
  * it is the container the host mounted it into, so that Element Call does not
  * reach outside its own subtree.
  *
- * The stylesheets find this element by its `data-element-call-root` attribute,
- * which {@link useTheme} sets along with the platform and theme, so they no
- * longer depend on it being the body.
+ * The stylesheets find this element by its `data-element-call-css="root"`
+ * attribute, which {@link useTheme} sets along with the platform and theme, so
+ * they no longer depend on it being the body.
  *
  * What remains body-specific is the standalone page's own furniture: the
  * `body` rule in `index.css` still sets the page background and margin, and

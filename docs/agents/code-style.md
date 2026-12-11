@@ -96,10 +96,14 @@ its caller? If not, cut it.
   for the root itself too: its own `::before` can query it (see the gradient in
   `src/base.css`). Media queries stay correct only in standalone-only views —
   home, login.
-- Style `[data-element-call-root]`, never `body` or `:root`. Nothing rewrites
+- Style `[data-element-call-css]`, never `body` or `:root`. Nothing rewrites
   selectors at build time, so a rule without a module class reaches the host's
-  page: in `src/base.css` it takes
-  `:where([data-element-call-root], [data-element-call-portal])` as a prefix.
+  page: in `src/base.css` it takes `:where([data-element-call-css])` as a
+  prefix. That matches the root and the portal container menus and tooltips
+  float into; name `[data-element-call-css="root"]` alone only for what is
+  about the call's box — the query container, the background. The portal
+  container's value, "portal", is only a label for tests and the DOM; never
+  select it.
   Two checks catch one that does not: `src/base.css.test.ts` reads the source,
   and `pnpm build:component` (run on every PR) fails if a selector in the built
   stylesheet can match outside Element Call — say a bare `h2`, a sibling of the

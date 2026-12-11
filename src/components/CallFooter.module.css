@@ -149,7 +149,7 @@ Please see LICENSE in the repository root for full details.
 provide enough contrast. The theme class Element Call's root or portal
 container carries, not one on the host's page around it: in a host whose own
 theme differs, that one would match as well. */
-:where([data-element-call-root], [data-element-call-portal]):is(
+:where([data-element-call-css]):is(
   :global(.cpd-theme-dark),
   :global(.cpd-theme-dark-hc)
 ) {

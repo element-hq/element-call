@@ -27,7 +27,7 @@ const labelPortal = (): Element | null => {
   const button = screen.getByRole("button", { name: "Microphone" });
   return document
     .getElementById(button.getAttribute("aria-labelledby")!)!
-    .closest("[data-element-call-portal]");
+    .closest('[data-element-call-css="portal"]');
 };
 
 test("floats into the host document with no root", () => {
@@ -66,10 +66,10 @@ test("moves what floated along when the root changes", () => {
       <LabelledButton />
     </CallPortalRoot>,
   );
-  expect(first.querySelector("[data-element-call-portal]")).toBeNull();
+  expect(first.querySelector('[data-element-call-css="portal"]')).toBeNull();
   expect(labelPortal()?.parentElement).toBe(second);
   unmount();
-  expect(second.querySelector("[data-element-call-portal]")).toBeNull();
+  expect(second.querySelector('[data-element-call-css="portal"]')).toBeNull();
   first.remove();
   second.remove();
 });
@@ -96,7 +96,7 @@ test("waits for a root that is not available yet", () => {
     <CallPortalRoot root={null}>{button}</CallPortalRoot>,
   );
   expect(mounted).toEqual([]);
-  expect(document.querySelector("[data-element-call-portal]")).toBeNull();
+  expect(document.querySelector('[data-element-call-css="portal"]')).toBeNull();
 
   const root = document.createElement("div");
   document.body.appendChild(root);
