@@ -6,6 +6,7 @@ Please see LICENSE in the repository root for full details.
 */
 
 import {
+  DuplicateIdentityError as RTCDuplicateIdentityError,
   ErrorCode as RTCErrorCode,
   FailToGetOpenIdToken as RTCFailToGetOpenIdToken,
   FailToStartLivekitConnection as RTCFailToStartLivekitConnection,
@@ -18,7 +19,7 @@ import {
   PeerConnectionTimeoutError as RTCPeerConnectionTimeoutError,
   SFURoomCreationRestrictedError as RTCSFURoomCreationRestrictedError,
 } from "@element-hq/matrixrtc-sdk";
-import { type ConnectionError } from "livekit-client";
+import { type ConnectionError, DisconnectReason } from "livekit-client";
 import { UnsupportedStickyEventsEndpointError } from "matrix-js-sdk";
 
 import { i18n, i18nKey } from "./i18n";
@@ -271,7 +272,10 @@ export class PeerConnectionTimeoutError extends ElementCallError {
 }
 
 export class LivekitConnectionError extends ElementCallError {
-  public constructor(cause: ConnectionError) {
+  /**
+   * @param reason - LiveKit's name for why the connection failed or was closed.
+   */
+  public constructor(reason: string) {
     super(
       i18n.t("error.livekit_connection_error"),
       ErrorCode.SFU_ERROR,
@@ -280,7 +284,7 @@ export class LivekitConnectionError extends ElementCallError {
     this.localisedMessageKey = i18nKey(
       "error.livekit_connection_error_description",
     );
-    this.localisedMessageValues = { reason: cause.reasonName };
+    this.localisedMessageValues = { reason };
   }
 }
 
@@ -309,7 +313,15 @@ export function fromMatrixRTCError(error: MatrixRTCError): ElementCallError {
   if (error instanceof RTCPeerConnectionTimeoutError)
     return new PeerConnectionTimeoutError();
   if (error instanceof RTCLivekitConnectionError)
-    return new LivekitConnectionError(error.cause as ConnectionError);
+    return new LivekitConnectionError(
+      (error.cause as ConnectionError).reasonName,
+    );
+  // Not ConnectionLostError: its page offers to reconnect, which would evict
+  // the connection that took our place in turn
+  if (error instanceof RTCDuplicateIdentityError)
+    return new LivekitConnectionError(
+      DisconnectReason[DisconnectReason.DUPLICATE_IDENTITY],
+    );
   if (error.code === RTCErrorCode.CONNECTION_LOST_ERROR)
     return new ConnectionLostError();
   return new UnknownCallError(causeOf(error));
