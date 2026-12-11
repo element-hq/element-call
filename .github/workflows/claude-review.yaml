@@ -39,14 +39,19 @@ jobs:
           # The review looks at the individual commits, not just the combined diff
           fetch-depth: 0
           persist-credentials: false
-      - name: Save the PR description for Claude
+      # Prepare some data for Claude to avoid it needing shell or git access.
+      - name: Prepare git data
         env:
           TITLE: ${{ github.event.pull_request.title }}
           BODY: ${{ github.event.pull_request.body }}
+          BASE: origin/${{ github.base_ref }}
         run: |
           dir=agent-workspace/claude-review
           mkdir -p "$dir"
           printf '# %s\n\n%s\n' "$TITLE" "$BODY" > "$dir/pull-request.md"
+          git diff "$BASE...HEAD" > "$dir/diff.patch"
+          git log --reverse --stat "$BASE..HEAD" > "$dir/commits.txt"
+          git format-patch --quiet -o "$dir/commits" "$BASE..HEAD"
       - name: Record the reviewed commit
         id: head
         run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -66,9 +71,15 @@ jobs:
           prompt: |
             Review pull request #${{ github.event.pull_request.number }} of
             ${{ github.server_url }}/${{ github.repository }}. Its head commit
-            ${{ steps.head.outputs.sha }} is checked out, its base
-            branch is `origin/${{ github.base_ref }}` and its title and description
-            are in `agent-workspace/claude-review/pull-request.md`.
+            ${{ steps.head.outputs.sha }} is checked out and its base
+            branch is `${{ github.base_ref }}`. You cannot run commands. What you
+            need from git is prepared in `agent-workspace/claude-review/`:
+
+            - `pull-request.md`: Title and description of the PR
+            - `diff.patch`: Combined diff against the base branch
+            - `commits.txt`: The commits, oldest first, with message and changed files
+            - `commits/`: One patch per commit, numbered oldest first. Merge commits
+              are excluded.
 
             Review it under the following (and no further) angles:
 
@@ -110,9 +121,6 @@ jobs:
                - If an `api.ts` changed and the PR description does not document
                  it, summarize the change in the final review comment.
 
-            Read the commits themselves with `git log` and `git diff` against
-            the base branch of the PR.
-
             Drop any findings that are outside the above review angles or that don't
             require resolution. Grade the severity of each finding as either "🟡 low",
             "🟠 medium" or "🔴 high". Devise at least one possible resolution for each
@@ -124,10 +132,9 @@ jobs:
             Return the graded findings and resolutions from the "Code" and "Code style"
             angles as `comments`. Each one is an inline comment on `line` of `path`,
             or on `start_line` to `line` for a range. Only lines inside a hunk of
-            `git diff origin/${{ github.base_ref }}...HEAD` can carry a comment. Use
-            `side` "RIGHT" and the line number in the head commit for added and
-            unchanged lines, and "LEFT" and the line number in the base for removed
-            lines.
+            `diff.patch` can carry a comment. Use `side` "RIGHT" and the line number
+            in the head commit for added and unchanged lines, and "LEFT" and the line
+            number in the base for removed lines.
 
             Return your overall result as `summary`. Start it with "_Automated review
             brought to you by Claude 🕵_". Then add one section (starting at heading
@@ -145,7 +152,7 @@ jobs:
           # Set a generous turn limit. It's bounded by timeout-minutes above.
           claude_args: |
             --model claude-fable-5-1
-            --allowedTools "Bash(git log:*),Bash(git diff:*),Bash(git show:*)"
+            --tools "Read,Glob,Grep"
             --max-turns 150
             --json-schema '{"type":"object","additionalProperties":false,"required":["summary","comments"],"properties":{"summary":{"type":"string"},"comments":{"type":"array","items":{"type":"object","additionalProperties":false,"required":["path","line","side","body"],"properties":{"path":{"type":"string"},"start_line":{"type":"integer"},"line":{"type":"integer"},"side":{"enum":["LEFT","RIGHT"]},"body":{"type":"string"}}}}}}'
 
