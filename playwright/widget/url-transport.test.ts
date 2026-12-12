@@ -63,7 +63,7 @@ widgetTest(
       await expect(frame.getByTestId("videoTile")).toHaveCount(2, {
         timeout: 10000,
       });
-      await expect(frame.getByText("Waiting for media...")).not.toBeVisible({
+      await expect(frame.getByText("Waiting for media…")).not.toBeVisible({
         timeout: 10000,
       });
       await TestHelpers.expectVisibleVideoCount(frame, 2);

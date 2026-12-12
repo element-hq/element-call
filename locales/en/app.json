@@ -74,14 +74,14 @@
       "label": "Custom transport JSON",
       "reset": "Reset overwrite",
       "save": "Save",
-      "saving": "Saving..."
+      "saving": "Saving…"
     },
     "debug_tile_layout_label": "Debug tile layout",
     "device_id": "Device ID: {{id}}",
     "duplicate_tiles_label": "Number of additional tile copies per participant",
     "environment_variables": "Environment variables",
     "hostname": "Hostname: {{hostname}}",
-    "livekit_server_info": "LiveKit Server Info",
+    "livekit_server_info": "LiveKit server info",
     "livekit_sfu": "LiveKit SFU: {{url}}",
     "matrix_id": "Matrix ID: {{id}}",
     "matrixRTCMode": {
@@ -90,7 +90,7 @@
         "label": "Compatibility: state events & multi SFU"
       },
       "Matrix_2_0": {
-        "description": "Compatible only with homservers supporting sticky events and all EC clients v0.17.0 or later",
+        "description": "Compatible only with homeservers supporting sticky events and all EC clients v0.17.0 or later",
         "label": "Matrix 2.0: sticky events & multi SFU"
       },
       "title": "MatrixRTC mode"
@@ -143,8 +143,8 @@
     "reason": "Reason: {{reason}}"
   },
   "handset": {
-    "overlay_back_button": "Back to Speaker Mode",
-    "overlay_title": "Handset Mode"
+    "overlay_back_button": "Back to speaker mode",
+    "overlay_title": "Handset mode"
   },
   "hangup_button_label": "End call",
   "header_label": "Element Call Home",
@@ -167,7 +167,7 @@
     "leave_button": "Back to recents",
     "waiting_for_invite": "Request sent! Waiting for permission to join…"
   },
-  "log_in": "Log In",
+  "log_in": "Log in",
   "logging_in": "Logging in…",
   "login_auth_links": "<0>Create an account</0> Or <2>Access as a guest</2>",
   "login_auth_links_prompt": "Not registered yet?",
@@ -273,7 +273,7 @@
       "reactions_play_sound_label": "Play reaction sounds",
       "reactions_show_description": "Show an animation when anyone sends a reaction.",
       "reactions_show_label": "Show reactions",
-      "show_hand_raised_timer_description": "Show a timer when a participant raises their hand",
+      "show_hand_raised_timer_description": "Show a timer when a participant raises their hand.",
       "show_hand_raised_timer_label": "Show hand raise duration"
     },
     "resolution_label": "Resolution",
@@ -289,7 +289,7 @@
   "switch_camera": "Switch camera",
   "technical_details": "Technical details",
   "unauthenticated_view_body": "Not registered yet? <2>Create an account</2>",
-  "unauthenticated_view_login_button": "Login to your account",
+  "unauthenticated_view_login_button": "Log in to your account",
   "unauthenticated_view_ssla_caption": "By clicking \"Go\", you agree to our <2>Software and Services License Agreement (SSLA)</2>",
   "unmute_microphone_button_label": "Unmute microphone",
   "version": "{{productName}} version: {{version}}",
@@ -297,13 +297,13 @@
     "always_show": "Always show",
     "call_ended": "Call ended",
     "calling": "Calling…",
-    "camera_starting": "Video loading...",
+    "camera_starting": "Video loading…",
     "collapse": "Collapse",
     "expand": "Expand",
     "mute_for_me": "Mute for me",
     "muted_for_me": "Muted for me",
     "screen_share_volume": "Screen share volume",
     "volume": "Volume",
-    "waiting_for_media": "Waiting for media..."
+    "waiting_for_media": "Waiting for media…"
   }
 }

@@ -57,6 +57,6 @@ describe("VideoPreview", () => {
         children={<></>}
       />,
     );
-    expect(queryByRole("status")).toHaveTextContent("Video loading...");
+    expect(queryByRole("status")).toHaveTextContent("Video loading…");
   });
 });

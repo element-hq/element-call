@@ -394,7 +394,7 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
           class="_message_1o4d9_86 _help-message_1o4d9_92"
           id="radix-_r_b_"
         >
-          Compatible only with homservers supporting sticky events and all EC clients v0.17.0 or later
+          Compatible only with homeservers supporting sticky events and all EC clients v0.17.0 or later
         </span>
       </div>
     </div>
@@ -406,7 +406,7 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
       LiveKit SFU: https://local-sfu.example.org/jwt
     </h4>
     <p>
-      LiveKit Server Info
+      LiveKit server info
       (
       local
       )
@@ -430,7 +430,7 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
       LiveKit SFU: https://remote-sfu.example.org/jwt
     </h4>
     <p>
-      LiveKit Server Info
+      LiveKit server info
       (
       remote
       )

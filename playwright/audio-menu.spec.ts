@@ -74,7 +74,7 @@ test.describe("the quick audio menu", () => {
       guest.getByRole("dialog", { name: "Reconnecting…" }),
     ).not.toBeVisible();
     await SpaHelpers.expectVideoTilesCount(guest, 2);
-    await expect(guest.getByText("Waiting for media...")).not.toBeVisible();
+    await expect(guest.getByText("Waiting for media…")).not.toBeVisible();
 
     await hostContext.close();
     await guestContext.close();

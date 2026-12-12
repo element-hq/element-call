@@ -59,7 +59,7 @@ widgetTest(
       .locator('iframe[title="Element Call"]')
       .contentFrame();
     await TestHelpers.expectVisibleVideoCount(whistlerFrame, 2);
-    await expect(whistlerFrame.getByText("Waiting for media...")).toHaveCount(
+    await expect(whistlerFrame.getByText("Waiting for media…")).toHaveCount(
       0,
     );
   },
