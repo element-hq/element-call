@@ -54,7 +54,7 @@ test("Sign up a new account, then login, then logout", async ({ browser }) => {
   await returningUserPage.locator('[data-testid="usermenu_logout"]').click();
 
   await expect(
-    returningUserPage.getByRole("link", { name: "Log in" }),
+    returningUserPage.getByRole("link", { name: "Log in", exact: true }),
   ).toBeVisible();
   await expect(returningUserPage.getByTestId("home_login")).toBeVisible();
 });
