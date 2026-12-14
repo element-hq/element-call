@@ -11,9 +11,10 @@ import { type MembershipState } from "./matrixrtc/LocalMembership";
 import { MediaConnectionState } from "./media-backend/api";
 
 /**
- * The membership combined with the local media connection, in priority
- * order; `left` and `failed` are absorbing. "Connected once" is tracked here
- * rather than in the membership because `connected` needs both links.
+ * The membership, in priority order; `left` and `failed` are absorbing. The
+ * local media connection only holds back the first `connected` and fails the
+ * participation with its error: once connected, a media drop changes nothing
+ * here.
  */
 export function participationState(
   previous: ParticipationState,
@@ -27,16 +28,11 @@ export function participationState(
     return { kind: "failed", error: toMatrixRTCError(media) };
   if (membership.kind === "waitingForTransport") return membership;
   if (membership.kind === "joining") return { kind: "connecting" };
-  const reason =
-    membership.kind === "reconnecting"
-      ? membership.reason
-      : media === MediaConnectionState.Connected
-        ? null
-        : "media";
-  if (reason === null) return { kind: "connected" };
   const wasConnected =
     previous.kind === "connected" || previous.kind === "reconnecting";
-  return wasConnected
-    ? { kind: "reconnecting", reason }
+  if (membership.kind === "reconnecting")
+    return wasConnected ? membership : { kind: "connecting" };
+  return wasConnected || media === MediaConnectionState.Connected
+    ? { kind: "connected" }
     : { kind: "connecting" };
 }

@@ -152,25 +152,25 @@ export interface RTCParticipationOptions {
 export type MatrixDisconnectReason = "sync" | "membership" | "probablyLeft";
 
 /**
- * Why the participation is not connected: the first failing link, in the
- * order they depend on each other. The media connection comes last because
- * it is worth little while the Matrix side is down.
+ * The MatrixRTC state of the participation.
+ * The state of the media is read via `BackendConnection`: the local member's
+ * `mediaConnection$` for our own, and `mediaConnections$` for all of them.
  */
-export type DisconnectReason = MatrixDisconnectReason | "media";
-
 export type ParticipationState =
   /** Asking the homeserver for a transport, or preparing it. */
   | { kind: "waitingForTransport" }
   /** Transport known; joining the session and connecting the media for the first time. */
   | { kind: "connecting" }
-  /** Membership joined and the local media connection up. */
+  /** Membership joined, and the local media connection has been up once. */
   | { kind: "connected" }
-  /** Was connected and one link is down. Back to `connected` or on to `failed`. */
-  | { kind: "reconnecting"; reason: DisconnectReason }
+  /** Was connected and a homeserver link is down. Back to `connected` or on to `failed`. */
+  | { kind: "reconnecting"; reason: MatrixDisconnectReason }
   /**
-   * The membership or the media connection ended with an error. Terminal
-   * unless `left`. A failed publication is not fatal: the member can still
-   * receive, so it stays on the local member's media.
+   * The participation ended with an error, the membership's or the local
+   * media connection's. Terminal unless `left`. After a media error the
+   * membership is still in the room until `leave()`. A failed publication is
+   * not fatal: the member can still receive, so it stays on the local
+   * member's media.
    */
   | { kind: "failed"; error: MatrixRTCError }
   /** `leave()` was called. Terminal. */

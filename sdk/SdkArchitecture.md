@@ -286,14 +286,12 @@ export function createMatrixRTCClient(
 /** The homeserver link that is down, in the order they depend on each other. */
 export type MatrixDisconnectReason = "sync" | "membership" | "probablyLeft";
 
-/** Why the participation is not connected: the first failing link, in dependency order. */
-export type DisconnectReason = MatrixDisconnectReason | "media";
-
+/** The MatrixRTC state of the participation. Media is read off a `BackendConnection`. */
 export type ParticipationState =
   | { kind: "waitingForTransport" }
   | { kind: "connecting" }
   | { kind: "connected" }
-  | { kind: "reconnecting"; reason: DisconnectReason }
+  | { kind: "reconnecting"; reason: MatrixDisconnectReason }
   /** A failed publication is not fatal: the member can still receive, so it stays on the local member's media. */
   | { kind: "failed"; error: MatrixRTCError }
   /** `leave()` was called. Terminal. */
@@ -367,17 +365,19 @@ export interface DataMessage {
 `state$` is two state machines, one per box in the diagram, combined by one pure
 function. `LocalMembership` knows only the Matrix side: `waitingForTransport`,
 `joining`, `joined`, `reconnecting` with a `MatrixDisconnectReason`, `failed`,
-`left`. The client folds the local media connection in: `joined` with the media
-up is `connected`, a media drop after that is `reconnecting: "media"`, a
-connection error is `failed`. Each step is computed in priority order from the
-previous state, so `left` and `failed` absorb everything after them, and
+`left`. `state$` is that MatrixRTC state, and the local media connection touches
+it in two places only: `joined` becomes `connected` once the media has been up,
+and a connection error is `failed`, after which the membership is still in the
+room until `leave()`. A media drop after `connected` changes nothing here: a host
+reads it off the local member's `mediaConnection$`, as Element Call does for its
+reconnecting toast and analytics. Each step is computed in priority order from
+the previous state, so `left` and `failed` absorb everything after them, and
 `reconnecting` is only ever reached from `connected`; a membership that drops
 before the media ever came up stays `connecting`. One reason, not a set, because
-the links are a chain: without sync the membership is unknowable, and the media
-is worth little while the Matrix side is down, so the first broken link in that
-order is what a host shows and what Element Call's analytics count. A failed
-publication is not in here at all: the member can still receive, so it stays on
-the local member's media.
+the links are a chain: without sync the membership is unknowable, so the first
+broken link in that order is what a host shows. A failed publication is not in
+here at all: the member can still receive, so it stays on the local member's
+media.
 
 ### Members
 

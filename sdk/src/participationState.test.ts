@@ -18,7 +18,7 @@ const connecting: ParticipationState = { kind: "connecting" };
 const connected: ParticipationState = { kind: "connected" };
 const reconnecting: ParticipationState = {
   kind: "reconnecting",
-  reason: "media",
+  reason: "sync",
 };
 const joined: MembershipState = { kind: "joined" };
 
@@ -36,7 +36,7 @@ describe("participationState", () => {
       "no transport yet",
       waiting,
       { kind: "waitingForTransport" },
-      MediaConnectionState.Initialized,
+      MediaConnectionState.Uninitialized,
       waiting,
     ],
     [
@@ -65,7 +65,14 @@ describe("participationState", () => {
       connected,
       joined,
       MediaConnectionState.Reconnecting,
+      connected,
+    ],
+    [
+      "back from a reconnect with the media still down",
       reconnecting,
+      joined,
+      MediaConnectionState.Reconnecting,
+      connected,
     ],
     [
       "homeserver dropped after connecting",
@@ -75,7 +82,7 @@ describe("participationState", () => {
       { kind: "reconnecting", reason: "sync" },
     ],
     [
-      "the matrix side wins over the media side",
+      "the matrix side alone gives the reason",
       reconnecting,
       { kind: "reconnecting", reason: "membership" },
       MediaConnectionState.Reconnecting,

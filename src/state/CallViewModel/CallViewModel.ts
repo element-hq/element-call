@@ -11,7 +11,6 @@ import {
   type BackendConnection,
   type Behavior,
   constant,
-  type DisconnectReason,
   type EncryptionSystem,
   generateItems,
   type LocalAudioMediaTrack,
@@ -61,6 +60,7 @@ import {
 } from "rxjs";
 
 import { PosthogAnalytics } from "../../analytics/PosthogAnalytics.ts";
+import { type CallReconnectingReason } from "../../analytics/PosthogEvents";
 import { setPipEnabled$ } from "../../controls";
 import { type HostBridge, nullHostBridge } from "../../HostBridge";
 import { isFirefox, platform } from "../../Platform";
@@ -135,6 +135,7 @@ import {
   createReceivedDecline$,
 } from "./CallNotificationLifecycle.ts";
 import { createFunctionalMembers$ } from "./FunctionalMembers.ts";
+import { reconnectingReason } from "./reconnectingReason";
 
 /** How a call captures and encodes the tracks it publishes. */
 export interface CaptureSettings {
@@ -686,8 +687,19 @@ export function createCallViewModel$(
     localUser: { userId, deviceId },
   });
 
+  const reconnectingReason$ = scope.behavior(
+    combineLatest(
+      [
+        rtcParticipation.state$,
+        rtcParticipation.localMember$.pipe(
+          switchMap((member) => member?.mediaConnection$ ?? of(undefined)),
+        ),
+      ],
+      reconnectingReason,
+    ).pipe(distinctUntilChanged()),
+  );
   const reconnecting$ = scope.behavior(
-    rtcParticipation.state$.pipe(map((state) => state.kind === "reconnecting")),
+    reconnectingReason$.pipe(map((reason) => reason !== null)),
   );
 
   const handsRaised$ = scope.behavior(
@@ -1574,22 +1586,27 @@ export function createCallViewModel$(
     });
   };
 
-  let reconnectStart: { time: number; reason: DisconnectReason } | null = null;
-  rtcParticipation.state$.pipe(scope.bind()).subscribe((state) => {
-    if (state.kind === "reconnecting") {
-      reconnectStart ??= { time: Date.now(), reason: state.reason };
-    } else if (state.kind === "connected" && reconnectStart !== null) {
-      const reason =
-        reconnectStart.reason === "media" ? "livekit" : reconnectStart.reason;
-      PosthogAnalytics.instance.eventCallReconnecting.track(
-        matrixRoom.roomId,
-        reason,
-        (Date.now() - reconnectStart.time) / 1000,
-      );
-      PosthogAnalytics.instance.eventCallEnded.cacheReconnecting(reason);
-      reconnectStart = null;
-    }
-  });
+  // One reconnect is counted from the first link that dropped until all are
+  // back, however many drop in between
+  let reconnectStart: { time: number; reason: CallReconnectingReason } | null =
+    null;
+  combineLatest([reconnectingReason$, rtcParticipation.state$])
+    .pipe(scope.bind())
+    .subscribe(([reason, state]) => {
+      if (reason !== null) {
+        reconnectStart ??= { time: Date.now(), reason };
+      } else if (state.kind === "connected" && reconnectStart !== null) {
+        PosthogAnalytics.instance.eventCallReconnecting.track(
+          matrixRoom.roomId,
+          reconnectStart.reason,
+          (Date.now() - reconnectStart.time) / 1000,
+        );
+        PosthogAnalytics.instance.eventCallEnded.cacheReconnecting(
+          reconnectStart.reason,
+        );
+        reconnectStart = null;
+      }
+    });
 
   return {
     autoLeave$: autoLeave$,

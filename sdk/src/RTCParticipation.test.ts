@@ -247,11 +247,9 @@ describe("createRTCParticipation", () => {
     fake.connectionState$.next(MediaConnectionState.Connected);
     expect(participation.state$.value).toEqual({ kind: "connected" });
 
+    // The state is the MatrixRTC one: a media drop is read off the connection
     fake.connectionState$.next(MediaConnectionState.Reconnecting);
-    expect(participation.state$.value).toEqual({
-      kind: "reconnecting",
-      reason: "media",
-    });
+    expect(participation.state$.value).toEqual({ kind: "connected" });
   });
 
   it("publishes on another member's SFU where the homeserver advertises none", async () => {

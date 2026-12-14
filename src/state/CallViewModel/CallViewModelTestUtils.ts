@@ -7,13 +7,14 @@ Please see LICENSE in the repository root for full details.
 */
 
 import {
+  type BackendConnection,
   type Behavior,
   constant,
   E2eeType,
   type LocalRTCMember,
-  type ParticipationState,
   type RTCParticipation,
   type MatrixRTCMode,
+  MediaConnectionState,
   type ObservableScope,
   type RemoteRTCMember,
 } from "@element-hq/matrixrtc-sdk";
@@ -245,6 +246,22 @@ export function withCallViewModel(mode: MatrixRTCMode) {
         ),
       ),
     );
+    // The participation's state says nothing about the media: a drop shows on
+    // the local member's connection alone
+    const localConnection$ = scope.behavior(
+      connected$.pipe(
+        map((connected): BackendConnection => ({
+          transport: {
+            type: "livekit",
+            livekit_service_url: "http://my-default-service-url.com",
+          },
+          state: connected
+            ? MediaConnectionState.Connected
+            : MediaConnectionState.Reconnecting,
+          resolved: undefined,
+        })),
+      ),
+    );
     const localMember$ = scope.behavior<LocalRTCMember | null>(
       rtcMembers$.pipe(
         map((memberships) =>
@@ -256,7 +273,7 @@ export function withCallViewModel(mode: MatrixRTCMode) {
             ? mockRTCMember(true, {
                 membership: localRtcMember,
                 roomMember: carol,
-                transportUrl: "http://my-default-service-url.com",
+                mediaConnection$: localConnection$,
                 tracks$: tracksOf(scope, localParticipant),
               })
             : null,
@@ -266,15 +283,6 @@ export function withCallViewModel(mode: MatrixRTCMode) {
     const rtcParticipation = mockRTCParticipation(scope, {
       localMember$,
       remoteMembers$,
-      state$: scope.behavior(
-        connected$.pipe(
-          map((connected): ParticipationState =>
-            connected
-              ? { kind: "connected" }
-              : { kind: "reconnecting", reason: "media" },
-          ),
-        ),
-      ),
     });
     const muteStates = mockMuteStates();
     const raisedHands$ = new BehaviorSubject<Record<string, RaisedHandInfo>>(
