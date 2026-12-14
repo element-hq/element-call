@@ -176,3 +176,15 @@ test("should download media through the host when it offers to", async () => {
 
   expect(downloadMedia).toBeCalledWith(expectedMXCUrl);
 });
+
+test("displays an avatar from a blob: URL", () => {
+  const blobUrl =
+    "blob:https://example.org/40a5fb5a-d56d-4a33-b4e2-0acf6a8e5f64";
+  render(
+    <TestComponent client={{} as unknown as MatrixClient}>
+      <Avatar id="@alice:example.org" name="Alice" size={96} src={blobUrl} />
+    </TestComponent>,
+  );
+  // blob: URL should be used directly as the image src
+  expect(screen.getByRole("img").querySelector("img")!.src).toBe(blobUrl);
+});

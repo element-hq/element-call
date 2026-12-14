@@ -38,6 +38,9 @@ export interface Props {
   id: string;
   name: string;
   className?: string;
+  /**
+   * A blob: or mxc:// URL for the avatar image.
+   */
   src?: string;
   size?: Size | number;
   style?: CSSProperties;
@@ -92,6 +95,11 @@ export const Avatar: FC<Props> = ({
   useEffect(() => {
     if (!src) {
       setAvatarUrl(undefined);
+      return;
+    }
+
+    if (src.startsWith("blob:")) {
+      setAvatarUrl(src);
       return;
     }
 
