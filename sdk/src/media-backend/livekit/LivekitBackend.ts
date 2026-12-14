@@ -49,12 +49,7 @@ import {
   type TransportLocator,
 } from "./auth";
 import { LivekitConnectionFactory } from "./ConnectionFactory";
-import {
-  ConnectionMap,
-  createConnectionMap$,
-  type ResolutionSnapshot,
-  type TransportLocatorWithCsSupport,
-} from "./ConnectionMap";
+import { ConnectionMap, createConnectionMap$ } from "./ConnectionMap";
 import { ConnectionSlots } from "./ConnectionSlots";
 import { toMediaConnectionState } from "./connectionState";
 import { createDataChannel$ } from "./DataChannel";
@@ -65,6 +60,12 @@ import {
 } from "./LivekitMemberMedia";
 import { createLivekitLocalMedia } from "./LocalMedia";
 import { type TransportResolution } from "./TransportResolution";
+import {
+  createTransportResolutions$,
+  type ResolutionSnapshot,
+  type TransportLocatorWithCsSupport,
+  TransportResolutions,
+} from "./TransportResolutions";
 
 export interface LivekitBackendOptions {
   /**
@@ -79,9 +80,9 @@ export interface LivekitBackendOptions {
 }
 
 /**
- * MatrixRTC media over LiveKit SFUs: a token per transport, fetched for our
- * role through the homeserver or the transport's JWT service, and one room
- * per SFU room and identity the tokens lead to. The one our own token leads
+ * MatrixRTC media over LiveKit SFUs, in two steps: a token per transport,
+ * fetched for our role through the homeserver or the transport's JWT service,
+ * then one room per SFU room and identity the tokens lead to. The one our own token leads
  * to is published on, every other one subscribed to.
  */
 export function createLivekitBackend(
@@ -109,17 +110,14 @@ export function createLivekitBackend(
   const audioOutputDeviceId$ = new BehaviorSubject<string | undefined>(
     undefined,
   );
+  // The MSC defines no unstable feature flag. If the transport names a
+  // JWT service too, start over without the CS API.
+  const onCsApiMissing = (): void => {
+    const local = localTransport$.value;
+    if (local?.csApiUsable && "livekit_service_url" in local.transport)
+      localTransport$.next({ ...local, csApiUsable: false });
+  };
   const connectionFactory = new LivekitConnectionFactory(
-    client,
-    // The MSC defines no unstable feature flag. If the transport names a
-    // JWT service too, start over without the CS API.
-    () => {
-      const local = localTransport$.value;
-      if (local?.csApiUsable && "livekit_service_url" in local.transport)
-        localTransport$.next({ ...local, csApiUsable: false });
-    },
-    roomId,
-    slotId,
     publish,
     audioOutputDeviceId$,
     keyProvider,
@@ -130,24 +128,34 @@ export function createLivekitBackend(
   // new map's connections wait for the old map's to close
   const slots = new ConnectionSlots();
 
-  // A new map, in a scope of its own, whenever the local transport changes:
-  // the publisher role sits on one connection, and which one is fixed per map,
-  // as is whether the client-server API is usable
+  // New token requests and a new map, in a scope of their own, whenever the
+  // local transport changes: which request is the publisher's is fixed for
+  // their life, as is whether the client-server API is usable
   const connectionMap$ = scope.behavior<Epoch<ConnectionMap>>(
     mapScoped(scope, localTransport$, (mapScope, localTransport) =>
       createConnectionMap$({
         scope: mapScope,
         connectionFactory,
-        localTransport,
-        remoteTransports$: transports.transports$,
+        resolutions$: createTransportResolutions$({
+          scope: mapScope,
+          localTransport,
+          remoteTransports$: transports.transports$,
+          client,
+          ownMembershipIdentity,
+          roomId,
+          slotId,
+          onCsApiMissing,
+          logger,
+        }),
         slots,
         logger,
-        ownMembershipIdentity,
       }),
     ).pipe(
       switchMap(
-        // Nothing is looked up in an empty map, so how it is keyed is moot.
-        (map$) => map$ ?? of(new Epoch(new ConnectionMap(true))),
+        (map$) =>
+          map$ ??
+          // Nothing is looked up without requests, so how they are keyed is moot.
+          of(new Epoch(new ConnectionMap(new TransportResolutions(true, [])))),
       ),
     ),
   );
@@ -166,8 +174,8 @@ export function createLivekitBackend(
 
   /**
    * Sets `localTransport$`, the transport we publish on. As a side effect,
-   * this creates the connection map, which lets subscribing connections start,
-   * too.
+   * this creates the token requests and the connection map, which lets
+   * subscribing connections start, too.
    *
    * Resolves once the token for the local transport is in hand and reports
    * whether the service that issued it can take over the delayed leave.
@@ -216,7 +224,7 @@ export function createLivekitBackend(
   };
 
   const delegateLeave = async (delayId: string): Promise<void> => {
-    const local = connectionMap$.value.value.getLocalResolution();
+    const local = connectionMap$.value.value.resolutions.getLocal();
     if (local === null)
       throw new MatrixRTCError("No local transport to delegate the leave to");
     await delegateDelayedLeave({
@@ -290,7 +298,7 @@ export function createLivekitBackend(
   const connections$ = scope.behavior<BackendConnection[]>(
     connectionMap$.pipe(
       switchMap(({ value: connections }) => {
-        const resolutions = connections.getResolutions();
+        const resolutions = connections.resolutions.getAll();
         if (resolutions.length === 0) return of([]);
         return combineLatest(
           resolutions.map((resolution) =>
@@ -331,7 +339,7 @@ async function locallyResolved(
 ): Promise<TransportResolution> {
   const { resolution, state } = await firstValueFrom(
     connectionMap$.pipe(
-      map(({ value }) => value.getLocalResolution()),
+      map(({ value }) => value.resolutions.getLocal()),
       filter(
         (local): local is ResolutionSnapshot =>
           local !== null && local.state.state !== "resolving",

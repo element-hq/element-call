@@ -37,6 +37,7 @@ import {
   type ResolutionState,
   type TransportResolution,
 } from "./TransportResolution";
+import { TransportResolutions } from "./TransportResolutions";
 
 const connected: ConnectionState = {
   state: "authenticated",
@@ -75,22 +76,20 @@ function fakeConnection(state: ConnectionState = connected): FakeConnection {
 }
 
 function mapOf(...connections: Connection[]): Epoch<ConnectionMap> {
-  const map = new ConnectionMap(true);
+  const map = new ConnectionMap(new TransportResolutions(true, []));
   for (const connection of connections) map.add(connection, []);
   return new Epoch(map);
 }
 
 /** A map that holds only the token request for the local transport. */
 function tokenRequested(state: ResolutionState): Epoch<ConnectionMap> {
-  const map = new ConnectionMap(true);
-  map.addResolution(
-    {
-      role: "publisher",
-      locator: { transport: exampleTransport, serverName: "example.org" },
-    } as TransportResolution,
-    state,
+  const resolution = {
+    role: "publisher",
+    locator: { transport: exampleTransport, serverName: "example.org" },
+  } as TransportResolution;
+  return new Epoch(
+    new ConnectionMap(new TransportResolutions(true, [{ resolution, state }])),
   );
-  return new Epoch(map);
 }
 
 function setup(

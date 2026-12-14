@@ -12,7 +12,7 @@ import {
   RoomEvent,
 } from "livekit-client";
 import { logger } from "matrix-js-sdk/lib/logger";
-import { BehaviorSubject } from "rxjs";
+import { BehaviorSubject, skip } from "rxjs";
 import {
   afterEach,
   beforeEach,
@@ -26,9 +26,10 @@ import {
 import { DuplicateIdentityError, MatrixRTCError } from "../../errors";
 import { type Behavior } from "../../reactive/Behavior";
 import { Epoch, ObservableScope } from "../../reactive/ObservableScope";
-import { flushPromises, ownMemberMock } from "../../utils/test";
+import { flushPromises } from "../../utils/test";
 import {
   type AuthFlow,
+  chooseAuthFlow,
   type ConnectionRole,
   type SFUConfig,
   type TransportLocator,
@@ -43,6 +44,7 @@ import {
   type ResolutionState,
   type TransportResolution,
 } from "./TransportResolution";
+import { TransportResolutions } from "./TransportResolutions";
 
 const TRANSPORT_1: TransportLocator = {
   transport: {
@@ -58,14 +60,6 @@ const TRANSPORT_2: TransportLocator = {
     livekit_service_url: "https://lk.sample.com",
   },
   serverName: "sample.com",
-};
-
-const SERVICE_URL_TRANSPORT: TransportLocator = {
-  transport: {
-    type: "livekit",
-    livekit_service_url: "https://jwt.example.org",
-  },
-  serverName: "example.org",
 };
 
 const URL_TRANSPORT: TransportLocator = {
@@ -85,7 +79,7 @@ const URL_TRANSPORT_THIRD: TransportLocator = {
   serverName: "third.org",
 };
 
-/** Names the same SFU as URL_TRANSPORT and the same service as SERVICE_URL_TRANSPORT. */
+/** Names the same SFU as URL_TRANSPORT, and a JWT service besides. */
 const URL_AND_SERVICE_URL_TRANSPORT: TransportLocator = {
   transport: {
     type: "livekit",
@@ -98,7 +92,7 @@ const URL_AND_SERVICE_URL_TRANSPORT: TransportLocator = {
 /** The SFU room and identity that two homeservers in front of one SFU both issue tokens for. */
 const SHARED = sfuConfig("wss://sfu.example.org", "shared room", "me");
 
-/** Tells the locators used here apart; not the key the map folds them by. */
+/** Tells the locators used here apart; not the key token requests are shared by. */
 const keyFor = ({ transport, serverName }: TransportLocator): string =>
   JSON.stringify([transport, serverName]);
 
@@ -116,7 +110,7 @@ let slots: ConnectionSlots;
 let fakeConnectionFactory: ConnectionFactory;
 /** What the token for a locator leads to; a locator not listed gets a connection of its own. */
 let tokens: Map<string, SFUConfig | "pending">;
-// Everything the factory created, the disposed ones included
+// Every token request made and connection created, the disposed ones included
 let resolutions: FakeResolution[];
 let connections: CreatedConnection[];
 
@@ -140,26 +134,6 @@ beforeEach(() => {
   resolutions = [];
   connections = [];
   fakeConnectionFactory = {
-    createResolution: vi.fn(
-      (
-        _scope: ObservableScope,
-        role: ConnectionRole,
-        locator: TransportLocator,
-        flow: AuthFlow,
-      ) => {
-        const token = tokens.get(keyFor(locator)) ?? ownConfig(locator, flow);
-        const resolution: FakeResolution = {
-          role,
-          locator,
-          flow,
-          state$: new BehaviorSubject<ResolutionState>(
-            token === "pending" ? { state: "resolving" } : resolved(token),
-          ),
-        };
-        resolutions.push(resolution);
-        return resolution;
-      },
-    ),
     // Real connections, so that what reaches `connect` is what is tested
     createConnection: vi.fn(
       (
@@ -184,6 +158,12 @@ afterEach(() => {
   testScope.end();
 });
 
+/**
+ * A map over stand-ins for the token requests: one per locator, the local
+ * one as the publisher, each starting out as `tokens` says. The requests are
+ * handed to the map again, under the epoch of the transport list, whenever
+ * the list or the state of a request changes.
+ */
 function createMap(
   localTransport: TransportLocator,
   remote: TransportLocator[],
@@ -194,14 +174,54 @@ function createMap(
   remoteTransports$: BehaviorSubject<Epoch<TransportLocator[]>>;
 } {
   const remoteTransports$ = new BehaviorSubject(new Epoch(remote, 0));
+  const held = new Map<string, FakeResolution>();
+  const snapshot = (): Epoch<TransportResolutions> =>
+    new Epoch(
+      new TransportResolutions(
+        csApiUsable,
+        Array.from(held.values(), (resolution) => ({
+          resolution,
+          state: resolution.state$.value,
+        })),
+      ),
+      remoteTransports$.value.epoch,
+    );
+  const request = (
+    role: ConnectionRole,
+    locator: TransportLocator,
+  ): FakeResolution => {
+    const flow = chooseAuthFlow(locator.transport, csApiUsable);
+    const token = tokens.get(keyFor(locator)) ?? ownConfig(locator, flow);
+    const state$ = new BehaviorSubject<ResolutionState>(
+      token === "pending" ? { state: "resolving" } : resolved(token),
+    );
+    state$.pipe(skip(1)).subscribe(() => resolutions$.next(snapshot()));
+    const resolution: FakeResolution = { role, locator, flow, state$ };
+    resolutions.push(resolution);
+    return resolution;
+  };
+  const hold = (remote: TransportLocator[]): void => {
+    const wanted = new Map(remote.map((locator) => [keyFor(locator), locator]));
+    wanted.set(keyFor(localTransport), localTransport);
+    for (const key of held.keys()) if (!wanted.has(key)) held.delete(key);
+    for (const [key, locator] of wanted) {
+      const role = locator === localTransport ? "publisher" : "subscriber";
+      if (!held.has(key)) held.set(key, request(role, locator));
+    }
+  };
+
+  hold(remote);
+  const resolutions$ = new BehaviorSubject(snapshot());
+  remoteTransports$.pipe(skip(1)).subscribe(({ value }) => {
+    hold(value);
+    resolutions$.next(snapshot());
+  });
   const map$ = createConnectionMap$({
     scope,
     connectionFactory: fakeConnectionFactory,
-    localTransport: { ...localTransport, csApiUsable },
-    remoteTransports$,
+    resolutions$,
     slots,
     logger,
-    ownMembershipIdentity: ownMemberMock,
   });
   return { map$, remoteTransports$ };
 }
@@ -226,12 +246,11 @@ function setParticipants(
   room.emit(RoomEvent.ParticipantConnected, participants[0]);
 }
 
-describe("token requests", () => {
-  test("Should request a token for each transport and connect where each leads", async () => {
+describe("connections from token requests", () => {
+  test("Connects where the token of each transport leads", async () => {
     const { map$ } = createMap(TRANSPORT_1, [TRANSPORT_1, TRANSPORT_2]);
     await flushPromises();
 
-    expect(fakeConnectionFactory.createResolution).toHaveBeenCalledTimes(2);
     expect(map$.value.value.getConnections()).toHaveLength(2);
     for (const transport of [TRANSPORT_1, TRANSPORT_2]) {
       const connection = map$.value.value.getConnectionForTransport(transport);
@@ -240,26 +259,9 @@ describe("token requests", () => {
     }
   });
 
-  test("Tags the local transport as the publisher and the rest as subscribers", () => {
+  test("Gives the connection the publisher's token leads to the publisher role and the rest the subscriber's", () => {
     const { map$ } = createMap(TRANSPORT_1, [TRANSPORT_2]);
 
-    const { createResolution } = vi.mocked(fakeConnectionFactory);
-    expect(createResolution).toHaveBeenCalledWith(
-      expect.anything(),
-      "publisher",
-      TRANSPORT_1,
-      { kind: "openID", serviceUrl: "https://lk.example.org" },
-      ownMemberMock,
-      expect.anything(),
-    );
-    expect(createResolution).toHaveBeenCalledWith(
-      expect.anything(),
-      "subscriber",
-      TRANSPORT_2,
-      { kind: "openID", serviceUrl: "https://lk.sample.com" },
-      ownMemberMock,
-      expect.anything(),
-    );
     const map = map$.value.value;
     expect(map.getConnectionForTransport(TRANSPORT_1)?.role).toBe("publisher");
     expect(map.getConnectionForTransport(TRANSPORT_2)?.role).toBe("subscriber");
@@ -268,108 +270,7 @@ describe("token requests", () => {
     );
   });
 
-  test("Shares one connection between homeservers advertising the same JWT service", () => {
-    const sameServiceElsewhere: TransportLocator = {
-      transport: TRANSPORT_1.transport,
-      serverName: "elsewhere.org",
-    };
-    const { map$ } = createMap(TRANSPORT_1, [sameServiceElsewhere]);
-
-    expect(map$.value.value.getConnections().length).toBe(1);
-    // The JWT service is reached directly, so the server name plays no
-    // part and the local locator is the one used: one request for both
-    expect(
-      vi.mocked(fakeConnectionFactory).createResolution,
-    ).toHaveBeenCalledExactlyOnceWith(
-      expect.anything(),
-      "publisher",
-      { transport: TRANSPORT_1.transport, serverName: "example.org" },
-      { kind: "openID", serviceUrl: "https://lk.example.org" },
-      expect.anything(),
-      expect.anything(),
-    );
-  });
-
-  test("Requests a token per homeserver for url transports", () => {
-    createMap(URL_TRANSPORT, [URL_TRANSPORT_ELSEWHERE]);
-
-    // Our homeserver asks the named server for the token, so each server
-    // name needs its own request, whatever the other's token leads to
-    expect(resolutions.map((r) => [r.locator.serverName, r.flow])).toEqual(
-      expect.arrayContaining([
-        ["example.org", { kind: "csApi", url: "wss://sfu.example.org" }],
-        ["elsewhere.org", { kind: "csApi", url: "wss://sfu.example.org" }],
-      ]),
-    );
-    expect(resolutions).toHaveLength(2);
-  });
-
-  test("Shares connection between url transport and url + livekit_service_url transport", () => {
-    const { map$ } = createMap(URL_AND_SERVICE_URL_TRANSPORT, [
-      URL_TRANSPORT,
-      SERVICE_URL_TRANSPORT,
-    ]);
-
-    const map = map$.value.value;
-    // Both get the CS API flow, and with it the same identity on the
-    // same SFU. The JWT service assigns another, so it may stay apart.
-    expect(map.getConnections().length).toBe(2);
-    const shared = map.getConnectionForTransport(URL_AND_SERVICE_URL_TRANSPORT);
-    expect(shared).not.toBeNull();
-    expect(map.getConnectionForTransport(URL_TRANSPORT)).toBe(shared);
-    expect(map.getConnectionForTransport(SERVICE_URL_TRANSPORT)).not.toBe(
-      shared,
-    );
-    expect(
-      vi.mocked(fakeConnectionFactory).createResolution,
-    ).toHaveBeenCalledWith(
-      expect.anything(),
-      "publisher",
-      URL_AND_SERVICE_URL_TRANSPORT,
-      { kind: "csApi", url: "wss://sfu.example.org" },
-      ownMemberMock,
-      expect.anything(),
-    );
-  });
-
-  test("Shares connection between livekit_service_url transport and url + livekit_service_url transport without the CS API", () => {
-    const { map$ } = createMap(
-      SERVICE_URL_TRANSPORT,
-      [
-        {
-          ...URL_AND_SERVICE_URL_TRANSPORT,
-          // Should pass even if local server != remote server
-          serverName: "elsewhere.org",
-        },
-      ],
-      false,
-    );
-
-    const map = map$.value.value;
-    // One connection total, since both go through the same JWT service
-    expect(map.getConnections().length).toBe(1);
-    expect(map.getConnectionForTransport(SERVICE_URL_TRANSPORT)).not.toBeNull();
-    expect(map.getConnectionForTransport(SERVICE_URL_TRANSPORT)).toBe(
-      map.getConnectionForTransport(URL_AND_SERVICE_URL_TRANSPORT),
-    );
-  });
-
-  test("Publishes on a url + livekit_service_url transport through the JWT service without the CS API", () => {
-    createMap(URL_AND_SERVICE_URL_TRANSPORT, [], false);
-
-    expect(
-      vi.mocked(fakeConnectionFactory).createResolution,
-    ).toHaveBeenCalledExactlyOnceWith(
-      expect.anything(),
-      "publisher",
-      URL_AND_SERVICE_URL_TRANSPORT,
-      { kind: "openID", serviceUrl: "https://jwt.example.org" },
-      ownMemberMock,
-      expect.anything(),
-    );
-  });
-
-  test("Should request a token and start a connection only once", async () => {
+  test("Should start a connection only once", async () => {
     const { map$, remoteTransports$ } = createMap(TRANSPORT_1, [TRANSPORT_1]);
     for (let epoch = 1; epoch < 5; epoch++)
       remoteTransports$.next(new Epoch([TRANSPORT_1], epoch));
@@ -378,7 +279,6 @@ describe("token requests", () => {
 
     expect(map$.value.epoch).toBe(5);
     expect(map$.value.value.getConnections().length).toBe(2);
-    expect(fakeConnectionFactory.createResolution).toHaveBeenCalledTimes(2);
     expect(fakeConnectionFactory.createConnection).toHaveBeenCalledTimes(2);
     for (const { room } of connections)
       expect(room.connect).toHaveBeenCalledOnce();
@@ -405,7 +305,7 @@ describe("token requests", () => {
     expect(kept.room.disconnect).not.toHaveBeenCalled();
   });
 
-  test("Carries the epoch of the transport list into a map emitted for a late token", () => {
+  test("Carries the epoch of the token requests into a map emitted for a late token", () => {
     tokens.set(keyFor(TRANSPORT_2), "pending");
     const { map$, remoteTransports$ } = createMap(TRANSPORT_1, []);
     remoteTransports$.next(new Epoch([TRANSPORT_2], 7));
@@ -887,7 +787,7 @@ describe("ConnectionMap", () => {
     ({ role, locator }) as unknown as TransportResolution;
 
   test("hands out the connection we publish on, if any", () => {
-    const data = new ConnectionMap(true);
+    const data = new ConnectionMap(new TransportResolutions(true, []));
     expect(data.getPublisherConnection()).toBeNull();
 
     const publisher = connection("publisher", sfuConfig("wss://ours"));
@@ -896,33 +796,21 @@ describe("ConnectionMap", () => {
     expect(data.getPublisherConnection()).toBe(publisher);
   });
 
-  test("hands out the token request for the transport we publish on, if any", () => {
-    const data = new ConnectionMap(true);
-    expect(data.getLocalResolution()).toBeNull();
-
-    const local = resolution("publisher", TRANSPORT_1);
-    data.addResolution(resolution("subscriber", TRANSPORT_2), {
-      state: "resolving",
-    });
-    data.addResolution(local, { state: "resolving" });
-    expect(data.getLocalResolution()).toEqual({
-      resolution: local,
-      state: { state: "resolving" },
-    });
-    expect(data.getResolutions()).toHaveLength(2);
-  });
-
   test("finds a transport's connection through what its token led to", () => {
-    const data = new ConnectionMap(true);
+    const data = new ConnectionMap(
+      new TransportResolutions(true, [
+        {
+          resolution: resolution("subscriber", URL_TRANSPORT),
+          state: resolved({ ...SHARED, jwt: "another token" }),
+        },
+        {
+          resolution: resolution("subscriber", URL_TRANSPORT_ELSEWHERE),
+          state: { state: "resolving" },
+        },
+      ]),
+    );
     const shared = connection("subscriber", SHARED);
     data.add(shared, [participant("them")]);
-    data.addResolution(
-      resolution("subscriber", URL_TRANSPORT),
-      resolved({ ...SHARED, jwt: "another token" }),
-    );
-    data.addResolution(resolution("subscriber", URL_TRANSPORT_ELSEWHERE), {
-      state: "resolving",
-    });
 
     expect(data.getConnection(shared.key)).toBe(shared);
     expect(data.getConnectionForTransport(URL_TRANSPORT)).toBe(shared);

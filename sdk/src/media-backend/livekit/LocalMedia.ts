@@ -96,7 +96,7 @@ export function createLivekitLocalMedia({
     connectionMap$.pipe(
       map(
         ({ value: connections }) =>
-          connections.getLocalResolution()?.state ?? null,
+          connections.resolutions.getLocal()?.state ?? null,
       ),
     ),
   );

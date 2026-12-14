@@ -15,22 +15,13 @@ import { describe, expect, it, vi } from "vitest";
 import { type MediaQuality } from "../../config";
 import { type PublishRequest } from "../../media-api";
 import { constant } from "../../reactive/Behavior";
-import { ownMemberMock, testScope } from "../../utils/test";
-import { testJWTToken } from "../../utils/test-fixtures";
-import { type ClientGetTokenParts, type ClientOpenIDParts } from "./auth";
+import { testScope } from "../../utils/test";
 import { type Connection } from "./Connection";
 import { LivekitConnectionFactory } from "./ConnectionFactory";
 import { ConnectionSlots } from "./ConnectionSlots";
 import { sfuConfig } from "./test";
 
 const config = sfuConfig("wss://sfu.example.org");
-
-function client(): ClientGetTokenParts & ClientOpenIDParts {
-  return {
-    getOpenIdToken: vi.fn(),
-    getLivekitToken: vi.fn().mockResolvedValue({ jwt: testJWTToken }),
-  };
-}
 
 /**
  * Builds a subscriber connection and hands back the options its LiveKit room
@@ -60,13 +51,8 @@ function factory(
   publish: PublishRequest[] = [],
   mediaQuality?: MediaQuality,
   audioOutputDeviceId?: string,
-  matrixClient = client(),
 ): LivekitConnectionFactory {
   return new LivekitConnectionFactory(
-    matrixClient,
-    () => {},
-    "!room:example.org",
-    "m.call#ROOM",
     publish,
     constant(audioOutputDeviceId),
     undefined,
@@ -169,46 +155,5 @@ describe("LivekitConnectionFactory", () => {
       livekitState: LivekitConnectionState.Disconnected,
     });
     expect(connection.role).toBe("subscriber");
-  });
-
-  it("fetches a transport's token with the session's client, room and slot", async () => {
-    const matrixClient = client();
-    const resolution = factory(
-      [],
-      undefined,
-      undefined,
-      matrixClient,
-    ).createResolution(
-      testScope(),
-      "subscriber",
-      {
-        transport: { type: "livekit", url: "wss://sfu.example.org" },
-        serverName: "example.org",
-      },
-      { kind: "csApi", url: "wss://sfu.example.org" },
-      ownMemberMock,
-      logger,
-    );
-    expect(resolution.state$.value).toEqual({ state: "resolving" });
-
-    await vi.waitFor(() =>
-      expect(resolution.state$.value.state).toBe("resolved"),
-    );
-
-    expect(matrixClient.getLivekitToken).toHaveBeenCalledExactlyOnceWith({
-      url: "wss://sfu.example.org",
-      server_name: "example.org",
-      room_id: "!room:example.org",
-      slot_id: "m.call#ROOM",
-      member_id: ownMemberMock.memberId,
-    });
-    expect(resolution.state$.value).toMatchObject({
-      config: {
-        url: "wss://sfu.example.org",
-        jwt: testJWTToken,
-        livekitAlias: "!example_room_id",
-        livekitIdentity: "@me:example.org:ABCDEF",
-      },
-    });
   });
 });

@@ -51,6 +51,7 @@ import {
   mockRemoteParticipant,
   sfuConfig,
 } from "./test";
+import * as transportResolution from "./TransportResolution";
 import {
   type ResolutionState,
   type TransportResolution,
@@ -212,8 +213,9 @@ describe("createLivekitBackend", () => {
   }
 
   /**
-   * Stands in for the factory: token requests whose outcome the test drives,
-   * and connections whose state and participants it drives.
+   * Stands in for the token exchange and the factory: token requests whose
+   * outcome the test drives, and connections whose state and participants it
+   * drives.
    *
    * @param token - What a token request starts out as: resolved to a
    * connection of its own, resolved to what is given, or still pending.
@@ -224,27 +226,27 @@ describe("createLivekitBackend", () => {
   ): void {
     // Read per request, so that a test can change it under a running backend
     nextToken = token;
-    vi.spyOn(connectionFactory, "LivekitConnectionFactory").mockImplementation(
-      function (this: unknown, _client, onMissing) {
+    vi.spyOn(
+      transportResolution,
+      "createTransportResolution",
+    ).mockImplementation(
+      (_scope, { role, locator, flow, onCsApiMissing: onMissing }) => {
         onCsApiMissing = onMissing;
+        const state$ = new BehaviorSubject<ResolutionState>(
+          nextToken === "pending"
+            ? { state: "resolving" }
+            : resolved(
+                nextToken === "own" ? ownConfig(locator, flow) : nextToken,
+              ),
+        );
+        const resolution = { role, locator, flow, state$ };
+        resolutions.push(resolution);
+        return resolution;
+      },
+    );
+    vi.spyOn(connectionFactory, "LivekitConnectionFactory").mockImplementation(
+      function (this: unknown) {
         return {
-          createResolution: (
-            _scope: ObservableScope,
-            role: auth.ConnectionRole,
-            locator: TransportLocator,
-            flow: auth.AuthFlow,
-          ): TransportResolution => {
-            const state$ = new BehaviorSubject<ResolutionState>(
-              nextToken === "pending"
-                ? { state: "resolving" }
-                : resolved(
-                    nextToken === "own" ? ownConfig(locator, flow) : nextToken,
-                  ),
-            );
-            const resolution = { role, locator, flow, state$ };
-            resolutions.push(resolution);
-            return resolution;
-          },
           createConnection: (
             scope: ObservableScope,
             role: auth.ConnectionRole,

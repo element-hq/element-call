@@ -14,20 +14,12 @@ import {
 // origin than the page
 import E2EEWorker from "livekit-client/e2ee-worker?worker&inline";
 import { type Logger } from "matrix-js-sdk/lib/logger";
-import { type CallMembershipIdentityParts } from "matrix-js-sdk/lib/matrixrtc/EncryptionManager";
 
 import { type MediaQuality } from "../../config";
 import { type PublishRequest } from "../../media-api";
 import { type Behavior } from "../../reactive/Behavior";
 import { type ObservableScope } from "../../reactive/ObservableScope";
-import {
-  type AuthFlow,
-  type ClientGetTokenParts,
-  type ClientOpenIDParts,
-  type ConnectionRole,
-  type SFUConfig,
-  type TransportLocator,
-} from "./auth";
+import { type ConnectionRole, type SFUConfig } from "./auth";
 import { Connection } from "./Connection";
 import { type ConnectionSlots } from "./ConnectionSlots";
 import { buildLiveKitOptions } from "./livekitOptions";
@@ -37,21 +29,8 @@ import {
   videoCaptureOptions,
   videoPublishOptions,
 } from "./publishOptions";
-import {
-  createTransportResolution,
-  type TransportResolution,
-} from "./TransportResolution";
 
 export interface ConnectionFactory {
-  /** Starts fetching the token for a transport. */
-  createResolution(
-    scope: ObservableScope,
-    role: ConnectionRole,
-    locator: TransportLocator,
-    flow: AuthFlow,
-    ownMembershipIdentity: CallMembershipIdentityParts,
-    logger: Logger,
-  ): TransportResolution;
   /** Creates the connection a fetched token leads to; the caller starts it. */
   createConnection(
     scope: ObservableScope,
@@ -63,42 +42,17 @@ export interface ConnectionFactory {
 }
 
 /**
- * Fetches a token per transport and creates a connection per SFU room and
- * identity the tokens lead to, each with a LiveKit room of its own that
- * captures from the devices the host selected.
+ * Creates a connection per SFU room and identity the tokens lead to, each
+ * with a LiveKit room of its own that captures from the devices the host
+ * selected.
  */
 export class LivekitConnectionFactory implements ConnectionFactory {
   public constructor(
-    private readonly client: ClientGetTokenParts & ClientOpenIDParts,
-    private readonly onCsApiMissing: () => void,
-    private readonly roomId: string,
-    private readonly slotId: string,
     private readonly publish: PublishRequest[],
     private readonly audioOutputDeviceId$: Behavior<string | undefined>,
     private readonly keyProvider: BaseKeyProvider | undefined,
     private readonly mediaQuality: MediaQuality | undefined,
   ) {}
-
-  public createResolution(
-    scope: ObservableScope,
-    role: ConnectionRole,
-    locator: TransportLocator,
-    flow: AuthFlow,
-    ownMembershipIdentity: CallMembershipIdentityParts,
-    logger: Logger,
-  ): TransportResolution {
-    return createTransportResolution(scope, {
-      role,
-      locator,
-      flow,
-      client: this.client,
-      ownMembershipIdentity,
-      roomId: this.roomId,
-      slotId: this.slotId,
-      onCsApiMissing: this.onCsApiMissing,
-      logger,
-    });
-  }
 
   public createConnection(
     scope: ObservableScope,

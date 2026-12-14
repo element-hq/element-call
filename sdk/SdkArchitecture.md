@@ -39,10 +39,10 @@ therefore `Element Call → sdk`, never the reverse.
 │  │   crate behind a bridge   │   Transport ───▶│ auth: MSC4195 CS API or   │ │
 │  │ memberships from room     │ delegateDelayed │   JWT service, by shape   │ │
 │  │   state and sticky events │   Leave ───────▶│   and role; delegation    │ │
-│  │ own membership, delayed   │                 │ ConnectionMap: a token per│ │
-│  │   leave, retries          │ mediaKeys$ ────▶│   transport, a LiveKit    │ │
-│  │ discovery of the local    │ mediaFor$ ─────▶│   room per SFU room and   │ │
-│  │   transport (homeserver)  │ ◀─ tracks$,     │   identity they lead to,  │ │
+│  │ own membership, delayed   │                 │ TransportResolutions: a   │ │
+│  │   leave, retries          │ mediaKeys$ ────▶│   token per transport     │ │
+│  │ discovery of the local    │ mediaFor$ ─────▶│ ConnectionMap: a room per │ │
+│  │   transport (homeserver)  │ ◀─ tracks$,     │   SFU room and identity,  │ │
 │  │ membership state machine  │ encryptionError$│   ours published on       │ │
 │  │   (LocalMembership)       │ local.publish,  │ Publisher: local tracks,  │ │
 │  │ transport registry        │   setPublishing▶│   upstream paused until   │ │
@@ -634,14 +634,16 @@ not ours. The backend derives it from the member's user id, and from our own for
 the local transport. A JWT service is reached directly, so members of several
 homeservers advertising the same one share a token request.
 
-The token is fetched first, per transport (`TransportResolution`), and only
-then is a connection made for what the token leads to. Token requests are
+The backend works in two steps. `createTransportResolutions$` maps the
+transports in use to token requests (`TransportResolution`) and is where all
+authentication lives; `createConnectionMap$` takes the requests and makes a
+connection for what each token leads to. Token requests are
 keyed on the flow and what it authenticates against: the `url` plus the server
 name for the client-server API, the service URL for the JWT service.
 Transports with the same key would send the same request, so they share one.
-No request is skipped because of what another token led to. A connection map
-is built per local transport, so whether the API is usable is fixed for the
-life of a map and of every key in it; ruling the API out replaces the map.
+No request is skipped because of what another token led to. Both steps are
+built per local transport, so whether the API is usable is fixed for the life
+of the requests and of every key among them; ruling the API out replaces both.
 
 Connections are keyed on what the token leads to (`resolvedKey`): the SFU url
 it is presented to, as a plain string, and the room (`video.room`) and identity
