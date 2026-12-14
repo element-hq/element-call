@@ -414,8 +414,6 @@ export class Connection {
     }
   }
 
-  // The only caller of `livekitRoom.connect`, and only reached from `start`
-  // once the slot is ours
   private async connectLivekitRoom(url: string, jwt: string): Promise<void> {
     try {
       await this.livekitRoom.connect(url, jwt);
