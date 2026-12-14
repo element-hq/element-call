@@ -13,11 +13,7 @@ import { expect, test, vi } from "vitest";
 
 import { useCallViewKeyboardShortcuts } from "../src/useCallViewKeyboardShortcuts";
 import { type Controls } from "./controls";
-import {
-  type ReactionOption,
-  ReactionSet,
-  ReactionsRowSize,
-} from "./reactions";
+import { ReactionSet, ReactionsRowSize } from "./reactions";
 import { RootElementProvider } from "./RootElementContext";
 
 // Test Explanation:
@@ -35,7 +31,7 @@ interface TestComponentProps {
 const TestComponent: FC<TestComponentProps> = ({
   setAudioEnabled = (): void => {},
   onButtonClick = (): void => {},
-  sendReaction = (reaction: ReactionOption): void => {},
+  sendReaction = (): void => {},
   toggleHandRaised = (): void => {},
   initialModalOpen = false,
 }) => {

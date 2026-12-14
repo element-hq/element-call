@@ -46,7 +46,7 @@ export function StarRatingInput({
                 setRating(index);
                 onChange(index);
               }}
-              required
+              required={required}
             />
             <label
               className={styles.hideElement}

@@ -12,7 +12,6 @@ import { BehaviorSubject } from "rxjs";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { MediaDevicesContext } from "../MediaDevicesContext";
-import { type ReactionOption } from "../reactions";
 import { ReactionsSenderContext } from "../reactions/useReactionsSender";
 import inCallViewStyles from "../room/InCallView.module.css";
 import { constant } from "../state/Behavior";
@@ -120,10 +119,10 @@ function CallFooterStoryWrapper({
           value={{
             supportsReactions: false,
             toggleRaisedHand: async () => Promise.resolve(),
-            sendReaction: async (reaction: ReactionOption) => Promise.resolve(),
+            sendReaction: async () => Promise.resolve(),
           }}
         >
-          <CallFooter vm={vm} />
+          <CallFooter vm={vm}>{children}</CallFooter>
         </ReactionsSenderContext>
       </div>
     </MediaDevicesContext>
