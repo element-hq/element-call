@@ -147,7 +147,7 @@ describe("createLivekitLocalMedia", () => {
     const { media, connectionMap$ } = setup();
     const { connection, state$ } = fakeConnection({ state: "waitingForSlot" });
     connectionMap$.next(mapOf(connection));
-    expect(media.connectionState$.value).toBe(MediaConnectionState.Connecting);
+    expect(media.connectionState$.value).toBe(MediaConnectionState.Preparing);
 
     const error = new MatrixRTCError("refused");
     state$.next({ state: "error", error });

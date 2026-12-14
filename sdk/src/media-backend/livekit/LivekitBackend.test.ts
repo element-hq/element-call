@@ -138,9 +138,9 @@ describe("toMediaConnectionState", () => {
     expect(toMediaConnectionState({ state: "initialized" })).toBe(
       MediaConnectionState.Initialized,
     );
-    // Held back behind a connection that is closing is still on its way
+    // Not yet connecting: the room reports Disconnected until it does
     expect(toMediaConnectionState({ state: "waitingForSlot" })).toBe(
-      MediaConnectionState.Connecting,
+      MediaConnectionState.Preparing,
     );
     expect(
       toMediaConnectionState({
@@ -390,9 +390,7 @@ describe("createLivekitBackend", () => {
     await expect(b.prepareLocalTransport(exampleTransport)).resolves.toEqual({
       canDelegateDelayedLeave: false,
     });
-    expect(b.local.connectionState$.value).toBe(
-      MediaConnectionState.Connecting,
-    );
+    expect(b.local.connectionState$.value).toBe(MediaConnectionState.Preparing);
   });
 
   it("fails the preparation with the error of the publisher's token request", async () => {

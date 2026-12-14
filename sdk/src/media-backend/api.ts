@@ -35,7 +35,7 @@ import { type ObservableScope } from "../reactive/ObservableScope";
 export enum MediaConnectionState {
   /** No connection attempt yet, or no connection at all. */
   Initialized = "initialized",
-  /** Fetching whatever the connection needs first; the SFU token for LiveKit. */
+  /** Before the connect: fetching the SFU token for LiveKit, or waiting for a connection it replaces to close. */
   Preparing = "preparing",
   Connecting = "connecting",
   Connected = "connected",

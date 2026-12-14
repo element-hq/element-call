@@ -27,7 +27,7 @@ export function toMediaConnectionState(
     case "initialized":
       return MediaConnectionState.Initialized;
     case "waitingForSlot":
-      return MediaConnectionState.Connecting;
+      return MediaConnectionState.Preparing;
     case "authenticated":
       return livekitStates[state.livekitState];
     case "error":
