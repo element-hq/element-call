@@ -183,6 +183,25 @@ describe("InCallView", () => {
     });
   });
 
+  describe("the camera shortcut in low bandwidth mode", () => {
+    it("says why the camera stays off, as the camera button does", async () => {
+      const user = userEvent.setup();
+      const { container, vm } = createInCallView();
+      act(() => vm.setLowBandwidth(true));
+
+      await user.keyboard("v");
+
+      const explanation =
+        "You can't turn on your camera while Low bandwidth mode is on. To turn it off, select Cancel on the Low bandwidth mode banner, or use Video settings.";
+      const regions = [
+        ...container.querySelectorAll('[aria-live="polite"]'),
+      ].map((region) => region.textContent);
+      expect(regions).toContain(explanation);
+      // Said by the call, not by a tooltip that focus is not on
+      expect(document.querySelector('[role="tooltip"]')).toBeNull();
+    });
+  });
+
   describe("audioOutputSwitcher", () => {
     it("is visible and can be clicked", async () => {
       const user = userEvent.setup();

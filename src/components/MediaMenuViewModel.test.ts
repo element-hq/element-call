@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { backgroundEffect as backgroundEffectSetting } from "../settings/settings";
 import { type BackgroundEffectsState } from "../state/BackgroundEffects";
-import { constant } from "../state/Behavior";
+import { type Behavior, constant } from "../state/Behavior";
 import type { DeviceLabel } from "../state/MediaDevices";
 import { shippedBackgrounds } from "../tracks/backgroundEffectCatalog";
 import type * as BackgroundImages from "../tracks/backgroundImages";
@@ -97,11 +97,13 @@ function cameraMenu({
   disableSwitcher = false,
   pipeline$ = constant({ supported, processor: undefined }),
   camera$ = constant(null),
+  lowBandwidthMode$ = constant(false),
 }: {
   supported?: boolean;
   disableSwitcher?: boolean;
   pipeline$?: Observable<BackgroundEffectsState>;
   camera$?: Observable<LocalVideoMediaTrack | null>;
+  lowBandwidthMode$?: Behavior<boolean>;
 } = {}): MediaMenuViewModel {
   return createCameraMenuViewModel(
     testScope(),
@@ -110,6 +112,7 @@ function cameraMenu({
     constant(disableSwitcher),
     pipeline$,
     camera$,
+    lowBandwidthMode$,
   );
 }
 

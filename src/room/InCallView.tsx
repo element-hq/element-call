@@ -112,6 +112,7 @@ import { Toast } from "../Toast.tsx";
 import { useBackgroundEffectsState$ } from "../tracks/BackgroundEffectsContext";
 import { MemberAudioRenderer } from "../tracks/MemberAudioRenderer.tsx";
 import { HeaderStyle, useUrlParams } from "../UrlParams";
+import { useAnnouncement } from "../useAnnouncement";
 import { useBehavior } from "../useBehavior.ts";
 import { useCallViewKeyboardShortcuts } from "../useCallViewKeyboardShortcuts";
 import { useMergedRefs } from "../useMergedRefs";
@@ -312,6 +313,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
       scope,
       vm,
       props.muteStates,
+      vm.lowBandwidth$,
       mediaDevices,
       backgroundEffectsState$,
       `${props.client.getUserId()}:${props.client.getDeviceId()}`,
@@ -408,10 +410,20 @@ export const InCallView: FC<InCallViewProps> = ({
   const toggleAudio = useBehavior(muteStates.audio.toggle$);
   const toggleVideo = useBehavior(muteStates.video.toggle$);
   const setAudioEnabled = useBehavior(muteStates.audio.setEnabled$);
+  const cameraMenuVm = useBehavior(footerVm.cameraMenuVm$);
+  const cameraUnavailable = useBehavior(cameraMenuVm.unavailableReason$);
+  const [liveRegion, announce] = useAnnouncement();
+  // The shortcut does what the camera button does: says why, and nothing else
+  const explainCameraUnavailable = useCallback(
+    () => announce(t("low_bandwidth_mode.camera_unavailable")),
+    [announce, t],
+  );
 
   useCallViewKeyboardShortcuts(
     toggleAudio,
-    toggleVideo,
+    cameraUnavailable === "lowBandwidthMode"
+      ? explainCameraUnavailable
+      : toggleVideo,
     setAudioEnabled,
     (reaction) => void sendReaction(reaction),
     () => void toggleRaisedHand(),
@@ -787,6 +799,7 @@ export const InCallView: FC<InCallViewProps> = ({
       <CallEventAudioRenderer vm={vm} muted={muteAllAudio} />
       <ReactionsAudioRenderer vm={vm} muted={muteAllAudio} />
       <RingingAudioRenderer vm={ringingVm} muted={muteAllAudio} />
+      {liveRegion}
       {reconnectingToast}
       {screenShareToast}
       {earpieceOverlay}

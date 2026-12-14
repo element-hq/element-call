@@ -9,6 +9,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useState, type FC, type JSX, type ReactNode } from "react";
 import { fn, userEvent, waitFor, within, expect } from "storybook/test";
 
+import { expectExplainsUnavailable } from "../button/expectExplainsUnavailable";
 import { MediaDevicesContext } from "../MediaDevicesContext";
 import { RootElementProvider } from "../RootElementContext";
 import { MediaDevices } from "../state/MediaDevices";
@@ -218,6 +219,31 @@ export const VideoMute: Story = {
     ],
     selectedOption: "1",
     selfPreview: <SelfPreview track={null} />,
+  },
+};
+
+/** Held off by Low bandwidth mode: the mute half says why, the menu still opens. */
+export const VideoUnavailableInLowBandwidthMode: Story = {
+  args: {
+    ...VideoMute.args,
+    onMuteClick: fn(),
+    onSelect: fn(),
+    unavailable: {
+      description:
+        "You can't turn on your camera while Low bandwidth mode is on. To turn it off, select Cancel on the Low bandwidth mode banner, or use Video settings.",
+    },
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expectExplainsUnavailable(
+      canvas.getByTestId("incall_videomute"),
+      args.unavailable!.description,
+      args.onMuteClick!,
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Camera" }));
+    await expect(
+      await within(document.body).findByRole("menu"),
+    ).toBeInTheDocument();
   },
 };
 
