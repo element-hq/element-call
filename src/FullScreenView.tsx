@@ -5,18 +5,18 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type FC, type ReactElement, type ReactNode, useEffect } from "react";
-import classNames from "classnames";
-import { useTranslation } from "react-i18next";
 import * as Sentry from "@sentry/react";
-import { logger } from "matrix-js-sdk/lib/logger";
 import { ErrorSolidIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
+import classNames from "classnames";
+import { logger } from "matrix-js-sdk/lib/logger";
+import { type FC, type ReactElement, type ReactNode, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 
-import { Header, HeaderLogo, LeftNav, RightNav } from "./Header";
-import styles from "./FullScreenView.module.css";
-import { useUrlParams } from "./UrlParams";
-import { RichError } from "./RichError";
 import { ErrorView } from "./ErrorView";
+import styles from "./FullScreenView.module.css";
+import { Header, HeaderLogo, LeftNav, RightNav } from "./Header";
+import { RichError } from "./RichError";
+import { useUrlParams } from "./UrlParams";
 
 interface FullScreenViewProps {
   className?: string;

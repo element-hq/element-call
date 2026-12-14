@@ -5,8 +5,6 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type ConnectionError } from "livekit-client";
-import { UnsupportedStickyEventsEndpointError } from "matrix-js-sdk";
 import {
   ErrorCode as RTCErrorCode,
   FailToGetOpenIdToken as RTCFailToGetOpenIdToken,
@@ -20,6 +18,8 @@ import {
   PeerConnectionTimeoutError as RTCPeerConnectionTimeoutError,
   SFURoomCreationRestrictedError as RTCSFURoomCreationRestrictedError,
 } from "@element-hq/matrixrtc-sdk";
+import { type ConnectionError } from "livekit-client";
+import { UnsupportedStickyEventsEndpointError } from "matrix-js-sdk";
 
 import { i18n, i18nKey } from "./i18n";
 

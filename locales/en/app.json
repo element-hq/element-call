@@ -74,14 +74,14 @@
       "label": "Custom transport JSON",
       "reset": "Reset overwrite",
       "save": "Save",
-      "saving": "Saving..."
+      "saving": "Saving…"
     },
     "debug_tile_layout_label": "Debug tile layout",
     "device_id": "Device ID: {{id}}",
     "duplicate_tiles_label": "Number of additional tile copies per participant",
     "environment_variables": "Environment variables",
     "hostname": "Hostname: {{hostname}}",
-    "livekit_server_info": "LiveKit Server Info",
+    "livekit_server_info": "LiveKit server info",
     "livekit_sfu": "LiveKit SFU: {{url}}",
     "matrix_id": "Matrix ID: {{id}}",
     "matrixRTCMode": {
@@ -90,7 +90,7 @@
         "label": "Compatibility: state events & multi SFU"
       },
       "Matrix_2_0": {
-        "description": "Compatible only with homservers supporting sticky events and all EC clients v0.17.0 or later",
+        "description": "Compatible only with homeservers supporting sticky events and all EC clients v0.17.0 or later",
         "label": "Matrix 2.0: sticky events & multi SFU"
       },
       "title": "MatrixRTC mode"
@@ -117,21 +117,21 @@
     "generic": "Something went wrong",
     "generic_description": "Submitting debug logs will help us track down the problem.",
     "insufficient_capacity": "Insufficient capacity",
-    "insufficient_capacity_description": "The server has reached its maximum capacity and you cannot join the call at this time. Try again later, or contact your server admin if the problem persists.",
+    "insufficient_capacity_description": "The server has reached its maximum capacity and you cannot join the call at this time. Try again later, or contact your account provider if the problem persists.",
     "livekit_connection_error": "Failed to connect to Livekit server",
     "livekit_connection_error_description": "An error occurred while connecting to the Livekit server (<1>Reason:</1> <2>{{ reason }}</2>).",
-    "matrix_rtc_transport_missing": "The server is not configured to work with {{brand}} and no other call participant provides a usable transport. Please contact your server admin (Domain: {{domain}}, Error Code: {{ errorCode }}).",
+    "matrix_rtc_transport_missing": "The server is not configured to work with {{brand}} and no other call participant provides a usable transport. Please contact your account provider (Domain: {{domain}}, Error Code: {{ errorCode }}).",
     "no_matrix_2_authorization_service": "The authorization service for your media server (SFU) is out of date.",
     "open_elsewhere": "Opened in another tab",
     "open_elsewhere_description": "{{brand}} has been opened in another tab. If that doesn't sound right, try reloading the page.",
     "peer_connection_timeout": "Connection timeout",
-    "peer_connection_timeout_description": "Connection to the media server timed out. Try switching to a different network or disabling your VPN. If the problem persists, see our <0>troubleshooting guide</0> or contact your server administrator.",
+    "peer_connection_timeout_description": "Connection to the media server timed out. Try switching to a different network or disabling your VPN. If the problem persists, see our <0>troubleshooting guide</0> or contact your account provider.",
     "room_creation_restricted": "Failed to create call",
-    "room_creation_restricted_description": "Call creation might be restricted to authorized users only. Try again later, or contact your server admin if the problem persists.",
+    "room_creation_restricted_description": "Call creation might be restricted to authorized users only. Try again later, or contact your account provider if the problem persists.",
     "screen_share_failed": "Could not start screen sharing",
     "sticky_events_required": "Homeserver does not support Matrix 2.0 calls",
     "sticky_events_required_description": "This deployment is configured to use Matrix 2.0 call mode, but the homeserver does not advertise support for sticky events (MSC4354). Ask your server admin to upgrade, or switch the deployment to a compatible mode.",
-    "unexpected_ec_error": "An unexpected error occurred (<0>Error Code:</0> <1>{{ errorCode }}</1>). Please contact your server admin."
+    "unexpected_ec_error": "An unexpected error occurred (<0>Error Code:</0> <1>{{ errorCode }}</1>). Please contact your account provider."
   },
   "group_call_loader": {
     "banned_body": "You have been banned from the room.",
@@ -143,8 +143,8 @@
     "reason": "Reason: {{reason}}"
   },
   "handset": {
-    "overlay_back_button": "Back to Speaker Mode",
-    "overlay_title": "Handset Mode"
+    "overlay_back_button": "Back to speaker mode",
+    "overlay_title": "Handset mode"
   },
   "hangup_button_label": "End call",
   "header_label": "Element Call Home",
@@ -167,7 +167,7 @@
     "leave_button": "Back to recents",
     "waiting_for_invite": "Request sent! Waiting for permission to join…"
   },
-  "log_in": "Log In",
+  "log_in": "Log in",
   "logging_in": "Logging in…",
   "login_auth_links": "<0>Create an account</0> Or <2>Access as a guest</2>",
   "login_auth_links_prompt": "Not registered yet?",
@@ -273,7 +273,7 @@
       "reactions_play_sound_label": "Play reaction sounds",
       "reactions_show_description": "Show an animation when anyone sends a reaction.",
       "reactions_show_label": "Show reactions",
-      "show_hand_raised_timer_description": "Show a timer when a participant raises their hand",
+      "show_hand_raised_timer_description": "Show a timer when a participant raises their hand.",
       "show_hand_raised_timer_label": "Show hand raise duration"
     },
     "resolution_label": "Resolution",
@@ -289,7 +289,7 @@
   "switch_camera": "Switch camera",
   "technical_details": "Technical details",
   "unauthenticated_view_body": "Not registered yet? <2>Create an account</2>",
-  "unauthenticated_view_login_button": "Login to your account",
+  "unauthenticated_view_login_button": "Log in to your account",
   "unauthenticated_view_ssla_caption": "By clicking \"Go\", you agree to our <2>Software and Services License Agreement (SSLA)</2>",
   "unmute_microphone_button_label": "Unmute microphone",
   "version": "{{productName}} version: {{version}}",
@@ -297,13 +297,13 @@
     "always_show": "Always show",
     "call_ended": "Call ended",
     "calling": "Calling…",
-    "camera_starting": "Video loading...",
+    "camera_starting": "Video loading…",
     "collapse": "Collapse",
     "expand": "Expand",
     "mute_for_me": "Mute for me",
     "muted_for_me": "Muted for me",
     "screen_share_volume": "Screen share volume",
     "volume": "Volume",
-    "waiting_for_media": "Waiting for media..."
+    "waiting_for_media": "Waiting for media…"
   }
 }

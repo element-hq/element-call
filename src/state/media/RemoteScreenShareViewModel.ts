@@ -13,12 +13,12 @@ import {
 } from "@element-hq/matrixrtc-sdk";
 import { map } from "rxjs";
 
+import { createVolumeControls, type VolumeControls } from "../VolumeControls";
 import {
   type BaseScreenShareInputs,
   type BaseScreenShareViewModel,
   createBaseScreenShare,
 } from "./ScreenShareViewModel";
-import { createVolumeControls, type VolumeControls } from "../VolumeControls";
 
 export interface RemoteScreenShareViewModel
   extends BaseScreenShareViewModel, VolumeControls {

@@ -45,14 +45,14 @@ import {
 import { delegateDelayedLeave, type TransportLocator } from "./auth";
 import { type Connection } from "./Connection";
 import {
+  LivekitConnectionFactory,
+  ResolvedConnection,
+} from "./ConnectionFactory";
+import {
   ConnectionMap,
   createConnectionMap$,
   type TransportLocatorWithCsSupport,
 } from "./ConnectionMap";
-import {
-  LivekitConnectionFactory,
-  ResolvedConnection,
-} from "./ConnectionFactory";
 import { toMediaConnectionState } from "./connectionState";
 import { createDataChannel$ } from "./DataChannel";
 import { createKeyProvider } from "./KeyProvider";

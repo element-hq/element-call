@@ -6,14 +6,14 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { render } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { Button } from "@vector-im/compound-web";
 import { type FC, useState } from "react";
 import { expect, test, vi } from "vitest";
-import { Button } from "@vector-im/compound-web";
-import userEvent from "@testing-library/user-event";
 
 import { useCallViewKeyboardShortcuts } from "../src/useCallViewKeyboardShortcuts";
-import { ReactionSet, ReactionsRowSize } from "./reactions";
 import { type Controls } from "./controls";
+import { ReactionSet, ReactionsRowSize } from "./reactions";
 import { RootElementProvider } from "./RootElementContext";
 
 // Test Explanation:

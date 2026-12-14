@@ -5,11 +5,9 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type FC, type JSX, type Ref, useMemo } from "react";
 import classNames from "classnames";
+import { type FC, type JSX, type Ref, useMemo } from "react";
 
-import LogoMark from "../icons/LogoMark.svg?react";
-import LogoType from "../icons/LogoType.svg?react";
 import {
   EndCallButton,
   ShareScreenButton,
@@ -18,14 +16,16 @@ import {
   LoudspeakerButton,
   type ReactionData,
 } from "../button";
-import styles from "./CallFooter.module.css";
+import LogoMark from "../icons/LogoMark.svg?react";
+import LogoType from "../icons/LogoType.svg?react";
+import { LayoutSwitch } from "../room/LayoutSwitch";
 import { type Behavior } from "../state/Behavior";
+import { type LayoutSwitchViewModel } from "../state/LayoutSwitchViewModel";
 import { type ViewModel } from "../state/ViewModel";
 import { useBehavior } from "../useBehavior";
-import { type LayoutSwitchViewModel } from "../state/LayoutSwitchViewModel";
-import { LayoutSwitch } from "../room/LayoutSwitch";
-import { type MediaMenuViewModel } from "./MediaMenuViewModel";
+import styles from "./CallFooter.module.css";
 import { MediaMenuButton } from "./MediaMenuButton";
+import { type MediaMenuViewModel } from "./MediaMenuViewModel";
 
 export interface AudioOutputSwitcher {
   targetOutput: string;

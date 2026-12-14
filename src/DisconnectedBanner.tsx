@@ -9,8 +9,8 @@ import classNames from "classnames";
 import { type FC, type HTMLAttributes, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
-import styles from "./DisconnectedBanner.module.css";
 import { type ValidClientState, useClientState } from "./ClientContext";
+import styles from "./DisconnectedBanner.module.css";
 
 interface Props extends HTMLAttributes<HTMLElement> {
   children?: ReactNode;

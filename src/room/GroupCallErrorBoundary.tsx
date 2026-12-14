@@ -7,6 +7,15 @@ Please see LICENSE in the repository root for full details.
 
 import { ErrorBoundary, type FallbackRender } from "@sentry/react";
 import {
+  ErrorSolidIcon,
+  HostIcon,
+  OfflineIcon,
+  WebBrowserIcon,
+} from "@vector-im/compound-design-tokens/assets/web/icons";
+import { Button } from "@vector-im/compound-web";
+import { MatrixError } from "matrix-js-sdk";
+import { logger } from "matrix-js-sdk/lib/logger";
+import {
   type ComponentType,
   type FC,
   type ReactElement,
@@ -15,16 +24,10 @@ import {
   useCallback,
 } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import {
-  ErrorSolidIcon,
-  HostIcon,
-  OfflineIcon,
-  WebBrowserIcon,
-} from "@vector-im/compound-design-tokens/assets/web/icons";
-import { Button } from "@vector-im/compound-web";
-import { logger } from "matrix-js-sdk/lib/logger";
-import { MatrixError } from "matrix-js-sdk";
 
+import styles from "../ErrorView.module.css";
+import { ErrorView } from "../ErrorView.tsx";
+import { FullScreenView } from "../FullScreenView.tsx";
 import {
   ConnectionLostError,
   ElementCallError,
@@ -32,9 +35,6 @@ import {
   ErrorCode,
   UnknownCallError,
 } from "../utils/errors.ts";
-import { FullScreenView } from "../FullScreenView.tsx";
-import { ErrorView } from "../ErrorView.tsx";
-import styles from "../ErrorView.module.css";
 
 export type CallErrorRecoveryAction = "reconnect"; // | "retry" ;
 

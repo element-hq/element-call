@@ -6,6 +6,7 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { createClient, type MatrixClient } from "matrix-js-sdk";
+
 import type { createCallMatrixBackend } from "../src/CallMatrixBackend";
 import { adoptingHostErrors } from "./hostErrors";
 

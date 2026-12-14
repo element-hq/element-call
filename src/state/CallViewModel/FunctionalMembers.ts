@@ -5,6 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { type Behavior, type ObservableScope } from "@element-hq/matrixrtc-sdk";
 import {
   EventTimeline,
   type MatrixEvent,
@@ -13,7 +14,6 @@ import {
   UNSTABLE_ELEMENT_FUNCTIONAL_USERS,
 } from "matrix-js-sdk";
 import { filter, fromEvent, map } from "rxjs";
-import { type Behavior, type ObservableScope } from "@element-hq/matrixrtc-sdk";
 
 /**
  * The user IDs that the room marks as functional members (bots and other

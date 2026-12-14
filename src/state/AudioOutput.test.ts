@@ -5,13 +5,13 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { afterEach, beforeEach, describe, vi, it } from "vitest";
 import * as ComponentsCore from "@livekit/components-core";
+import { afterEach, beforeEach, describe, vi, it } from "vitest";
 
-import { ObservableScope } from "./ObservableScope";
-import { AudioOutput } from "./MediaDevices";
 import { audioOutput as audioOutputSetting } from "../settings/settings";
 import { withTestScheduler } from "../utils/test";
+import { AudioOutput } from "./MediaDevices";
+import { ObservableScope } from "./ObservableScope";
 
 const BT_SPEAKER = {
   deviceId: "f9fc8f5f94578fe3abd89e086c1e78c08477aa564dd9e917950f0e7ebb37a6a2",

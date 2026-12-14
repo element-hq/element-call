@@ -7,10 +7,10 @@ Please see LICENSE in the repository root for full details.
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
-import { useUrlParams } from "./UrlParams";
-import { usePortalElement, useRootElement } from "./RootElementContext";
-import { platform } from "./Platform";
 import { useHostBridge } from "./HostBridge";
+import { platform } from "./Platform";
+import { usePortalElement, useRootElement } from "./RootElementContext";
+import { useUrlParams } from "./UrlParams";
 
 export const useTheme = (): void => {
   const rootElement = useRootElement();

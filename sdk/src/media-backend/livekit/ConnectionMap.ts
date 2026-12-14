@@ -12,12 +12,12 @@ import { type CallMembershipIdentityParts } from "matrix-js-sdk/lib/matrixrtc/En
 import { combineLatest, map, of, switchMap, tap } from "rxjs";
 
 import { type Behavior } from "../../reactive/Behavior";
+import { generateItemsWithEpoch } from "../../reactive/observable";
 import {
   Epoch,
   mapEpoch,
   type ObservableScope,
 } from "../../reactive/ObservableScope";
-import { generateItemsWithEpoch } from "../../reactive/observable";
 import { chooseAuthFlow, type TransportLocator } from "./auth";
 import { type Connection } from "./Connection";
 import { type ConnectionFactory } from "./ConnectionFactory";

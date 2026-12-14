@@ -27,6 +27,8 @@ import {
 import { defaultSessionTimings, MatrixRTCMode } from "./config";
 import { E2eeType } from "./encryption";
 import { MatrixRTCError } from "./errors";
+import { transportId } from "./matrixrtc/Transports";
+import { type MemberMedia } from "./media-api";
 import {
   type DataPacket,
   type MediaBackend,
@@ -34,11 +36,9 @@ import {
   MediaConnectionState,
   type MediaKey,
 } from "./media-backend/api";
-import { type MemberMedia } from "./media-api";
 import { constant } from "./reactive/Behavior";
 import { ObservableScope } from "./reactive/ObservableScope";
 import { createRTCParticipation } from "./RTCParticipation";
-import { transportId } from "./matrixrtc/Transports";
 import {
   flushPromises,
   mockEmitter,

@@ -5,20 +5,20 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { fn, userEvent, waitFor, within, expect } from "storybook/test";
-import { useEffect, useState, type FC, type JSX, type ReactNode } from "react";
-
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { MediaMuteAndSwitchButton } from "./MediaMuteAndSwitchButton";
-import styles from "./MediaMuteAndSwitchButton.module.css";
-import { type BackgroundEffectGridItem } from "./BackgroundEffectGrid";
-import { SelfPreview } from "./SelfPreview";
-import { shippedBackgrounds } from "../tracks/backgroundEffectCatalog";
-import meterStyles from "./MicrophoneLevelMeter.module.css";
+import { useEffect, useState, type FC, type JSX, type ReactNode } from "react";
+import { fn, userEvent, waitFor, within, expect } from "storybook/test";
+
 import { MediaDevicesContext } from "../MediaDevicesContext";
 import { RootElementProvider } from "../RootElementContext";
 import { MediaDevices } from "../state/MediaDevices";
 import { globalScope } from "../state/ObservableScope";
+import { shippedBackgrounds } from "../tracks/backgroundEffectCatalog";
+import { type BackgroundEffectGridItem } from "./BackgroundEffectGrid";
+import { MediaMuteAndSwitchButton } from "./MediaMuteAndSwitchButton";
+import styles from "./MediaMuteAndSwitchButton.module.css";
+import meterStyles from "./MicrophoneLevelMeter.module.css";
+import { SelfPreview } from "./SelfPreview";
 
 const mediaDevices = new MediaDevices(globalScope, {
   controlledAudioDevices: false,

@@ -5,17 +5,17 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { useEffect, useMemo, useRef, type FC, type ReactNode } from "react";
-import useMeasure from "react-use-measure";
 import { constant, type LocalVideoMediaTrack } from "@element-hq/matrixrtc-sdk";
 import classNames from "classnames";
+import { useEffect, useMemo, useRef, type FC, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
+import useMeasure from "react-use-measure";
 
-import { TileAvatar } from "../tile/TileAvatar";
-import styles from "./VideoPreview.module.css";
 import { type EncryptionSystem } from "../e2ee/sharedKeyManagement";
 import videoPlaceholder from "../graphics/video-placeholder.gif";
+import { TileAvatar } from "../tile/TileAvatar";
 import { useBehavior } from "../useBehavior";
+import styles from "./VideoPreview.module.css";
 
 const noFacingMode = constant(undefined);
 

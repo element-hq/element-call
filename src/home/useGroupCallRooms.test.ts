@@ -16,8 +16,8 @@ import {
 } from "matrix-js-sdk";
 import { describe, expect, test } from "vitest";
 
-import { useGroupCallRooms } from "./useGroupCallRooms";
 import { mockMatrixRoom } from "../utils/test";
+import { useGroupCallRooms } from "./useGroupCallRooms";
 
 describe("useGroupCallRooms", () => {
   test("lists a joined room with legacy call member state", () => {

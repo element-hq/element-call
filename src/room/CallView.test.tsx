@@ -9,6 +9,18 @@ Please see LICENSE in the repository root for full details.
 // changed (it no longer manages the connection to the same extent), so they may
 // need extra work to adapt.
 
+import { render, waitFor, screen, act } from "@testing-library/react";
+import userEvent, {
+  PointerEventsCheckLevel,
+} from "@testing-library/user-event";
+import { TooltipProvider } from "@vector-im/compound-web";
+import { Room as LivekitRoom } from "livekit-client";
+import { type MatrixClient, JoinRule } from "matrix-js-sdk";
+import { type MatrixRTCSession } from "matrix-js-sdk/lib/matrixrtc";
+import { type RelationsContainer } from "matrix-js-sdk/lib/models/relations-container";
+import { useState } from "react";
+import { BrowserRouter } from "react-router-dom";
+import { Subject } from "rxjs";
 import {
   beforeEach,
   expect,
@@ -18,22 +30,26 @@ import {
   vi,
   vitest,
 } from "vitest";
-import { render, waitFor, screen, act } from "@testing-library/react";
-import { type MatrixClient, JoinRule } from "matrix-js-sdk";
-import { type MatrixRTCSession } from "matrix-js-sdk/lib/matrixrtc";
-import { BrowserRouter } from "react-router-dom";
-import userEvent, {
-  PointerEventsCheckLevel,
-} from "@testing-library/user-event";
-import { type RelationsContainer } from "matrix-js-sdk/lib/models/relations-container";
-import { useState } from "react";
-import { TooltipProvider } from "@vector-im/compound-web";
-import { Subject } from "rxjs";
-import { Room as LivekitRoom } from "livekit-client";
 
+import { type CallMatrixBackend } from "../CallMatrixBackend";
+import {
+  type HostBridge,
+  HostBridgeProvider,
+  type HostRequest,
+  nullHostBridge,
+} from "../HostBridge";
+import { MediaDevicesContext } from "../MediaDevicesContext";
 import { prefetchSounds } from "../soundUtils";
+import { constant } from "../state/Behavior";
+import {
+  BackgroundEffectsProvider,
+  createAppBackgroundEffects,
+} from "../tracks/BackgroundEffectsContext";
 import { useAudioContext } from "../useAudioContext";
-import { ActiveCall } from "./InCallView";
+import {
+  ConnectionLostError,
+  MatrixRTCTransportMissingError,
+} from "../utils/errors";
 import {
   flushPromises,
   mockEmitter,
@@ -44,25 +60,9 @@ import {
   MockRTCSession,
   testScope,
 } from "../utils/test";
-import { CallView } from "./CallView";
-import { type CallMatrixBackend } from "../CallMatrixBackend";
-import {
-  type HostBridge,
-  HostBridgeProvider,
-  type HostRequest,
-  nullHostBridge,
-} from "../HostBridge";
 import { type JoinCallData } from "../widget";
-import {
-  ConnectionLostError,
-  MatrixRTCTransportMissingError,
-} from "../utils/errors";
-import {
-  BackgroundEffectsProvider,
-  createAppBackgroundEffects,
-} from "../tracks/BackgroundEffectsContext";
-import { MediaDevicesContext } from "../MediaDevicesContext";
-import { constant } from "../state/Behavior";
+import { CallView } from "./CallView";
+import { ActiveCall } from "./InCallView";
 
 vi.mock("../soundUtils");
 vi.mock("../useAudioContext");

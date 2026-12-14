@@ -5,19 +5,19 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { type MatrixClient } from "matrix-js-sdk";
 import { TooltipProvider } from "@vector-im/compound-web";
+import { type MatrixClient } from "matrix-js-sdk";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { SettingsModal } from "./SettingsModal";
-import { backgroundEffect } from "./settings";
 import { MediaDevicesContext } from "../MediaDevicesContext";
 import { type BackgroundEffectsState } from "../state/BackgroundEffects";
-import { mockMediaDevices } from "../utils/test";
 import { constant } from "../state/Behavior";
 import { type MediaDevices } from "../state/MediaDevices";
+import { mockMediaDevices } from "../utils/test";
+import { backgroundEffect } from "./settings";
+import { SettingsModal } from "./SettingsModal";
 
 vi.mock("../tracks/BackgroundEffectsContext", () => ({
   useBackgroundEffects: (): BackgroundEffectsState => ({

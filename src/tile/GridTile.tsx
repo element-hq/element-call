@@ -5,19 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import {
-  type ComponentProps,
-  type FC,
-  type ReactNode,
-  type Ref,
-  useCallback,
-  useRef,
-  useState,
-  useMemo,
-} from "react";
 import { type animated } from "@react-spring/web";
-import classNames from "classnames";
-import { useTranslation } from "react-i18next";
 import {
   MicOnSolidIcon,
   MicOffSolidIcon,
@@ -37,21 +25,33 @@ import {
   Menu,
   Text,
 } from "@vector-im/compound-web";
+import classNames from "classnames";
+import { type Transport } from "matrix-js-sdk/lib/matrixrtc";
+import {
+  type ComponentProps,
+  type FC,
+  type ReactNode,
+  type Ref,
+  useCallback,
+  useRef,
+  useState,
+  useMemo,
+} from "react";
+import { useTranslation } from "react-i18next";
 
-import styles from "./GridTile.module.css";
-import { Slider } from "../Slider";
-import { MediaView } from "./MediaView";
-import { useLatest } from "../useLatest";
-import { type GridTileViewModel } from "../state/TileViewModel";
-import { useMergedRefs } from "../useMergedRefs";
 import { useReactionsSender } from "../reactions/useReactionsSender";
-import { useBehavior } from "../useBehavior";
+import { Slider } from "../Slider";
 import { type LocalUserMediaViewModel } from "../state/media/LocalUserMediaViewModel";
 import { type RemoteUserMediaViewModel } from "../state/media/RemoteUserMediaViewModel";
-import { type UserMediaViewModel } from "../state/media/UserMediaViewModel";
 import { type RingingMediaViewModel } from "../state/media/RingingMediaViewModel";
+import { type UserMediaViewModel } from "../state/media/UserMediaViewModel";
+import { type GridTileViewModel } from "../state/TileViewModel";
+import { useBehavior } from "../useBehavior";
+import { useLatest } from "../useLatest";
+import { useMergedRefs } from "../useMergedRefs";
+import styles from "./GridTile.module.css";
+import { MediaView } from "./MediaView";
 import { RingingStatus } from "./RingingStatus";
-import { type Transport } from "matrix-js-sdk/lib/matrixrtc";
 
 interface TileProps {
   ref?: Ref<HTMLDivElement>;

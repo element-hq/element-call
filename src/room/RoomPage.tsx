@@ -6,6 +6,9 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { UnknownSolidIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
+import { type MatrixError } from "matrix-js-sdk";
+import { logger } from "matrix-js-sdk/lib/logger";
 import {
   type FC,
   useEffect,
@@ -14,27 +17,24 @@ import {
   type ReactNode,
   useRef,
 } from "react";
-import { type MatrixError } from "matrix-js-sdk";
-import { logger } from "matrix-js-sdk/lib/logger";
 import { Trans, useTranslation } from "react-i18next";
-import { UnknownSolidIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 
-import { useClientLegacy } from "../ClientContext";
-import { ErrorPage, FullScreenView, LoadingPage } from "../FullScreenView";
-import { RoomAuthView } from "./RoomAuthView";
-import { CallView } from "./CallView";
-import { useRoomIdentifier, useUrlParams } from "../UrlParams";
 import { useRegisterPasswordlessUser } from "../auth/useRegisterPasswordlessUser";
+import { Link } from "../button/Link";
+import { createCallMatrixBackend } from "../CallMatrixBackend";
+import { useClientLegacy } from "../ClientContext";
+import { ErrorView } from "../ErrorView";
+import { ErrorPage, FullScreenView, LoadingPage } from "../FullScreenView";
 import { HomePage } from "../home/HomePage";
-import { CallTerminatedMessage, useLoadGroupCall } from "./useLoadGroupCall";
-import { KnockLobbyView } from "./KnockLobbyView";
 import { useProfile } from "../profile/useProfile";
 import { useOptInAnalytics } from "../settings/settings";
-import { Link } from "../button/Link";
-import { ErrorView } from "../ErrorView";
+import { useRoomIdentifier, useUrlParams } from "../UrlParams";
 import { usePageTitle } from "../usePageTitle";
+import { CallView } from "./CallView";
+import { KnockLobbyView } from "./KnockLobbyView";
+import { RoomAuthView } from "./RoomAuthView";
+import { CallTerminatedMessage, useLoadGroupCall } from "./useLoadGroupCall";
 import { useRoomName } from "./useRoomName";
-import { createCallMatrixBackend } from "../CallMatrixBackend";
 
 export const RoomPage: FC = (): ReactNode => {
   const urlParams = useUrlParams();

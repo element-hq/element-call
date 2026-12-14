@@ -5,15 +5,15 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type FC, type JSX, type ReactNode } from "react";
-import { type MatrixClient, type RoomSummary } from "matrix-js-sdk";
-import { useTranslation } from "react-i18next";
 import { CheckIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
+import { type MatrixClient, type RoomSummary } from "matrix-js-sdk";
+import { type FC, type JSX, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
-import { LobbyView } from "./LobbyView";
 import { E2eeType } from "../e2ee/e2eeType";
 import { useMuteStates } from "../state/useMuteStates";
 import { useLocalMedia } from "../useLocalMedia";
+import { LobbyView } from "./LobbyView";
 
 interface Props {
   client: MatrixClient;

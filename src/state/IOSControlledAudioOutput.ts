@@ -6,18 +6,17 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { logger as rootLogger } from "matrix-js-sdk/lib/logger";
-import { combineLatest, merge, startWith, Subject, tap } from "rxjs";
-
 import {
   RTC_CALL_INTENT_AUDIO,
   type RTCCallIntent,
 } from "matrix-js-sdk/lib/matrixrtc";
+import { combineLatest, merge, startWith, Subject, tap } from "rxjs";
+
 import {
   availableOutputDevices$ as controlledAvailableOutputDevices$,
   outputDevice$ as controlledOutputSelection$,
 } from "../controls.ts";
 import type { Behavior } from "./Behavior.ts";
-import type { ObservableScope } from "./ObservableScope.ts";
 import {
   type AudioOutputDeviceLabel,
   availableRawDevices$,
@@ -25,6 +24,7 @@ import {
   type MediaDevice,
   type SelectedAudioOutputDevice,
 } from "./MediaDevices.ts";
+import type { ObservableScope } from "./ObservableScope.ts";
 
 // This hardcoded id is used in EX ios! It can only be changed in coordination with
 // the ios swift team.

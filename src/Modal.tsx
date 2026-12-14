@@ -5,8 +5,6 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type FC, type ReactNode, useCallback } from "react";
-import { useTranslation } from "react-i18next";
 import {
   Root as DialogRoot,
   Portal as DialogPortal,
@@ -15,16 +13,18 @@ import {
   Title as DialogTitle,
   Close as DialogClose,
 } from "@radix-ui/react-dialog";
-import { Drawer } from "vaul";
 import { VisuallyHidden } from "@radix-ui/react-visually-hidden";
 import { CloseIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
-import classNames from "classnames";
 import { Heading, Glass } from "@vector-im/compound-web";
+import classNames from "classnames";
+import { type FC, type ReactNode, useCallback } from "react";
+import { useTranslation } from "react-i18next";
+import { Drawer } from "vaul";
 
 import styles from "./Modal.module.css";
 import overlayStyles from "./Overlay.module.css";
-import { useMediaQuery } from "./useMediaQuery";
 import { useRootElement } from "./RootElementContext";
+import { useMediaQuery } from "./useMediaQuery";
 
 export interface Props {
   title: string;

@@ -5,14 +5,14 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { describe, expect, it, test } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { axe } from "vitest-axe";
 import { TooltipProvider } from "@vector-im/compound-web";
 import { type ComponentProps } from "react";
+import { describe, expect, it, test } from "vitest";
+import { axe } from "vitest-axe";
 
-import { MediaView } from "./MediaView";
 import { mockVideoTrack } from "../utils/test";
+import { MediaView } from "./MediaView";
 
 describe("MediaView", () => {
   const track = mockVideoTrack({ source: "camera" });
@@ -71,7 +71,7 @@ describe("MediaView", () => {
   describe("waitingForMedia", () => {
     test("defaults to false", () => {
       render(<MediaView {...baseProps} />);
-      expect(screen.queryAllByText("Waiting for media...").length).toBe(0);
+      expect(screen.queryAllByText("Waiting for media…").length).toBe(0);
     });
     test("shows and is accessible", async () => {
       const { container } = render(
@@ -80,7 +80,7 @@ describe("MediaView", () => {
         </TooltipProvider>,
       );
       expect(await axe(container)).toHaveNoViolations();
-      expect(screen.getByText("Waiting for media...")).toBeVisible();
+      expect(screen.getByText("Waiting for media…")).toBeVisible();
     });
   });
 

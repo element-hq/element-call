@@ -5,19 +5,19 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { afterEach, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { type MatrixClient } from "matrix-js-sdk";
 import { type FC, type PropsWithChildren } from "react";
+import { afterEach, expect, test, vi } from "vitest";
 
-import { ClientContextProvider } from "./ClientContext";
 import { Avatar } from "./Avatar";
-import { mockMatrixRoomMember, mockRtcMembership } from "./utils/test";
+import { ClientContextProvider } from "./ClientContext";
 import {
   type HostBridge,
   HostBridgeProvider,
   nullHostBridge,
 } from "./HostBridge";
+import { mockMatrixRoomMember, mockRtcMembership } from "./utils/test";
 
 const TestComponent: FC<
   PropsWithChildren<{
@@ -175,4 +175,16 @@ test("should download media through the host when it offers to", async () => {
   );
 
   expect(downloadMedia).toBeCalledWith(expectedMXCUrl);
+});
+
+test("displays an avatar from a blob: URL", () => {
+  const blobUrl =
+    "blob:https://example.org/40a5fb5a-d56d-4a33-b4e2-0acf6a8e5f64";
+  render(
+    <TestComponent client={{} as unknown as MatrixClient}>
+      <Avatar id="@alice:example.org" name="Alice" size={96} src={blobUrl} />
+    </TestComponent>,
+  );
+  // blob: URL should be used directly as the image src
+  expect(screen.getByRole("img").querySelector("img")!.src).toBe(blobUrl);
 });

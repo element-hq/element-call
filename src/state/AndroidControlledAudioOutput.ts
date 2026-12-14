@@ -6,6 +6,10 @@ Please see LICENSE in the repository root for full details.
 */
 import { logger as rootLogger } from "matrix-js-sdk/lib/logger";
 import {
+  RTC_CALL_INTENT_AUDIO,
+  type RTCCallIntent,
+} from "matrix-js-sdk/lib/matrixrtc";
+import {
   distinctUntilChanged,
   map,
   merge,
@@ -16,18 +20,14 @@ import {
   tap,
 } from "rxjs";
 
+import { type Controls, type OutputDevice } from "../controls.ts";
+import { type Behavior } from "./Behavior.ts";
 import {
   type AudioOutputDeviceLabel,
   type MediaDevice,
   type SelectedAudioOutputDevice,
 } from "./MediaDevices.ts";
 import type { ObservableScope } from "./ObservableScope.ts";
-import {
-  RTC_CALL_INTENT_AUDIO,
-  type RTCCallIntent,
-} from "matrix-js-sdk/lib/matrixrtc";
-import { type Controls, type OutputDevice } from "../controls.ts";
-import { type Behavior } from "./Behavior.ts";
 
 type ControllerState = {
   /**

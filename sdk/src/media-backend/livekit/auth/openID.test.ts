@@ -5,6 +5,9 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import fetchMock from "fetch-mock";
+import { MatrixError } from "matrix-js-sdk";
+import { logger } from "matrix-js-sdk/lib/logger";
 import {
   beforeEach,
   afterEach,
@@ -14,18 +17,15 @@ import {
   type MockedObject,
   vitest,
 } from "vitest";
-import fetchMock from "fetch-mock";
-import { MatrixError } from "matrix-js-sdk";
-import { logger } from "matrix-js-sdk/lib/logger";
 
+import { FailToGetOpenIdToken } from "../../../errors";
+import { ownMemberMock } from "../../../utils/test";
+import { testJWTToken } from "../../../utils/test-fixtures";
 import {
   getSFUConfig,
   type GetSFUConfigParams,
   type ClientOpenIDParts,
 } from "./openID";
-import { testJWTToken } from "../../../utils/test-fixtures";
-import { ownMemberMock } from "../../../utils/test";
-import { FailToGetOpenIdToken } from "../../../errors";
 
 const serviceUrl = "https://sfu.example.org";
 

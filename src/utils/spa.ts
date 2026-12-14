@@ -8,10 +8,10 @@ Please see LICENSE in the repository root for full details.
 import { type ICreateClientOpts, MatrixError } from "matrix-js-sdk";
 import { logger } from "matrix-js-sdk/lib/logger";
 
-import { Config } from "../config/Config";
-import { fallbackICEServerAllowed } from "./matrix";
-import { initClient } from "./initClient";
 import type { InitResult, Session } from "../ClientContext";
+import { Config } from "../config/Config";
+import { initClient } from "./initClient";
+import { fallbackICEServerAllowed } from "./matrix";
 
 export async function initSPA(
   loadSession: () => Session | undefined,

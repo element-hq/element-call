@@ -5,8 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { create } from "storybook/theming";
 import { addons } from "storybook/manager-api";
+import { create } from "storybook/theming";
 
 addons.setConfig({
   theme: create({

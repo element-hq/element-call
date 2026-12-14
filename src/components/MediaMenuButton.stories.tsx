@@ -5,16 +5,16 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { expect, fn, userEvent, within } from "storybook/test";
-import { type JSX, type ReactNode } from "react";
-
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { MediaMenuButton } from "./MediaMenuButton";
-import { type MediaMenuSnapshot } from "./MediaMenuViewModel";
-import { useStaticViewModel } from "../state/ViewModel";
+import { type JSX, type ReactNode } from "react";
+import { expect, fn, userEvent, within } from "storybook/test";
+
 import { MediaDevicesContext } from "../MediaDevicesContext";
 import { MediaDevices } from "../state/MediaDevices";
 import { globalScope } from "../state/ObservableScope";
+import { useStaticViewModel } from "../state/ViewModel";
+import { MediaMenuButton } from "./MediaMenuButton";
+import { type MediaMenuSnapshot } from "./MediaMenuViewModel";
 
 const mediaDevices = new MediaDevices(globalScope, {
   controlledAudioDevices: false,

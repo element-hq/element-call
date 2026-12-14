@@ -5,10 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type ComponentProps, type FC } from "react";
 import { Button } from "@vector-im/compound-web";
-
+import { type ComponentProps, type FC } from "react";
 import type { LinkProps } from "react-router-dom";
+
 import { useLink } from "./Link";
 
 type Props = Omit<ComponentProps<typeof Button<"a">>, "as" | "href"> & {

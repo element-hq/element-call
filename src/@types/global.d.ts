@@ -5,9 +5,9 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import type { DurationFormat as PolyfillDurationFormat } from "@formatjs/intl-durationformat";
 import { type setLogLevel as setLKLogLevel } from "livekit-client";
 
-import type { DurationFormat as PolyfillDurationFormat } from "@formatjs/intl-durationformat";
 import { type Controls } from "../controls";
 
 declare global {

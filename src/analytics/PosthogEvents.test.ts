@@ -5,6 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { logger } from "matrix-js-sdk/lib/logger";
+import { type Statistics } from "matrix-js-sdk/lib/matrixrtc";
 import {
   expect,
   describe,
@@ -14,16 +16,14 @@ import {
   beforeAll,
   afterAll,
 } from "vitest";
-import { logger } from "matrix-js-sdk/lib/logger";
-import { type Statistics } from "matrix-js-sdk/lib/matrixrtc";
 
+import { mockConfig } from "../utils/test";
 import { PosthogAnalytics } from "./PosthogAnalytics";
 import {
   CallEndedTracker,
   CallReconnectingTracker,
   type CallReconnectingReason,
 } from "./PosthogEvents";
-import { mockConfig } from "../utils/test";
 
 const defaultCounters = {
   roomEventEncryptionKeysSent: 10,

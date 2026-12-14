@@ -5,14 +5,7 @@ Copyright 2026 Element Creations Ltd.
 SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
-import { type ComponentPropsWithoutRef, type FC } from "react";
-import classNames from "classnames";
-import { useTranslation } from "react-i18next";
-import {
-  Button as CpdButton,
-  IconButton,
-  Tooltip,
-} from "@vector-im/compound-web";
+
 import {
   MicOnSolidIcon,
   MicOffSolidIcon,
@@ -29,10 +22,18 @@ import {
   GridIcon,
   SpotlightViewIcon,
 } from "@vector-im/compound-design-tokens/assets/web/icons";
+import {
+  Button as CpdButton,
+  IconButton,
+  Tooltip,
+} from "@vector-im/compound-web";
+import classNames from "classnames";
+import { type ComponentPropsWithoutRef, type FC } from "react";
+import { useTranslation } from "react-i18next";
 
-import styles from "./Button.module.css";
 import { platform } from "../Platform";
 import { type LayoutMode } from "../state/LayoutSwitchViewModel";
+import styles from "./Button.module.css";
 
 interface MicButtonProps extends ComponentPropsWithoutRef<"button"> {
   enabled: boolean;

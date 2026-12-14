@@ -5,7 +5,6 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { afterEach, expect, test, vi } from "vitest";
 import {
   ClientEvent,
   ConnectionError,
@@ -13,6 +12,7 @@ import {
   type MatrixClient,
   SyncState,
 } from "matrix-js-sdk";
+import { afterEach, expect, test, vi } from "vitest";
 
 import { createComponentLocalJsClient } from "./componentLocalJsClient";
 

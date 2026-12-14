@@ -5,8 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { describe, expect, onTestFinished, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { ConnectionError } from "livekit-client";
+import { MatrixError } from "matrix-js-sdk";
 import {
   type FC,
   type ReactElement,
@@ -14,15 +16,14 @@ import {
   useCallback,
   useState,
 } from "react";
-import { LeaveToHomeProvider } from "../LeaveToHomeContext";
-import userEvent from "@testing-library/user-event";
-import { ConnectionError } from "livekit-client";
-import { MatrixError } from "matrix-js-sdk";
+import { describe, expect, onTestFinished, test, vi } from "vitest";
 
 import {
-  type CallErrorRecoveryAction,
-  GroupCallErrorBoundary,
-} from "./GroupCallErrorBoundary.tsx";
+  type HostBridge,
+  HostBridgeProvider,
+  nullHostBridge,
+} from "../HostBridge.ts";
+import { LeaveToHomeProvider } from "../LeaveToHomeContext";
 import {
   ConnectionLostError,
   E2EENotSupportedError,
@@ -37,10 +38,9 @@ import {
 } from "../utils/errors.ts";
 import { mockConfig } from "../utils/test.ts";
 import {
-  type HostBridge,
-  HostBridgeProvider,
-  nullHostBridge,
-} from "../HostBridge.ts";
+  type CallErrorRecoveryAction,
+  GroupCallErrorBoundary,
+} from "./GroupCallErrorBoundary.tsx";
 
 // Somewhere to go home to, so that the error pages offer the way
 const leaveToHome = vi.fn();
@@ -65,7 +65,7 @@ test.each([
     error: new InsufficientCapacityError(),
     expectedTitle: "Insufficient capacity",
     expectedDescription:
-      "The server has reached its maximum capacity and you cannot join the call at this time. Try again later, or contact your server admin if the problem persists.",
+      "The server has reached its maximum capacity and you cannot join the call at this time. Try again later, or contact your account provider if the problem persists.",
   },
   {
     error: new StickyEventsRequiredError(),

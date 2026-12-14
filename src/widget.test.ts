@@ -5,12 +5,12 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { describe, expect, vi, it, beforeEach } from "vitest";
 import { createRoomWidgetClient } from "matrix-js-sdk";
+import { describe, expect, vi, it, beforeEach } from "vitest";
 
+import { Config } from "./config/Config";
 import { getUrlParams } from "./UrlParams";
 import { initializeWidget } from "./widget";
-import { Config } from "./config/Config";
 
 vi.mock("matrix-js-sdk", { spy: true });
 const createRoomWidgetClientSpy = vi.mocked(createRoomWidgetClient);

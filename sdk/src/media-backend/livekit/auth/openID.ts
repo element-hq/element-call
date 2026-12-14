@@ -11,8 +11,8 @@ import {
   type MatrixClient,
   parseErrorResponse,
 } from "matrix-js-sdk";
-import { type CallMembershipIdentityParts } from "matrix-js-sdk/lib/matrixrtc/EncryptionManager";
 import { type Logger } from "matrix-js-sdk/lib/logger";
+import { type CallMembershipIdentityParts } from "matrix-js-sdk/lib/matrixrtc/EncryptionManager";
 
 import { FailToGetOpenIdToken } from "../../../errors";
 import { doNetworkOperationWithRetry } from "../../../utils/network";

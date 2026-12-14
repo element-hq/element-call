@@ -5,8 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { describe, expect, it } from "vitest";
 import { VideoPresets, type VideoPreset } from "livekit-client";
+import { describe, expect, it } from "vitest";
 
 import { cameraCaptureResolution } from "../../config";
 import { buildLiveKitOptions } from "./livekitOptions";

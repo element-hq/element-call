@@ -5,19 +5,19 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { Link } from "react-router-dom";
+import { CloseIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
+import { IconButton, Text } from "@vector-im/compound-web";
+import classNames from "classnames";
 import { type RoomMember, type Room, type MatrixClient } from "matrix-js-sdk";
 import { type FC, useCallback, type MouseEvent, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { IconButton, Text } from "@vector-im/compound-web";
-import { CloseIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
-import classNames from "classnames";
+import { Link } from "react-router-dom";
 
 import { Avatar, Size } from "../Avatar";
-import styles from "./CallList.module.css";
-import { getRelativeRoomUrl } from "../utils/matrix";
-import { type GroupCallRoom } from "./useGroupCallRooms";
 import { useRoomEncryptionSystem } from "../e2ee/sharedKeyManagement";
+import { getRelativeRoomUrl } from "../utils/matrix";
+import styles from "./CallList.module.css";
+import { type GroupCallRoom } from "./useGroupCallRooms";
 
 interface CallListProps {
   rooms: GroupCallRoom[];

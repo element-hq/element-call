@@ -5,19 +5,19 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { combineLatest, map, type Observable } from "rxjs";
 import { type LocalVideoMediaTrack } from "@element-hq/matrixrtc-sdk";
+import { combineLatest, map, type Observable } from "rxjs";
 
-import { type CallViewModel } from "../state/CallViewModel/CallViewModel";
-import { type BackgroundEffectsState } from "../state/BackgroundEffects";
-import { type MediaDevices } from "../state/MediaDevices";
+import { platform } from "../Platform";
 import { debugTileLayout as debugTileLayoutSetting } from "../settings/settings";
+import { type BackgroundEffectsState } from "../state/BackgroundEffects";
 import { type Behavior, constant } from "../state/Behavior";
-import type { ObservableScope } from "../state/ObservableScope";
+import { type CallViewModel } from "../state/CallViewModel/CallViewModel";
+import { type MediaDevices } from "../state/MediaDevices";
 import { type MuteStates } from "../state/MuteStates";
+import type { ObservableScope } from "../state/ObservableScope";
 import { createStaticViewModel, type ViewModel } from "../state/ViewModel";
 import { HeaderStyle } from "../UrlParams";
-import { platform } from "../Platform";
 import { type FooterSnapshot } from "./CallFooter";
 import {
   createAudioMenuViewModel,

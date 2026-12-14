@@ -6,6 +6,8 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { render } from "@testing-library/react";
+import { TooltipProvider } from "@vector-im/compound-web";
+import { act, type ReactNode } from "react";
 import {
   afterAll,
   afterEach,
@@ -17,19 +19,15 @@ import {
   type MockedFunction,
   type Mock,
 } from "vitest";
-import { TooltipProvider } from "@vector-im/compound-web";
-import { act, type ReactNode } from "react";
 
-import { ReactionsAudioRenderer } from "./ReactionAudioRenderer";
+import { GenericReaction, ReactionSet } from "../reactions";
 import {
   playReactionsSound as playReactionsSoundSetting,
   soundEffectVolume as soundEffectVolumeSetting,
 } from "../settings/settings";
-import { useAudioContext } from "../useAudioContext";
-import { GenericReaction, ReactionSet } from "../reactions";
 import { prefetchSounds } from "../soundUtils";
 import { type CallViewModel } from "../state/CallViewModel/CallViewModel";
-import { getBasicCallViewModelEnvironment } from "../utils/test-viewmodel";
+import { useAudioContext } from "../useAudioContext";
 import {
   alice,
   aliceRtcMember,
@@ -37,7 +35,9 @@ import {
   local,
   localRtcMember,
 } from "../utils/test-fixtures";
+import { getBasicCallViewModelEnvironment } from "../utils/test-viewmodel";
 import { initializeWidget } from "../widget";
+import { ReactionsAudioRenderer } from "./ReactionAudioRenderer";
 initializeWidget();
 
 function TestComponent({ vm }: { vm: CallViewModel }): ReactNode {

@@ -5,21 +5,21 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type TFunction } from "i18next";
-import { type FC, useState } from "react";
-import { useTranslation } from "react-i18next";
-import { Toast, VisualList, VisualListItem } from "@vector-im/compound-web";
 import {
   CloseIcon,
   InfoSolidIcon,
 } from "@vector-im/compound-design-tokens/assets/web/icons";
+import { Toast, VisualList, VisualListItem } from "@vector-im/compound-web";
+import { type TFunction } from "i18next";
+import { type FC, useState } from "react";
+import { useTranslation } from "react-i18next";
 
+import { Popover } from "./Popover";
+import styles from "./ServiceInterruptions.module.css";
 import {
   type Service,
   type ServiceInterruptionsViewModel,
 } from "./state/ServiceInterruptionsViewModel";
-import { Popover } from "./Popover";
-import styles from "./ServiceInterruptions.module.css";
 import { useBehavior } from "./useBehavior";
 
 export interface ServiceInterruptionsProps {

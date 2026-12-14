@@ -5,12 +5,12 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { test, expect } from "vitest";
 import {
   RTC_CALL_INTENT_AUDIO,
   RTC_CALL_INTENT_VIDEO,
   type RTCCallIntent,
 } from "matrix-js-sdk/lib/matrixrtc";
+import { test, expect } from "vitest";
 
 import { calculateInitialMuteState } from "./initialMuteState";
 

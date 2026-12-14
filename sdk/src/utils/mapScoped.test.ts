@@ -5,8 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { describe, expect, it, vi } from "vitest";
 import { BehaviorSubject } from "rxjs";
+import { describe, expect, it, vi } from "vitest";
 
 import { ObservableScope } from "../reactive/ObservableScope";
 import { mapScoped } from "./mapScoped";

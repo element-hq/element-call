@@ -6,12 +6,11 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { render } from "@testing-library/react";
-import { expect, test, afterEach } from "vitest";
 import { act } from "react";
+import { expect, test, afterEach } from "vitest";
 
-import { showReactions } from "../settings/settings";
-import { ReactionsOverlay } from "./ReactionsOverlay";
 import { ReactionSet } from "../reactions";
+import { showReactions } from "../settings/settings";
 import {
   local,
   alice,
@@ -20,6 +19,7 @@ import {
 } from "../utils/test-fixtures";
 import { getBasicCallViewModelEnvironment } from "../utils/test-viewmodel";
 import { initializeWidget } from "../widget";
+import { ReactionsOverlay } from "./ReactionsOverlay";
 initializeWidget();
 
 afterEach(() => {

@@ -5,6 +5,9 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { render, screen, waitFor } from "@testing-library/react";
+import { type MatrixClient } from "matrix-js-sdk/lib/client";
+import { useState, type ReactElement } from "react";
 import {
   expect,
   describe,
@@ -14,16 +17,13 @@ import {
   afterEach,
   type Mock,
 } from "vitest";
-import { useState, type ReactElement } from "react";
-import { render, screen, waitFor } from "@testing-library/react";
-import { type MatrixClient } from "matrix-js-sdk/lib/client";
 
-import { useSubmitRageshake, getRageshakeSubmitUrl } from "./submit-rageshake";
 import { ClientContextProvider } from "../ClientContext";
+import { DEFAULT_CONFIG } from "../config/ConfigOptions";
 import { getUrlParams } from "../UrlParams";
 import { mockConfig } from "../utils/test";
-import { DEFAULT_CONFIG } from "../config/ConfigOptions";
 import { advancedCamera, advancedScreenShare } from "./settings";
+import { useSubmitRageshake, getRageshakeSubmitUrl } from "./submit-rageshake";
 
 vi.mock("../UrlParams", () => ({ getUrlParams: vi.fn() }));
 

@@ -7,8 +7,8 @@ Please see LICENSE in the repository root for full details.
 
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
-import { createUserAndRoom, resizeContainer, startHarness } from "./harness.ts";
 import { installFakeDevices } from "../utils/fake-devices.ts";
+import { createUserAndRoom, resizeContainer, startHarness } from "./harness.ts";
 
 /**
  * The device menu with Element Call as a component in a host page, where the

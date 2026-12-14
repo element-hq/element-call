@@ -24,21 +24,11 @@ import {
   type Track,
   type TrackPublication,
 } from "livekit-client";
-import { type UnstableLivekitTransport } from "matrix-js-sdk/lib/matrixrtc";
-import { BehaviorSubject } from "rxjs";
 import { type Logger } from "matrix-js-sdk/lib/logger";
+import { type UnstableLivekitTransport } from "matrix-js-sdk/lib/matrixrtc";
 import { type CallMembershipIdentityParts } from "matrix-js-sdk/lib/matrixrtc/EncryptionManager";
+import { BehaviorSubject } from "rxjs";
 
-import {
-  type ClientGetTokenParts,
-  type ClientOpenIDParts,
-  type AuthFlow,
-  type ConnectionRole,
-  getSFUConfig,
-  type SFUConfig,
-} from "./auth";
-import { type Behavior } from "../../reactive/Behavior";
-import { type ObservableScope } from "../../reactive/ObservableScope";
 import {
   MatrixRTCError,
   InsufficientCapacityError,
@@ -48,6 +38,16 @@ import {
   SFURoomCreationRestrictedError,
   UnknownRTCError,
 } from "../../errors";
+import { type Behavior } from "../../reactive/Behavior";
+import { type ObservableScope } from "../../reactive/ObservableScope";
+import {
+  type ClientGetTokenParts,
+  type ClientOpenIDParts,
+  type AuthFlow,
+  type ConnectionRole,
+  getSFUConfig,
+  type SFUConfig,
+} from "./auth";
 
 export interface ConnectionOpts {
   /** The identity parts to use on this connection */

@@ -26,9 +26,9 @@ import {
   type HostBridge,
   type HostRequest,
 } from "../src/HostBridge";
-import { type JoinCallData } from "../src/widget";
 import { useInitial } from "../src/useInitial";
 import { useLatest } from "../src/useLatest";
+import { type JoinCallData } from "../src/widget";
 
 /**
  * What Element Call tells the application hosting it as a component.

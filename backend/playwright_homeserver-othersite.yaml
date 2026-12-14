@@ -95,5 +95,6 @@ rc_registration:
 
 matrix_rtc:
   transports:
-    - type: livekit
+    - type: m.livekit
+      url: wss://matrix-rtc.othersite.m.localhost/livekit/sfu
       livekit_service_url: https://matrix-rtc.othersite.m.localhost/livekit/jwt

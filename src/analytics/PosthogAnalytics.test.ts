@@ -5,6 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { type MatrixClient } from "matrix-js-sdk";
+import posthog, { type CaptureResult } from "posthog-js";
 import {
   expect,
   describe,
@@ -14,17 +16,15 @@ import {
   beforeAll,
   afterAll,
 } from "vitest";
-import posthog, { type CaptureResult } from "posthog-js";
-import { type MatrixClient } from "matrix-js-sdk";
 
+import { analyticsConfigFromEnvironment } from "../initializer";
+import { optInAnalytics } from "../settings/settings";
+import { mockConfig } from "../utils/test";
 import {
   Anonymity,
   santizeSensitiveData,
   PosthogAnalytics,
 } from "./PosthogAnalytics";
-import { mockConfig } from "../utils/test";
-import { analyticsConfigFromEnvironment } from "../initializer";
-import { optInAnalytics } from "../settings/settings";
 
 describe("PosthogAnalytics", () => {
   describe("enablement", () => {

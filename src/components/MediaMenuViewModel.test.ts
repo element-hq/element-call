@@ -5,26 +5,14 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { BehaviorSubject, type Observable } from "rxjs";
 import { type LocalVideoMediaTrack } from "@element-hq/matrixrtc-sdk";
+import { BehaviorSubject, type Observable } from "rxjs";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  flushPromises,
-  testScope,
-  mockMuteStates,
-  mockMediaDevices,
-  mockVideoTrack,
-} from "../utils/test";
-import { constant } from "../state/Behavior";
-import { type BackgroundEffectsState } from "../state/BackgroundEffects";
-import type { DeviceLabel } from "../state/MediaDevices";
-import {
-  createAudioMenuViewModel,
-  createCameraMenuViewModel,
-  type MediaMenuViewModel,
-} from "./MediaMenuViewModel";
 import { backgroundEffect as backgroundEffectSetting } from "../settings/settings";
+import { type BackgroundEffectsState } from "../state/BackgroundEffects";
+import { constant } from "../state/Behavior";
+import type { DeviceLabel } from "../state/MediaDevices";
 import { shippedBackgrounds } from "../tracks/backgroundEffectCatalog";
 import type * as BackgroundImages from "../tracks/backgroundImages";
 import {
@@ -33,6 +21,18 @@ import {
   maxAddedBackgrounds,
   UnusableImage,
 } from "../tracks/backgroundImages";
+import {
+  flushPromises,
+  testScope,
+  mockMuteStates,
+  mockMediaDevices,
+  mockVideoTrack,
+} from "../utils/test";
+import {
+  createAudioMenuViewModel,
+  createCameraMenuViewModel,
+  type MediaMenuViewModel,
+} from "./MediaMenuViewModel";
 
 const modernRouteMock = vi.hoisted(() => vi.fn(() => true));
 vi.mock("@livekit/track-processors", () => ({

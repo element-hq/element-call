@@ -5,6 +5,13 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { codecovVitePlugin } from "@codecov/vite-plugin";
+import babel from "@rolldown/plugin-babel";
+import { sentryVitePlugin } from "@sentry/vite-plugin";
+import react, { reactCompilerPreset } from "@vitejs/plugin-react";
+import { realpathSync } from "fs";
+import * as fs from "node:fs";
+import { fileURLToPath } from "node:url";
 import {
   loadEnv,
   type Plugin,
@@ -13,18 +20,10 @@ import {
   type ConfigEnv,
   type UserConfig,
 } from "vite";
-import svgrPlugin from "vite-plugin-svgr";
 import { createHtmlPlugin } from "vite-plugin-html";
-
-import { codecovVitePlugin } from "@codecov/vite-plugin";
-import { sentryVitePlugin } from "@sentry/vite-plugin";
 import { nodePolyfills } from "vite-plugin-node-polyfills";
+import svgrPlugin from "vite-plugin-svgr";
 import wasm from "vite-plugin-wasm";
-import babel from "@rolldown/plugin-babel";
-import react, { reactCompilerPreset } from "@vitejs/plugin-react";
-import { realpathSync } from "fs";
-import * as fs from "node:fs";
-import { fileURLToPath } from "node:url";
 
 export const vitePluginsConfig = ({
   mode,

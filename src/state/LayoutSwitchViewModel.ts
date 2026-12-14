@@ -14,8 +14,8 @@ import {
   switchAll,
 } from "rxjs";
 
-import { type WindowMode } from "./layout-types.ts";
 import { constant, type Behavior } from "./Behavior.ts";
+import { type WindowMode } from "./layout-types.ts";
 import { type ObservableScope } from "./ObservableScope.ts";
 
 export type LayoutMode = "spotlight" | "grid";

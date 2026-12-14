@@ -9,15 +9,15 @@ import { type CallMembership } from "matrix-js-sdk/lib/matrixrtc";
 import { deepCompare } from "matrix-js-sdk/lib/utils";
 import { distinctUntilChanged, map } from "rxjs";
 
-import { type Behavior } from "../reactive/Behavior";
-import { type ObservableScope } from "../reactive/ObservableScope";
-import { type createMatrixMemberMetadata$ } from "./MatrixMemberMetadata";
 import {
   type LocalRTCMember,
   type RemoteRTCMember,
   type RTCMember,
 } from "../api";
 import { type LocalMemberMedia, type MemberMedia } from "../media-api";
+import { type Behavior } from "../reactive/Behavior";
+import { type ObservableScope } from "../reactive/ObservableScope";
+import { type createMatrixMemberMetadata$ } from "./MatrixMemberMetadata";
 import { type TransportRegistry } from "./Transports";
 
 /** What every member is built from, besides its own membership. */

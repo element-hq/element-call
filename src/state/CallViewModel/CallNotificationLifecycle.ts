@@ -5,6 +5,16 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { type Behavior, type ObservableScope } from "@element-hq/matrixrtc-sdk";
+import {
+  type EventTimelineSetHandlerMap,
+  EventType,
+  type MatrixEvent,
+  type Room as MatrixRoom,
+  RoomEvent,
+  RoomStickyEventsEvent,
+} from "matrix-js-sdk";
+import { logger as rootLogger } from "matrix-js-sdk/lib/logger";
 import {
   type IRTCNotificationContent,
   type MatrixRTCSession,
@@ -13,6 +23,7 @@ import {
   type RTCCallIntent,
   toStableCallIntent,
 } from "matrix-js-sdk/lib/matrixrtc";
+import { type RoomStickyEventsMap } from "matrix-js-sdk/lib/models/room-sticky-events";
 import {
   defer,
   filter,
@@ -31,18 +42,6 @@ import {
   take,
   mergeMap,
 } from "rxjs";
-import {
-  type EventTimelineSetHandlerMap,
-  EventType,
-  type MatrixEvent,
-  type Room as MatrixRoom,
-  RoomEvent,
-  RoomStickyEventsEvent,
-} from "matrix-js-sdk";
-import { type RoomStickyEventsMap } from "matrix-js-sdk/lib/models/room-sticky-events";
-import { logger as rootLogger } from "matrix-js-sdk/lib/logger";
-
-import { type Behavior, type ObservableScope } from "@element-hq/matrixrtc-sdk";
 
 export type AutoLeaveReason = "allOthersLeft" | "timeout" | "decline";
 

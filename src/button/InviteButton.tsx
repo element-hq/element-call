@@ -5,10 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type ComponentPropsWithoutRef, type FC } from "react";
-import { Button } from "@vector-im/compound-web";
-import { useTranslation } from "react-i18next";
 import { UserAddIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
+import { Button } from "@vector-im/compound-web";
+import { type ComponentPropsWithoutRef, type FC } from "react";
+import { useTranslation } from "react-i18next";
 
 export const InviteButton: FC<
   Omit<ComponentPropsWithoutRef<"button">, "children">

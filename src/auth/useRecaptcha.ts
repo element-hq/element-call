@@ -5,10 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { useEffect, useCallback, useRef, useState } from "react";
-import { secureRandomString } from "matrix-js-sdk/lib/randomstring";
-import { useTranslation } from "react-i18next";
 import { logger } from "matrix-js-sdk/lib/logger";
+import { secureRandomString } from "matrix-js-sdk/lib/randomstring";
+import { useEffect, useCallback, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
 
 import { translatedError } from "../TranslatedError";
 declare global {

@@ -5,11 +5,12 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { expect, onTestFinished, test, vi } from "vitest";
 import { constant } from "@element-hq/matrixrtc-sdk";
 import { waitFor } from "@testing-library/dom";
 import { BehaviorSubject } from "rxjs";
+import { expect, onTestFinished, test, vi } from "vitest";
 
+import { showConnectionStats } from "../../settings/settings";
 import {
   mockAudioTrack,
   mockLocalMedia,
@@ -21,7 +22,6 @@ import {
   mockVideoTrack,
   withTestScheduler,
 } from "../../utils/test";
-import { showConnectionStats } from "../../settings/settings";
 import { EncryptionStatus } from "./MemberMediaViewModel";
 
 const platformMock = vi.hoisted(() => vi.fn(() => "desktop"));

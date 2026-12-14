@@ -5,15 +5,15 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type FC, type ReactElement, type ReactNode } from "react";
 import { Popover as BUIPopover } from "@base-ui/react/popover";
+import { CloseIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
+import { Heading, IconButton } from "@vector-im/compound-web";
+import classNames from "classnames";
+import { type FC, type ReactElement, type ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 
 import styles from "./Popover.module.css";
-import { Heading, IconButton } from "@vector-im/compound-web";
-import { CloseIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
-import classNames from "classnames";
 import { useRootElement } from "./RootElementContext";
-import { useTranslation } from "react-i18next";
 
 export interface PopoverProps {
   /**

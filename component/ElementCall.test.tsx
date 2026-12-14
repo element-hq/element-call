@@ -5,9 +5,9 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { type MatrixClient, type Room } from "matrix-js-sdk";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { mockEmitter, mockMatrixRoom } from "../src/utils/test";
 import { ElementCall } from "./index";

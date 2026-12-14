@@ -6,8 +6,9 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { test, expect } from "vitest";
-import { shallowEquals } from "./object";
+
 import { shallowEquals as arrayShallowEquals } from "./array";
+import { shallowEquals } from "./object";
 
 interface Thing {
   type: string;

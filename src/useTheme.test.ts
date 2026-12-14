@@ -18,16 +18,16 @@ import {
   vi,
 } from "vitest";
 
-import { useTheme } from "./useTheme";
-import { PortalElementProvider } from "./RootElementContext";
-import { platform } from "./Platform";
-import { useUrlParams } from "./UrlParams";
 import {
   type HostBridge,
   HostBridgeProvider,
   type HostRequest,
   nullHostBridge,
 } from "./HostBridge";
+import { platform } from "./Platform";
+import { PortalElementProvider } from "./RootElementContext";
+import { useUrlParams } from "./UrlParams";
+import { useTheme } from "./useTheme";
 
 vi.mock("./UrlParams", () => ({ useUrlParams: vi.fn() }));
 

@@ -5,8 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { useEffect } from "react";
 import { createLocalMedia, type LocalMedia } from "@element-hq/matrixrtc-sdk";
+import { useEffect } from "react";
 
 import { Config } from "./config/Config";
 import { useInitial } from "./useInitial";

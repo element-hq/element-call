@@ -7,12 +7,12 @@ Please see LICENSE in the repository root for full details.
 
 import { useEffect, useState } from "react";
 
+import { useHostBridge } from "../HostBridge";
+import { useMediaDevices } from "../MediaDevicesContext";
+import { useUrlParams } from "../UrlParams";
+import { calculateInitialMuteState } from "./initialMuteState";
 import { MuteStates } from "./MuteStates";
 import { ObservableScope } from "./ObservableScope";
-import { calculateInitialMuteState } from "./initialMuteState";
-import { useMediaDevices } from "../MediaDevicesContext";
-import { useHostBridge } from "../HostBridge";
-import { useUrlParams } from "../UrlParams";
 
 /**
  * Audio and video mute state, kept in step with the host.

@@ -21,10 +21,8 @@ import {
   scan,
 } from "rxjs";
 
-import { type Behavior } from "../reactive/Behavior";
-import { type ObservableScope } from "../reactive/ObservableScope";
-import { type DelayedLeaveTimings, type SessionTimings } from "../config";
 import { type MatrixDisconnectReason } from "../api";
+import { type DelayedLeaveTimings, type SessionTimings } from "../config";
 import {
   type MatrixRTCError,
   MembershipManagerError,
@@ -34,6 +32,8 @@ import {
   type MediaBackend,
   type TransportCapabilities,
 } from "../media-backend/api";
+import { type Behavior } from "../reactive/Behavior";
+import { type ObservableScope } from "../reactive/ObservableScope";
 import { type HomeserverConnected } from "./HomeserverConnected";
 
 export type MembershipState =

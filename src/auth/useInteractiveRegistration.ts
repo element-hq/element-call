@@ -5,7 +5,6 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { useState, useEffect, useCallback, useRef } from "react";
 import { InteractiveAuth } from "matrix-js-sdk";
 import {
   createClient,
@@ -13,11 +12,12 @@ import {
   type RegisterResponse,
 } from "matrix-js-sdk";
 import { logger } from "matrix-js-sdk/lib/logger";
+import { useState, useEffect, useCallback, useRef } from "react";
 
-import { initClient } from "../utils/initClient";
 import { type Session } from "../ClientContext";
 import { Config } from "../config/Config";
 import { useUrlParams } from "../UrlParams";
+import { initClient } from "../utils/initClient";
 
 export const useInteractiveRegistration = (
   oldClient?: MatrixClient,

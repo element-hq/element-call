@@ -7,12 +7,12 @@ Please see LICENSE in the repository root for full details.
 
 import { type ReactNode, useEffect, useState } from "react";
 
-import { playReactionsSound, useSetting } from "../settings/settings";
 import { GenericReaction, ReactionSet } from "../reactions";
-import { useAudioContext } from "../useAudioContext";
+import { playReactionsSound, useSetting } from "../settings/settings";
 import { prefetchSounds } from "../soundUtils";
-import { useLatest } from "../useLatest";
 import { type CallViewModel } from "../state/CallViewModel/CallViewModel";
+import { useAudioContext } from "../useAudioContext";
+import { useLatest } from "../useLatest";
 
 const soundMap = Object.fromEntries([
   ...ReactionSet.filter((v) => v.sound !== undefined).map((v) => [

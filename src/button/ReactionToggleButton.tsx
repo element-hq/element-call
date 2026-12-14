@@ -5,13 +5,15 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { Button as CpdButton, Tooltip, Alert } from "@vector-im/compound-web";
 import {
   RaisedHandSolidIcon,
   ChevronDownIcon,
   ChevronUpIcon,
   ReactionSolidIcon,
 } from "@vector-im/compound-design-tokens/assets/web/icons";
+import { Button as CpdButton, Tooltip, Alert } from "@vector-im/compound-web";
+import classNames from "classnames";
+import { logger } from "matrix-js-sdk/lib/logger";
 import {
   type ComponentPropsWithoutRef,
   type FC,
@@ -22,20 +24,18 @@ import {
   useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { logger } from "matrix-js-sdk/lib/logger";
-import classNames from "classnames";
 
-import { useReactionsSender } from "../reactions/useReactionsSender";
-import styles from "./ReactionToggleButton.module.css";
+import { Modal } from "../Modal";
 import {
   type RaisedHandInfo,
   type ReactionOption,
   ReactionSet,
   ReactionsRowSize,
 } from "../reactions";
-import { Modal } from "../Modal";
-import { useBehavior } from "../useBehavior";
+import { useReactionsSender } from "../reactions/useReactionsSender";
 import { type Behavior } from "../state/Behavior";
+import { useBehavior } from "../useBehavior";
+import styles from "./ReactionToggleButton.module.css";
 
 interface InnerButtonProps extends ComponentPropsWithoutRef<"button"> {
   raised: boolean;

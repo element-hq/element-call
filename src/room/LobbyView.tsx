@@ -5,46 +5,46 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type FC, useCallback, useState, type JSX, useEffect } from "react";
-import { useTranslation } from "react-i18next";
-import { Button } from "@vector-im/compound-web";
-import classNames from "classnames";
-import { logger } from "matrix-js-sdk/lib/logger";
 import {
   constant,
   type LocalMedia,
   type LocalVideoMediaTrack,
 } from "@element-hq/matrixrtc-sdk";
+import { Button } from "@vector-im/compound-web";
+import classNames from "classnames";
+import { logger } from "matrix-js-sdk/lib/logger";
+import { type FC, useCallback, useState, type JSX, useEffect } from "react";
+import { useTranslation } from "react-i18next";
 
-import inCallStyles from "./InCallView.module.css";
-import styles from "./LobbyView.module.css";
-import { Header, LeftNav, RightNav, RoomHeaderInfo } from "../Header";
-import { type MatrixInfo, VideoPreview } from "./VideoPreview";
-import { type MuteStates } from "../state/MuteStates";
+import { useAppBarPrimaryButtonIconKind } from "../AppBar";
 import { InviteButton } from "../button/InviteButton";
+import { LeaveToHomeLink } from "../button/LeaveToHomeLink";
+import { CallFooter, type FooterSnapshot } from "../components/CallFooter";
+import { createLobbyFooterViewModel } from "../components/CallFooterViewModel";
+import { E2eeType } from "../e2ee/e2eeType";
+import { Header, LeftNav, RightNav, RoomHeaderInfo } from "../Header";
+import { useLeaveToHome } from "../LeaveToHomeContext";
+import { useMediaDevices } from "../MediaDevicesContext";
 import {
   SettingsModal,
   type SettingsClientParts,
   defaultSettingsTab,
 } from "../settings/SettingsModal";
-import { useRootSizeMatches } from "../useRootSize";
-import { E2eeType } from "../e2ee/e2eeType";
-import { LeaveToHomeLink } from "../button/LeaveToHomeLink";
-import { useLeaveToHome } from "../LeaveToHomeContext";
-import { useMediaDevices } from "../MediaDevicesContext";
-import { ObservableScope } from "../state/ObservableScope";
-import { useBackgroundEffectsState$ } from "../tracks/BackgroundEffectsContext";
-import { useBehavior } from "../useBehavior";
-import { CallFooter, type FooterSnapshot } from "../components/CallFooter";
-import { useCallViewKeyboardShortcuts } from "../useCallViewKeyboardShortcuts";
-import { createLobbyFooterViewModel } from "../components/CallFooterViewModel";
-import { type ViewModel } from "../state/ViewModel";
-import { useAppBarPrimaryButtonIconKind } from "../AppBar";
 import {
   createLobbyMediaViewModel,
   type LobbyMediaViewModel,
 } from "../state/LobbyMediaViewModel";
+import { type MuteStates } from "../state/MuteStates";
+import { ObservableScope } from "../state/ObservableScope";
+import { type ViewModel } from "../state/ViewModel";
+import { useBackgroundEffectsState$ } from "../tracks/BackgroundEffectsContext";
+import { useBehavior } from "../useBehavior";
+import { useCallViewKeyboardShortcuts } from "../useCallViewKeyboardShortcuts";
+import { useRootSizeMatches } from "../useRootSize";
 import { captureSettings } from "./InCallView";
+import inCallStyles from "./InCallView.module.css";
+import styles from "./LobbyView.module.css";
+import { type MatrixInfo, VideoPreview } from "./VideoPreview";
 
 const noVideoTrack = constant<LocalVideoMediaTrack | null>(null);
 

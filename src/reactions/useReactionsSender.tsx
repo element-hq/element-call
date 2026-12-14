@@ -11,6 +11,7 @@ import {
   RelationType,
   type Room,
 } from "matrix-js-sdk";
+import { logger } from "matrix-js-sdk/lib/logger";
 import {
   createContext,
   use,
@@ -19,13 +20,12 @@ import {
   useMemo,
   type JSX,
 } from "react";
-import { logger } from "matrix-js-sdk/lib/logger";
 
-import { useClientState } from "../ClientContext";
 import { ElementCallReactionEventType, type ReactionOption } from ".";
+import { useClientState } from "../ClientContext";
+import { constant } from "../state/Behavior";
 import { type CallViewModel } from "../state/CallViewModel/CallViewModel";
 import { useBehavior } from "../useBehavior";
-import { constant } from "../state/Behavior";
 
 const noMembershipEvent$ = constant(undefined);
 

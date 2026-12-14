@@ -10,7 +10,6 @@ import userEvent from "@testing-library/user-event";
 import { Form } from "@vector-im/compound-web";
 import { describe, expect, it, vi } from "vitest";
 
-import { DeviceSelection } from "./DeviceSelection";
 import { constant } from "../state/Behavior";
 import {
   type AudioOutputDeviceLabel,
@@ -18,6 +17,7 @@ import {
   type MediaDevice,
   type SelectedDevice,
 } from "../state/MediaDevices";
+import { DeviceSelection } from "./DeviceSelection";
 
 type Device = MediaDevice<DeviceLabel | AudioOutputDeviceLabel, SelectedDevice>;
 

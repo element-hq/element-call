@@ -5,21 +5,21 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type FC, useCallback, useState } from "react";
-import { useLocation } from "react-router-dom";
-import { Trans, useTranslation } from "react-i18next";
-import { logger } from "matrix-js-sdk/lib/logger";
 import { Button, Heading, Text } from "@vector-im/compound-web";
+import { logger } from "matrix-js-sdk/lib/logger";
+import { type FC, useCallback, useState } from "react";
+import { Trans, useTranslation } from "react-i18next";
+import { useLocation } from "react-router-dom";
 
-import styles from "./RoomAuthView.module.css";
+import { useRegisterPasswordlessUser } from "../auth/useRegisterPasswordlessUser";
+import { ExternalLink, Link } from "../button/Link";
+import { Config } from "../config/Config";
+import { Form } from "../form/Form";
 import { Header, HeaderLogo, LeftNav, RightNav } from "../Header";
 import { FieldRow, InputField, ErrorMessage } from "../input/Input";
-import { Form } from "../form/Form";
-import { UserMenuContainer } from "../UserMenuContainer";
-import { useRegisterPasswordlessUser } from "../auth/useRegisterPasswordlessUser";
-import { Config } from "../config/Config";
-import { ExternalLink, Link } from "../button/Link";
 import { useUrlParams } from "../UrlParams";
+import { UserMenuContainer } from "../UserMenuContainer";
+import styles from "./RoomAuthView.module.css";
 
 export const RoomAuthView: FC = () => {
   const { header } = useUrlParams();

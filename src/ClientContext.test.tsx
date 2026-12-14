@@ -5,11 +5,11 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { expect, test, vi } from "vitest";
 import { render, waitFor } from "@testing-library/react";
-import { BrowserRouter } from "react-router-dom";
 import { type MatrixClient } from "matrix-js-sdk";
 import { type FC } from "react";
+import { BrowserRouter } from "react-router-dom";
+import { expect, test, vi } from "vitest";
 
 import {
   type ClientLoader,

@@ -7,23 +7,23 @@ Please see LICENSE in the repository root for full details.
 
 import { describe, expect, it, vi } from "vitest";
 
+import { type BackgroundEffectsState } from "../state/BackgroundEffects";
+import { constant } from "../state/Behavior";
+import type { CallViewModel } from "../state/CallViewModel/CallViewModel";
+import type { Layout } from "../state/layout-types";
+import type { DeviceLabel } from "../state/MediaDevices";
+import type { SpotlightTileViewModel } from "../state/TileViewModel";
+import { HeaderStyle } from "../UrlParams";
 import {
   testScope,
   mockMuteStates,
   mockMediaDevices,
   mockVideoTrack,
 } from "../utils/test";
-import { constant } from "../state/Behavior";
-import { type BackgroundEffectsState } from "../state/BackgroundEffects";
-import type { CallViewModel } from "../state/CallViewModel/CallViewModel";
-import type { Layout } from "../state/layout-types";
-import type { SpotlightTileViewModel } from "../state/TileViewModel";
-import type { DeviceLabel } from "../state/MediaDevices";
 import {
   createCallFooterViewModel,
   createLobbyFooterViewModel,
 } from "./CallFooterViewModel";
-import { HeaderStyle } from "../UrlParams";
 
 const platformMock = vi.hoisted(() => vi.fn(() => "desktop"));
 vi.mock("../Platform", () => ({

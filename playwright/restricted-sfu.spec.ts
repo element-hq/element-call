@@ -8,19 +8,19 @@ Please see LICENSE in the repository root for full details.
 import { expect, test } from "@playwright/test";
 import { sleep } from "matrix-js-sdk/lib/utils.js";
 
+import { legacyTransport, SpaHelpers } from "./spa-helpers";
+
 test("Should request JWT token before starting the call", async ({ page }) => {
   await page.goto("/");
 
   let sfGetTimestamp = 0;
   let sendStateEventTimestamp = 0;
-  await page.route(
-    "**/matrix-rtc.m.localhost/livekit/jwt/sfu/get",
-    async (route) => {
-      await sleep(2000); // Simulate very slow request
-      await route.continue();
-      sfGetTimestamp = Date.now();
-    },
-  );
+  await page.route("**/rtc/livekit/get_token", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    await sleep(2000); // Simulate very slow request
+    await route.continue();
+    sfGetTimestamp = Date.now();
+  });
 
   await page.route(
     "**/state/org.matrix.msc3401.call.member/**",
@@ -53,6 +53,8 @@ test("Should request JWT token before starting the call", async ({ page }) => {
 test("Error when pre-warming the focus are caught by the ErrorBoundary", async ({
   page,
 }) => {
+  // Only the JWT service flow asks for an OpenID token
+  await SpaHelpers.advertiseTransport(page, legacyTransport);
   await page.goto("/");
 
   await page.route("**/openid/request_token", async (route) => {

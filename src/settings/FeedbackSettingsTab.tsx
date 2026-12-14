@@ -5,9 +5,6 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type ChangeEvent, type FC, useCallback } from "react";
-import { secureRandomString } from "matrix-js-sdk/lib/randomstring";
-import { Trans, useTranslation } from "react-i18next";
 import {
   Button,
   CheckboxControl,
@@ -18,12 +15,15 @@ import {
   Text,
 } from "@vector-im/compound-web";
 import { logger } from "matrix-js-sdk/lib/logger";
+import { secureRandomString } from "matrix-js-sdk/lib/randomstring";
+import { type ChangeEvent, type FC, useCallback } from "react";
+import { Trans, useTranslation } from "react-i18next";
 
-import { FieldRow, InputField, ErrorMessage } from "../input/Input";
-import { useSubmitRageshake, useRageshakeRequest } from "./submit-rageshake";
-import feedbackStyles from "../input/FeedbackInput.module.css";
 import { AnalyticsNotice } from "../analytics/AnalyticsNotice";
+import feedbackStyles from "../input/FeedbackInput.module.css";
+import { FieldRow, InputField, ErrorMessage } from "../input/Input";
 import { useOptInAnalytics } from "./settings";
+import { useSubmitRageshake, useRageshakeRequest } from "./submit-rageshake";
 
 interface Props {
   roomId?: string;

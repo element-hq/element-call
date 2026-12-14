@@ -9,12 +9,12 @@ import { merge } from "lodash-es";
 import { logger } from "matrix-js-sdk/lib/logger";
 
 import { getUrlParams } from "../UrlParams";
+import { isFailure } from "../utils/fetch";
 import {
   DEFAULT_CONFIG,
   type ConfigOptions,
   type ResolvedConfigOptions,
 } from "./ConfigOptions";
-import { isFailure } from "../utils/fetch";
 import { MatrixRTCMode } from "./ConfigOptions";
 
 const VALID_MATRIX_RTC_MODES: ReadonlySet<string> = new Set(

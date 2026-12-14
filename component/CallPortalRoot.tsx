@@ -5,8 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type FC, type ReactNode, useLayoutEffect, useState } from "react";
 import { PortalRoot } from "@vector-im/compound-web";
+import { type FC, type ReactNode, useLayoutEffect, useState } from "react";
 
 import { PortalElementProvider } from "../src/RootElementContext";
 

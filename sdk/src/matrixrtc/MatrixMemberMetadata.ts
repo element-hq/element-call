@@ -6,18 +6,18 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { type RoomMember, RoomStateEvent } from "matrix-js-sdk";
-import { combineLatest, fromEvent, map } from "rxjs";
-import { type CallMembership } from "matrix-js-sdk/lib/matrixrtc";
 import { logger as rootLogger } from "matrix-js-sdk/lib/logger";
 import {
   KnownMembership,
   type Room as MatrixRoom,
 } from "matrix-js-sdk/lib/matrix";
+import { type CallMembership } from "matrix-js-sdk/lib/matrixrtc";
+import { combineLatest, fromEvent, map } from "rxjs";
 // eslint-disable-next-line rxjs/no-internal
 
+import { type Behavior } from "../reactive/Behavior";
 import { type ObservableScope } from "../reactive/ObservableScope";
 import { calculateDisplayName, shouldDisambiguate } from "../utils/displayname";
-import { type Behavior } from "../reactive/Behavior";
 
 export type RoomMemberMap = Map<
   string,

@@ -5,11 +5,11 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type MatrixClient, type Room } from "matrix-js-sdk";
 import {
   createSdkMatrixBackend,
   type SdkMatrixBackend,
 } from "@element-hq/matrixrtc-sdk";
+import { type MatrixClient, type Room } from "matrix-js-sdk";
 
 /** What a call needs of the client beyond the SDK's part. */
 type CallClientPart = Pick<

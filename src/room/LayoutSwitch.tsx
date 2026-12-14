@@ -6,6 +6,11 @@ Please see LICENSE in the repository root for full details.
 */
 
 import {
+  GridIcon,
+  SpotlightViewIcon,
+} from "@vector-im/compound-design-tokens/assets/web/icons";
+import { Menu, OptionMenuItem } from "@vector-im/compound-web";
+import {
   type ReactNode,
   useState,
   type FC,
@@ -13,18 +18,13 @@ import {
   type SVGAttributes,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { Menu, OptionMenuItem } from "@vector-im/compound-web";
-import {
-  GridIcon,
-  SpotlightViewIcon,
-} from "@vector-im/compound-design-tokens/assets/web/icons";
 
+import { LayoutSwitchButton } from "../button";
 import {
   type LayoutMode,
   type LayoutSwitchViewModel,
 } from "../state/LayoutSwitchViewModel";
 import { useBehavior } from "../useBehavior";
-import { LayoutSwitchButton } from "../button";
 
 interface LayoutSwitchProps {
   vm: LayoutSwitchViewModel;

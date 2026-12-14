@@ -16,11 +16,11 @@ import {
   JoinRule,
   KnownMembership,
 } from "matrix-js-sdk";
-import { useState, useEffect } from "react";
 import {
   MatrixRTCSessionManagerEvents,
   type MatrixRTCSession,
 } from "matrix-js-sdk/lib/matrixrtc";
+import { useState, useEffect } from "react";
 
 import { getKeyForRoom } from "../e2ee/sharedKeyManagement";
 

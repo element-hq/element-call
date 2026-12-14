@@ -5,6 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { type LocalVideoMediaTrack } from "@element-hq/matrixrtc-sdk";
+import { supportsModernBackgroundProcessors } from "@livekit/track-processors";
+import { supportsAudioOutputSelection } from "livekit-client";
+import { logger } from "matrix-js-sdk/lib/logger";
 import {
   BehaviorSubject,
   combineLatest,
@@ -14,11 +18,14 @@ import {
   of,
   switchMap,
 } from "rxjs";
-import { supportsAudioOutputSelection } from "livekit-client";
-import { type LocalVideoMediaTrack } from "@element-hq/matrixrtc-sdk";
-import { supportsModernBackgroundProcessors } from "@livekit/track-processors";
-import { logger } from "matrix-js-sdk/lib/logger";
 
+import { backgroundEffect as backgroundEffectSetting } from "../settings/settings";
+import { type BackgroundEffectsState } from "../state/BackgroundEffects";
+import { type Behavior, constant } from "../state/Behavior";
+import { type MediaDevices } from "../state/MediaDevices";
+import { type MuteStates } from "../state/MuteStates";
+import type { ObservableScope } from "../state/ObservableScope";
+import { createStaticViewModel, type ViewModel } from "../state/ViewModel";
 import {
   parseEffect,
   serializeEffect,
@@ -31,15 +38,8 @@ import {
   type UnusableReason,
   UnusableImage,
 } from "../tracks/backgroundImages";
-import { type BackgroundEffectsState } from "../state/BackgroundEffects";
-import { type MenuOptions } from "./MediaMuteAndSwitchButton";
-import { type MediaDevices } from "../state/MediaDevices";
-import { backgroundEffect as backgroundEffectSetting } from "../settings/settings";
-import { type Behavior, constant } from "../state/Behavior";
-import type { ObservableScope } from "../state/ObservableScope";
-import { type MuteStates } from "../state/MuteStates";
-import { createStaticViewModel, type ViewModel } from "../state/ViewModel";
 import { type BackgroundEffectGridItem } from "./BackgroundEffectGrid";
+import { type MenuOptions } from "./MediaMuteAndSwitchButton";
 
 export interface BackgroundImageRefusal {
   reason: UnusableReason | "not-kept";

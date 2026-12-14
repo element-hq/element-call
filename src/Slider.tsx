@@ -5,10 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type FC, useCallback } from "react";
 import { Root, Track, Range, Thumb } from "@radix-ui/react-slider";
-import classNames from "classnames";
 import { Tooltip } from "@vector-im/compound-web";
+import classNames from "classnames";
+import { type FC, useCallback } from "react";
 
 import styles from "./Slider.module.css";
 

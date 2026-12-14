@@ -5,6 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { type MatrixClient } from "matrix-js-sdk";
+import { logger } from "matrix-js-sdk/lib/logger";
 import {
   type FC,
   type FormEvent,
@@ -14,8 +16,6 @@ import {
   useRef,
   useState,
 } from "react";
-import { type MatrixClient } from "matrix-js-sdk";
-import { logger } from "matrix-js-sdk/lib/logger";
 
 import {
   ElementCall,
@@ -23,8 +23,8 @@ import {
   supportedLanguages,
 } from "../index";
 import { createDevHostBridge } from "./DevHostBridge";
-import { createSession, joinRoom } from "./session";
 import styles from "./Harness.module.css";
+import { createSession, joinRoom } from "./session";
 
 interface Credentials {
   homeserver: string;

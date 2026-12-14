@@ -15,19 +15,19 @@ import {
 } from "@element-hq/matrixrtc-sdk";
 import { combineLatest, distinctUntilChanged, map, of } from "rxjs";
 
-import { observeSpeaker$ } from "./observeSpeaker.ts";
-import { type UserMediaViewModel } from "./UserMediaViewModel.ts";
-import { type ScreenShareViewModel } from "./ScreenShareViewModel.ts";
+import { createLocalScreenShare } from "./LocalScreenShareViewModel.ts";
 import {
   createLocalUserMedia,
   type LocalUserMediaInputs,
 } from "./LocalUserMediaViewModel.ts";
+import { observeSpeaker$ } from "./observeSpeaker.ts";
+import { createRemoteScreenShare } from "./RemoteScreenShareViewModel.ts";
 import {
   createRemoteUserMedia,
   type RemoteUserMediaInputs,
 } from "./RemoteUserMediaViewModel.ts";
-import { createLocalScreenShare } from "./LocalScreenShareViewModel.ts";
-import { createRemoteScreenShare } from "./RemoteScreenShareViewModel.ts";
+import { type ScreenShareViewModel } from "./ScreenShareViewModel.ts";
+import { type UserMediaViewModel } from "./UserMediaViewModel.ts";
 
 /**
  * Sorting bins defining the order in which media tiles appear in the layout.

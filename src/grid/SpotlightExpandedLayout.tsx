@@ -7,16 +7,16 @@ Please see LICENSE in the repository root for full details.
 
 import { type ReactNode, type ComponentType, type FC } from "react";
 
-import { type SpotlightExpandedLayout as SpotlightExpandedLayoutModel } from "../state/layout-types.ts";
-import { type CallLayout } from "./CallLayout";
-import { type SlotProps, useUpdateLayout } from "./Grid";
-import styles from "./SpotlightExpandedLayout.module.css";
-import { useBehavior } from "../useBehavior";
 import { type FloatingTile } from "../state/FloatingTile.ts";
+import { type SpotlightExpandedLayout as SpotlightExpandedLayoutModel } from "../state/layout-types.ts";
 import {
   type GridTileViewModel,
   type TileViewModel,
 } from "../state/TileViewModel.ts";
+import { useBehavior } from "../useBehavior";
+import { type CallLayout } from "./CallLayout";
+import { type SlotProps, useUpdateLayout } from "./Grid";
+import styles from "./SpotlightExpandedLayout.module.css";
 
 interface PipSlotProps {
   model: FloatingTile & { vm: GridTileViewModel };

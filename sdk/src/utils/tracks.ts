@@ -7,14 +7,14 @@ Please see LICENSE in the repository root for full details.
 
 import { distinctUntilChanged, map } from "rxjs";
 
-import { type Behavior } from "../reactive/Behavior";
-import { type ObservableScope } from "../reactive/ObservableScope";
 import {
   type AudioMediaTrack,
   type MediaSource,
   type MediaTrack,
   type VideoMediaTrack,
 } from "../media-api";
+import { type Behavior } from "../reactive/Behavior";
+import { type ObservableScope } from "../reactive/ObservableScope";
 
 export type TrackOfSource<S extends MediaSource> = S extends
   | "microphone"
