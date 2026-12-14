@@ -144,3 +144,10 @@ export async function setLowBandwidthMode(
   else await toggle.press("Escape");
   await expect(target.getByRole("tab", { name: "Video" })).toHaveCount(0);
 }
+
+/** The indicator's way out of Low bandwidth mode. */
+export function cancelButton(
+  target: Page | FrameLocator,
+): ReturnType<Page["getByRole"]> {
+  return target.getByRole("button", { name: "Cancel Low bandwidth mode" });
+}
