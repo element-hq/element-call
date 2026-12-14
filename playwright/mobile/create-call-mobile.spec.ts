@@ -104,10 +104,10 @@ mobileTest(
 
     await guestPage.pause();
     await expect(
-      guestPage.getByRole("heading", { name: "Handset Mode" }),
+      guestPage.getByRole("heading", { name: "Handset mode" }),
     ).toBeVisible();
     await expect(
-      guestPage.getByRole("button", { name: "Back to Speaker Mode" }),
+      guestPage.getByRole("button", { name: "Back to speaker mode" }),
     ).toBeVisible();
 
     // Should auto-mute the video when earpiece is selected

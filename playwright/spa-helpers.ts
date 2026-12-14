@@ -168,7 +168,7 @@ async function expectVideoTilesCount(page: Page, count: number): Promise<void> {
   await expect(page.getByTestId("videoTile")).toHaveCount(count);
 
   // No one should be waiting for media
-  await expect(page.getByText("Waiting for media...")).not.toBeVisible({
+  await expect(page.getByText("Waiting for media…")).not.toBeVisible({
     timeout: 10000,
   });
 
