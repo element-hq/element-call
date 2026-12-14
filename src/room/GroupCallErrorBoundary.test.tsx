@@ -65,7 +65,7 @@ test.each([
     error: new InsufficientCapacityError(),
     expectedTitle: "Insufficient capacity",
     expectedDescription:
-      "The server has reached its maximum capacity and you cannot join the call at this time. Try again later, or contact your server admin if the problem persists.",
+      "The server has reached its maximum capacity and you cannot join the call at this time. Try again later, or contact your account provider if the problem persists.",
   },
   {
     error: new StickyEventsRequiredError(),
