@@ -31,7 +31,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import useMeasure from "react-use-measure";
-import { type BehaviorSubject, type Observable } from "rxjs";
+import { type BehaviorSubject, filter, type Observable, skip } from "rxjs";
 
 import {
   useAppBarHidden,
@@ -42,6 +42,11 @@ import { SettingsIconButton } from "../button/Button.tsx";
 import { InviteButton } from "../button/InviteButton";
 import { CallFooter, type FooterSnapshot } from "../components/CallFooter.tsx";
 import { createCallFooterViewModel } from "../components/CallFooterViewModel.tsx";
+import {
+  LowBandwidthIndicator,
+  type LowBandwidthIndicatorSnapshot,
+} from "../components/LowBandwidthIndicator.tsx";
+import { createLowBandwidthIndicatorViewModel } from "../components/LowBandwidthIndicatorViewModel.ts";
 import { Config } from "../config/Config";
 import { E2eeType } from "../e2ee/e2eeType";
 import { type CallLayoutOutputs } from "../grid/CallLayout";
@@ -56,6 +61,7 @@ import { Header, LeftNav, RightNav, RoomHeaderInfo } from "../Header";
 import { useHostBridge } from "../HostBridge.ts";
 import { useMediaDevices } from "../MediaDevicesContext.ts";
 import overlayStyles from "../Overlay.module.css";
+import { platform } from "../Platform";
 import { ReactionsReader } from "../reactions/ReactionsReader";
 import {
   ReactionsSenderProvider,
@@ -137,7 +143,7 @@ declare module "react" {
 
 export interface ActiveCallProps extends Omit<
   InCallViewProps,
-  "vm" | "footerVm" | "developerSettingsVm"
+  "vm" | "footerVm" | "developerSettingsVm" | "lowBandwidthIndicatorVm"
 > {
   client: Pick<
     MatrixClient,
@@ -215,6 +221,8 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
   );
   const [developerSettingsVm, setDeveloperSettingsVm] =
     useState<ViewModel<DeveloperSettingsSnapshot> | null>(null);
+  const [lowBandwidthIndicatorVm, setLowBandwidthIndicatorVm] =
+    useState<ViewModel<LowBandwidthIndicatorSnapshot> | null>(null);
 
   const urlParams = useUrlParams();
   const hostBridge = useHostBridge();
@@ -321,6 +329,15 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
     );
     setFooterVm(footerVm);
     setDeveloperSettingsVm(createDeveloperSettingsTabViewModel(scope, vm));
+    setLowBandwidthIndicatorVm(
+      createLowBandwidthIndicatorViewModel(
+        scope,
+        vm.lowBandwidth$,
+        vm.setLowBandwidth,
+        vm.layout$,
+        { showControls: urlParams.showControls, platform },
+      ),
+    );
 
     return (): void => {
       scope.end();
@@ -340,6 +357,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
   if (vm === null) return null;
   if (footerVm === null) return null;
   if (developerSettingsVm === null) return null;
+  if (lowBandwidthIndicatorVm === null) return null;
 
   return (
     <ReactionsSenderProvider
@@ -352,6 +370,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
         vm={vm}
         footerVm={footerVm}
         developerSettingsVm={developerSettingsVm}
+        lowBandwidthIndicatorVm={lowBandwidthIndicatorVm}
       />
     </ReactionsSenderProvider>
   );
@@ -362,6 +381,7 @@ export interface InCallViewProps {
   vm: CallViewModel;
   footerVm: ViewModel<FooterSnapshot>;
   developerSettingsVm: ViewModel<DeveloperSettingsSnapshot>;
+  lowBandwidthIndicatorVm: ViewModel<LowBandwidthIndicatorSnapshot>;
   matrixInfo: MatrixInfo;
   matrixRoom: Pick<MatrixRoom, "roomId">;
   muteStates: MuteStates;
@@ -373,6 +393,7 @@ export const InCallView: FC<InCallViewProps> = ({
   vm,
   footerVm,
   developerSettingsVm,
+  lowBandwidthIndicatorVm,
   matrixInfo,
   matrixRoom,
   muteStates,
@@ -418,6 +439,12 @@ export const InCallView: FC<InCallViewProps> = ({
     () => announce(t("low_bandwidth_mode.camera_unavailable")),
     [announce, t],
   );
+  useEffect(() => {
+    const subscription = vm.lowBandwidth$
+      .pipe(skip(1), filter(Boolean))
+      .subscribe(() => announce(t("low_bandwidth_mode.turned_on")));
+    return (): void => subscription.unsubscribe();
+  }, [vm, announce, t]);
 
   useCallViewKeyboardShortcuts(
     toggleAudio,
@@ -490,19 +517,28 @@ export const InCallView: FC<InCallViewProps> = ({
 
   const [headerRef, headerBounds] = useMeasure();
   const [footerRef, footerBounds] = useMeasure();
+  const [indicatorRef, indicatorBounds] = useMeasure();
+  const indicatorShown = useBehavior(lowBandwidthIndicatorVm.shown$);
+  const indicatorInline = useBehavior(lowBandwidthIndicatorVm.inline$);
+  // An inline indicator takes its row from the tile
+  const indicatorHeight =
+    indicatorShown && indicatorInline ? indicatorBounds.height : 0;
 
   const gridBounds = useMemo(
     () => ({
       width: bounds.width,
       height:
         bounds.height -
-        (edgeToEdge ? 0 : headerBounds.height + footerBounds.height),
+        (edgeToEdge
+          ? 0
+          : headerBounds.height + footerBounds.height + indicatorHeight),
     }),
     [
       bounds.width,
       bounds.height,
       headerBounds.height,
       footerBounds.height,
+      indicatorHeight,
       edgeToEdge,
     ],
   );
@@ -804,6 +840,11 @@ export const InCallView: FC<InCallViewProps> = ({
       {screenShareToast}
       {earpieceOverlay}
       <ReactionsOverlay vm={vm} />
+      <LowBandwidthIndicator
+        ref={indicatorRef}
+        vm={lowBandwidthIndicatorVm}
+        footerHeight={showFooter ? footerBounds.height : null}
+      />
       <CallFooter ref={footerRef} vm={footerVm} />
       {showModals && (
         <>

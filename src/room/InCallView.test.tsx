@@ -12,7 +12,7 @@ import {
   MatrixRTCMode,
   type RTCSlot,
 } from "@element-hq/matrixrtc-sdk";
-import { act, render, type RenderResult } from "@testing-library/react";
+import { act, render, type RenderResult, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TooltipProvider } from "@vector-im/compound-web";
 import { BrowserRouter } from "react-router-dom";
@@ -137,13 +137,19 @@ function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
 } {
   const mediaDevices = args.mediaDevices ?? mockMediaDevices({});
   const muteState = mockMuteStates();
-  const { vm, footerVm, developerSettingsVm, matrixRoom, client } =
-    getBasicCallViewModelEnvironment(
-      [local, alice],
-      undefined,
-      mediaDevices,
-      args.callViewModelOptions,
-    );
+  const {
+    vm,
+    footerVm,
+    developerSettingsVm,
+    lowBandwidthIndicatorVm,
+    matrixRoom,
+    client,
+  } = getBasicCallViewModelEnvironment(
+    [local, alice],
+    undefined,
+    mediaDevices,
+    args.callViewModelOptions,
+  );
 
   const inCallView = (
     <InCallView
@@ -152,6 +158,7 @@ function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
       vm={vm}
       footerVm={footerVm}
       developerSettingsVm={developerSettingsVm}
+      lowBandwidthIndicatorVm={lowBandwidthIndicatorVm}
       matrixInfo={matrixInfo}
       matrixRoom={matrixRoom}
       onShareClick={null}
@@ -199,6 +206,26 @@ describe("InCallView", () => {
       expect(regions).toContain(explanation);
       // Said by the call, not by a tooltip that focus is not on
       expect(document.querySelector('[role="tooltip"]')).toBeNull();
+    });
+  });
+
+  describe("the Low bandwidth mode indicator", () => {
+    it("shows while the mode is on, and Cancel turns the mode off", async () => {
+      const user = userEvent.setup();
+      const { container, vm } = createInCallView();
+      const cancel = (): HTMLElement | null =>
+        screen.queryByRole("button", { name: "Cancel Low bandwidth mode" });
+      expect(cancel()).toBeNull();
+
+      act(() => vm.setLowBandwidth(true));
+      const regions = [
+        ...container.querySelectorAll('[aria-live="polite"]'),
+      ].map((region) => region.textContent);
+      expect(regions).toContain("Low bandwidth mode on");
+
+      await user.click(cancel()!);
+      expect(vm.lowBandwidth$.value).toBe(false);
+      expect(cancel()).toBeNull();
     });
   });
 
