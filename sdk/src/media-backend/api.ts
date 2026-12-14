@@ -33,7 +33,12 @@ import { type Behavior } from "../reactive/Behavior";
 import { type ObservableScope } from "../reactive/ObservableScope";
 
 export enum MediaConnectionState {
-  /** No connection attempt yet, or no connection at all. */
+  /**
+   * The backend holds no connection for the transport: outside a
+   * participation, or before the backend has created one.
+   */
+  Uninitialized = "uninitialized",
+  /** The connection exists and has not attempted anything yet. */
   Initialized = "initialized",
   /** Fetching whatever the connection needs first; the SFU token for LiveKit. */
   Preparing = "preparing",
@@ -171,7 +176,7 @@ export interface MediaBackend {
 /** `tracks$` is null until the connection carries a local participant. */
 export interface LocalMediaBackend extends LocalMemberMedia {
   /**
-   * State of the connection the local member publishes on. `Initialized`
+   * State of the connection the local member publishes on. `Uninitialized`
    * while there is none; an `Error` is the connection's failure.
    */
   readonly connectionState$: Behavior<MediaConnectionState | Error>;

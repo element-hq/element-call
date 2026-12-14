@@ -102,7 +102,9 @@ describe("createLivekitLocalMedia", () => {
       transport: { type: "livekit", livekit_service_url: "https://other" },
     } as unknown as Connection;
     expect(media.connection$.value).toBeNull();
-    expect(media.connectionState$.value).toBe(MediaConnectionState.Initialized);
+    expect(media.connectionState$.value).toBe(
+      MediaConnectionState.Uninitialized,
+    );
 
     connectionMap$.next(mapOf(subscriber, connection));
     expect(media.connection$.value).toBe(connection);

@@ -97,7 +97,7 @@ export function createLivekitLocalMedia({
       switchMap(
         (connection) =>
           connection?.state$.pipe(map(toMediaConnectionState)) ??
-          of(MediaConnectionState.Initialized),
+          of(MediaConnectionState.Uninitialized),
       ),
     ),
   );
