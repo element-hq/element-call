@@ -64,7 +64,11 @@ interface Props {
   logger: Logger;
 }
 
-export interface LivekitLocalMedia extends LocalMediaBackend {
+export interface LivekitLocalMedia extends Omit<
+  LocalMediaBackend,
+  // The backend derives it from `connection$`, as it does for every member
+  "mediaConnection$"
+> {
   /** The connection the local member publishes on; the data channel sends on it. */
   connection$: Behavior<Connection | null>;
   setAudioOutputDeviceId(deviceId: string): Promise<void>;

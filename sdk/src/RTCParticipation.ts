@@ -52,7 +52,6 @@ import {
   createLocalRTCMember,
   createRemoteRTCMember,
 } from "./matrixrtc/Members";
-import { type TransportRegistry } from "./matrixrtc/Transports";
 import {
   type MediaBackend,
   type MediaBackendContext,
@@ -91,15 +90,8 @@ export interface ParticipationDeps {
   >;
   slot: ParticipationSlot;
   jsSdkSession: JsSdkRTCSession;
-  transports: TransportRegistry;
   slotOptions: RTCSlotOptions;
   logger: Logger;
-}
-
-/** The participation, plus what the slot reads from it without exposing it. */
-export interface ParticipationInternals {
-  participation: RTCParticipation;
-  connections$: MediaBackend["connections$"];
 }
 
 /**
@@ -113,12 +105,11 @@ export function createRTCParticipation(
     client,
     slot,
     jsSdkSession,
-    transports,
     slotOptions: { encryptionSystem },
     logger: parentLogger,
   }: ParticipationDeps,
   options: RTCParticipationOptions,
-): ParticipationInternals {
+): RTCParticipation {
   const { matrixRTCMode } = options;
   const { roomId, members$ } = slot;
   // The full `{application}#{id}`, which the auth service and the other
@@ -307,22 +298,19 @@ export function createRTCParticipation(
   };
 
   return {
-    connections$: backend.connections$,
-    participation: {
-      slot,
-      leave,
-      state$,
-      localMember$,
-      remoteMembers$,
-      publish: async (request) => backend.local.publish(request),
-      unpublish: async (source) => backend.local.unpublish(source),
-      keyRotationSuppressed$: createKeyRotationSuppressed$(scope, jsSdkSession),
-      connectedTransports$: transports.connected$,
-      setAudioOutputDeviceId: async (deviceId) =>
-        backend.setAudioOutputDeviceId(deviceId),
-      sendData: async (topic, text) => backend.sendData(topic, text),
-      data$,
-    },
+    slot,
+    leave,
+    state$,
+    localMember$,
+    remoteMembers$,
+    publish: async (request) => backend.local.publish(request),
+    unpublish: async (source) => backend.local.unpublish(source),
+    keyRotationSuppressed$: createKeyRotationSuppressed$(scope, jsSdkSession),
+    mediaConnections$: backend.connections$,
+    setAudioOutputDeviceId: async (deviceId) =>
+      backend.setAudioOutputDeviceId(deviceId),
+    sendData: async (topic, text) => backend.sendData(topic, text),
+    data$,
   };
 }
 

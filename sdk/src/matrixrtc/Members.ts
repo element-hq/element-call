@@ -10,20 +10,24 @@ import { deepCompare } from "matrix-js-sdk/lib/utils";
 import { distinctUntilChanged, map } from "rxjs";
 
 import {
+  type BackendConnection,
   type LocalRTCMember,
   type RemoteRTCMember,
   type RTCMember,
 } from "../api";
-import { type LocalMemberMedia, type MemberMedia } from "../media-api";
+import { type LocalMemberMedia } from "../media-api";
+import {
+  type LocalMediaBackend,
+  MediaConnectionState,
+  type MediaForData,
+} from "../media-backend/api";
 import { type Behavior } from "../reactive/Behavior";
 import { type ObservableScope } from "../reactive/ObservableScope";
 import { type createMatrixMemberMetadata$ } from "./MatrixMemberMetadata";
-import { type TransportRegistry } from "./Transports";
 
 /** What every member is built from, besides its own membership. */
 export interface MemberContext {
   metadata: ReturnType<typeof createMatrixMemberMetadata$>;
-  transports: TransportRegistry;
   /** Whose memberships are `local`. */
   own: { userId: string; deviceId: string };
 }
@@ -44,7 +48,7 @@ export function membershipKeys(
 export function createRTCMember(
   scope: ObservableScope,
   membership$: Behavior<CallMembership>,
-  { metadata, transports, own }: MemberContext,
+  { metadata, own }: MemberContext,
 ): RTCMember {
   const { userId, deviceId, memberId, rtcBackendIdentity, backendIdentities } =
     membership$.value;
@@ -69,11 +73,20 @@ export function createRTCMember(
         .pipe(map((name) => name ?? userId)),
     ),
     avatarUrl$: metadata.createAvatarUrlBehavior$(scope, userId),
-    transport$: scope.behavior(
+    mediaConnection$: scope.behavior(
       membership$.pipe(
         map((membership) => membership.getTransport()),
-        distinctUntilChanged(),
-        map((transport) => transport && transports.get(transport)),
+        distinctUntilChanged(deepCompare),
+        // Nothing connects to a transport for the slot alone: a participation
+        // puts the backend's connection in its place on its own members
+        map(
+          (transport): BackendConnection | undefined =>
+            transport && {
+              transport,
+              state: MediaConnectionState.Uninitialized,
+              resolved: undefined,
+            },
+        ),
       ),
     ),
     applicationData$: scope.behavior(
@@ -85,17 +98,21 @@ export function createRTCMember(
   };
 }
 
-/** The participation's view of a remote member: the slot's member plus its media. */
+/**
+ * The participation's view of a remote member: the slot's member plus its
+ * media, on the connection that carries it.
+ */
 export function createRemoteRTCMember(
   member: RTCMember,
-  media: MemberMedia,
+  { media, connection$ }: MediaForData,
 ): RemoteRTCMember {
-  return { ...member, local: false, ...media };
+  return { ...member, local: false, ...media, mediaConnection$: connection$ };
 }
 
 export function createLocalRTCMember(
   member: RTCMember,
-  media: LocalMemberMedia,
+  // With the connection we publish on, in place of the slot member's
+  media: LocalMemberMedia & Pick<LocalMediaBackend, "mediaConnection$">,
 ): LocalRTCMember {
   return { ...member, local: true, ...media };
 }

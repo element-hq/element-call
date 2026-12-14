@@ -154,7 +154,7 @@ export function mockEmitter<T>(): EmitterMock<T> {
   };
 }
 
-const exampleTransport: Transport = {
+export const exampleTransport: Transport = {
   type: "livekit",
   livekit_service_url: "https://lk.example.org",
 };

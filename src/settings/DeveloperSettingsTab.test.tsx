@@ -7,8 +7,9 @@ Please see LICENSE in the repository root for full details.
 
 import {
   authenticateWithTransport,
-  constant,
+  type BackendConnection,
   MatrixRTCMode,
+  MediaConnectionState,
 } from "@element-hq/matrixrtc-sdk";
 import type * as MatrixRTCSdk from "@element-hq/matrixrtc-sdk";
 import { render, waitFor, screen } from "@testing-library/react";
@@ -25,7 +26,7 @@ import { exampleTransport, mockConfig } from "../utils/test";
 import {
   DeveloperSettingsTab,
   type DeveloperSettingsSnapshot,
-  type TransportInfo,
+  type MediaConnectionInfo,
 } from "./DeveloperSettingsTab";
 import { outOfCallDeveloperSettingsTabViewModel } from "./DeveloperSettingsTabViewModel";
 import {
@@ -51,21 +52,19 @@ vi.mock("@element-hq/matrixrtc-sdk", async (importOriginal) => ({
   }),
 }));
 
-/** A transport the panel shows, as the client would hand it out. */
-function mockTransport(
+/** A connection the panel shows, as the participation would hand it out. */
+function mockConnection(
   url: string,
   local: boolean,
+  state: BackendConnection["state"],
   resolved?: { url: string; roomAlias: string; identity: string },
-): TransportInfo {
+): MediaConnectionInfo {
   return {
     local,
-    transport: {
-      type: "livekit",
-      id: url,
-      raw: { type: "livekit", livekit_service_url: url },
-      resolved$: constant(
-        resolved && { type: "livekit", token: "secret", ...resolved },
-      ),
+    connection: {
+      transport: { type: "livekit", livekit_service_url: url },
+      state,
+      resolved: resolved && { type: "livekit", token: "secret", ...resolved },
     },
   };
 }
@@ -101,20 +100,29 @@ describe("DeveloperSettingsTab", () => {
   it("renders and matches snapshot", async () => {
     const client = createMockMatrixClient();
 
-    const transports = [
-      mockTransport("https://local-sfu.example.org/jwt", true, {
-        url: "wss://local-sfu.example.org",
-        roomAlias: "TestAlias",
-        identity: "localParticipantIdentity",
-      }),
-      mockTransport("https://remote-sfu.example.org/jwt", false),
+    const mediaConnections = [
+      mockConnection(
+        "https://local-sfu.example.org/jwt",
+        true,
+        MediaConnectionState.Connected,
+        {
+          url: "wss://local-sfu.example.org",
+          roomAlias: "TestAlias",
+          identity: "localParticipantIdentity",
+        },
+      ),
+      mockConnection(
+        "https://remote-sfu.example.org/jwt",
+        false,
+        MediaConnectionState.Uninitialized,
+      ),
     ];
 
     const { container } = render(
       <DeveloperSettingsTab
         client={client}
         roomId={"#room:example.org"}
-        transports={transports}
+        mediaConnections={mediaConnections}
         env={{ MY_MOCK_ENV: 10, ENV: "test" } as unknown as ImportMetaEnv}
         vm={outOfCallDeveloperSettingsTabViewModel}
       />,

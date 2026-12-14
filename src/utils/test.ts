@@ -7,19 +7,20 @@ Please see LICENSE in the repository root for full details.
 
 import {
   type AudioMediaTrack,
+  type BackendConnection,
   type Behavior,
   constant,
   type EncryptionError,
   type LocalAudioMediaTrack,
   type LocalRTCMember,
   type LocalVideoMediaTrack,
+  MediaConnectionState,
   type RTCMember,
   type RTCParticipation,
   type RTCSlot,
   type ParticipationState,
   type PublishRequest,
   type RemoteRTCMember,
-  type TransportMetadata,
   type VideoMediaTrack,
 } from "@element-hq/matrixrtc-sdk";
 import { randomUUID } from "crypto";
@@ -459,6 +460,8 @@ export interface MockMemberInputs {
   tracks$?: Behavior<MockTracks>;
   encryptionError$?: Observable<EncryptionError>;
   transportUrl?: string | undefined;
+  /** The member's connection; connected to `transportUrl` when left out. */
+  mediaConnection$?: Behavior<BackendConnection | undefined>;
 }
 
 /** A member as the client hands it out. */
@@ -478,18 +481,18 @@ export function mockRTCMember(
     tracks$ = constant(null),
     encryptionError$ = NEVER,
     transportUrl,
+    mediaConnection$ = constant(
+      transportUrl === undefined
+        ? undefined
+        : {
+            transport: { type: "livekit", livekit_service_url: transportUrl },
+            state: MediaConnectionState.Connected,
+            resolved: undefined,
+          },
+    ),
   }: MockMemberInputs,
 ): LocalRTCMember | RemoteRTCMember {
   const member = mockMatrixRoomMember(membership, roomMember);
-  const transport: TransportMetadata | undefined =
-    transportUrl === undefined
-      ? undefined
-      : {
-          type: "livekit",
-          id: transportUrl,
-          raw: { type: "livekit", livekit_service_url: transportUrl },
-          resolved$: constant(undefined),
-        };
   const base = {
     rtcBackendIdentity: membership.rtcBackendIdentity,
     backendIdentities: membership.backendIdentities,
@@ -499,7 +502,7 @@ export function mockRTCMember(
     matrixEventId$: constant(membership.eventId),
     displayName$: constant(member.rawDisplayName ?? membership.userId),
     avatarUrl$: constant(member.getMxcAvatarUrl()),
-    transport$: constant(transport),
+    mediaConnection$,
     applicationData$: constant(membership.applicationData),
     encryptionError$,
   };
@@ -519,7 +522,7 @@ export interface MockParticipationInputs {
   remoteMembers$?: Behavior<RemoteRTCMember[]>;
   state$?: Behavior<ParticipationState>;
   keyRotationSuppressed$?: Behavior<boolean>;
-  connectedTransports$?: Behavior<TransportMetadata[]>;
+  mediaConnections$?: Behavior<BackendConnection[]>;
 }
 
 /**
@@ -540,7 +543,7 @@ function mockSlotWithParticipation(
     remoteMembers$ = constant([]),
     state$ = constant<ParticipationState>({ kind: "connected" }),
     keyRotationSuppressed$ = constant(false),
-    connectedTransports$ = constant([]),
+    mediaConnections$ = constant([]),
   }: MockParticipationInputs,
 ): { slot: RTCSlot; participation: RTCParticipation } {
   const members$ = scope.behavior<RTCMember[]>(
@@ -573,7 +576,7 @@ function mockSlotWithParticipation(
     ),
     unpublish: vi.fn(async () => Promise.resolve()),
     keyRotationSuppressed$,
-    connectedTransports$,
+    mediaConnections$,
     setAudioOutputDeviceId: vi.fn(async () => Promise.resolve()),
     sendData: vi.fn(async () => Promise.resolve()),
     data$: NEVER,

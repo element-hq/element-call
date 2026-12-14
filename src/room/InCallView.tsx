@@ -753,10 +753,10 @@ export const InCallView: FC<InCallViewProps> = ({
     />,
   );
 
-  const connectedTransports = useBehavior(vm.connectedTransports$);
+  const mediaConnections = useBehavior(vm.mediaConnections$);
   const localMember = useBehavior(vm.localMember$);
-  const localTransport = useBehavior(
-    localMember?.transport$ ?? constant(undefined),
+  const localConnection = useBehavior(
+    localMember?.mediaConnection$ ?? constant(undefined),
   );
 
   return (
@@ -795,9 +795,9 @@ export const InCallView: FC<InCallViewProps> = ({
             tab={settingsTab}
             onTabChange={setSettingsTab}
             developerSettingsVm={developerSettingsVm}
-            transports={connectedTransports.map((transport) => ({
-              transport,
-              local: transport === localTransport,
+            mediaConnections={mediaConnections.map((connection) => ({
+              connection,
+              local: connection === localConnection,
             }))}
           />
         </>

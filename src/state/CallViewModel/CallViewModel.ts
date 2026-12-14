@@ -8,6 +8,7 @@ Please see LICENSE in the repository root for full details.
 
 import {
   type AudioCaptureSettings,
+  type BackendConnection,
   type Behavior,
   constant,
   type DisconnectReason,
@@ -22,7 +23,6 @@ import {
   type PublishRequest,
   type RemoteRTCMember,
   trackBySource$,
-  type TransportMetadata,
   type VideoCaptureSettings,
   type VideoProcessor,
 } from "@element-hq/matrixrtc-sdk";
@@ -401,8 +401,8 @@ export interface CallViewModel {
   /** Our own camera track, while one is published. */
   camera$: Behavior<LocalVideoMediaTrack | undefined>;
   remoteMembers$: Behavior<RemoteRTCMember[]>;
-  /** The transports the client holds a connection to, for the developer panel. */
-  connectedTransports$: Behavior<TransportMetadata[]>;
+  /** The media connections the participation holds, for the developer panel. */
+  mediaConnections$: Behavior<BackendConnection[]>;
   /** List of participants raising their hand */
   handsRaised$: Behavior<Record<string, RaisedHandInfo>>;
   /** List of reactions. Keys are: membership.membershipId (currently predefined as: `${membershipEvent.userId}:${membershipEvent.deviceId}`)*/
@@ -741,7 +741,10 @@ export function createCallViewModel$(
             member,
             encryptionSystem,
             transport$: scope.behavior(
-              member.transport$.pipe(map((transport) => transport?.raw)),
+              member.mediaConnection$.pipe(
+                map((connection) => connection?.transport),
+                distinctUntilChanged(),
+              ),
             ),
             mediaDevices,
             pretendToBeDisconnected$: reconnecting$,
@@ -1615,7 +1618,7 @@ export function createCallViewModel$(
     keyRotationSuppressed$: keyRotationSuppressed$,
     localMember$: rtcParticipation.localMember$,
     remoteMembers$: rtcParticipation.remoteMembers$,
-    connectedTransports$: rtcParticipation.connectedTransports$,
+    mediaConnections$: rtcParticipation.mediaConnections$,
     handsRaised$: handsRaised$,
     reactions$: reactions$,
     joinSoundEffect$: joinSoundEffect$,
