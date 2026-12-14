@@ -56,6 +56,29 @@ describe("ConnectionSlots", () => {
     expect(await settled(acquired[1])).toBe(true);
   });
 
+  it("says while an occupant that gave its slot up is still disconnecting, however that ends", async () => {
+    const slots = new ConnectionSlots();
+    expect(slots.closing(key)).toBeNull();
+    const [first, second] = [{}, {}];
+    await slots.acquire(key, first);
+    await slots.acquire(otherKey, second);
+    const disconnecting = Promise.withResolvers<void>();
+    const failing = Promise.withResolvers<void>();
+
+    slots.release(key, first, disconnecting.promise);
+    slots.release(otherKey, second, failing.promise);
+
+    const closing = slots.closing(key)!;
+    expect(await settled(closing)).toBe(false);
+    disconnecting.resolve();
+    expect(await settled(closing)).toBe(true);
+    expect(slots.closing(key)).toBeNull();
+
+    failing.reject(new Error("already gone"));
+    await flushPromises();
+    expect(slots.closing(otherKey)).toBeNull();
+  });
+
   it("keeps different keys apart", async () => {
     const slots = new ConnectionSlots();
     await slots.acquire(key, {});

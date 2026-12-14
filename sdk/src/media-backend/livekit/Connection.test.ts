@@ -428,6 +428,99 @@ describe("the slot for an SFU room and identity", () => {
     expect(room.connect).toHaveBeenCalledExactlyOnceWith(url, "another token");
   });
 
+  describe("taken over from a connection that was still disconnecting", () => {
+    /** The duplicate, connected in place of a first connection whose disconnect has not finished. */
+    async function replacedWhileDisconnecting(): Promise<{
+      duplicate: Connection;
+      room: MockedObject<LivekitRoom>;
+      disconnecting: PromiseWithResolvers<void>;
+    }> {
+      setupTest();
+      vi.useFakeTimers();
+      const disconnecting = Promise.withResolvers<void>();
+      fakeLivekitRoom.disconnect.mockReturnValue(disconnecting.promise);
+      const first = new Connection(connectionOpts(), logger);
+      const { duplicate, room } = setupDuplicate();
+      await first.start();
+      void duplicate.start();
+      void first.stop();
+      await vi.advanceTimersByTimeAsync(DISCONNECT_TIMEOUT_MS);
+      expect(room.connect).toHaveBeenCalledOnce();
+      return { duplicate, room, disconnecting };
+    }
+
+    const evict = (room: MockedObject<LivekitRoom>): void => {
+      setLivekitState(room, LivekitConnectionState.Disconnected);
+      room.emit(RoomEvent.Disconnected, DisconnectReason.DUPLICATE_IDENTITY);
+    };
+
+    it("connects again once that connection has closed, where the SFU closed it for a duplicate identity meanwhile", async () => {
+      const { duplicate, room, disconnecting } =
+        await replacedWhileDisconnecting();
+
+      evict(room);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(duplicate.state$.value).toEqual({ state: "waitingForSlot" });
+      expect(room.connect).toHaveBeenCalledOnce();
+
+      disconnecting.resolve();
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(room.connect).toHaveBeenCalledTimes(2);
+      expect(room.connect).toHaveBeenLastCalledWith(url, "another token");
+      // The key was not ruled out for the rest of the call
+      const later = createFakeLivekitRoom();
+      await duplicate.stop();
+      await new Connection(
+        { ...connectionOpts(), livekitRoomFactory: () => later },
+        logger,
+      ).start();
+      expect(later.connect).toHaveBeenCalledOnce();
+    });
+
+    it("connects again where that connection had closed by the time the SFU's close was seen", async () => {
+      const { room, disconnecting } = await replacedWhileDisconnecting();
+      disconnecting.resolve();
+      await vi.advanceTimersByTimeAsync(0);
+
+      evict(room);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(room.connect).toHaveBeenCalledTimes(2);
+    });
+
+    it("fails for good where the SFU closes it a second time", async () => {
+      const { duplicate, room, disconnecting } =
+        await replacedWhileDisconnecting();
+      evict(room);
+      disconnecting.resolve();
+      await vi.advanceTimersByTimeAsync(0);
+
+      evict(room);
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(duplicate.state$.value).toEqual({
+        state: "error",
+        error: expect.any(DuplicateIdentityError),
+      });
+      expect(room.connect).toHaveBeenCalledTimes(2);
+    });
+
+    it("does not connect again where it is stopped while waiting for that connection to close", async () => {
+      const { duplicate, room, disconnecting } =
+        await replacedWhileDisconnecting();
+      evict(room);
+
+      await duplicate.stop();
+      disconnecting.resolve();
+      await vi.advanceTimersByTimeAsync(0);
+
+      expect(room.connect).toHaveBeenCalledOnce();
+      expect(duplicate.state$.value).toEqual({ state: "stopped" });
+    });
+  });
+
   it("gives the slot up even where disconnecting fails", async () => {
     setupTest();
     fakeLivekitRoom.disconnect.mockRejectedValue(new Error("already gone"));

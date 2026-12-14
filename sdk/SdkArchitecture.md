@@ -657,7 +657,10 @@ participant sits in a room we hold. A token whose room or identity cannot be
 read is a failed request.
 
 Every connect passes `ConnectionSlots`, which lets one connection per key
-through and holds the next back until the first has disconnected. Where our
+through and holds the next back until the first has disconnected, or has been
+disconnecting for five seconds. A connection let through that early connects
+again, once, if the SFU closes it for a duplicate identity: the other session
+is then most likely the one it replaced, still on its way out. Where our
 own token leads to a connection made for another member's transport, ours
 replaces it, since only our token is sure to let us publish, and connects once
 the other has closed; the join does not wait for that. A connection the SFU

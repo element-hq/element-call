@@ -117,6 +117,11 @@ export class Connection {
    * */
   protected stopped = false;
   private started = false;
+  /**
+   * Set while a connection we replaced may still be in the SFU room: it gave
+   * up the slot before it had disconnected. Settles once it has.
+   */
+  private predecessorClosing: Promise<void> | null = null;
 
   private readonly slots: ConnectionSlots;
   private readonly logger: Logger;
@@ -159,11 +164,25 @@ export class Connection {
    * its identity into an error, and has the slots remember it. Nothing
    * reconnects from an error; connecting again would evict the other
    * connection in turn.
+   *
+   * The exception is a connection that replaced one still disconnecting: the
+   * other session is then most likely that one joining again, so this one
+   * connects again, once, when it has closed.
    */
   private failOnEviction(): void {
     const onDisconnected = (reason?: DisconnectReason): void => {
       if (this.stopped || reason !== DisconnectReason.DUPLICATE_IDENTITY)
         return;
+      const predecessorClosing = this.predecessorClosing;
+      if (predecessorClosing !== null) {
+        this.predecessorClosing = null;
+        this.logger.warn(
+          "The SFU closed this connection while the one it replaced was still disconnecting; connecting again once that has closed",
+        );
+        // The state carries the progress, errors included
+        this.connectAfter(async () => predecessorClosing).catch(() => {});
+        return;
+      }
       this.logger.warn(
         "The SFU closed this connection: another one joined under its identity",
       );
@@ -312,18 +331,26 @@ export class Connection {
     if (this.stopped || this.started) return;
     this.started = true;
     this.logger.debug("Starting Connection");
-    const { url, jwt } = this.config;
-    try {
-      this.setState({ state: "waitingForSlot" });
+    await this.connectAfter(async () => {
       await this.slots.acquire(this.key, this);
-      // If we were stopped while waiting, don't proceed to connect
       if (this.stopped) return;
-
+      this.predecessorClosing = this.slots.closing(this.key);
       connectionStateObserver(this.livekitRoom)
         .pipe(this.scope.bind())
         .subscribe((livekitState) =>
           this.setState({ state: "authenticated", livekitState }),
         );
+    });
+  }
+
+  /** Connects the LiveKit room once `ready` has resolved, unless stopped by then. */
+  private async connectAfter(ready: () => Promise<void>): Promise<void> {
+    const { url, jwt } = this.config;
+    try {
+      this.setState({ state: "waitingForSlot" });
+      await ready();
+      // If we were stopped while waiting, don't proceed to connect
+      if (this.stopped) return;
 
       try {
         this.logger.info(`livekitRoom.connect ${url}`);
@@ -411,7 +438,8 @@ export class Connection {
    *
    * This will disconnect from the LiveKit room and only then give up the
    * slot, so that a connection replacing this one never overlaps with it,
-   * unless the disconnect takes longer than {@link DISCONNECT_TIMEOUT_MS}.
+   * unless the disconnect takes longer than {@link DISCONNECT_TIMEOUT_MS}:
+   * the slots are then told that this one is still closing.
    * If the connection is already stopped, this is a no-op.
    */
   public async stop(): Promise<void> {
@@ -420,27 +448,30 @@ export class Connection {
     // Mark as stopped before disconnecting so that a connect() aborted by the
     // disconnect sees the flag and does not report the abort as an error.
     this.stopped = true;
+    const disconnecting = this.livekitRoom.disconnect();
+    let stalled = false;
     try {
-      await this.disconnectLivekitRoom();
+      stalled = await this.stalls(disconnecting);
     } finally {
-      this.slots.release(this.key, this);
+      this.slots.release(this.key, this, stalled ? disconnecting : undefined);
     }
     this.setState({ state: "stopped" });
     this.logger.debug("stop: DONE disconnecting from lk room");
   }
 
-  private async disconnectLivekitRoom(): Promise<void> {
+  /** Whether the disconnect is still pending after {@link DISCONNECT_TIMEOUT_MS}. */
+  private async stalls(disconnecting: Promise<void>): Promise<boolean> {
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const timedOut = new Promise<void>((resolve) => {
+    const timedOut = new Promise<boolean>((resolve) => {
       timer = setTimeout(() => {
         this.logger.warn(
           `stop: still disconnecting after ${DISCONNECT_TIMEOUT_MS} ms, giving up the slot`,
         );
-        resolve();
+        resolve(true);
       }, DISCONNECT_TIMEOUT_MS);
     });
     try {
-      await Promise.race([this.livekitRoom.disconnect(), timedOut]);
+      return await Promise.race([disconnecting.then(() => false), timedOut]);
     } finally {
       clearTimeout(timer);
     }
