@@ -8,7 +8,7 @@ Please see LICENSE in the repository root for full details.
 import { VideoCallOffIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 import { Toast } from "@vector-im/compound-web";
 import classNames from "classnames";
-import { type ReactNode, type Ref } from "react";
+import { type ReactNode, type Ref, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
 import { type ViewModel } from "../state/ViewModel";
@@ -28,6 +28,8 @@ interface Props {
   vm: ViewModel<LowBandwidthIndicatorSnapshot>;
   /** The height of the footer to sit above, or null while the footer is hidden. */
   footerHeight: number | null;
+  /** Where focus goes once Cancel has removed the indicator, and itself. */
+  focusAfterCancel?: RefObject<HTMLElement | null>;
   className?: string;
   ref?: Ref<HTMLDivElement>;
 }
@@ -36,6 +38,7 @@ interface Props {
 export function LowBandwidthIndicator({
   vm,
   footerHeight,
+  focusAfterCancel,
   className,
   ref,
 }: Props): ReactNode {
@@ -66,7 +69,10 @@ export function LowBandwidthIndicator({
         <button
           type="button"
           className={styles.cancel}
-          onClick={cancel}
+          onClick={(): void => {
+            cancel();
+            focusAfterCancel?.current?.focus();
+          }}
           aria-label={t("low_bandwidth_mode.indicator_cancel_label")}
         >
           {t("low_bandwidth_mode.indicator_cancel")}

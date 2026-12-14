@@ -30,6 +30,7 @@ import {
 import classNames from "classnames";
 import {
   cloneElement,
+  type ComponentProps,
   type ComponentPropsWithoutRef,
   type FC,
   type ReactElement,
@@ -43,7 +44,7 @@ import { type LayoutMode } from "../state/LayoutSwitchViewModel";
 import { useAnnouncement } from "../useAnnouncement";
 import styles from "./Button.module.css";
 
-interface MicButtonProps extends ComponentPropsWithoutRef<"button"> {
+interface MicButtonProps extends ComponentProps<"button"> {
   enabled: boolean;
   busy?: boolean;
   size?: "md" | "lg";
@@ -83,7 +84,7 @@ export interface Unavailable {
   description: string;
 }
 
-interface VideoButtonProps extends ComponentPropsWithoutRef<"button"> {
+interface VideoButtonProps extends ComponentProps<"button"> {
   enabled: boolean;
   busy?: boolean;
   size?: "md" | "lg";
