@@ -16,7 +16,7 @@ import { act, render, type RenderResult } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TooltipProvider } from "@vector-im/compound-web";
 import { BrowserRouter } from "react-router-dom";
-import { BehaviorSubject, NEVER } from "rxjs";
+import { BehaviorSubject, NEVER, type Observable } from "rxjs";
 import {
   afterEach,
   beforeEach,
@@ -249,6 +249,9 @@ function renderActiveCall(slot: RTCSlot): RenderResult {
               sentCallNotification$={NEVER}
               matrixRoom={matrixRoom}
               muteStates={mockMuteStates()}
+              callLowBandwidth$={
+                new BehaviorSubject<Observable<boolean>>(constant(false))
+              }
               matrixInfo={matrixInfo}
               onShareClick={null}
               e2eeSystem={{ kind: E2eeType.NONE }}
@@ -345,6 +348,9 @@ describe("ActiveCall", () => {
                     sentCallNotification$={NEVER}
                     matrixRoom={matrixRoom}
                     muteStates={mockMuteStates()}
+                    callLowBandwidth$={
+                      new BehaviorSubject<Observable<boolean>>(constant(false))
+                    }
                     matrixInfo={matrixInfo}
                     onShareClick={null}
                     e2eeSystem={{ kind: E2eeType.NONE }}

@@ -35,7 +35,7 @@ import {
   useMemo,
   useState,
 } from "react";
-import { type Observable } from "rxjs";
+import { BehaviorSubject, type Observable, switchAll } from "rxjs";
 
 import { PosthogAnalytics } from "../analytics/PosthogAnalytics";
 import { useAppBarTitle } from "../AppBar.tsx";
@@ -50,6 +50,7 @@ import { useLeaveToHome } from "../LeaveToHomeContext.ts";
 import { useMediaDevices } from "../MediaDevicesContext";
 import { useProfile } from "../profile/useProfile";
 import { useRootElement } from "../RootElementContext.ts";
+import { constant } from "../state/Behavior.ts";
 import { type CallNotificationWrapper } from "../state/CallViewModel/CallNotificationLifecycle.ts";
 import { muteAllAudio$ } from "../state/MuteAllAudioModel.ts";
 import { type MuteStates } from "../state/MuteStates";
@@ -150,7 +151,16 @@ export const CallView: FC<Props> = ({
   // Held here rather than below so that it survives the mute state being
   // rebuilt.
   const [joined, setJoined] = useState(false);
-  const muteStates = useMuteStates();
+  // The current call's Low bandwidth mode, which holds the camera off. Each
+  // call has its own, so a join again after an error starts with it off
+  const [callLowBandwidth$] = useState(
+    () => new BehaviorSubject<Observable<boolean>>(constant(false)),
+  );
+  const lowBandwidth$ = useMemo(
+    () => callLowBandwidth$.pipe(switchAll()),
+    [callLowBandwidth$],
+  );
+  const muteStates = useMuteStates(lowBandwidth$);
   const e2eeSystem = useRoomEncryptionSystem(backend.roomId);
 
   // One slot for every join of this call: leaving and joining again, to
@@ -213,6 +223,7 @@ export const CallView: FC<Props> = ({
       joined={joined}
       setJoined={setJoined}
       muteStates={muteStates}
+      callLowBandwidth$={callLowBandwidth$}
       stickyEventsSupported={stickyEventsSupported}
     />
   );
@@ -283,6 +294,8 @@ interface LoadedProps extends Omit<Props, "rtcSession" | "backend"> {
   joined: boolean;
   setJoined: (value: boolean) => void;
   muteStates: MuteStates;
+  /** Where the call puts its Low bandwidth mode, for `muteStates` to follow. */
+  callLowBandwidth$: BehaviorSubject<Observable<boolean>>;
   /** Whether the homeserver supports sticky events (MSC4354), which Matrix 2.0 needs. */
   stickyEventsSupported: boolean;
 }
@@ -317,6 +330,7 @@ const LoadedCallView: FC<LoadedProps> = ({
   joined,
   setJoined,
   muteStates,
+  callLowBandwidth$,
   stickyEventsSupported,
 }) => {
   // Used to thread through any errors that occur outside the error boundary
@@ -657,6 +671,7 @@ const LoadedCallView: FC<LoadedProps> = ({
           muteStates={muteStates}
           e2eeSystem={e2eeSystem}
           stickyEventsSupported={stickyEventsSupported}
+          callLowBandwidth$={callLowBandwidth$}
           //otelGroupCallMembership={otelGroupCallMembership}
           onShareClick={onShareClick}
         />

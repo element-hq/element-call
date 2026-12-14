@@ -31,7 +31,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import useMeasure from "react-use-measure";
-import { type Observable } from "rxjs";
+import { type BehaviorSubject, type Observable } from "rxjs";
 
 import {
   useAppBarHidden,
@@ -196,6 +196,11 @@ export interface ActiveCallProps extends Omit<
   media: LocalMedia;
   /** Whether the homeserver supports sticky events (MSC4354), which Matrix 2.0 needs. */
   stickyEventsSupported: boolean;
+  /**
+   * Where the call puts its Low bandwidth mode while it lasts, for the mute
+   * states to hold the camera off.
+   */
+  callLowBandwidth$: BehaviorSubject<Observable<boolean>>;
   // TODO refactor those reasons into an enum
   onLeft: (
     reason: "user" | "timeout" | "decline" | "allOthersLeft" | "error",
@@ -271,10 +276,12 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
       },
     );
     setVm(vm);
+    props.callLowBandwidth$.next(vm.lowBandwidth$);
 
     vm.leave$.pipe(scope.bind()).subscribe(props.onLeft);
 
     return (): void => {
+      props.callLowBandwidth$.next(constant(false));
       // The slot outlives the call, and joins again only once this has left
       rtcParticipation.leave();
       scope.end();
@@ -282,6 +289,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
   }, [
     props.slot,
     props.sentCallNotification$,
+    props.callLowBandwidth$,
     props.matrixRoom,
     props.muteStates,
     props.e2eeSystem,
