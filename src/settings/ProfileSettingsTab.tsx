@@ -11,8 +11,8 @@ import { type FC, useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AvatarInputField } from "../input/AvatarInputField";
+import { ErrorMessage } from "../input/ErrorMessage";
 import { type ProfileClientParts, useProfile } from "../profile/useProfile";
-import { TranslatedError } from "../TranslatedError";
 import styles from "./ProfileSettingsTab.module.css";
 
 interface Props {
@@ -98,11 +98,7 @@ export const ProfileSettingsTab: FC<Props> = ({ client }) => {
       </Form.Field>
       {error && (
         <Form.Field name="error">
-          <Form.ErrorMessage>
-            {error instanceof TranslatedError
-              ? error.translatedMessage
-              : error.message}
-          </Form.ErrorMessage>
+          <ErrorMessage error={error} />
         </Form.Field>
       )}
     </Form.Root>

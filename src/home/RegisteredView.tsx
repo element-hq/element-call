@@ -21,8 +21,8 @@ import { useNavigate } from "react-router-dom";
 import { AnalyticsNotice } from "../analytics/AnalyticsNotice";
 import { E2eeType } from "../e2ee/e2eeType";
 import { Header, HeaderLogo, LeftNav, RightNav } from "../Header";
+import { ErrorMessage } from "../input/ErrorMessage";
 import { useOptInAnalytics } from "../settings/settings";
-import { TranslatedError } from "../TranslatedError";
 import { useUrlParams } from "../UrlParams";
 import { UserMenuContainer } from "../UserMenuContainer";
 import {
@@ -155,11 +155,7 @@ export const RegisteredView: FC<Props> = ({ client }) => {
             )}
             {error && (
               <Form.Field name="error">
-                <Form.ErrorMessage>
-                  {error instanceof TranslatedError
-                    ? error.translatedMessage
-                    : error.message}
-                </Form.ErrorMessage>
+                <ErrorMessage error={error} />
               </Form.Field>
             )}
           </Form.Root>

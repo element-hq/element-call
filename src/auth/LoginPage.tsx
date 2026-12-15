@@ -15,8 +15,8 @@ import { Link } from "../button/Link";
 import { useClient } from "../ClientContext";
 import { Config } from "../config/Config";
 import Logo from "../icons/LogoLarge.svg?react";
+import { ErrorMessage } from "../input/ErrorMessage";
 import { UsernameInput } from "../input/UsernameInput";
-import { TranslatedError } from "../TranslatedError";
 import { usePageTitle } from "../usePageTitle";
 import styles from "./LoginPage.module.css";
 import { useInteractiveLogin } from "./useInteractiveLogin";
@@ -99,11 +99,7 @@ export const LoginPage: FC = () => {
               </Form.Field>
               {error && (
                 <Form.Field name="error">
-                  <Form.ErrorMessage>
-                    {error instanceof TranslatedError
-                      ? error.translatedMessage
-                      : error.message}
-                  </Form.ErrorMessage>
+                  <ErrorMessage error={error} />
                 </Form.Field>
               )}
               <Form.Submit disabled={loading} data-testid="login_login">

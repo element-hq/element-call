@@ -27,8 +27,8 @@ import { useClientLegacy } from "../ClientContext";
 import { Config } from "../config/Config";
 import { LoadingPage } from "../FullScreenView";
 import Logo from "../icons/LogoLarge.svg?react";
+import { ErrorMessage } from "../input/ErrorMessage";
 import { UsernameInput } from "../input/UsernameInput";
-import { TranslatedError } from "../TranslatedError";
 import { usePageTitle } from "../usePageTitle";
 import styles from "./LoginPage.module.css";
 import { useInteractiveRegistration } from "./useInteractiveRegistration";
@@ -217,11 +217,7 @@ export const RegisterPage: FC = () => {
               </Text>
               {error && (
                 <Form.Field name="error">
-                  <Form.ErrorMessage>
-                    {error instanceof TranslatedError
-                      ? error.translatedMessage
-                      : error.message}
-                  </Form.ErrorMessage>
+                  <ErrorMessage error={error} />
                 </Form.Field>
               )}
               <Form.Submit

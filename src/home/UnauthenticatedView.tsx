@@ -21,8 +21,8 @@ import { useClient } from "../ClientContext";
 import { Config } from "../config/Config";
 import { E2eeType } from "../e2ee/e2eeType";
 import { Header, HeaderLogo, LeftNav, RightNav } from "../Header";
+import { ErrorMessage } from "../input/ErrorMessage";
 import { useOptInAnalytics } from "../settings/settings";
-import { TranslatedError } from "../TranslatedError";
 import { useUrlParams } from "../UrlParams";
 import { UserMenuContainer } from "../UserMenuContainer";
 import {
@@ -190,11 +190,7 @@ export const UnauthenticatedView: FC = () => {
             </Text>
             {error && (
               <Form.Field name="error">
-                <Form.ErrorMessage>
-                  {error instanceof TranslatedError
-                    ? error.translatedMessage
-                    : error.message}
-                </Form.ErrorMessage>
+                <ErrorMessage error={error} />
               </Form.Field>
             )}
             <Form.Submit size="lg" disabled={loading} data-testid="home_go">

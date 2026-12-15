@@ -12,7 +12,7 @@ import { type ChangeEvent, type FC, useCallback } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
 import { AnalyticsNotice } from "../analytics/AnalyticsNotice";
-import { TranslatedError } from "../TranslatedError";
+import { ErrorMessage } from "../input/ErrorMessage";
 import styles from "./FeedbackSettingsTab.module.css";
 import { useOptInAnalytics } from "./settings";
 import { useSubmitRageshake, useRageshakeRequest } from "./submit-rageshake";
@@ -117,11 +117,7 @@ export const FeedbackSettingsTab: FC<Props> = ({ roomId }) => {
         )}
         {error && (
           <Form.Field name="error">
-            <Form.ErrorMessage>
-              {error instanceof TranslatedError
-                ? error.translatedMessage
-                : error.message}
-            </Form.ErrorMessage>
+            <ErrorMessage error={error} />
           </Form.Field>
         )}
         {sent && (

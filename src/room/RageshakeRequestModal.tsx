@@ -9,9 +9,9 @@ import { Form, Text } from "@vector-im/compound-web";
 import { type FC, useEffect, type SubmitEvent } from "react";
 import { useTranslation } from "react-i18next";
 
+import { ErrorMessage } from "../input/ErrorMessage";
 import { Modal, type Props as ModalProps } from "../Modal";
 import { useSubmitRageshake } from "../settings/submit-rageshake";
-import { TranslatedError } from "../TranslatedError";
 
 interface Props extends Omit<ModalProps, "title" | "children"> {
   rageshakeRequestId: string;
@@ -55,11 +55,7 @@ export const RageshakeRequestModal: FC<Props> = ({
         </Form.Submit>
         {error && (
           <Form.Field name="error">
-            <Form.ErrorMessage>
-              {error instanceof TranslatedError
-                ? error.translatedMessage
-                : error.message}
-            </Form.ErrorMessage>
+            <ErrorMessage error={error} />
           </Form.Field>
         )}
       </Form.Root>
