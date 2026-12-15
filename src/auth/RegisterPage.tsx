@@ -50,6 +50,7 @@ export const RegisterPage: FC = () => {
   const [error, setError] = useState<Error>();
   const [password, setPassword] = useState("");
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
+  const [passwordMismatch, setPasswordMismatch] = useState(false);
   const { recaptchaKey, register } = useInteractiveRegistration(client);
   const { execute, reset, recaptchaId } = useRecaptcha(recaptchaKey);
 
@@ -61,7 +62,10 @@ export const RegisterPage: FC = () => {
       const password = data.get("password") as string;
       const passwordConfirmation = data.get("passwordConfirmation") as string;
 
-      if (password !== passwordConfirmation) return;
+      if (password !== passwordConfirmation) {
+        setPasswordMismatch(true);
+        return;
+      }
 
       const submit = async (): Promise<void> => {
         setRegistering(true);
@@ -133,14 +137,8 @@ export const RegisterPage: FC = () => {
   );
 
   useEffect(() => {
-    if (password && passwordConfirmation && password !== passwordConfirmation) {
-      confirmPasswordRef.current?.setCustomValidity(
-        t("register.passwords_must_match"),
-      );
-    } else {
-      confirmPasswordRef.current?.setCustomValidity("");
-    }
-  }, [password, passwordConfirmation, t]);
+    if (password === passwordConfirmation) setPasswordMismatch(false);
+  }, [password, passwordConfirmation]);
 
   useEffect(() => {
     if (!loading && authenticated && !passwordlessUser && !registering) {
@@ -186,7 +184,7 @@ export const RegisterPage: FC = () => {
                   </span>
                 </div>
               </Form.Field>
-              <Form.Field name="password">
+              <Form.Field name="password" serverInvalid={passwordMismatch}>
                 <Form.Label>{t("common.password")}</Form.Label>
                 <Form.PasswordControl
                   required
@@ -197,7 +195,10 @@ export const RegisterPage: FC = () => {
                   data-testid="register_password"
                 />
               </Form.Field>
-              <Form.Field name="passwordConfirmation">
+              <Form.Field
+                name="passwordConfirmation"
+                serverInvalid={passwordMismatch}
+              >
                 <Form.Label>{t("register_confirm_password_label")}</Form.Label>
                 <Form.PasswordControl
                   required
@@ -208,6 +209,11 @@ export const RegisterPage: FC = () => {
                   ref={confirmPasswordRef}
                   data-testid="register_confirm_password"
                 />
+                {passwordMismatch && (
+                  <Form.ErrorMessage>
+                    {t("register.passwords_must_match")}
+                  </Form.ErrorMessage>
+                )}
               </Form.Field>
               <Text size="sm">
                 <Trans i18nKey="recaptcha_ssla_caption">
