@@ -321,13 +321,10 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
     setFooterVm(footerVm);
     setDeveloperSettingsVm(createDeveloperSettingsTabViewModel(scope, vm));
     setLowBandwidthIndicatorVm(
-      createLowBandwidthIndicatorViewModel(
-        scope,
-        vm.lowBandwidth$,
-        vm.setLowBandwidth,
-        vm.layout$,
-        { showControls: urlParams.showControls, platform },
-      ),
+      createLowBandwidthIndicatorViewModel(scope, vm, {
+        showControls: urlParams.showControls,
+        platform,
+      }),
     );
 
     return (): void => {

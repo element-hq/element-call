@@ -8,7 +8,6 @@ Please see LICENSE in the repository root for full details.
 import { BehaviorSubject } from "rxjs";
 import { describe, expect, it, vi } from "vitest";
 
-import { type CallViewModel } from "../state/CallViewModel/CallViewModel";
 import { testScope } from "../utils/test";
 import {
   createDeveloperSettingsTabViewModel,
@@ -23,7 +22,8 @@ describe("createDeveloperSettingsTabViewModel", () => {
       keyRotationSuppressed$,
       participantCount$,
       lowBandwidth$: new BehaviorSubject(false),
-    } as unknown as CallViewModel);
+      setLowBandwidth: vi.fn(),
+    });
 
     expect(vm.keyRotation$.value).toEqual({
       suppressed: false,
@@ -47,7 +47,7 @@ describe("createDeveloperSettingsTabViewModel", () => {
       participantCount$: new BehaviorSubject(1),
       lowBandwidth$,
       setLowBandwidth,
-    } as unknown as CallViewModel);
+    });
 
     expect(vm.lowBandwidthMode$.value?.enabled).toBe(false);
     lowBandwidth$.next(true);

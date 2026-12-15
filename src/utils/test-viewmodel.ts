@@ -260,9 +260,7 @@ export function getBasicCallViewModelEnvironment(
     developerSettingsVm: createDeveloperSettingsTabViewModel(testScope(), vm),
     lowBandwidthIndicatorVm: createLowBandwidthIndicatorViewModel(
       testScope(),
-      vm.lowBandwidth$,
-      vm.setLowBandwidth,
-      vm.layout$,
+      vm,
       { showControls: true, platform: "desktop" },
     ),
     rtcMemberships$,

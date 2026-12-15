@@ -19,12 +19,18 @@ import { type DeveloperSettingsSnapshot } from "./DeveloperSettingsTab.tsx";
  * tab does not need to know about the CallViewModel.
  *
  * @param scope - ObservableScope that bounds the lifetime of derived behaviors.
- * @param callModel - The root CallViewModel; provides the key rotation state
- *   and Low bandwidth mode.
+ * @param callModel - The CallViewModel, or the part of it read here: its key
+ *   rotation state and Low bandwidth mode.
  */
 export function createDeveloperSettingsTabViewModel(
   scope: ObservableScope,
-  callModel: CallViewModel,
+  callModel: Pick<
+    CallViewModel,
+    | "keyRotationSuppressed$"
+    | "participantCount$"
+    | "lowBandwidth$"
+    | "setLowBandwidth"
+  >,
 ): ViewModel<DeveloperSettingsSnapshot> {
   return {
     keyRotation$: scope.behavior(

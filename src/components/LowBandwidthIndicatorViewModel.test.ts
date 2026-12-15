@@ -19,9 +19,11 @@ describe("LowBandwidthIndicatorViewModel", () => {
       const lowBandwidth$ = new BehaviorSubject(false);
       const vm = createLowBandwidthIndicatorViewModel(
         testScope(),
-        lowBandwidth$,
-        (enabled) => lowBandwidth$.next(enabled),
-        behavior("g--p-g", { g: grid, p: pip }),
+        {
+          lowBandwidth$,
+          setLowBandwidth: (enabled) => lowBandwidth$.next(enabled),
+          layout$: behavior("g--p-g", { g: grid, p: pip }),
+        },
         { showControls: true, platform: "desktop" },
       );
       schedule("-yn-y", {
@@ -38,9 +40,11 @@ describe("LowBandwidthIndicatorViewModel", () => {
       const lowBandwidth$ = new BehaviorSubject(false);
       const vm = createLowBandwidthIndicatorViewModel(
         testScope(),
-        lowBandwidth$,
-        (enabled) => lowBandwidth$.next(enabled),
-        behavior("g--p-g", { g: grid, p: pip }),
+        {
+          lowBandwidth$,
+          setLowBandwidth: (enabled) => lowBandwidth$.next(enabled),
+          layout$: behavior("g--p-g", { g: grid, p: pip }),
+        },
         { showControls: true, platform: "ios" },
       );
       schedule("-y", { y: () => lowBandwidth$.next(true) });
@@ -52,9 +56,11 @@ describe("LowBandwidthIndicatorViewModel", () => {
     const lowBandwidth$ = new BehaviorSubject(false);
     const vm = createLowBandwidthIndicatorViewModel(
       testScope(),
-      lowBandwidth$,
-      (enabled) => lowBandwidth$.next(enabled),
-      constant(grid),
+      {
+        lowBandwidth$,
+        setLowBandwidth: (enabled) => lowBandwidth$.next(enabled),
+        layout$: constant(grid),
+      },
       { showControls: true, platform: "desktop" },
     );
     lowBandwidth$.next(true);
@@ -69,9 +75,11 @@ describe("LowBandwidthIndicatorViewModel", () => {
     const lowBandwidth$ = new BehaviorSubject(false);
     const vm = createLowBandwidthIndicatorViewModel(
       testScope(),
-      lowBandwidth$,
-      (enabled) => lowBandwidth$.next(enabled),
-      constant(grid),
+      {
+        lowBandwidth$,
+        setLowBandwidth: (enabled) => lowBandwidth$.next(enabled),
+        layout$: constant(grid),
+      },
       { showControls: false, platform: "desktop" },
     );
     lowBandwidth$.next(true);

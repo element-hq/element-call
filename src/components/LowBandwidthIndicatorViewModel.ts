@@ -8,8 +8,8 @@ Please see LICENSE in the repository root for full details.
 import { combineLatest, map } from "rxjs";
 
 import type { platform as currentPlatform } from "../Platform";
-import { type Behavior, constant } from "../state/Behavior";
-import { type Layout } from "../state/layout-types";
+import { constant } from "../state/Behavior";
+import { type CallViewModel } from "../state/CallViewModel/CallViewModel";
 import { type ObservableScope } from "../state/ObservableScope";
 import { type ViewModel } from "../state/ViewModel";
 import { type LowBandwidthIndicatorSnapshot } from "./LowBandwidthIndicator";
@@ -18,18 +18,15 @@ import { type LowBandwidthIndicatorSnapshot } from "./LowBandwidthIndicator";
  * Creates the ViewModel for the Low bandwidth mode indicator.
  *
  * @param scope - ObservableScope that bounds the lifetime of derived behaviors.
- * @param lowBandwidth$ - Whether the call is in Low bandwidth mode.
- * @param setLowBandwidth - Sets the mode, which Cancel turns off.
- * @param layout$ - The call's layout.
+ * @param callModel - The CallViewModel, or the part of it read here: its Low
+ *   bandwidth mode, which Cancel turns off, and its layout.
  * @param options - `showControls`: whether the call controls are shown, Cancel
  *   among them. `platform`: mobile's picture-in-picture window shows no
  *   controls, so it shows no indicator either.
  */
 export function createLowBandwidthIndicatorViewModel(
   scope: ObservableScope,
-  lowBandwidth$: Behavior<boolean>,
-  setLowBandwidth: (enabled: boolean) => void,
-  layout$: Behavior<Layout>,
+  vm: Pick<CallViewModel, "lowBandwidth$" | "setLowBandwidth" | "layout$">,
   {
     showControls,
     platform,
@@ -38,14 +35,14 @@ export function createLowBandwidthIndicatorViewModel(
   return {
     shown$: scope.behavior(
       combineLatest(
-        [lowBandwidth$, layout$],
+        [vm.lowBandwidth$, vm.layout$],
         (enabled, layout) =>
           enabled && (layout.type !== "pip" || platform === "desktop"),
       ),
     ),
-    inline$: scope.behavior(layout$.pipe(map((l) => l.type === "pip"))),
+    inline$: scope.behavior(vm.layout$.pipe(map((l) => l.type === "pip"))),
     cancel$: constant(
-      showControls ? (): void => setLowBandwidth(false) : undefined,
+      showControls ? (): void => vm.setLowBandwidth(false) : undefined,
     ),
   };
 }
