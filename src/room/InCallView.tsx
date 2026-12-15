@@ -313,7 +313,6 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
       scope,
       vm,
       props.muteStates,
-      vm.lowBandwidth$,
       mediaDevices,
       backgroundEffectsState$,
       `${props.client.getUserId()}:${props.client.getDeviceId()}`,

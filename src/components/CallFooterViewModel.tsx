@@ -29,9 +29,8 @@ import {
  *
  * @param scope - ObservableScope that bounds the lifetime of derived behaviors.
  * @param callModel - The root CallViewModel; provides layout, grid mode, reactions, etc.
+ *   Its Low bandwidth mode makes the camera and screen sharing unavailable.
  * @param muteStates - Audio and video mute state + toggles.
- * @param lowBandwidthMode$ - Whether the call's low bandwidth mode is on,
- *   which makes the camera and screen sharing unavailable.
  * @param mediaDevices - Available and selected input devices.
  * @param backgroundEffectsState$ - The background pipeline's state: whether
  *   effects run here, and the wait for the first.
@@ -44,7 +43,6 @@ export function createCallFooterViewModel(
   scope: ObservableScope,
   callModel: CallViewModel,
   muteStates: MuteStates,
-  lowBandwidthMode$: Behavior<boolean>,
   mediaDevices: MediaDevices,
   backgroundEffectsState$: Observable<BackgroundEffectsState>,
   reactionIdentifier: string | undefined,
@@ -76,7 +74,7 @@ export function createCallFooterViewModel(
         disableDeviceSwitcher$,
         backgroundEffectsState$,
         callModel.camera$,
-        lowBandwidthMode$,
+        callModel.lowBandwidth$,
       ),
     ),
     // candidat to move into the FooterViewModel
@@ -109,7 +107,7 @@ export function createCallFooterViewModel(
 
     sharingScreen$: callModel.sharingScreen$,
     toggleScreenSharing$: constant(callModel.toggleScreenSharing ?? undefined),
-    screenShareUnavailable$: lowBandwidthMode$,
+    screenShareUnavailable$: callModel.lowBandwidth$,
 
     audioOutputSwitcher$: scope.behavior(
       callModel.audioOutputSwitcher$.pipe(
