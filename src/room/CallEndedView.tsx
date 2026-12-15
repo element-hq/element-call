@@ -116,7 +116,11 @@ export const CallEndedView: FC<Props> = ({
             </Trans>
           </Form.Field>
         ) : (
-          <Form.Submit className={styles.submitButton} data-testid="home_go">
+          <Form.Submit
+            className={styles.submitButton}
+            disabled={starRating === undefined}
+            data-testid="home_go"
+          >
             {submitting ? t("submitting") : t("action.submit")}
           </Form.Submit>
         )}
