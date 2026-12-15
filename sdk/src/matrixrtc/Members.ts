@@ -79,14 +79,15 @@ export function createRTCMember(
         distinctUntilChanged(deepCompare),
         // Nothing connects to a transport for the slot alone: a participation
         // puts the backend's connection in its place on its own members
-        map(
-          (transport): BackendConnection | undefined =>
-            transport && {
-              transport,
-              state: MediaConnectionState.Uninitialized,
-              resolved: undefined,
-            },
-        ),
+        map((transport): BackendConnection | undefined => {
+          const uninitialisedConnection = {
+            transport,
+            state: MediaConnectionState.Uninitialized,
+            // no resolved transport for uninitialised connection's
+            resolved: undefined,
+          };
+          return transport && uninitialisedConnection;
+        }),
       ),
     ),
     applicationData$: scope.behavior(
