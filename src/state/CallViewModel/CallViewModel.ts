@@ -755,7 +755,6 @@ export function createCallViewModel$(
             transport$: scope.behavior(
               member.mediaConnection$.pipe(
                 map((connection) => connection?.transport),
-                distinctUntilChanged(),
               ),
             ),
             mediaDevices,
