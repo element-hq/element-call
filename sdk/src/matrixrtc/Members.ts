@@ -19,6 +19,7 @@ import { type LocalMemberMedia, type MemberMedia } from "../media-api";
 import { MediaConnectionState } from "../media-backend/api";
 import { type Behavior } from "../reactive/Behavior";
 import { type ObservableScope } from "../reactive/ObservableScope";
+import { serverNameOfTransport } from "../utils/serverName";
 import { type createMatrixMemberMetadata$ } from "./MatrixMemberMetadata";
 
 /** What every member is built from, besides its own membership. */
@@ -76,13 +77,15 @@ export function createRTCMember(
         // Nothing connects to a transport for the slot alone: a participation
         // puts the backend's connection in its place on its own members
         map((transport): BackendConnection | undefined => {
+          if (transport === undefined) return undefined;
           const uninitialisedConnection = {
             transport,
+            serverName: serverNameOfTransport(transport, userId),
             state: MediaConnectionState.Uninitialized,
             // no resolved transport for uninitialised connection's
             resolved: undefined,
           };
-          return transport && uninitialisedConnection;
+          return uninitialisedConnection;
         }),
       ),
     ),

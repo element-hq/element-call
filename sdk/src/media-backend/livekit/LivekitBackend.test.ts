@@ -393,6 +393,7 @@ describe("createLivekitBackend", () => {
     ): BackendConnection {
       return {
         transport,
+        serverName: "example.org",
         state: MediaConnectionState.Uninitialized,
         resolved: undefined,
       };
@@ -631,6 +632,7 @@ describe("createLivekitBackend", () => {
       await b.prepareLocalTransport(exampleTransport);
       expect(connection$.value).toEqual({
         transport: exampleTransport,
+        serverName: "example.org",
         state: MediaConnectionState.Connected,
         resolved: undefined,
       });

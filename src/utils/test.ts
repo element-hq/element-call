@@ -486,6 +486,7 @@ export function mockRTCMember(
         ? undefined
         : {
             transport: { type: "livekit", livekit_service_url: transportUrl },
+            serverName: "example.org",
             state: MediaConnectionState.Connected,
             resolved: undefined,
           },

@@ -253,6 +253,12 @@ export interface DataMessage {
 export interface BackendConnection {
   /** The transport as it appears in memberships. */
   transport: Transport;
+  /**
+   * The homeserver that operates the transport: the one the transport names,
+   * else the one of the member advertising it. Two connections may share a
+   * `transport` and differ only in this.
+   */
+  serverName: string;
   /** `Uninitialized` while the backend holds no connection for the transport. */
   state: MediaConnectionState | Error;
   /**

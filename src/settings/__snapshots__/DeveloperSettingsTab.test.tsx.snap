@@ -415,6 +415,7 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
       class="_pre_2ddec4"
     >
       {
+  "serverName": "example.org",
   "state": "connected",
   "resolved": {
     "type": "livekit",
@@ -442,6 +443,7 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
       class="_pre_2ddec4"
     >
       {
+  "serverName": "example.org",
   "state": "uninitialized"
 }
     </pre>

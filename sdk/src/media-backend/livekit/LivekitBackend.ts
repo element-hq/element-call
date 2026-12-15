@@ -383,6 +383,7 @@ function backendConnection$(
     shared$ = combineLatest([connection.state$, resolved$]).pipe(
       map(([state, resolved]): BackendConnection => ({
         transport: connection.transport,
+        serverName: connection.serverName,
         state: toMediaConnectionState(state),
         resolved,
       })),

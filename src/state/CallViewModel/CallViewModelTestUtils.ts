@@ -255,6 +255,7 @@ export function withCallViewModel(mode: MatrixRTCMode) {
             type: "livekit",
             livekit_service_url: "http://my-default-service-url.com",
           },
+          serverName: "example.org",
           state: connected
             ? MediaConnectionState.Connected
             : MediaConnectionState.Reconnecting,

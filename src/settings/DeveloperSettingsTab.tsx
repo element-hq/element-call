@@ -666,9 +666,11 @@ export const DeveloperSettingsTab: FC<Props> = ({
           </HelpMessage>
         </InlineField>
       </Form>
-      {mediaConnections?.map(({ connection, local }) => (
+      {mediaConnections?.map(({ connection, local }, index) => (
         <MediaConnectionBox
-          key={JSON.stringify(connection.transport)}
+          // The transport alone is not unique: the backend holds one
+          // connection per homeserver it authenticates the same transport on
+          key={index}
           connection={connection}
           local={local}
         />
@@ -746,7 +748,7 @@ function transportText(transport: UnstableLivekitTransport | null): string {
 }
 
 const MediaConnectionBox: FC<MediaConnectionInfo> = ({
-  connection: { transport, state, resolved },
+  connection: { transport, serverName, state, resolved },
   local,
 }) => {
   const { t } = useTranslation();
@@ -761,6 +763,7 @@ const MediaConnectionBox: FC<MediaConnectionInfo> = ({
       <pre className={styles.pre}>
         {JSON.stringify(
           {
+            serverName,
             state: state instanceof Error ? `error: ${state.message}` : state,
             resolved: resolved && {
               ...resolved,

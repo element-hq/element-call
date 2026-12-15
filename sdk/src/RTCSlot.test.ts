@@ -273,6 +273,7 @@ describe("createRTCSlot", () => {
       const [bob] = slot.members$.value;
       expect(bob.mediaConnection$.value).toEqual({
         transport: exampleTransport,
+        serverName: "example.org",
         state: MediaConnectionState.Uninitialized,
         resolved: undefined,
       });

@@ -77,6 +77,7 @@ function member(
     matrixEventId$: constant(`$${overrides.memberId}`),
     mediaConnection$: constant({
       transport,
+      serverName: "example.org",
       state: MediaConnectionState.Uninitialized,
       resolved: undefined,
     }),
@@ -90,6 +91,7 @@ function member(
 /** The connections the fake backend carries the remote members and us on. */
 const remoteConnection: BackendConnection = {
   transport,
+  serverName: "example.org",
   state: MediaConnectionState.Connected,
   resolved: undefined,
 };

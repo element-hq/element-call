@@ -22,7 +22,12 @@ import {
 } from "./reconnectingReason";
 
 function connection(state: BackendConnection["state"]): BackendConnection {
-  return { transport: exampleTransport, state, resolved: undefined };
+  return {
+    transport: exampleTransport,
+    serverName: "example.org",
+    state,
+    resolved: undefined,
+  };
 }
 
 const connected: ParticipationState = { kind: "connected" };

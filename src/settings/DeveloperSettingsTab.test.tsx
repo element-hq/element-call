@@ -58,11 +58,13 @@ function mockConnection(
   local: boolean,
   state: BackendConnection["state"],
   resolved?: { url: string; roomAlias: string; identity: string },
+  serverName = "example.org",
 ): MediaConnectionInfo {
   return {
     local,
     connection: {
       transport: { type: "livekit", livekit_service_url: url },
+      serverName,
       state,
       resolved: resolved && { type: "livekit", token: "secret", ...resolved },
     },
@@ -135,6 +137,42 @@ describe("DeveloperSettingsTab", () => {
     );
 
     expect(container).toMatchSnapshot();
+  });
+
+  it("shows two connections to the same transport, told apart by their server name", async () => {
+    const client = createMockMatrixClient();
+    const url = "https://sfu.example.org/jwt";
+    const consoleError = vi.spyOn(console, "error");
+
+    render(
+      <DeveloperSettingsTab
+        client={client}
+        mediaConnections={[
+          mockConnection(url, true, MediaConnectionState.Connected),
+          mockConnection(
+            url,
+            false,
+            MediaConnectionState.Connecting,
+            undefined,
+            "other.org",
+          ),
+        ]}
+        env={{} as unknown as ImportMetaEnv}
+        vm={outOfCallDeveloperSettingsTabViewModel}
+      />,
+    );
+    await waitFor(() =>
+      expect(client.doesServerSupportUnstableFeature).toHaveBeenCalled(),
+    );
+
+    expect(screen.getAllByText(new RegExp(url))).toHaveLength(2);
+    expect(screen.getByText(/"serverName": "example.org"/)).toBeInTheDocument();
+    expect(screen.getByText(/"serverName": "other.org"/)).toBeInTheDocument();
+    const keyWarnings = consoleError.mock.calls.filter(([message]) =>
+      String(message).includes("same key"),
+    );
+    consoleError.mockRestore();
+    expect(keyWarnings).toEqual([]);
   });
   describe("custom transport", () => {
     afterEach(() => {

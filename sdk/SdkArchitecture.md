@@ -475,6 +475,8 @@ import { type Transport } from "matrix-js-sdk/lib/matrixrtc";
 export interface BackendConnection {
   /** The transport as it appears in memberships, e.g. `{ type, livekit_service_url }`. */
   transport: Transport;
+  /** The homeserver that operates the transport; two connections may differ only in this. */
+  serverName: string;
   /** `Uninitialized` while the backend holds no connection for the transport. */
   state: MediaConnectionState | Error;
   /**
@@ -560,7 +562,7 @@ export interface MediaBackend {
     media: MemberMediaFields;
     connection$: Behavior<BackendConnection | undefined>;
   };
-  readonly connections$: Behavior<BackendConnection[]>; // transport, state, resolved
+  readonly connections$: Behavior<BackendConnection[]>; // transport, serverName, state, resolved
   sendData(topic: string, text: string): Promise<void>;
   readonly data$: Observable<DataPacket>;
 }
