@@ -7,7 +7,15 @@ Please see LICENSE in the repository root for full details.
 
 import { logger } from "matrix-js-sdk/lib/logger";
 import { BehaviorSubject, NEVER, Subject } from "rxjs";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  onTestFinished,
+  test,
+  vi,
+} from "vitest";
 
 import {
   type DeviceMuteRequest,
@@ -576,6 +584,37 @@ describe("MuteStates", () => {
       expect(muteStates.video.setEnabled$.value).toBeNull();
     });
 
+    test("lets go of the camera when the call ends while it is on", async () => {
+      const { muteStates, handler, lowBandwidth$, callScope } = videoOnInCall();
+      await flushPromises();
+      lowBandwidth$.next(true);
+      await flushPromises();
+      expect(muteStates.video.enabled$.value).toBe(false);
+
+      callScope.end();
+      await flushPromises();
+
+      expect(muteStates.video.enabled$.value).toBe(true);
+      expect(handler).toHaveBeenLastCalledWith(true);
+      expect(muteStates.video.setEnabled$.value).not.toBeNull();
+    });
+
+    test("keeps following the next call when the one before it ends late", async () => {
+      const { muteStates, callScope } = videoOnInCall();
+      const nextCallScope = new ObservableScope();
+      onTestFinished(() => nextCallScope.end());
+      const nextLowBandwidth$ = new BehaviorSubject(false);
+      muteStates.video.followForceMuteTemp(nextCallScope, nextLowBandwidth$);
+      await flushPromises();
+
+      callScope.end();
+      nextLowBandwidth$.next(true);
+      await flushPromises();
+
+      expect(muteStates.video.enabled$.value).toBe(false);
+      expect(muteStates.video.setEnabled$.value).toBeNull();
+    });
+
     /** A call with the camera on, a handler attached and a host to talk to. */
     function videoOnInCall(lowBandwidth$ = new BehaviorSubject(false)): {
       muteStates: MuteStates;
@@ -586,6 +625,8 @@ describe("MuteStates", () => {
         SelectedAudioOutputDevice
       >;
       lowBandwidth$: BehaviorSubject<boolean>;
+      /** The call's own scope, which the mute states outlive. */
+      callScope: ObservableScope;
     } {
       const deviceMute$ = new Subject<
         HostRequest<DeviceMuteRequest, DeviceMuteState>
@@ -600,13 +641,21 @@ describe("MuteStates", () => {
         }),
         { audioEnabled: false, videoEnabled: true },
         { ...nullHostBridge, deviceMute$ },
-        lowBandwidth$,
       );
+      const callScope = new ObservableScope();
+      muteStates.video.followForceMuteTemp(callScope, lowBandwidth$);
       const handler = vi.fn(async (desired: boolean) =>
         Promise.resolve(desired),
       );
       muteStates.video.setHandler(handler);
-      return { muteStates, handler, deviceMute$, audioOutput, lowBandwidth$ };
+      return {
+        muteStates,
+        handler,
+        deviceMute$,
+        audioOutput,
+        lowBandwidth$,
+        callScope,
+      };
     }
   });
 });

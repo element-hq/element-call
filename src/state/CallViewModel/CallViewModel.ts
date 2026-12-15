@@ -661,6 +661,8 @@ export function createCallViewModel$(
   lowBandwidth$
     .pipe(scope.bind())
     .subscribe((enabled) => rtcParticipation.setReceiveVideo(!enabled));
+  // The camera is held off meanwhile, and comes back as the user last chose it
+  muteStates.video.followForceMuteTemp(scope, lowBandwidth$);
 
   const members$ = scope.behavior<(LocalRTCMember | RemoteRTCMember)[]>(
     combineLatest(

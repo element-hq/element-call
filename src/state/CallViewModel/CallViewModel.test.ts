@@ -69,6 +69,7 @@ import {
   type SelectedAudioOutputDevice,
 } from "../MediaDevices.ts";
 import { type Handler, MuteState } from "../MuteStates.ts";
+import { ObservableScope } from "../ObservableScope.ts";
 import {
   callViewModelOptionsFromParams,
   initialPublishRequests,
@@ -1917,6 +1918,17 @@ describe("low bandwidth mode", () => {
       vm.setLowBandwidth(false);
       expect(vm.lowBandwidth$.value).toBe(false);
       expect(rtcParticipation.setReceiveVideo).toHaveBeenLastCalledWith(true);
+    });
+  });
+
+  test("has the camera's mute state follow it for as long as the call lasts", () => {
+    const follow = vi.spyOn(MuteState.prototype, "followForceMuteTemp");
+    onTestFinished(() => follow.mockRestore());
+    withCallViewModel({}, (vm) => {
+      expect(follow).toHaveBeenCalledExactlyOnceWith(
+        expect.any(ObservableScope),
+        vm.lowBandwidth$,
+      );
     });
   });
 
