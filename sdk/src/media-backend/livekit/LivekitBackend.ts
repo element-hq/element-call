@@ -276,7 +276,6 @@ export function createLivekitBackend(
             locator && connections.getConnectionForTransport(locator);
           return connection ? backendConnection$(connection) : of(own);
         }),
-        distinctUntilChanged(),
       ),
     );
     return {
