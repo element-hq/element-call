@@ -69,6 +69,7 @@ Please see LICENSE in the repository root for full details.
   }
 
   > span {
+    pointer-events: none;
     max-width: 50%;
     overflow: hidden;
     text-overflow: ellipsis;
