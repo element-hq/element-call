@@ -13,5 +13,5 @@ Please see LICENSE in the repository root for full details.
 }
 
 .avatarField {
-  align-items: center;
+  align-self: center;
 }

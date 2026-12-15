@@ -5,7 +5,6 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { Control } from "@radix-ui/react-form";
 import {
   DeleteIcon,
   EditIcon,
@@ -36,7 +35,7 @@ interface Props extends AllHTMLAttributes<HTMLInputElement> {
 }
 
 /**
- * An input field for setting an avatar, for use in Radix forms.
+ * An input field for setting an avatar.
  */
 export const AvatarInputField: FC<Props> = ({
   label,
@@ -93,17 +92,15 @@ export const AvatarInputField: FC<Props> = ({
         size={Size.XL}
         src={removed ? undefined : objUrl || avatarUrl}
       />
-      <Control asChild>
-        <input
-          accept="image/*"
-          ref={fileInputRef}
-          type="file"
-          className={styles.fileInput}
-          role="button"
-          aria-label={label}
-          {...rest}
-        />
-      </Control>
+      <input
+        accept="image/*"
+        ref={fileInputRef}
+        type="file"
+        className={styles.fileInput}
+        role="button"
+        aria-label={label}
+        {...rest}
+      />
       <div className={styles.edit}>
         {(avatarUrl || objUrl) && !removed ? (
           <Menu

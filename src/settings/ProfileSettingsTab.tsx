@@ -71,9 +71,10 @@ export const ProfileSettingsTab: FC<Props> = ({ client }) => {
 
   return (
     <Form.Root onChange={onFormChange} ref={formRef} className={styles.content}>
-      <Form.Field name="avatar" className={styles.avatarField}>
+      <div className={styles.avatarField}>
         {userId && displayName && (
           <AvatarInputField
+            name="avatar"
             label={t("common.avatar")}
             avatarUrl={avatarUrl}
             userId={userId}
@@ -81,7 +82,7 @@ export const ProfileSettingsTab: FC<Props> = ({ client }) => {
             onRemoveAvatar={onRemoveAvatar}
           />
         )}
-      </Form.Field>
+      </div>
       <Form.Field name="userId">
         <Form.Label>{t("common.username")}</Form.Label>
         <Form.TextControl readOnly value={client.getUserId()!} />
