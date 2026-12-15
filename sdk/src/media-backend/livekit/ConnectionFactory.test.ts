@@ -10,36 +10,18 @@ import {
   type RoomOptions,
 } from "livekit-client";
 import { logger } from "matrix-js-sdk/lib/logger";
-import { type UnstableLivekitTransport } from "matrix-js-sdk/lib/matrixrtc";
 import { describe, expect, it, vi } from "vitest";
 
 import { type MediaQuality } from "../../config";
 import { type PublishRequest } from "../../media-api";
 import { constant } from "../../reactive/Behavior";
-import { ownMemberMock, testScope } from "../../utils/test";
-import { testJWTToken } from "../../utils/test-fixtures";
-import {
-  type ClientGetTokenParts,
-  type ClientOpenIDParts,
-  chooseAuthFlow,
-} from "./auth";
-import {
-  LivekitConnectionFactory,
-  type ResolvedConnection,
-} from "./ConnectionFactory";
-import { exampleTransport } from "./test";
+import { testScope } from "../../utils/test";
+import { type Connection } from "./Connection";
+import { LivekitConnectionFactory } from "./ConnectionFactory";
+import { ConnectionSlots } from "./ConnectionSlots";
+import { sfuConfig } from "./test";
 
-const urlTransport: UnstableLivekitTransport = {
-  type: "livekit",
-  url: "wss://sfu.example.org",
-};
-
-function client(): ClientGetTokenParts & ClientOpenIDParts {
-  return {
-    getOpenIdToken: vi.fn(),
-    getLivekitToken: vi.fn().mockResolvedValue({ jwt: testJWTToken }),
-  };
-}
+const config = sfuConfig("wss://sfu.example.org");
 
 /**
  * Builds a subscriber connection and hands back the options its LiveKit room
@@ -50,28 +32,32 @@ function create(
   publish: PublishRequest[],
   mediaQuality?: MediaQuality,
   audioOutputDeviceId?: string,
-  transport = exampleTransport,
-): { connection: ResolvedConnection; options: RoomOptions } {
-  const factory = new LivekitConnectionFactory(
-    client(),
-    () => {},
-    "!room:example.org",
-    "m.call#ROOM",
+): { connection: Connection; options: RoomOptions } {
+  const connection = factory(
+    publish,
+    mediaQuality,
+    audioOutputDeviceId,
+  ).createConnection(
+    testScope(),
+    "subscriber",
+    config,
+    new ConnectionSlots(),
+    logger,
+  );
+  return { connection, options: connection.livekitRoom.options };
+}
+
+function factory(
+  publish: PublishRequest[] = [],
+  mediaQuality?: MediaQuality,
+  audioOutputDeviceId?: string,
+): LivekitConnectionFactory {
+  return new LivekitConnectionFactory(
     publish,
     constant(audioOutputDeviceId),
     undefined,
     mediaQuality,
   );
-  const connection = factory.createConnection(
-    testScope(),
-    "subscriber",
-    transport,
-    "example.org",
-    chooseAuthFlow(transport, true),
-    ownMemberMock,
-    logger,
-  ) as ResolvedConnection;
-  return { connection, options: connection.livekitRoom.options };
 }
 
 describe("LivekitConnectionFactory", () => {
@@ -152,28 +138,22 @@ describe("LivekitConnectionFactory", () => {
     expect(options.audioOutput).toEqual({ deviceId: "speaker" });
   });
 
-  it("reports what it fetched while connected, and nothing before or after", async () => {
-    const { connection } = create([], undefined, undefined, urlTransport);
+  it("connects the room it built with the token it was given, and nothing before", async () => {
+    const { connection } = create([]);
     // The room must not reach for the network; its state is left as it is
-    vi.spyOn(connection.livekitRoom, "connect").mockResolvedValue(undefined);
+    const connect = vi
+      .spyOn(connection.livekitRoom, "connect")
+      .mockResolvedValue(undefined);
     vi.spyOn(connection.livekitRoom, "disconnect").mockResolvedValue(undefined);
-    expect(connection.resolved$.value).toBeUndefined();
+    expect(connect).not.toHaveBeenCalled();
 
     await connection.start();
 
+    expect(connect).toHaveBeenCalledExactlyOnceWith(config.url, config.jwt);
     expect(connection.state$.value).toEqual({
       state: "authenticated",
       livekitState: LivekitConnectionState.Disconnected,
     });
-    expect(connection.resolved$.value).toEqual({
-      type: "livekit",
-      url: "wss://sfu.example.org",
-      token: testJWTToken,
-      roomAlias: "!example_room_id",
-      identity: "@me:example.org:ABCDEF",
-    });
-
-    await connection.stop();
-    expect(connection.resolved$.value).toBeUndefined();
+    expect(connection.role).toBe("subscriber");
   });
 });

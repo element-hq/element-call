@@ -40,6 +40,7 @@ export {
 export {
   ErrorCategory,
   ErrorCode,
+  DuplicateIdentityError,
   FailToGetOpenIdToken,
   FailToStartLivekitConnection,
   InsufficientCapacityError,

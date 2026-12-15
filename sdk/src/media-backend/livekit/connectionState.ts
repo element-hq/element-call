@@ -26,7 +26,7 @@ export function toMediaConnectionState(
   switch (state.state) {
     case "initialized":
       return MediaConnectionState.Initialized;
-    case "authenticating":
+    case "waitingForSlot":
       return MediaConnectionState.Preparing;
     case "authenticated":
       return livekitStates[state.livekitState];

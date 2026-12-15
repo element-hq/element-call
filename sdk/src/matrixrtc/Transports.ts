@@ -36,8 +36,8 @@ export function createTransportRegistry(
     return transport;
   };
 
-  // Deduplicated: a backend may hold more than one connection to a transport,
-  // one per homeserver it has to authenticate through
+  // Deduplicated: a backend may report a transport more than once, one entry
+  // per homeserver it has to authenticate through
   const connected$ = scope.behavior(
     connections$.pipe(
       map((connections) => [

@@ -363,7 +363,7 @@ describe("LiveKit ConnectionError variants", () => {
     "should display LiveKit $name error correctly",
     async ({ error, expectedReason }) => {
       const TestComponent = (): ReactNode => {
-        throw new LivekitConnectionError(error);
+        throw new LivekitConnectionError(error.reasonName);
       };
 
       const { asFragment } = render(
