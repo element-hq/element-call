@@ -32,11 +32,12 @@ import {
   useEffect,
   type ReactElement,
   type ReactNode,
+  type Ref,
 } from "react";
 import { useTranslation } from "react-i18next";
 import { distinctUntilChanged, map } from "rxjs";
 
-import { MicButton, VideoButton } from "../button";
+import { MicButton, type Unavailable, VideoButton } from "../button";
 import { useMediaDevices } from "../MediaDevicesContext";
 import { useRootElement } from "../RootElementContext";
 import {
@@ -62,6 +63,10 @@ export interface MediaMuteAndSwitchButtonProps {
   enabled?: boolean;
   /** Callback if the mute button is clicked */
   onMuteClick?: () => void;
+  /** The mute button itself. */
+  muteButtonRef?: Ref<HTMLButtonElement>;
+  /** Why the mute button can't turn the device on, explained instead. Camera only. */
+  unavailable?: Unavailable;
   /** True while mute/unmute operation is syncing. */
   busy?: boolean;
   iconsAndLabels: "video" | "audio";
@@ -125,6 +130,8 @@ export const MediaMuteAndSwitchButton: FC<MediaMuteAndSwitchButtonProps> = ({
   enabled,
   busy,
   onMuteClick,
+  muteButtonRef,
+  unavailable,
   iconsAndLabels,
   options,
   selectedOption,
@@ -278,6 +285,7 @@ export const MediaMuteAndSwitchButton: FC<MediaMuteAndSwitchButtonProps> = ({
   const MuteButton = audioMeter ? MicButton : VideoButton;
   const button = (
     <MuteButton
+      ref={muteButtonRef}
       size={size}
       enabled={enabled ?? false}
       busy={isBusy}
@@ -287,6 +295,7 @@ export const MediaMuteAndSwitchButton: FC<MediaMuteAndSwitchButtonProps> = ({
         e.stopPropagation();
       }}
       disabled={isBusy || onMuteClick === undefined}
+      unavailable={audioMeter ? undefined : unavailable}
       data-testid={audioMeter ? "incall_mute" : "incall_videomute"}
     />
   );

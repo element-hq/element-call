@@ -396,6 +396,15 @@ export interface CallViewModel {
    * key is generated when someone joins or leaves.
    */
   keyRotationSuppressed$: Behavior<boolean>;
+  /**
+   * Low bandwidth mode:
+   * - true: no remote camera is received, and screen shares come at their
+   *   lowest layer.
+   * - false: every remote video is received in full.
+   * Off when the call starts, including a call joined again after an error.
+   */
+  lowBandwidth$: Behavior<boolean>;
+  setLowBandwidth: (enabled: boolean) => void;
   /** The local member, once our membership has been seen in the room. */
   localMember$: Behavior<LocalRTCMember | null>;
   /** Our own camera track, while one is published. */
@@ -648,6 +657,13 @@ export function createCallViewModel$(
         });
       });
 
+  const lowBandwidth$ = new BehaviorSubject(false);
+  lowBandwidth$
+    .pipe(scope.bind())
+    .subscribe((enabled) => rtcParticipation.setReceiveVideo(!enabled));
+  // The camera is held off meanwhile, and comes back as the user last chose it
+  muteStates.video.followForceMuteTemp(scope, lowBandwidth$);
+
   const members$ = scope.behavior<(LocalRTCMember | RemoteRTCMember)[]>(
     combineLatest(
       [rtcParticipation.localMember$, rtcParticipation.remoteMembers$],
@@ -745,6 +761,7 @@ export function createCallViewModel$(
             ),
             mediaDevices,
             pretendToBeDisconnected$: reconnecting$,
+            videoPaused$: lowBandwidth$,
             displayName$: member.displayName$,
             mxcAvatarUrl$: member.avatarUrl$,
             handRaised$: scope.behavior(
@@ -1529,6 +1546,19 @@ export function createCallViewModel$(
   );
 
   const screenShareError$ = new BehaviorSubject<Error | null>(null);
+  // Stopped when the mode comes on, and not restarted when it goes: a new
+  // share needs the user to pick a screen again
+  lowBandwidth$
+    .pipe(
+      filter((enabled) => enabled && sharingScreen$.value),
+      scope.bind(),
+    )
+    .subscribe(() => {
+      rtcParticipation.unpublish("screenShare").catch((e: unknown) => {
+        logger.error("Failed to stop the screen share", e);
+      });
+    });
+
   /**
    * Callback to toggle screen sharing. If null, screen sharing is not possible:
    * the platform cannot capture a screen, or the host hides the button.
@@ -1538,6 +1568,7 @@ export function createCallViewModel$(
       ? null
       : (): void => {
           const track = screenShare$.value;
+          if (track === undefined && lowBandwidth$.value) return;
           (track === undefined
             ? rtcParticipation.publish({
                 source: "screenShare",
@@ -1613,6 +1644,8 @@ export function createCallViewModel$(
     ),
     participantCount$: participantCount$,
     keyRotationSuppressed$: keyRotationSuppressed$,
+    lowBandwidth$,
+    setLowBandwidth: (enabled: boolean): void => lowBandwidth$.next(enabled),
     localMember$: rtcParticipation.localMember$,
     remoteMembers$: rtcParticipation.remoteMembers$,
     connectedTransports$: rtcParticipation.connectedTransports$,

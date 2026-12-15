@@ -158,8 +158,8 @@ export interface ConfigOptions {
       max_framerate?: number;
       /**
        * Simulcast layers for screen sharing as an array of {height, bitrate, framerate} objects,
-       * ordered from lowest to highest quality. If omitted, LiveKit SDK defaults apply (1 extra
-       * layer at half resolution).
+       * ordered from lowest to highest quality. If omitted, one layer of 540p at 15 fps and
+       * 625 kbps.
        */
       simulcast_layers?: Array<{
         height: number;

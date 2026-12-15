@@ -15,7 +15,9 @@ import { MediaDevicesContext } from "../MediaDevicesContext";
 import { type BackgroundEffectsState } from "../state/BackgroundEffects";
 import { constant } from "../state/Behavior";
 import { type MediaDevices } from "../state/MediaDevices";
+import { createStaticViewModel, type ViewModel } from "../state/ViewModel";
 import { mockMediaDevices } from "../utils/test";
+import { type DeveloperSettingsSnapshot } from "./DeveloperSettingsTab";
 import { backgroundEffect } from "./settings";
 import { SettingsModal } from "./SettingsModal";
 
@@ -33,7 +35,9 @@ const noDevices = {
   select: vi.fn(),
 };
 
-function renderVideoTab(): void {
+function renderVideoTab(
+  developerSettingsVm?: ViewModel<DeveloperSettingsSnapshot>,
+): void {
   render(
     <TooltipProvider>
       <MediaDevicesContext
@@ -55,6 +59,7 @@ function renderVideoTab(): void {
               getUser: () => null,
             } as unknown as MatrixClient
           }
+          developerSettingsVm={developerSettingsVm}
         />
       </MediaDevicesContext>
     </TooltipProvider>,
@@ -89,5 +94,31 @@ describe("SettingsModal", () => {
 
     await user.click(blurControl());
     expect(backgroundEffect.getValue()).toBe("blur");
+  });
+
+  it("has the Low bandwidth mode switch in a call", async () => {
+    const user = userEvent.setup();
+    const setEnabled = vi.fn();
+    renderVideoTab(
+      createStaticViewModel<DeveloperSettingsSnapshot>({
+        keyRotation: null,
+        lowBandwidthMode: { enabled: false, setEnabled },
+      }),
+    );
+
+    const toggle = screen.getByRole("checkbox", { name: "Low bandwidth mode" });
+    expect(toggle).not.toBeChecked();
+    expect(toggle).toHaveAccessibleDescription(
+      "Turn off cameras and lower screen-share quality to save data. Lasts until the call ends.",
+    );
+    await user.click(toggle);
+    expect(setEnabled).toHaveBeenCalledWith(true);
+  });
+
+  it("has no Low bandwidth mode switch outside a call", () => {
+    renderVideoTab();
+    expect(
+      screen.queryByRole("checkbox", { name: "Low bandwidth mode" }),
+    ).toBeNull();
   });
 });

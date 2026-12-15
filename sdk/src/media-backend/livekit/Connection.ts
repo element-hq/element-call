@@ -19,15 +19,24 @@ import {
   type RemoteParticipant,
   type RemoteTrackPublication,
   type Room as LivekitRoom,
+  type RoomConnectOptions,
   RoomEvent,
   type SubscriptionError,
-  type Track,
+  Track,
   type TrackPublication,
+  VideoQuality,
 } from "livekit-client";
 import { type Logger } from "matrix-js-sdk/lib/logger";
 import { type UnstableLivekitTransport } from "matrix-js-sdk/lib/matrixrtc";
 import { type CallMembershipIdentityParts } from "matrix-js-sdk/lib/matrixrtc/EncryptionManager";
-import { BehaviorSubject } from "rxjs";
+import {
+  BehaviorSubject,
+  distinctUntilChanged,
+  fromEvent,
+  map,
+  merge,
+  skip,
+} from "rxjs";
 
 import {
   MatrixRTCError,
@@ -73,6 +82,14 @@ export interface ConnectionOpts {
   slotId: string;
   /** The observable scope to use for this connection. */
   scope: ObservableScope;
+  /**
+   * Which remote video this connection receives, read at connect and followed
+   * for its lifetime:
+   * - true: every remote video, in full.
+   * - false: no remote camera; screen shares at their lowest layer.
+   * Audio is always received.
+   */
+  receiveVideo$: Behavior<boolean>;
 
   /** Optional factory to create the LiveKit room, mainly for testing purposes. */
   livekitRoomFactory: () => LivekitRoom;
@@ -151,6 +168,7 @@ export class Connection {
   private readonly slotId: string;
   private readonly logger: Logger;
   private readonly ownMembershipIdentity: CallMembershipIdentityParts;
+  private readonly receiveVideo$: Behavior<boolean>;
   /**
    * Creates a new connection to a matrix RTC LiveKit backend.
    *
@@ -176,17 +194,65 @@ export class Connection {
     this.client = client;
     this.flow = opts.flow;
     this.onCsApiMissing = opts.onCsApiMissing;
+    this.receiveVideo$ = opts.receiveVideo$;
 
     this.remoteParticipants$ = scope.behavior(
       // Only tracks remote participants
       connectedParticipantsObserver(this.livekitRoom),
     );
     this.logRemoteTrackEvents();
+    this.startReceivePolicyObserver();
 
     scope.onEnd(() => {
       this.logger.info(`Connection scope ended, stopping connection`);
       void this.stop();
     });
+  }
+
+  /**
+   * Keeps each remote publication's subscription, and each screen share's
+   * quality, in line with `receiveVideo$`. A full reconnect recreates the
+   * remote participants with the subscriptions the room first connected with,
+   * and events for participants already in the room are not emitted while it
+   * connects, so the whole room is swept again on `Connected` and
+   * `Reconnected`.
+   */
+  private startReceivePolicyObserver(): void {
+    const room = this.livekitRoom;
+    const reconcile = (publication: RemoteTrackPublication): void => {
+      const receiveVideo = this.receiveVideo$.value;
+      const isScreenShare = publication.source === Track.Source.ScreenShare;
+      const wanted =
+        publication.kind !== Track.Kind.Video || isScreenShare || receiveVideo;
+      // Every call sends a subscription update, wanted or not
+      if (publication.isDesired !== wanted) publication.setSubscribed(wanted);
+      // Ignored by LiveKit until the publication is subscribed
+      if (isScreenShare)
+        publication.setVideoQuality(
+          receiveVideo ? VideoQuality.HIGH : VideoQuality.LOW,
+        );
+    };
+    const publicationsOf = (
+      participant: RemoteParticipant,
+    ): RemoteTrackPublication[] => [...participant.trackPublications.values()];
+    const allPublications = (): RemoteTrackPublication[] =>
+      [...room.remoteParticipants.values()].flatMap(publicationsOf);
+
+    merge(
+      fromEvent(
+        room,
+        RoomEvent.TrackPublished,
+        (publication: RemoteTrackPublication) => [publication],
+      ),
+      fromEvent(room, RoomEvent.ParticipantConnected, publicationsOf),
+      merge(
+        fromEvent(room, RoomEvent.Connected),
+        fromEvent(room, RoomEvent.Reconnected),
+        this.receiveVideo$.pipe(distinctUntilChanged(), skip(1)),
+      ).pipe(map(allPublications)),
+    )
+      .pipe(this.scope.bind())
+      .subscribe((publications) => publications.forEach(reconcile));
   }
 
   /**
@@ -400,7 +466,7 @@ export class Connection {
 
   private async connectLivekitRoom(url: string, jwt: string): Promise<void> {
     try {
-      await this.livekitRoom.connect(url, jwt);
+      await this.livekitRoom.connect(url, jwt, this.connectOptions());
     } catch (e) {
       // Behind a proxy, Firefox fails the first WebSocket to a host after trying
       // it over HTTP/2, so a join that fails on the WebSocket gets a second try.
@@ -411,8 +477,13 @@ export class Connection {
         e.reason === ConnectionErrorReason.WebSocket;
       if (this.stopped || !failedOnFirefoxWebSocket) throw e;
       this.logger.info(`livekitRoom.connect RETRY ${url}`, e);
-      await this.livekitRoom.connect(url, jwt);
+      await this.livekitRoom.connect(url, jwt, this.connectOptions());
     }
+  }
+
+  /** A connection made while cameras are not received never asks the SFU for them. */
+  private connectOptions(): RoomConnectOptions {
+    return { autoSubscribe: this.receiveVideo$.value };
   }
 
   protected async getSFUConfig(): Promise<SFUConfig> {

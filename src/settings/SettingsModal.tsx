@@ -88,7 +88,10 @@ interface Props {
   roomId?: string;
   /** The transports the client is connected to, while in a call. */
   transports?: TransportInfo[];
-  /** Only available while in a call. Used by the developer tab. */
+  /**
+   * Only available while in a call. Used by the developer tab, and for the
+   * Low bandwidth mode switch in the video tab.
+   */
   developerSettingsVm?: ViewModel<DeveloperSettingsSnapshot>;
 }
 
@@ -102,7 +105,7 @@ export const SettingsModal: FC<Props> = ({
   client,
   roomId,
   transports,
-  developerSettingsVm,
+  developerSettingsVm = outOfCallDeveloperSettingsTabViewModel,
 }) => {
   const { t } = useTranslation();
 
@@ -239,6 +242,7 @@ export const SettingsModal: FC<Props> = ({
         </Form>
         <Separator />
         <BlurCheckbox />
+        <LowBandwidthModeSwitch vm={developerSettingsVm} />
       </>
     ),
   };
@@ -270,7 +274,7 @@ export const SettingsModal: FC<Props> = ({
         client={client}
         transports={transports}
         roomId={roomId}
-        vm={developerSettingsVm ?? outOfCallDeveloperSettingsTabViewModel}
+        vm={developerSettingsVm}
       />
     ),
   };
@@ -302,3 +306,35 @@ export const SettingsModal: FC<Props> = ({
     </Modal>
   );
 };
+
+function LowBandwidthModeSwitch({
+  vm,
+}: {
+  vm: ViewModel<DeveloperSettingsSnapshot>;
+}): ReactNode {
+  const { t } = useTranslation();
+  const lowBandwidthMode = useBehavior(vm.lowBandwidthMode$);
+  if (lowBandwidthMode === null) return null;
+  const { enabled, setEnabled } = lowBandwidthMode;
+  return (
+    <>
+      <Separator />
+      <Form>
+        <InlineField
+          name="lowBandwidthMode"
+          control={
+            <CheckboxControl
+              checked={enabled}
+              onChange={(event): void => setEnabled(event.target.checked)}
+            />
+          }
+        >
+          <Label>{t("low_bandwidth_mode.switch_label")}</Label>
+          <HelpMessage>
+            {t("low_bandwidth_mode.switch_description")}
+          </HelpMessage>
+        </InlineField>
+      </Form>
+    </>
+  );
+}

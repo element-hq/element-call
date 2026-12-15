@@ -47,6 +47,7 @@ function buildMinimalCallViewModel(layout: Layout): CallViewModel {
     gridMode$: constant("grid"),
     setGridMode: (): void => {},
     sharingScreen$: constant(false),
+    lowBandwidth$: constant(false),
     toggleScreenSharing: null,
     audioOutputSwitcher$: constant(null),
     handsRaised$: constant({}),

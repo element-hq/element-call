@@ -480,6 +480,7 @@ describe("DeveloperSettingsTab", () => {
       const client = createMockMatrixClient();
       const vm = createStaticViewModel<DeveloperSettingsSnapshot>({
         keyRotation: { suppressed: false, participantCount: 5 },
+        lowBandwidthMode: null,
       });
 
       render(
@@ -503,6 +504,7 @@ describe("DeveloperSettingsTab", () => {
       const client = createMockMatrixClient();
       const vm = createStaticViewModel<DeveloperSettingsSnapshot>({
         keyRotation: { suppressed: true, participantCount: 50 },
+        lowBandwidthMode: null,
       });
 
       render(

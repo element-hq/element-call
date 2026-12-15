@@ -92,6 +92,12 @@ export interface KeyRotationInfo {
   participantCount: number;
 }
 
+/** The Low bandwidth mode switch, which the settings show in the Video tab. */
+export interface LowBandwidthModeSwitch {
+  enabled: boolean;
+  setEnabled: (enabled: boolean) => void;
+}
+
 /**
  * The Snapshot combines all fields the developer settings tab needs from the
  * surrounding call. Everything else in this tab is read from the settings store
@@ -100,6 +106,8 @@ export interface KeyRotationInfo {
 export interface DeveloperSettingsSnapshot {
   /** The media key rotation state, or `null` when we are not in a call. */
   keyRotation: KeyRotationInfo | null;
+  /** The Low bandwidth mode switch, or `null` when we are not in a call. */
+  lowBandwidthMode: LowBandwidthModeSwitch | null;
 }
 
 /**

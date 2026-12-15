@@ -73,6 +73,8 @@ any fix.
 - Template filled for real: what, why, before/after screenshots, repro steps.
 - Comments only where the code can't give the reason — see
   [code-style.md](docs/agents/code-style.md#comments).
+- Every name and comment the diff touches reads as if written today. A clause
+  added to an old sentence is a rewrite skipped.
 - Anything that redraws continuously — an animation frame, a stream — says what it
   costs, or better, counts the redraws in a test.
 - Branch `<handle>/<topic>`. Plain imperative commit subjects, no prefixes.
