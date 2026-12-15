@@ -25,7 +25,7 @@ therefore `Element Call → sdk`, never the reverse.
 │   public API, all Behaviors:                                                 │
 │     join() leave() state$                                                    │
 │     localMember$ remoteMembers$ memberCount$ sendData() data$                │
-│     keyRotationSuppressed$ mediaConnections$                                 │
+│     keyRotationSuppressed$ mediaConnections$ ownQuality$                     │
 │                                                                              │
 │   per member    RTCMember   { id userId deviceId membership$ displayName$    │
 │                               avatarUrl$ mediaConnection$ tracks$            │
@@ -333,6 +333,9 @@ export interface MatrixRTCClient {
   /** Every media connection the participation holds, whatever its state. */
   mediaConnections$: Behavior<BackendConnection[]>;
 
+  /** The SFUs' rating of our own connection; see "Our connection quality". */
+  ownQuality$: Behavior<OwnConnectionQuality>;
+
   /**
    * Plays the members' audio on this device from now on. Rejects where the
    * browser cannot switch to it. A host that routes audio itself, or leaves
@@ -496,7 +499,11 @@ export interface BackendConnection {
    * since the membership needs it; remote ones when their connection starts.
    */
   resolved: ResolvedTransport | undefined;
+  /** How this SFU rates our own connection to it; null until it rates us. */
+  quality: ConnectionQuality | null;
 }
+
+export type ConnectionQuality = "excellent" | "good" | "poor" | "lost";
 
 export type ResolvedTransport =
   | {
@@ -510,6 +517,23 @@ export type ResolvedTransport =
     }
   | { type: string; [key: string]: unknown };
 ```
+
+### Our connection quality
+
+`ownQuality$` is how the SFUs rate our own connection: `"excellent"`, `"good"`,
+`"poor"` or `"lost"`, the worst over every transport the participation is
+connected to, including the ones we only receive on. It is `"pending"` while
+there is nothing to act on: before any SFU has rated us, and while any
+connection is reconnecting, disconnected or failed. Once a connection is back,
+its rating counts again as the backend holds it, and one that has not rated us
+yet hides nothing. Each rating passes on as it comes, with no hold:
+the SFU already smooths it.
+
+It is in the client, not the view model, because it would be the same for any
+application on the session, and only the client sees every connection. Each
+SFU's own rating is the `quality` of its entry in `mediaConnections$`; one log
+line names them at every change. It is not a `ParticipationState`: a poor
+connection is still connected.
 
 ### Call-specific things kept out of the client
 
@@ -874,8 +898,8 @@ public API only.
   participation is its public view combined with the media connection. A
   developer panel may want it as `LocalRTCMember.membershipState$`.
 - **Developer panel.** `resolved$` on each connected transport covers what the
-  panel shows today. Anything beyond that (LiveKit room state, connection
-  quality) needs an opaque `debug$` per transport.
+  panel shows today, and `quality` gives each SFU's rating of us. Anything
+  beyond that (LiveKit room state) needs an opaque `debug$` per transport.
 - **Data beside the media.** `sendData`/`data$` ride on LiveKit's reliable data
   packets: topic-agnostic, matched to members by identity, received on every
   connection but sent only on the local transport, so a member on another

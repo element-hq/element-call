@@ -13,9 +13,11 @@ import {
 import {
   ConnectionError,
   ConnectionErrorReason,
+  ConnectionQuality as LivekitConnectionQuality,
   type ConnectionState as LivekitConnectionState,
   getBrowser,
   type Participant,
+  ParticipantEvent,
   type RemoteParticipant,
   type RemoteTrackPublication,
   type Room as LivekitRoom,
@@ -38,6 +40,7 @@ import {
   skip,
 } from "rxjs";
 
+import { type ConnectionQuality } from "../../api";
 import {
   MatrixRTCError,
   InsufficientCapacityError,
@@ -120,6 +123,17 @@ export class Connection {
    * The current state of the connection to the media transport.
    */
   public readonly state$: Behavior<ConnectionState> = this._state$;
+
+  private readonly _ownQuality$ = new BehaviorSubject<ConnectionQuality | null>(
+    null,
+  );
+
+  /**
+   * The SFU's latest rating of our own connection to it, as livekit-client
+   * holds it; null until it rates us, and once the connection has stopped.
+   */
+  public readonly ownQuality$: Behavior<ConnectionQuality | null> =
+    this._ownQuality$;
 
   /** Whether we publish on this connection or only subscribe. */
   public readonly role: ConnectionRole;
@@ -401,6 +415,16 @@ export class Connection {
         .subscribe((livekitState) =>
           this._state$.next({ state: "authenticated", livekitState }),
         );
+      fromEvent(
+        this.livekitRoom.localParticipant,
+        ParticipantEvent.ConnectionQualityChanged,
+      )
+        .pipe(this.scope.bind())
+        .subscribe((quality) =>
+          this._ownQuality$.next(
+            ratedQuality(quality as LivekitConnectionQuality),
+          ),
+        );
 
       try {
         this.logger.info(`livekitRoom.connect ${url}`);
@@ -528,7 +552,25 @@ export class Connection {
     // disconnect sees the flag and does not report the abort as an error.
     this.stopped = true;
     await this.livekitRoom.disconnect();
+    this._ownQuality$.next(null);
     this._state$.next({ state: "stopped" });
     this.logger.debug("stop: DONE disconnecting from lk room");
+  }
+}
+
+function ratedQuality(
+  quality: LivekitConnectionQuality,
+): ConnectionQuality | null {
+  switch (quality) {
+    case LivekitConnectionQuality.Excellent:
+      return "excellent";
+    case LivekitConnectionQuality.Good:
+      return "good";
+    case LivekitConnectionQuality.Poor:
+      return "poor";
+    case LivekitConnectionQuality.Lost:
+      return "lost";
+    case LivekitConnectionQuality.Unknown:
+      return null;
   }
 }

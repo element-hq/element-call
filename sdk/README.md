@@ -73,7 +73,8 @@ Three files define the surface. Read them in this order.
 - [`src/api.ts`](./src/api.ts): the MatrixRTC side. An `RTCSlot` is the
   namespace in a room that memberships join into; `join()` returns an
   `RTCParticipation`, which lasts until its `leave()` and exposes `state$`,
-  `localMember$` and `remoteMembers$`. Members, transports and the participation
+  `localMember$`, `remoteMembers$` and `ownQuality$`, how the SFUs rate our
+  connection. Members, transports and the participation
   state machine live here. `createRTCSlot` in `RTCSlot.ts` is the only way to get
   an implementation.
 - [`src/media-api.ts`](./src/media-api.ts): media as a host sees it, on

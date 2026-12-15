@@ -67,6 +67,7 @@ function mockConnection(
       serverName,
       state,
       resolved: resolved && { type: "livekit", token: "secret", ...resolved },
+      quality: null,
     },
   };
 }

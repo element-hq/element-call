@@ -60,6 +60,7 @@ import {
 } from "./media-backend/api";
 import { createLivekitBackend } from "./media-backend/livekit/LivekitBackend";
 import { findRemotePublishLivekitTransport } from "./media-backend/livekit/RemotePublishTransport";
+import { describeOwnQuality, ownConnectionQuality } from "./ownQuality";
 import { participationState } from "./participationState";
 import { generateItems } from "./reactive/observable";
 import { type ObservableScope } from "./reactive/ObservableScope";
@@ -308,6 +309,21 @@ export function createRTCParticipation(
     ),
   );
 
+  const ownQuality$ = scope.behavior(
+    backend.connections$.pipe(map(ownConnectionQuality)),
+  );
+  ownQuality$
+    .pipe(scope.bind())
+    .subscribe((quality) =>
+      logger.info(
+        describeOwnQuality(
+          quality,
+          backend.connections$.value,
+          (connection) => connection === backend.local.mediaConnection$.value,
+        ),
+      ),
+    );
+
   const leave = (): void => {
     if (state$.value.kind === "left") return;
     localMembership.leave();
@@ -324,6 +340,7 @@ export function createRTCParticipation(
     unpublish: async (source) => backend.local.unpublish(source),
     keyRotationSuppressed$: createKeyRotationSuppressed$(scope, jsSdkSession),
     mediaConnections$: backend.connections$,
+    ownQuality$,
     setAudioOutputDeviceId: async (deviceId) =>
       backend.setAudioOutputDeviceId(deviceId),
     setReceiveVideo: (receive) => backend.setReceiveVideo(receive),

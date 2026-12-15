@@ -205,6 +205,7 @@ describe("createLivekitBackend", () => {
               serverName,
               flow,
               state$,
+              ownQuality$: constant(null),
               remoteParticipants$: scope.behavior(participants$),
               livekitRoom: fakeLivekitRoom(),
               start: vi.fn(async () => Promise.resolve()),
@@ -417,6 +418,7 @@ describe("createLivekitBackend", () => {
         serverName: "example.org",
         state: MediaConnectionState.Uninitialized,
         resolved: undefined,
+        quality: null,
       };
     }
 
@@ -656,6 +658,7 @@ describe("createLivekitBackend", () => {
         serverName: "example.org",
         state: MediaConnectionState.Connected,
         resolved: undefined,
+        quality: null,
       });
       expect(b.connections$.value).toHaveLength(1);
       expect(connection$.value).toBe(b.connections$.value[0]);

@@ -18,6 +18,7 @@ import {
   type RTCMember,
   type RTCParticipation,
   type RTCSlot,
+  type OwnConnectionQuality,
   type ParticipationState,
   type PublishRequest,
   type RemoteRTCMember,
@@ -495,6 +496,7 @@ export function mockRTCMember(
             serverName: "example.org",
             state: MediaConnectionState.Connected,
             resolved: undefined,
+            quality: null,
           },
     ),
   }: MockMemberInputs,
@@ -530,6 +532,7 @@ export interface MockParticipationInputs {
   state$?: Behavior<ParticipationState>;
   keyRotationSuppressed$?: Behavior<boolean>;
   mediaConnections$?: Behavior<BackendConnection[]>;
+  ownQuality$?: Behavior<OwnConnectionQuality>;
 }
 
 /**
@@ -551,6 +554,7 @@ function mockSlotWithParticipation(
     state$ = constant<ParticipationState>({ kind: "connected" }),
     keyRotationSuppressed$ = constant(false),
     mediaConnections$ = constant([]),
+    ownQuality$ = constant<OwnConnectionQuality>("pending"),
   }: MockParticipationInputs,
 ): { slot: RTCSlot; participation: RTCParticipation } {
   const members$ = scope.behavior<RTCMember[]>(
@@ -584,6 +588,7 @@ function mockSlotWithParticipation(
     unpublish: vi.fn(async () => Promise.resolve()),
     keyRotationSuppressed$,
     mediaConnections$,
+    ownQuality$,
     setAudioOutputDeviceId: vi.fn(async () => Promise.resolve()),
     setReceiveVideo: vi.fn(),
     sendData: vi.fn(async () => Promise.resolve()),
