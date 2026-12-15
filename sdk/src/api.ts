@@ -146,7 +146,7 @@ export interface RTCParticipationOptions {
    * What carries the media. LiveKit, configured from the options above, when
    * left out; see `createLivekitBackend` for building one with other options.
    */
-  backend?: MediaBackendFactory;
+  mediaBackend?: MediaBackendFactory;
 }
 
 /**

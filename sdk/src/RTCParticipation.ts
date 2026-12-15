@@ -358,10 +358,10 @@ function createBackend(
     // `baseUrl` for the delayed leave delegation and its probe
     "getOpenIdToken" | "getLivekitToken" | "delegateDelayedLeave" | "baseUrl"
   >,
-  { backend, mediaQuality }: RTCParticipationOptions,
+  { mediaBackend, mediaQuality }: RTCParticipationOptions,
   context: MediaBackendContext,
 ): MediaBackend {
-  if (backend) return backend(scope, context);
+  if (mediaBackend) return mediaBackend(scope, context);
   return createLivekitBackend(scope, context, { client, mediaQuality });
 }
 
