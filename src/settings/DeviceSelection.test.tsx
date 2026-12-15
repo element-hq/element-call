@@ -43,7 +43,7 @@ describe("DeviceSelection", () => {
   it("marks the selected device and selects another on click", async () => {
     const device = mockDevice(twoDevices, "a");
     render(
-      <Form.Root>
+      <Form.Root onSubmit={(e) => e.preventDefault()}>
         <DeviceSelection
           device={device}
           title="Microphone"
@@ -68,7 +68,7 @@ describe("DeviceSelection", () => {
   it("shows nothing when there is no choice to make", () => {
     const device = mockDevice([twoDevices[0]], "a");
     render(
-      <Form.Root>
+      <Form.Root onSubmit={(e) => e.preventDefault()}>
         <DeviceSelection
           device={device}
           title="Microphone"

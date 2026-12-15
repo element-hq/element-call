@@ -70,7 +70,7 @@ export const FeedbackSettingsTab: FC<Props> = ({ roomId }) => {
     import.meta.env.VITE_PACKAGE === "embedded" ? null : (
       <div>
         <h4>{t("common.analytics")}</h4>
-        <Form.Root>
+        <Form.Root onSubmit={(e) => e.preventDefault()}>
           <Form.InlineField
             name="optInAnalytics"
             control={

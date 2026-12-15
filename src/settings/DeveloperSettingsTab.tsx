@@ -262,7 +262,7 @@ export const DeveloperSettingsTab: FC<Props> = ({
     return (
       <>
         <h4>{header}</h4>
-        <Form.Root>
+        <Form.Root onSubmit={(e) => e.preventDefault()}>
           <Form.InlineField
             name={`${id}Toggle`}
             control={
@@ -375,7 +375,7 @@ export const DeveloperSettingsTab: FC<Props> = ({
             "Changes apply on next call join.",
           )}
         </p>
-        <Form.Root>
+        <Form.Root onSubmit={(e) => e.preventDefault()}>
           <Form.InlineField
             name="echoCancellation"
             control={
@@ -450,7 +450,7 @@ export const DeveloperSettingsTab: FC<Props> = ({
       </p>
       {keyRotation !== null && <KeyRotationStatus info={keyRotation} />}
       <Separator />
-      <Form.Root>
+      <Form.Root onSubmit={(e) => e.preventDefault()}>
         <Form.Field name="duplicateTiles">
           <Form.Label>{t("developer_mode.duplicate_tiles_label")}</Form.Label>
           <Form.TextControl
@@ -620,7 +620,7 @@ export const DeveloperSettingsTab: FC<Props> = ({
           fall back to compatibility mode.
         </p>
       )}
-      <Form.Root>
+      <Form.Root onSubmit={(e) => e.preventDefault()}>
         <Form.InlineField
           name={matrixRTCModeRadioGroup}
           control={
