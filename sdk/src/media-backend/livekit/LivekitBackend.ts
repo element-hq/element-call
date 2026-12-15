@@ -29,12 +29,12 @@ import { type MediaQuality } from "../../config";
 import { MatrixRTCError } from "../../errors";
 import { type MemberMedia } from "../../media-api";
 import { type Behavior } from "../../reactive/Behavior";
+import { mapScoped } from "../../reactive/observable";
 import {
   Epoch,
   type ObservableScope,
   trackEpoch,
 } from "../../reactive/ObservableScope";
-import { mapScoped } from "../../utils/mapScoped";
 import { serverNameOf, serverNameOfTransport } from "../../utils/serverName";
 import {
   type BackendConnection,
@@ -127,16 +127,20 @@ export function createLivekitBackend(
   // the publisher role sits on one connection, and which one is fixed per map,
   // as is whether the client-server API is usable
   const connectionMap$ = scope.behavior<Epoch<ConnectionMap>>(
-    mapScoped(scope, localTransport$, (mapScope, localTransport) =>
-      createConnectionMap$({
-        scope: mapScope,
-        connectionFactory,
-        localTransport,
-        remoteTransports$: transports.transports$,
-        logger,
-        ownMembershipIdentity,
-      }),
-    ).pipe(
+    localTransport$.pipe(
+      mapScoped(
+        "connectionMap$",
+        (localTransport, scope) =>
+          localTransport &&
+          createConnectionMap$({
+            scope,
+            connectionFactory,
+            localTransport,
+            remoteTransports$: transports.transports$,
+            logger,
+            ownMembershipIdentity,
+          }),
+      ),
       switchMap(
         // Nothing is looked up in an empty map, so how it is keyed is moot.
         (map$) => map$ ?? of(new Epoch(new ConnectionMap(true))),

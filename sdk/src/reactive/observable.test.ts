@@ -5,12 +5,18 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type Observable, of, Subject, switchMap } from "rxjs";
-import { expect, test } from "vitest";
+import { type Observable, of, Subject, switchMap, BehaviorSubject } from "rxjs";
+import { expect, test, vi } from "vitest";
 
 import { withTestScheduler } from "../utils/test";
 import { type Behavior } from "./Behavior";
-import { filterBehavior, generateItems, pauseWhen } from "./observable";
+import {
+  filterBehavior,
+  generateItems,
+  mapScoped,
+  pauseWhen,
+} from "./observable";
+import { ObservableScope } from "./ObservableScope";
 
 test("pauseWhen", () => {
   withTestScheduler(({ behavior, expectObservable }) => {
@@ -101,4 +107,32 @@ test("filterBehavior", () => {
       ),
     ).toBe(inputMarbles, { a: "a", b: "b", c: "c", x: null });
   });
+});
+
+test("mapScoped", () => {
+  const scope = new ObservableScope();
+  const input$ = new BehaviorSubject("a");
+  const ended = vi.fn();
+  const output$ = scope.behavior(
+    input$.pipe(
+      mapScoped("output$", (value, scope) => {
+        scope.onEnd(() => ended(value));
+        return value.toUpperCase();
+      }),
+    ),
+  );
+
+  expect(output$.value).toBe("A");
+  expect(ended).not.toHaveBeenCalled();
+
+  input$.next("b");
+  expect(output$.value).toBe("B");
+  expect(ended).toHaveBeenCalledWith("a");
+
+  input$.next("c");
+  expect(output$.value).toBe("C");
+  expect(ended).toHaveBeenCalledWith("b");
+
+  scope.end();
+  expect(ended).toHaveBeenCalledWith("c");
 });

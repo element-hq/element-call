@@ -63,7 +63,6 @@ import { findRemotePublishLivekitTransport } from "./media-backend/livekit/Remot
 import { participationState } from "./participationState";
 import { generateItems } from "./reactive/observable";
 import { type ObservableScope } from "./reactive/ObservableScope";
-import { mapScoped } from "./utils/mapScoped";
 
 /** What is needed for our own participation. */
 export interface ParticipationDeps {
@@ -256,9 +255,9 @@ export function createRTCParticipation(
     ),
   );
   const localMember$ = scope.behavior<LocalRTCMember | null>(
-    mapScoped(scope, ownMember$, (_memberScope, member) =>
-      createLocalRTCMember(member, backend.local),
-    ).pipe(map((member) => member ?? null)),
+    ownMember$.pipe(
+      map((member) => member && createLocalRTCMember(member, backend.local)),
+    ),
   );
 
   // A packet from an identity that is not a member is dropped, so a host only
