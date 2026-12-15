@@ -9,13 +9,13 @@ import { Form } from "@vector-im/compound-web";
 import { type FC, type FormEvent, useCallback, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useNavigate, useLocation } from "react-router-dom";
-import useMeasure from "react-use-measure";
 
 import { PosthogAnalytics } from "../analytics/PosthogAnalytics";
 import { Link } from "../button/Link";
 import { useClient } from "../ClientContext";
 import { Config } from "../config/Config";
 import Logo from "../icons/LogoLarge.svg?react";
+import { UsernameInput } from "../input/UsernameInput";
 import { TranslatedError } from "../TranslatedError";
 import { usePageTitle } from "../usePageTitle";
 import styles from "./LoginPage.module.css";
@@ -28,8 +28,6 @@ export const LoginPage: FC = () => {
   const { client, setClient } = useClient();
   const login = useInteractiveLogin(client);
   const homeserver = Config.defaultHomeserverUrl(); // TODO: Make this configurable
-  const [usernamePrefixRef, usernamePrefixBounds] = useMeasure();
-  const [usernameSuffixRef, usernameSuffixBounds] = useMeasure();
   const usernameRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
@@ -90,24 +88,7 @@ export const LoginPage: FC = () => {
             <Form.Root onSubmit={onSubmitLoginForm}>
               <Form.Field name="username">
                 <Form.Label>{t("common.username")}</Form.Label>
-                <div className={styles.username}>
-                  <span ref={usernamePrefixRef}>@</span>
-                  <Form.TextControl
-                    ref={usernameRef}
-                    autoCorrect="off"
-                    autoCapitalize="none"
-                    data-testid="login_username"
-                    style={{
-                      // Pad the input so that the prefix and suffix can be
-                      // positioned on top of it
-                      paddingInlineStart: usernamePrefixBounds.width,
-                      paddingInlineEnd: usernameSuffixBounds.width,
-                    }}
-                  />
-                  <span ref={usernameSuffixRef}>
-                    :{Config.defaultServerName()}
-                  </span>
-                </div>
+                <UsernameInput ref={usernameRef} data-testid="login_username" />
               </Form.Field>
               <Form.Field name="password">
                 <Form.Label>{t("common.password")}</Form.Label>

@@ -20,7 +20,6 @@ import {
 } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useNavigate, useLocation } from "react-router-dom";
-import useMeasure from "react-use-measure";
 
 import { PosthogAnalytics } from "../analytics/PosthogAnalytics";
 import { ExternalLink, Link } from "../button/Link";
@@ -28,6 +27,7 @@ import { useClientLegacy } from "../ClientContext";
 import { Config } from "../config/Config";
 import { LoadingPage } from "../FullScreenView";
 import Logo from "../icons/LogoLarge.svg?react";
+import { UsernameInput } from "../input/UsernameInput";
 import { TranslatedError } from "../TranslatedError";
 import { usePageTitle } from "../usePageTitle";
 import styles from "./LoginPage.module.css";
@@ -41,8 +41,6 @@ export const RegisterPage: FC = () => {
   const { loading, authenticated, passwordlessUser, client, setClient } =
     useClientLegacy();
 
-  const [usernamePrefixRef, usernamePrefixBounds] = useMeasure();
-  const [usernameSuffixRef, usernameSuffixBounds] = useMeasure();
   const confirmPasswordRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const location = useLocation();
@@ -166,23 +164,7 @@ export const RegisterPage: FC = () => {
             <Form.Root onSubmit={onSubmitRegisterForm}>
               <Form.Field name="username">
                 <Form.Label>{t("common.username")}</Form.Label>
-                <div className={styles.username}>
-                  <span ref={usernamePrefixRef}>@</span>
-                  <Form.TextControl
-                    autoCorrect="off"
-                    autoCapitalize="none"
-                    data-testid="register_username"
-                    style={{
-                      // Pad the input so that the prefix and suffix can be
-                      // positioned on top of it
-                      paddingInlineStart: usernamePrefixBounds.width,
-                      paddingInlineEnd: usernameSuffixBounds.width,
-                    }}
-                  />
-                  <span ref={usernameSuffixRef}>
-                    :{Config.defaultServerName()}
-                  </span>
-                </div>
+                <UsernameInput data-testid="register_username" />
               </Form.Field>
               <Form.Field name="password" serverInvalid={passwordMismatch}>
                 <Form.Label>{t("common.password")}</Form.Label>
