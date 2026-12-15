@@ -21,7 +21,6 @@ import {
   map,
   NEVER,
   type Observable,
-  of,
   switchMap,
 } from "rxjs";
 
@@ -39,10 +38,9 @@ import {
   type Epoch,
   type ObservableScope,
 } from "../../reactive/ObservableScope";
-import { type LocalMediaBackend, MediaConnectionState } from "../api";
+import { type LocalMediaBackend } from "../api";
 import { type Connection } from "./Connection";
 import { type ConnectionMap } from "./ConnectionMap";
-import { toMediaConnectionState } from "./connectionState";
 import { livekitSources } from "./LivekitMediaTrack";
 import {
   createLocalLivekitMemberMedia,
@@ -93,16 +91,6 @@ export function createLivekitLocalMedia({
   const connection$ = scope.behavior(
     connectionMap$.pipe(
       map(({ value: connections }) => connections.getPublisherConnection()),
-    ),
-  );
-
-  const connectionState$ = scope.behavior<MediaConnectionState | Error>(
-    connection$.pipe(
-      switchMap(
-        (connection) =>
-          connection?.state$.pipe(map(toMediaConnectionState)) ??
-          of(MediaConnectionState.Uninitialized),
-      ),
     ),
   );
 
@@ -208,7 +196,6 @@ export function createLivekitLocalMedia({
 
   return {
     connection$,
-    connectionState$,
     tracks$,
     encryptionError$,
     setPublishing: (publish) => publishing$.next(publish),

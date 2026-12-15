@@ -548,7 +548,7 @@ export interface MediaBackend {
   ): Promise<{ canDelegateDelayedLeave: boolean }>;
   /** Hand over the delayed leave, each time the membership manager has a new delay id. */
   delegateDelayedLeave(delayId: string): Promise<void>;
-  readonly local: LocalMediaBackend; // tracks$ encryptionError$ mediaConnection$ connectionState$ setPublishing publishError$ publish unpublish
+  readonly local: LocalMediaBackend; // tracks$ encryptionError$ mediaConnection$ setPublishing publishError$ publish unpublish
   /**
    * A remote member's media and the connection that carries it; also how the
    * backend learns which transports to connect to.
@@ -572,7 +572,7 @@ LiveKit backend only, a last resort of another member's SFU that lets us
 publish (`findRemotePublishLivekitTransport`, wired in by `RTCParticipation` rather
 than by the backend interface, since it is an MSC4195 matter), the membership
 state machine in `LocalMembership.ts` and its combination with
-`local.connectionState$` into `state$`, the choice of delayed leave timings,
+the state of `local.mediaConnection$` into `state$`, the choice of delayed leave timings,
 and mapping a data packet's sender to a member.
 
 A member's `mediaConnection$` has two sources. The slot builds it from the

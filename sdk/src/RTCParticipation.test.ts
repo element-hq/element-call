@@ -103,7 +103,7 @@ interface FakeBackend {
   backend: MediaBackend;
   context: MediaBackendContext;
   prepared: PromiseWithResolvers<{ canDelegateDelayedLeave: boolean }>;
-  connectionState$: BehaviorSubject<MediaConnectionState | Error>;
+  mediaConnection$: BehaviorSubject<BackendConnection | undefined>;
   data$: Subject<DataPacket>;
   setPublishing: Mock<(publish: boolean) => void>;
   delegateDelayedLeave: Mock<(delayId: string) => Promise<void>>;
@@ -148,8 +148,8 @@ function setup(
   const fake: Omit<FakeBackend, "backend" | "context"> &
     Partial<Pick<FakeBackend, "backend" | "context">> = {
     prepared: Promise.withResolvers(),
-    connectionState$: new BehaviorSubject<MediaConnectionState | Error>(
-      MediaConnectionState.Uninitialized,
+    mediaConnection$: new BehaviorSubject<BackendConnection | undefined>(
+      undefined,
     ),
     data$: new Subject<DataPacket>(),
     setPublishing: vi.fn(),
@@ -168,8 +168,7 @@ function setup(
       prepareLocalTransport: async () => fake.prepared.promise,
       delegateDelayedLeave: fake.delegateDelayedLeave,
       local: {
-        mediaConnection$: constant(localConnection),
-        connectionState$: backendScope.behavior(fake.connectionState$),
+        mediaConnection$: backendScope.behavior(fake.mediaConnection$),
         setPublishing: fake.setPublishing,
         publishError$: constant(null),
         publish: vi.fn(),
@@ -244,11 +243,14 @@ describe("createRTCParticipation", () => {
     );
     expect(participation.state$.value).toEqual({ kind: "connecting" });
 
-    fake.connectionState$.next(MediaConnectionState.Connected);
+    fake.mediaConnection$.next(localConnection);
     expect(participation.state$.value).toEqual({ kind: "connected" });
 
     // The state is the MatrixRTC one: a media drop is read off the connection
-    fake.connectionState$.next(MediaConnectionState.Reconnecting);
+    fake.mediaConnection$.next({
+      ...localConnection,
+      state: MediaConnectionState.Reconnecting,
+    });
     expect(participation.state$.value).toEqual({ kind: "connected" });
   });
 
@@ -313,10 +315,10 @@ describe("createRTCParticipation", () => {
     await flushPromises();
     const error = new MatrixRTCError("SFU gone");
 
-    fake.connectionState$.next(error);
+    fake.mediaConnection$.next({ ...localConnection, state: error });
     expect(participation.state$.value).toEqual({ kind: "failed", error });
 
-    fake.connectionState$.next(MediaConnectionState.Connected);
+    fake.mediaConnection$.next(localConnection);
     expect(participation.state$.value).toEqual({ kind: "failed", error });
   });
 
@@ -417,7 +419,8 @@ describe("createRTCParticipation", () => {
   });
 
   it("puts the backend's connections on its members in place of the slot's uninitialized ones", () => {
-    const { participation, members$, scope } = setup();
+    const { participation, members$, fake, scope } = setup();
+    fake.mediaConnection$.next(localConnection);
     members$.next([own, bob]);
 
     const [remote] = participation.remoteMembers$.value;

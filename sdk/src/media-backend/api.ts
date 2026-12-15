@@ -168,15 +168,10 @@ export interface MediaForData {
 export interface LocalMediaBackend extends LocalMemberMedia {
   /**
    * The connection the local member publishes on, the same entry as in
-   * `connections$`; undefined while there is none.
+   * `connections$`; undefined while there is none. An `Error` as its `state`
+   * is the connection's failure, and fails the participation.
    */
   readonly mediaConnection$: Behavior<BackendConnection | undefined>;
-
-  /**
-   * State of the connection the local member publishes on. `Uninitialized`
-   * while there is none; an `Error` is the connection's failure.
-   */
-  readonly connectionState$: Behavior<MediaConnectionState | Error>;
 
   /**
    * Whether the local tracks reach the transport. The session sets it to

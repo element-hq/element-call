@@ -55,6 +55,7 @@ import {
 import {
   type MediaBackend,
   type MediaBackendContext,
+  MediaConnectionState,
   type MediaKey,
 } from "./media-backend/api";
 import { createLivekitBackend } from "./media-backend/livekit/LivekitBackend";
@@ -280,11 +281,15 @@ export function createRTCParticipation(
   const state$ = scope.behavior<ParticipationState>(
     combineLatest([
       localMembership.state$,
-      backend.local.connectionState$,
+      backend.local.mediaConnection$,
     ]).pipe(
       scan(
-        (previous, [membership, media]) =>
-          participationState(previous, membership, media),
+        (previous, [membership, connection]) =>
+          participationState(
+            previous,
+            membership,
+            connection?.state ?? MediaConnectionState.Uninitialized,
+          ),
         { kind: "waitingForTransport" } as ParticipationState,
       ),
       distinctUntilChanged(deepCompare),

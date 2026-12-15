@@ -82,7 +82,6 @@ function idleBackend(): MediaBackend {
     delegateDelayedLeave: vi.fn(),
     local: {
       mediaConnection$: constant(undefined),
-      connectionState$: constant(MediaConnectionState.Uninitialized),
       setPublishing: vi.fn(),
       publishError$: constant(null),
       publish: vi.fn(),
