@@ -13,7 +13,7 @@ import { PosthogAnalytics } from "../analytics/PosthogAnalytics";
 import { LinkButton } from "../button";
 import { LeaveToHomeLink } from "../button/LeaveToHomeLink";
 import { Header, HeaderLogo, LeftNav, RightNav } from "../Header";
-import { StarRatingInput } from "../input/StarRatingInput";
+import { type StarRating, StarRatingInput } from "../input/StarRatingInput";
 import { useLeaveToHome } from "../LeaveToHomeContext";
 import { type ProfileClientParts, useProfile } from "../profile/useProfile";
 import styles from "./CallEndedView.module.css";
@@ -38,7 +38,9 @@ export const CallEndedView: FC<Props> = ({
 
   const { displayName } = useProfile(client);
   const [surveySubmitted, setSurveySubmitted] = useState(false);
-  const [starRating, setStarRating] = useState(0);
+  const [starRating, setStarRating] = useState<StarRating | undefined>(
+    undefined,
+  );
   const [submitting, setSubmitting] = useState(false);
   const [submitDone, setSubmitDone] = useState(false);
   const submitSurvey: FormEventHandler<HTMLFormElement> = useCallback(
@@ -50,7 +52,7 @@ export const CallEndedView: FC<Props> = ({
       PosthogAnalytics.instance.eventQualitySurvey.track(
         endedCallId,
         feedbackText,
-        starRating,
+        starRating!,
       );
 
       setSubmitting(true);
@@ -97,7 +99,7 @@ export const CallEndedView: FC<Props> = ({
         </p>
       </Trans>
       <Form.Root onSubmit={submitSurvey}>
-        <StarRatingInput starCount={5} onChange={setStarRating} required />
+        <StarRatingInput value={starRating} onChange={setStarRating} required />
         <Form.Field name="feedbackText">
           <Form.LongTextControl
             aria-label={t("settings.feedback_tab_description_label")}

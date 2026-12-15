@@ -1,0 +1,20 @@
+<svg width="48" height="48" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="star-solid-linear-gradient" x1="0" x2="0" y1="0" y2="1">
+      <stop offset="0%" stop-color="var(--cpd-color-green-700)" />
+      <stop offset="100%" stop-color="var(--cpd-color-blue-900)" />
+    </linearGradient>
+    <radialGradient id="star-solid-radial-gradient">
+      <stop offset="0%" stop-color="var(--cpd-color-green-700)" />
+      <stop offset="100%" stop-color="var(--cpd-color-blue-900)" />
+    </radialGradient>
+  </defs>
+  <path
+     d="M25.7935 5.63391L30.4657 15.1008L40.913 16.6188C42.5534 16.8572 43.2084 18.8731 42.0214 20.0302L34.4617 27.3991L36.2463 37.8042C36.5265 39.438 34.8116 40.6839 33.3444 39.9125L24.0001 34.9999L14.6557 39.9125C13.1885 40.6839 11.4736 39.438 11.7538 37.8042L13.5384 27.3991L5.97872 20.0302C4.79169 18.8731 5.44671 16.8572 7.08715 16.6188L17.5344 15.1008L22.2066 5.63391C22.9402 4.14742 25.0599 4.14742 25.7935 5.63391Z"
+     fill="url(#star-solid-linear-gradient)" />
+  <path
+     d="m 25.7935,5.63391 4.6722,9.46689 10.4473,1.518 c 1.6404,0.2384 2.2954,2.2543 1.1084,3.4114 l -7.5597,7.3689 1.7846,10.4051 c 0.2802,1.6338 -1.4347,2.8797 -2.9019,2.1083 l -9.3443,-4.9126 -9.3444,4.9126 C 13.1885,40.6839 11.4736,39.438 11.7538,37.8042 L 13.5384,27.3991 5.97872,20.0302 C 4.79169,18.8731 5.44671,16.8572 7.08715,16.6188 l 10.44725,-1.518 4.6722,-9.46689 c 0.7336,-1.48649 2.8533,-1.48649 3.5869,0 z"
+     fill="url(#star-solid-radial-gradient)"
+     opacity="0.4"
+     style="mix-blend-mode:overlay" />
+</svg>
