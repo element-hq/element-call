@@ -32,6 +32,7 @@ import {
 } from "../../api";
 import { type MediaQuality } from "../../config";
 import { MatrixRTCError } from "../../errors";
+import { type MemberMedia } from "../../media-api";
 import { type Behavior } from "../../reactive/Behavior";
 import {
   Epoch,
@@ -64,7 +65,6 @@ import {
   participantSourcesEqual,
 } from "./LivekitMemberMedia";
 import { createLivekitLocalMedia } from "./LocalMedia";
-import { type MemberMedia } from "../../media-api";
 
 export interface LivekitBackendOptions {
   /**
@@ -381,13 +381,11 @@ function backendConnection$(
         ? connection.resolved$
         : of(undefined);
     shared$ = combineLatest([connection.state$, resolved$]).pipe(
-      map(
-        ([state, resolved]): BackendConnection => ({
-          transport: connection.transport,
-          state: toMediaConnectionState(state),
-          resolved,
-        }),
-      ),
+      map(([state, resolved]): BackendConnection => ({
+        transport: connection.transport,
+        state: toMediaConnectionState(state),
+        resolved,
+      })),
       shareReplay({ bufferSize: 1, refCount: true }),
     );
     backendConnections.set(connection, shared$);

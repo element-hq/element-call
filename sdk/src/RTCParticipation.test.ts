@@ -224,7 +224,7 @@ function setup(
 }
 
 describe("createRTCParticipation", () => {
-  it("joins the session once the transport is prepared, and is connected once the media is", async () => {
+  it("joins the session once the transport is prepared, and is connected whatever the media does", async () => {
     const { participation, join, fake, states } = setup();
     expect(states).toEqual([{ kind: "waitingForTransport" }]);
     await flushPromises();
@@ -241,12 +241,13 @@ describe("createRTCParticipation", () => {
         delayedLeaveEventDelayMs: defaultSessionTimings.delayedLeave.delay_ms,
       }),
     );
-    expect(participation.state$.value).toEqual({ kind: "connecting" });
+    // The state is the MatrixRTC one: the media is read off the connection,
+    // whether it has yet to come up or has dropped
+    expect(participation.state$.value).toEqual({ kind: "connected" });
 
     fake.mediaConnection$.next(localConnection);
     expect(participation.state$.value).toEqual({ kind: "connected" });
 
-    // The state is the MatrixRTC one: a media drop is read off the connection
     fake.mediaConnection$.next({
       ...localConnection,
       state: MediaConnectionState.Reconnecting,

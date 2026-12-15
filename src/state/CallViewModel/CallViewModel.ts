@@ -135,7 +135,7 @@ import {
   createReceivedDecline$,
 } from "./CallNotificationLifecycle.ts";
 import { createFunctionalMembers$ } from "./FunctionalMembers.ts";
-import { reconnectingReason } from "./reconnectingReason";
+import { createReconnectingReason$ } from "./reconnectingReason";
 
 /** How a call captures and encodes the tracks it publishes. */
 export interface CaptureSettings {
@@ -687,16 +687,9 @@ export function createCallViewModel$(
     localUser: { userId, deviceId },
   });
 
-  const reconnectingReason$ = scope.behavior(
-    combineLatest(
-      [
-        rtcParticipation.state$,
-        rtcParticipation.localMember$.pipe(
-          switchMap((member) => member?.mediaConnection$ ?? of(undefined)),
-        ),
-      ],
-      reconnectingReason,
-    ).pipe(distinctUntilChanged()),
+  const reconnectingReason$ = createReconnectingReason$(
+    scope,
+    rtcParticipation,
   );
   const reconnecting$ = scope.behavior(
     reconnectingReason$.pipe(map((reason) => reason !== null)),

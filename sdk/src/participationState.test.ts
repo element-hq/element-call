@@ -51,7 +51,7 @@ describe("participationState", () => {
       connecting,
       joined,
       MediaConnectionState.Connecting,
-      connecting,
+      connected,
     ],
     [
       "both links up",
@@ -89,11 +89,11 @@ describe("participationState", () => {
       { kind: "reconnecting", reason: "membership" },
     ],
     [
-      "membership reconnecting before the media ever came up",
-      connecting,
+      "homeserver dropped before the media ever came up",
+      connected,
       { kind: "reconnecting", reason: "sync" },
       MediaConnectionState.Connecting,
-      connecting,
+      { kind: "reconnecting", reason: "sync" },
     ],
     [
       "back from a reconnect",

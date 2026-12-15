@@ -160,9 +160,9 @@ export type MatrixDisconnectReason = "sync" | "membership" | "probablyLeft";
 export type ParticipationState =
   /** Asking the homeserver for a transport, or preparing it. */
   | { kind: "waitingForTransport" }
-  /** Transport known; joining the session and connecting the media for the first time. */
+  /** Transport known; joining the session. */
   | { kind: "connecting" }
-  /** Membership joined, and the local media connection has been up once. */
+  /** Membership joined. Says nothing about the media: that may still be connecting. */
   | { kind: "connected" }
   /** Was connected and a homeserver link is down. Back to `connected` or on to `failed`. */
   | { kind: "reconnecting"; reason: MatrixDisconnectReason }

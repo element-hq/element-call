@@ -8,13 +8,12 @@ Please see LICENSE in the repository root for full details.
 import { type ParticipationState } from "./api";
 import { toMatrixRTCError } from "./errors";
 import { type MembershipState } from "./matrixrtc/LocalMembership";
-import { MediaConnectionState } from "./media-backend/api";
+import { type MediaConnectionState } from "./media-backend/api";
 
 /**
  * The membership, in priority order; `left` and `failed` are absorbing. The
- * local media connection only holds back the first `connected` and fails the
- * participation with its error: once connected, a media drop changes nothing
- * here.
+ * local media connection only fails the participation with its error: whether
+ * it is up is read off the connection, never here.
  */
 export function participationState(
   previous: ParticipationState,
@@ -28,11 +27,6 @@ export function participationState(
     return { kind: "failed", error: toMatrixRTCError(media) };
   if (membership.kind === "waitingForTransport") return membership;
   if (membership.kind === "joining") return { kind: "connecting" };
-  const wasConnected =
-    previous.kind === "connected" || previous.kind === "reconnecting";
-  if (membership.kind === "reconnecting")
-    return wasConnected ? membership : { kind: "connecting" };
-  return wasConnected || media === MediaConnectionState.Connected
-    ? { kind: "connected" }
-    : { kind: "connecting" };
+  if (membership.kind === "reconnecting") return membership;
+  return { kind: "connected" };
 }

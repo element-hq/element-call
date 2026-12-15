@@ -20,6 +20,7 @@ import {
   E2eeType,
   type LocalRTCMember,
   MatrixRTCMode,
+  MediaConnectionState,
   ObservableScope,
   type RemoteRTCMember,
   type RTCParticipation,
@@ -33,6 +34,7 @@ import {
 } from "matrix-js-sdk/lib/matrix";
 import { MatrixCapabilities, WidgetApi } from "matrix-widget-api";
 import {
+  combineLatest,
   EMPTY,
   filter,
   fromEvent,
@@ -56,6 +58,7 @@ export interface MatrixRTCSdk {
   leave: () => void;
   /** Ends everything. The sdk cannot be restarted; create a new one. */
   stop: () => void;
+  /** Whether we are joined and our media connection is up; false again while either drops. */
   connected$: Behavior<boolean>;
   /** Our own member, null until our membership has been seen in the room. */
   localMember$: Behavior<LocalRTCMember | null>;
@@ -287,7 +290,19 @@ export async function createMatrixRTCSdk(
       api.transport.stop();
     },
     connected$: over(
-      (p) => p.state$.pipe(map((state) => state.kind === "connected")),
+      (p) =>
+        combineLatest([
+          p.state$,
+          p.localMember$.pipe(
+            switchMap((member) => member?.mediaConnection$ ?? of(undefined)),
+          ),
+        ]).pipe(
+          map(
+            ([state, connection]) =>
+              state.kind === "connected" &&
+              connection?.state === MediaConnectionState.Connected,
+          ),
+        ),
       false,
     ),
     localMember$: over((p) => p.localMember$, null),

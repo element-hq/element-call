@@ -365,15 +365,15 @@ export interface DataMessage {
 `state$` is two state machines, one per box in the diagram, combined by one pure
 function. `LocalMembership` knows only the Matrix side: `waitingForTransport`,
 `joining`, `joined`, `reconnecting` with a `MatrixDisconnectReason`, `failed`,
-`left`. `state$` is that MatrixRTC state, and the local media connection touches
-it in two places only: `joined` becomes `connected` once the media has been up,
-and a connection error is `failed`, after which the membership is still in the
-room until `leave()`. A media drop after `connected` changes nothing here: a host
-reads it off the local member's `mediaConnection$`, as Element Call does for its
-reconnecting toast and analytics. Each step is computed in priority order from
-the previous state, so `left` and `failed` absorb everything after them, and
-`reconnecting` is only ever reached from `connected`; a membership that drops
-before the media ever came up stays `connecting`. One reason, not a set, because
+`left`. `state$` is that MatrixRTC state, with `joining` named `connecting` and
+`joined` named `connected`, and the local media connection touches it in one
+place only: a connection error is `failed`, after which the membership is still
+in the room until `leave()`. Whether the media is up, has ever been up or has
+dropped is not in here: a host reads it off the local member's
+`mediaConnection$`, as Element Call does for its reconnecting toast and
+analytics. Each step is computed in priority order from the previous state, so
+`left` and `failed` absorb everything after them, and `reconnecting` is only
+ever reached from `connected`. One reason, not a set, because
 the links are a chain: without sync the membership is unknowable, so the first
 broken link in that order is what a host shows. A failed publication is not in
 here at all: the member can still receive, so it stays on the local member's
