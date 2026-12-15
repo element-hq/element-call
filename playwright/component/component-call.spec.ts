@@ -78,7 +78,7 @@ test("keeps its modals inside the container it was given", async ({ page }) => {
 
   await pane.getByRole("button", { name: "Reactions" }).click();
   await expectWithin(
-    pane.getByRole("dialog", { name: "Pick reaction" }),
+    pane.getByRole("dialog", { name: "Reactions" }),
     container,
   );
 });
