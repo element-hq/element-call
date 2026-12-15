@@ -153,8 +153,9 @@ export type MatrixDisconnectReason = "sync" | "membership" | "probablyLeft";
 
 /**
  * The MatrixRTC state of the participation.
- * The state of the media is read via `BackendConnection`: the local member's
- * `mediaConnection$` for our own, and `mediaConnections$` for all of them.
+ * If you're looking for the state of the media connections, see the local
+ * member's `mediaConnection$` for our own `BackendConnection`, or
+ * `mediaConnections$` for all of them.
  */
 export type ParticipationState =
   /** Asking the homeserver for a transport, or preparing it. */
