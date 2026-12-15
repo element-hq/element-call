@@ -16,15 +16,18 @@ import {
   type FC,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import { AnalyticsNotice } from "../analytics/AnalyticsNotice";
+import { useClientLegacy } from "../ClientContext";
 import { E2eeType } from "../e2ee/e2eeType";
 import { Header, HeaderLogo, LeftNav, RightNav } from "../Header";
 import { ErrorMessage } from "../input/ErrorMessage";
+import { useProfile } from "../profile/useProfile";
 import { useOptInAnalytics } from "../settings/settings";
+import { defaultSettingsTab, SettingsModal } from "../settings/SettingsModal";
 import { useUrlParams } from "../UrlParams";
-import { UserMenuContainer } from "../UserMenuContainer";
+import { UserMenu } from "../UserMenu";
 import {
   createRoom,
   getRelativeRoomUrl,
@@ -46,13 +49,48 @@ export const RegisteredView: FC<Props> = ({ client }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Error>();
   const [optInAnalytics] = useOptInAnalytics();
+  const location = useLocation();
   const navigate = useNavigate();
+  const { logout, passwordlessUser } = useClientLegacy();
+  const { displayName, avatarUrl } = useProfile(client);
   const { t } = useTranslation();
+
   const [joinExistingCallModalOpen, setJoinExistingCallModalOpen] =
     useState(false);
   const onDismissJoinExistingCallModal = useCallback(
     () => setJoinExistingCallModalOpen(false),
     [setJoinExistingCallModalOpen],
+  );
+
+  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
+  const onDismissSettingsModal = useCallback(
+    () => setSettingsModalOpen(false),
+    [setSettingsModalOpen],
+  );
+  const [settingsTab, setSettingsTab] = useState(defaultSettingsTab);
+
+  const onAction = useCallback(
+    (value: string) => {
+      switch (value) {
+        case "user":
+          setSettingsTab("profile");
+          setSettingsModalOpen(true);
+          break;
+        case "settings":
+          setSettingsTab("audio");
+          setSettingsModalOpen(true);
+          break;
+        case "logout":
+          logout?.();
+          break;
+        case "login":
+          navigate("/login", { state: { from: location } })?.catch((error) =>
+            logger.error("Failed to navigate to login", error),
+          );
+          break;
+      }
+    },
+    [navigate, location, logout, setSettingsModalOpen],
   );
 
   const onSubmit: FormEventHandler<HTMLFormElement> = useCallback(
@@ -120,7 +158,13 @@ export const RegisteredView: FC<Props> = ({ client }) => {
               <HeaderLogo />
             </LeftNav>
             <RightNav>
-              <UserMenuContainer />
+              <UserMenu
+                isPasswordlessUser={passwordlessUser}
+                avatarUrl={avatarUrl}
+                onAction={onAction}
+                userId={client.getUserId() ?? ""}
+                displayName={displayName || client.getUserIdLocalpart() || ""}
+              />
             </RightNav>
           </Header>
         )}
@@ -168,6 +212,13 @@ export const RegisteredView: FC<Props> = ({ client }) => {
         onJoin={onJoinExistingRoom}
         open={joinExistingCallModalOpen}
         onDismiss={onDismissJoinExistingCallModal}
+      />
+      <SettingsModal
+        client={client}
+        open={settingsModalOpen}
+        onDismiss={onDismissSettingsModal}
+        tab={settingsTab}
+        onTabChange={setSettingsTab}
       />
     </>
   );

@@ -16,7 +16,7 @@ Please see LICENSE in the repository root for full details.
   margin-bottom: 0;
 }
 
-.footer .mobileLoginLink {
+.footer .login {
   display: flex;
   margin-bottom: 24px;
 }
@@ -27,12 +27,6 @@ Please see LICENSE in the repository root for full details.
 
   > p {
     margin: 0;
-  }
-}
-
-@media (min-width: 800px) {
-  .mobileLoginLink {
-    display: none;
   }
 }
 

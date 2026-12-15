@@ -14,10 +14,9 @@ import { useLocation } from "react-router-dom";
 import { useRegisterPasswordlessUser } from "../auth/useRegisterPasswordlessUser";
 import { ExternalLink, Link } from "../button/Link";
 import { Config } from "../config/Config";
-import { Header, HeaderLogo, LeftNav, RightNav } from "../Header";
+import { Header, HeaderLogo, LeftNav } from "../Header";
 import { ErrorMessage } from "../input/ErrorMessage";
 import { useUrlParams } from "../UrlParams";
-import { UserMenuContainer } from "../UserMenuContainer";
 import styles from "./RoomAuthView.module.css";
 
 export const RoomAuthView: FC = () => {
@@ -59,9 +58,6 @@ export const RoomAuthView: FC = () => {
           <LeftNav>
             <HeaderLogo />
           </LeftNav>
-          <RightNav>
-            <UserMenuContainer preventNavigation />
-          </RightNav>
         </Header>
       )}
       <div className={styles.container}>
@@ -104,12 +100,9 @@ export const RoomAuthView: FC = () => {
           </Form.Root>
         </main>
         <Text className={styles.footer}>
-          <Trans i18nKey="unauthenticated_view_body">
-            Not registered yet?{" "}
-            <Link to="/register" state={{ from: location }}>
-              Create an account
-            </Link>
-          </Trans>
+          <Link to="/login" state={{ from: location }}>
+            {t("unauthenticated_view_login_button")}
+          </Link>
         </Text>
       </div>
     </>

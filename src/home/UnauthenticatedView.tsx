@@ -20,11 +20,10 @@ import { ExternalLink, Link } from "../button/Link";
 import { useClient } from "../ClientContext";
 import { Config } from "../config/Config";
 import { E2eeType } from "../e2ee/e2eeType";
-import { Header, HeaderLogo, LeftNav, RightNav } from "../Header";
+import { Header, HeaderLogo, LeftNav } from "../Header";
 import { ErrorMessage } from "../input/ErrorMessage";
 import { useOptInAnalytics } from "../settings/settings";
 import { useUrlParams } from "../UrlParams";
-import { UserMenuContainer } from "../UserMenuContainer";
 import {
   createRoom,
   getRelativeRoomUrl,
@@ -147,9 +146,6 @@ export const UnauthenticatedView: FC = () => {
             <LeftNav>
               <HeaderLogo />
             </LeftNav>
-            <RightNav hideMobile>
-              <UserMenuContainer />
-            </RightNav>
           </Header>
         )}
         <main className={commonStyles.main}>
@@ -200,7 +196,7 @@ export const UnauthenticatedView: FC = () => {
           </Form.Root>
         </main>
         <footer className={styles.footer}>
-          <Text className={styles.mobileLoginLink}>
+          <Text className={styles.login}>
             <Link to="/login" data-testid="home_login">
               {t("unauthenticated_view_login_button")}
             </Link>
