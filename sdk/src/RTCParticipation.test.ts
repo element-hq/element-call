@@ -435,6 +435,28 @@ describe("createRTCParticipation", () => {
     scope.end();
   });
 
+  it("keeps the slot's uninitialized connection on a remote member while the backend holds none", () => {
+    const { participation, members$, fake, scope } = setup();
+    const connection$ = new BehaviorSubject<BackendConnection | undefined>(
+      undefined,
+    );
+    fake.mediaFor.mockReturnValue({
+      media: { tracks$: constant(null), encryptionError$: EMPTY },
+      connection$,
+    });
+    members$.next([own, bob]);
+
+    const [remote] = participation.remoteMembers$.value;
+    expect(remote.mediaConnection$.value).toBe(bob.mediaConnection$.value);
+
+    connection$.next(remoteConnection);
+    expect(remote.mediaConnection$.value).toBe(remoteConnection);
+
+    connection$.next(undefined);
+    expect(remote.mediaConnection$.value).toBe(bob.mediaConnection$.value);
+    scope.end();
+  });
+
   it("delivers data from a member with its member and drops the rest", () => {
     const { participation, members$, fake, scope } = setup();
     members$.next([

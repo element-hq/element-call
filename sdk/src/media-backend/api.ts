@@ -161,6 +161,10 @@ export interface MediaBackend {
 /** What `mediaFor` hands back for one remote member. */
 export interface MediaForData {
   media: MemberMedia;
+  /**
+   * The connection that carries the member, the same entry as in
+   * `connections$`; undefined while the backend holds none for its transport.
+   */
   connection$: Behavior<BackendConnection | undefined>;
 }
 

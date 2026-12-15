@@ -625,8 +625,7 @@ describe("createLivekitBackend", () => {
       } as unknown as UnstableLivekitTransport;
       const member = bob(asPublished, [legacyId]);
       const { connection$ } = b.mediaFor(testScope(), member);
-      // The member's own uninitialized one while there is no connection
-      expect(connection$.value).toBe(member.mediaConnection$.value);
+      expect(connection$.value).toBeUndefined();
       expect(b.local.mediaConnection$.value).toBeUndefined();
 
       await b.prepareLocalTransport(exampleTransport);

@@ -270,11 +270,11 @@ export function createLivekitBackend(
         );
     });
     const connection$ = memberScope.behavior(
-      combineLatest([member.mediaConnection$, locator$, connectionMap$]).pipe(
-        switchMap(([own, locator, { value: connections }]) => {
+      combineLatest([locator$, connectionMap$]).pipe(
+        switchMap(([locator, { value: connections }]) => {
           const connection =
             locator && connections.getConnectionForTransport(locator);
-          return connection ? backendConnection$(connection) : of(own);
+          return connection ? backendConnection$(connection) : of(undefined);
         }),
       ),
     );

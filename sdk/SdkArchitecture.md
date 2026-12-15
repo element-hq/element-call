@@ -581,9 +581,11 @@ That is all a slot member ever has, and it is what the backend reads the
 transport from. A participation's local and remote members carry the backend's
 connection in its place, the one `mediaFor$` returns beside the media, which is
 the very entry of `connections$`: a host tells by identity which connection is
-whose. The backend does the matching because one connection may serve
-transports that differ as written: our own membership carries a `livekit_alias`
-that the publisher connection's does not.
+whose. `mediaFor$` hands back undefined while the backend holds no connection
+for the member's transport, and the participation keeps the slot's
+uninitialized one on the member until it does. The backend does the matching
+because one connection may serve transports that differ as written: our own
+membership carries a `livekit_alias` that the publisher connection's does not.
 
 The backend's context carries no Matrix client and no membership list. A backend
 that needs the client takes a `Pick` of exactly what it calls in its own options

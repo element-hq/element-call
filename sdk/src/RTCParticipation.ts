@@ -225,6 +225,7 @@ export function createRTCParticipation(
         },
         (memberScope, member$) =>
           createRemoteRTCMember(
+            memberScope,
             member$.value,
             backend.mediaFor(memberScope, member$.value),
           ),

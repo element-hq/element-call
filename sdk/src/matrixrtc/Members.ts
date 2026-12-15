@@ -7,7 +7,7 @@ Please see LICENSE in the repository root for full details.
 
 import { type CallMembership } from "matrix-js-sdk/lib/matrixrtc";
 import { deepCompare } from "matrix-js-sdk/lib/utils";
-import { distinctUntilChanged, map } from "rxjs";
+import { combineLatest, distinctUntilChanged, map } from "rxjs";
 
 import {
   type BackendConnection,
@@ -100,13 +100,25 @@ export function createRTCMember(
 
 /**
  * The participation's view of a remote member: the slot's member plus its
- * media, on the connection that carries it.
+ * media, on the connection that carries it. While the backend holds no
+ * connection for the member's transport, the slot member's uninitialized one
+ * stays, so the transport can still be read.
  */
 export function createRemoteRTCMember(
+  scope: ObservableScope,
   member: RTCMember,
   { media, connection$ }: MediaForData,
 ): RemoteRTCMember {
-  return { ...member, local: false, ...media, mediaConnection$: connection$ };
+  return {
+    ...member,
+    local: false,
+    ...media,
+    mediaConnection$: scope.behavior(
+      combineLatest([connection$, member.mediaConnection$]).pipe(
+        map(([connection, uninitialized]) => connection ?? uninitialized),
+      ),
+    ),
+  };
 }
 
 export function createLocalRTCMember(
