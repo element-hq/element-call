@@ -84,7 +84,7 @@ Please see LICENSE in the repository root for full details.
     &:last-child {
       padding-inline: var(--cpd-space-1x) var(--cpd-space-4x);
       inset-inline-end: 0;
-      text-justify: end;
+      text-align: end;
     }
   }
 }
