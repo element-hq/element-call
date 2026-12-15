@@ -139,45 +139,7 @@ jobs:
             - `commits/`: One patch per commit, numbered oldest first. Merge commits
               are excluded.
 
-            Review it under the following (and no further) angles:
-
-            1. Scope:
-
-               - Does the PR do one thing?
-               - Is the PR free of unrelated fixes and drive-by refactorings?
-               - If the PR is large, could it reasonably be split into smaller PRs
-                 that still deliver value?
-
-            2. Commits:
-
-               - Is the work split into self-contained commits of reasonable size?
-               - Are the commits arranged in a sensible order?
-               - Have required refactorings been split out into separate commits?
-               - Is the history free of "wip", checkpoint and fixup-style commits
-                 which only correct an earlier commit in the same PR?
-               - Are SDK and Element Call changes split into separate commits?
-
-            3. Code:
-
-               - Are the code changes functionally correct?
-               - Do the changes introduce new security vulnerabilities or metadata
-                 leaks?
-               - Is the new code performant enough?
-               - Don't check anything that is already validated via other GitHub
-                 workflows like linting, formatting or tests passing.
-
-            4. Code style:
-
-               - Does the change follow docs/agents/code-style.md and
-                 docs/agents/architecture.md?
-
-            5. Repo architecture:
-
-               - Does the change follow "Element Call on the SDK" in
-                 docs/agents/architecture.md and, where it touches `sdk/`,
-                 sdk/SdkArchitecture.md?
-               - If an `api.ts` changed and the PR description does not document
-                 it, summarize the change in the final review comment.
+            Use the review instructions from `REVIEW.md`.
 
             Drop any findings that are outside the above review angles or that don't
             require resolution. Grade the severity of each finding as either "🟡 low",
