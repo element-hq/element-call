@@ -15,12 +15,8 @@ import {
   type RemoteRTCMember,
   type RTCMember,
 } from "../api";
-import { type LocalMemberMedia } from "../media-api";
-import {
-  type LocalMediaBackend,
-  MediaConnectionState,
-  type MediaForData,
-} from "../media-backend/api";
+import { type LocalMemberMedia, type MemberMedia } from "../media-api";
+import { MediaConnectionState } from "../media-backend/api";
 import { type Behavior } from "../reactive/Behavior";
 import { type ObservableScope } from "../reactive/ObservableScope";
 import { type createMatrixMemberMetadata$ } from "./MatrixMemberMetadata";
@@ -108,7 +104,9 @@ export function createRTCMember(
 export function createRemoteRTCMember(
   scope: ObservableScope,
   member: RTCMember,
-  { media, connection$ }: MediaForData,
+  media: MemberMedia,
+  /** The backend's connection for the member; undefined while it holds none. */
+  connection$: Behavior<BackendConnection | undefined>,
 ): RemoteRTCMember {
   return {
     ...member,
@@ -124,8 +122,15 @@ export function createRemoteRTCMember(
 
 export function createLocalRTCMember(
   member: RTCMember,
-  // With the connection we publish on, in place of the slot member's
-  media: LocalMemberMedia & Pick<LocalMediaBackend, "mediaConnection$">,
+  { tracks$, encryptionError$ }: LocalMemberMedia,
+  /** The connection we publish on, in place of the slot member's. */
+  mediaConnection$: Behavior<BackendConnection | undefined>,
 ): LocalRTCMember {
-  return { ...member, local: true, ...media };
+  return {
+    ...member,
+    local: true,
+    tracks$,
+    encryptionError$,
+    mediaConnection$,
+  };
 }

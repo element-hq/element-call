@@ -136,7 +136,17 @@ export interface MediaBackend {
    * for as long as `scope` lives, and connects to every transport some member
    * is on.
    */
-  mediaFor(scope: ObservableScope, member: RTCMember): MediaForData;
+  mediaFor(
+    scope: ObservableScope,
+    member: RTCMember,
+  ): {
+    media: MemberMedia;
+    /**
+     * The connection that carries the member, the same entry as in
+     * `connections$`; undefined while the backend holds none for its transport.
+     */
+    connection$: Behavior<BackendConnection | undefined>;
+  };
 
   /** Every connection the backend holds, whatever its state. */
   readonly connections$: Behavior<BackendConnection[]>;
@@ -156,16 +166,6 @@ export interface MediaBackend {
    */
   sendData(topic: string, text: string): Promise<void>;
   readonly data$: Observable<DataPacket>;
-}
-
-/** What `mediaFor` hands back for one remote member. */
-export interface MediaForData {
-  media: MemberMedia;
-  /**
-   * The connection that carries the member, the same entry as in
-   * `connections$`; undefined while the backend holds none for its transport.
-   */
-  connection$: Behavior<BackendConnection | undefined>;
 }
 
 /** `tracks$` is null until the connection carries a local participant. */

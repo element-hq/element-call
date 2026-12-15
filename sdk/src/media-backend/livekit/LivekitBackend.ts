@@ -43,7 +43,6 @@ import { serverNameOf, serverNameOfTransport } from "../../utils/serverName";
 import {
   type MediaBackend,
   type MediaBackendContext,
-  type MediaForData,
   type TransportCapabilities,
 } from "../api";
 import { delegateDelayedLeave, type TransportLocator } from "./auth";
@@ -65,6 +64,7 @@ import {
   participantSourcesEqual,
 } from "./LivekitMemberMedia";
 import { createLivekitLocalMedia } from "./LocalMedia";
+import { type MemberMedia } from "../../media-api";
 
 export interface LivekitBackendOptions {
   /**
@@ -227,7 +227,10 @@ export function createLivekitBackend(
   const mediaFor = (
     memberScope: ObservableScope,
     member: RTCMember,
-  ): MediaForData => {
+  ): {
+    media: MemberMedia;
+    connection$: Behavior<BackendConnection | undefined>;
+  } => {
     const { backendIdentities } = member;
     const locator$ = memberScope.behavior(
       member.mediaConnection$.pipe(
@@ -378,11 +381,13 @@ function backendConnection$(
         ? connection.resolved$
         : of(undefined);
     shared$ = combineLatest([connection.state$, resolved$]).pipe(
-      map(([state, resolved]): BackendConnection => ({
-        transport: connection.transport,
-        state: toMediaConnectionState(state),
-        resolved,
-      })),
+      map(
+        ([state, resolved]): BackendConnection => ({
+          transport: connection.transport,
+          state: toMediaConnectionState(state),
+          resolved,
+        }),
+      ),
       shareReplay({ bufferSize: 1, refCount: true }),
     );
     backendConnections.set(connection, shared$);

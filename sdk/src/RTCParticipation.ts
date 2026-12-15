@@ -223,12 +223,18 @@ export function createRTCParticipation(
           for (const member of members)
             if (!member.local) yield { keys: [member] as const, data: member };
         },
-        (memberScope, member$) =>
-          createRemoteRTCMember(
+        (memberScope, member$) => {
+          const { media, connection$ } = backend.mediaFor(
             memberScope,
             member$.value,
-            backend.mediaFor(memberScope, member$.value),
-          ),
+          );
+          return createRemoteRTCMember(
+            memberScope,
+            member$.value,
+            media,
+            connection$,
+          );
+        },
       ),
     ),
   );
@@ -249,7 +255,11 @@ export function createRTCParticipation(
   );
   const localMember$ = scope.behavior<LocalRTCMember | null>(
     mapScoped(scope, ownMember$, (_memberScope, member) =>
-      createLocalRTCMember(member, backend.local),
+      createLocalRTCMember(
+        member,
+        backend.local,
+        backend.local.mediaConnection$,
+      ),
     ).pipe(map((member) => member ?? null)),
   );
 
