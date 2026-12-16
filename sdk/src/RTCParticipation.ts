@@ -223,19 +223,11 @@ export function createRTCParticipation(
         "RTCParticipation remoteMembers",
         function* (members) {
           for (const member of members)
-            if (!member.local) yield { keys: [member] as const, data: member };
+            if (!member.local) yield { keys: [member] as const, data: undefined };
         },
-        (memberScope, member$) => {
-          const { media, connection$ } = backend.mediaFor(
-            memberScope,
-            member$.value,
-          );
-          return createRemoteRTCMember(
-            memberScope,
-            member$.value,
-            media,
-            connection$,
-          );
+        (memberScope, _data$, member) => {
+          const { media, connection$ } = backend.mediaFor(memberScope, member);
+          return createRemoteRTCMember(memberScope, member, media, connection$);
         },
       ),
     ),

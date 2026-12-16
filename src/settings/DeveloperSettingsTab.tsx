@@ -658,15 +658,15 @@ export const DeveloperSettingsTab: FC<Props> = ({
           </Form.HelpMessage>
         </Form.InlineField>
       </Form.Root>
-      {mediaConnections?.map(({ connection, local }, index) => (
-        <MediaConnectionBox
-          // The transport alone is not unique: the backend holds one
-          // connection per homeserver it authenticates the same transport on
-          key={index}
-          connection={connection}
-          local={local}
-        />
-      ))}
+      {mediaConnections?.map(({ connection, local }) => {
+        const key = JSON.stringify({
+          transport: connection.transport,
+          serverName: connection.serverName,
+        });
+        return (
+          <MediaConnectionBox key={key} connection={connection} local={local} />
+        );
+      })}
       <Separator />
       <MediaQualitySettings
         id="camera"
