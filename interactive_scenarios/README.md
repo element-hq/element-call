@@ -6,6 +6,12 @@ is a **mocked backend** — a Matrix room and an SFU in memory — and the call
 view runs on it unchanged, with the real MatrixRTC SDK in between. No
 homeserver, no LiveKit, no second browser.
 
+The mock is one more implementation of the backend the call view is written
+against, beside the matrix-js-sdk one the app and the component use, the way a
+Matrix Rust SDK one would be. Nothing above it is replaced:
+
+![The standalone app, the component and the scenarios all render the same CallView. Below it and the MatrixRTC SDK is the backend interface, which the scenario backend implements in memory in place of matrix-js-sdk and LiveKit.](./stack.svg)
+
 ```sh
 pnpm scenarios          # http://localhost:3004, hot reloading
 pnpm scenarios:start    # build, then serve the build
