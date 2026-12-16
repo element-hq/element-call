@@ -36,9 +36,6 @@ vi.mock("../auth/useRecaptcha", () => ({
     recaptchaId: "recaptcha",
   }),
 }));
-vi.mock("../UserMenuContainer", () => ({
-  UserMenuContainer: (): null => null,
-}));
 
 const client = {} as MatrixClient;
 const session = {} as Session;

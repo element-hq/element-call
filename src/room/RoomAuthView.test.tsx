@@ -21,9 +21,6 @@ vi.mock("../auth/useRegisterPasswordlessUser", () => ({
     recaptchaId: "recaptcha",
   }),
 }));
-vi.mock("../UserMenuContainer", () => ({
-  UserMenuContainer: (): null => null,
-}));
 
 describe("RoomAuthView", () => {
   beforeEach(() => {

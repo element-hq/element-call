@@ -8,11 +8,13 @@ Please see LICENSE in the repository root for full details.
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { type MatrixClient } from "matrix-js-sdk";
-import { type FC } from "react";
+import { type FC, type ReactNode } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ClientContextProvider } from "../ClientContext";
 import { E2eeType } from "../e2ee/e2eeType";
+import type * as SettingsModal from "../settings/SettingsModal";
 import type * as Matrix from "../utils/matrix";
 import { RegisteredView } from "./RegisteredView";
 
@@ -21,16 +23,24 @@ vi.mock("../utils/matrix", async (importOriginal) => ({
   ...(await importOriginal<typeof Matrix>()),
   createRoom,
 }));
-vi.mock("./useGroupCallRooms", () => ({ useGroupCallRooms: (): [] => [] }));
-vi.mock("../UserMenuContainer", () => ({
-  UserMenuContainer: (): null => null,
+vi.mock("../settings/SettingsModal", async (importOriginal) => ({
+  ...(await importOriginal<typeof SettingsModal>()),
+  SettingsModal: ({ open, tab }: { open: boolean; tab: string }): ReactNode =>
+    open ? <div role="dialog" aria-label={`Settings: ${tab}`} /> : null,
 }));
+vi.mock("./useGroupCallRooms", () => ({ useGroupCallRooms: (): [] => [] }));
 
-const client = {} as MatrixClient;
+const client = {
+  getUserId: () => "@user:example.org",
+  getUserIdLocalpart: () => "user",
+  getUser: () => null,
+} as unknown as MatrixClient;
+const logout = vi.fn();
 
 describe("RegisteredView", () => {
   beforeEach(() => {
     createRoom.mockReset();
+    logout.mockReset();
   });
 
   it("creates a call under the name entered and goes to it", async () => {
@@ -110,12 +120,72 @@ describe("RegisteredView", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(screen.getByText("/")).toBeVisible();
   });
+
+  it("opens the profile settings from the user menu", async () => {
+    const user = userEvent.setup();
+    renderView();
+
+    await user.click(screen.getByRole("button", { name: "Profile" }));
+    await user.click(screen.getByRole("menuitem", { name: "user" }));
+
+    expect(
+      screen.getByRole("dialog", { name: "Settings: profile" }),
+    ).toBeVisible();
+  });
+
+  it("opens the audio settings from the user menu", async () => {
+    const user = userEvent.setup();
+    renderView();
+
+    await user.click(screen.getByRole("button", { name: "Profile" }));
+    await user.click(screen.getByRole("menuitem", { name: "Settings" }));
+
+    expect(
+      screen.getByRole("dialog", { name: "Settings: audio" }),
+    ).toBeVisible();
+  });
+
+  it("signs out from the user menu", async () => {
+    const user = userEvent.setup();
+    renderView();
+
+    await user.click(screen.getByRole("button", { name: "Profile" }));
+    await user.click(screen.getByRole("menuitem", { name: "Sign out" }));
+
+    expect(logout).toHaveBeenCalledOnce();
+  });
+
+  it("offers a passwordless user to sign in instead of out", async () => {
+    const user = userEvent.setup();
+    renderView({ isPasswordlessUser: true });
+
+    await user.click(screen.getByRole("button", { name: "Profile" }));
+    expect(screen.queryByRole("menuitem", { name: "Sign out" })).toBeNull();
+    await user.click(screen.getByRole("menuitem", { name: "Sign in" }));
+
+    expect(screen.getByText("/login")).toBeVisible();
+  });
 });
 
-function renderView(): void {
+function renderView({ isPasswordlessUser = false } = {}): void {
   render(
     <MemoryRouter>
-      <RegisteredView client={client} />
+      <ClientContextProvider
+        value={{
+          state: "valid",
+          authenticated: {
+            client,
+            isPasswordlessUser,
+            changePassword: vi.fn(),
+            logout,
+          },
+          disconnected: false,
+          supportedFeatures: { reactions: true },
+          setClient: vi.fn(),
+        }}
+      >
+        <RegisteredView client={client} />
+      </ClientContextProvider>
       <CurrentPath />
     </MemoryRouter>,
   );
