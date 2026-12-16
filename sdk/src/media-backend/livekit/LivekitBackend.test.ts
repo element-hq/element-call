@@ -727,6 +727,11 @@ describe("createLivekitBackend", () => {
         type: "livekit",
         url: urlTransport.url,
       };
+      getSFUConfig.mockResolvedValue({
+        ...configFor(bothTransport),
+        jwt: "theirs",
+        livekitIdentity: "hashed",
+      });
       const { media, connection$ } = b.mediaFor(testScope(), {
         ...bob(viaSample, ["carl-hashed"]),
         userId: "@carl:sample.com",
@@ -743,6 +748,11 @@ describe("createLivekitBackend", () => {
         "sample.com",
       ]);
       expect(connection$.value?.state).toBe(MediaConnectionState.Connected);
+      // What is reported is the token in use, ours, not the one fetched for
+      // the transport that shares the connection
+      expect(connection$.value?.resolved).toBe(
+        b.local.mediaConnection$.value?.resolved,
+      );
 
       connections[0].participants$.next([
         mockRemoteParticipant({

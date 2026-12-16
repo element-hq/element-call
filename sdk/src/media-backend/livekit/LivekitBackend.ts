@@ -416,7 +416,7 @@ function backendConnection$(
     map((state) => ({
       ...locator,
       state,
-      resolved: convertToApiResolvedTransport(resolution),
+      resolved: convertToApiResolvedTransport(resolution, connection?.config),
     })),
   );
 }

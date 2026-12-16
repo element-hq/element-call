@@ -66,12 +66,16 @@ const apiResolvedTransports = new WeakMap<SFUConfig, ResolvedTransport>();
  * its token is in hand. The one place a resolution becomes the public type,
  * and the same object for as long as the token is the same, so that a host
  * can tell a new fetch by identity.
+ *
+ * @param inUse - The token the connection the transport leads to was made
+ * with, where that is another transport's: it is the one to report.
  */
-export function convertToApiResolvedTransport({
-  state,
-}: TransportResolution): ResolvedTransport | undefined {
+export function convertToApiResolvedTransport(
+  { state }: TransportResolution,
+  inUse?: SFUConfig,
+): ResolvedTransport | undefined {
   if (state.state !== "resolved") return undefined;
-  const { config } = state;
+  const config = inUse ?? state.config;
   let resolved = apiResolvedTransports.get(config);
   if (resolved === undefined) {
     resolved = {
