@@ -16,24 +16,17 @@ Please see LICENSE in the repository root for full details.
   margin-bottom: 0;
 }
 
-.footer .mobileLoginLink {
+.footer .login {
   display: flex;
   margin-bottom: 24px;
 }
 
 .form {
   padding: 0 24px;
-  justify-content: center;
   max-width: 360px;
-}
 
-.form > * + * {
-  margin-bottom: 24px;
-}
-
-@media (min-width: 800px) {
-  .mobileLoginLink {
-    display: none;
+  > p {
+    margin: 0;
   }
 }
 

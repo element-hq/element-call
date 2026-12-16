@@ -27,7 +27,6 @@ import { Avatar, Size } from "../Avatar";
 import styles from "./AvatarInputField.module.css";
 
 interface Props extends AllHTMLAttributes<HTMLInputElement> {
-  id: string;
   label: string;
   avatarUrl: string | undefined;
   userId: string;
@@ -35,8 +34,10 @@ interface Props extends AllHTMLAttributes<HTMLInputElement> {
   onRemoveAvatar: () => void;
 }
 
+/**
+ * An input field for setting an avatar.
+ */
 export const AvatarInputField: FC<Props> = ({
-  id,
   label,
   className,
   avatarUrl,
@@ -92,7 +93,6 @@ export const AvatarInputField: FC<Props> = ({
         src={removed ? undefined : objUrl || avatarUrl}
       />
       <input
-        id={id}
         accept="image/*"
         ref={fileInputRef}
         type="file"

@@ -4,36 +4,44 @@ Copyright 2023, 2024 New Vector Ltd.
 SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
+
+import classNames from "classnames";
 import { useState, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import StarSelected from "../icons/StarSelected.svg?react";
-import StarUnselected from "../icons/StarUnselected.svg?react";
+import StarIcon from "../icons/Star.svg?react";
+import StarSolidIcon from "../icons/StarSolid.svg?react";
 import styles from "./StarRatingInput.module.css";
 
+const starCount = 5;
+export type StarRating = 1 | 2 | 3 | 4 | 5;
+
 interface Props {
-  starCount: number;
-  onChange: (stars: number) => void;
+  /**
+   * The selected star rating (1–5, or undefined if not yet selected).
+   */
+  value: StarRating | undefined;
+  onChange: (value: StarRating) => void;
   required?: boolean;
 }
 
 export function StarRatingInput({
-  starCount,
+  value,
   onChange,
   required,
 }: Props): JSX.Element {
-  const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
   const { t } = useTranslation();
   return (
     <div className={styles.starRating}>
       {[...Array(starCount)].map((_star, index) => {
         index += 1;
+        const filled = index <= (hover || value || 0);
         return (
           <div
             className={styles.inputContainer}
             onMouseEnter={(): void => setHover(index)}
-            onMouseLeave={(): void => setHover(rating)}
+            onMouseLeave={(): void => setHover(0)}
             key={index}
           >
             <input
@@ -41,11 +49,9 @@ export function StarRatingInput({
               type="radio"
               id={"starInput" + String(index)}
               value={String(index) + "Star"}
+              checked={value === index}
               name="star rating"
-              onChange={(_ev): void => {
-                setRating(index);
-                onChange(index);
-              }}
+              onChange={(): void => onChange(index as StarRating)}
               required={required}
             />
             <label
@@ -58,14 +64,18 @@ export function StarRatingInput({
               })}
             </label>
             <label
-              className={styles.starIcon}
+              className={styles.star}
               id={"starIcon" + String(index)}
               htmlFor={"starInput" + String(index)}
             >
-              {index <= (hover || rating) ? (
-                <StarSelected />
+              {filled ? (
+                <StarSolidIcon
+                  // The gradient fill is designed to use light theme colors
+                  className={classNames(styles.star, "cpd-theme-light")}
+                  aria-hidden
+                />
               ) : (
-                <StarUnselected />
+                <StarIcon className={styles.star} aria-hidden />
               )}
             </label>
           </div>

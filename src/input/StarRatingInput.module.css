@@ -5,14 +5,14 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-.starIcon {
-  cursor: pointer;
-}
-
 .starRating {
   display: flex;
   justify-content: center;
-  flex: 1;
+  border-radius: var(--cpd-space-2x);
+}
+
+.starRating:has(:focus-visible) {
+  outline: var(--cpd-border-width-2) solid var(--cpd-color-border-focused);
 }
 
 .inputContainer {
@@ -24,9 +24,16 @@ Please see LICENSE in the repository root for full details.
   clip-path: content-box;
   height: 0px;
   width: 0px;
-  margin: -1px;
   overflow: hidden;
   padding: 0;
   width: 1px;
-  display: inline-block;
+  display: block;
+}
+
+.star {
+  display: block;
+  cursor: pointer;
+  color: var(--cpd-color-icon-tertiary);
+  block-size: var(--cpd-space-12x);
+  inline-size: var(--cpd-space-12x);
 }
