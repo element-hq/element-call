@@ -15,7 +15,6 @@ import {
   type FormEvent,
   useCallback,
   useEffect,
-  useRef,
   useState,
 } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -41,7 +40,6 @@ export const RegisterPage: FC = () => {
   const { loading, authenticated, passwordlessUser, client, setClient } =
     useClientLegacy();
 
-  const confirmPasswordRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const location = useLocation();
   const [registering, setRegistering] = useState(false);
@@ -188,7 +186,6 @@ export const RegisterPage: FC = () => {
                     setPasswordConfirmation(e.target.value)
                   }
                   value={passwordConfirmation}
-                  ref={confirmPasswordRef}
                   data-testid="register_confirm_password"
                 />
                 {passwordMismatch && (
