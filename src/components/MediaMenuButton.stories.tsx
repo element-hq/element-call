@@ -14,6 +14,7 @@ import { MediaDevicesContext } from "../MediaDevicesContext";
 import { MediaDevices } from "../state/MediaDevices";
 import { globalScope } from "../state/ObservableScope";
 import { useStaticViewModel } from "../state/ViewModel";
+import { expectExplainsNoPermission } from "./expectExplainsNoPermission";
 import { MediaMenuButton } from "./MediaMenuButton";
 import { type MediaMenuSnapshot } from "./MediaMenuViewModel";
 
@@ -46,6 +47,7 @@ type Story = StoryObj<typeof meta>;
 
 const empty = {
   unavailableReason: undefined,
+  openPermissionSettings: undefined,
   outputOptions: [],
   selectedOutput: undefined,
   selectOutput: undefined,
@@ -156,6 +158,68 @@ export const CameraUnavailableInLowBandwidthModeMobile: Story = {
       lowBandwidthExplanation,
       args.toggle!,
       { touch: true },
+    );
+  },
+};
+
+const cameraNoPermission =
+  "You need to give the app permission to access the camera.";
+
+/** Badged, and saying why instead of turning on, with the menu still beside it. */
+export const CameraPermissionDenied: Story = {
+  args: {
+    ...Camera.args,
+    enabled: false,
+    // Undefined in a call; set here to show the button never calls it
+    toggle: fn(),
+    unavailableReason: "permissionDenied",
+    openPermissionSettings: fn(),
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expectExplainsNoPermission(
+      canvas.getByRole("switch", { name: "Start video" }),
+      cameraNoPermission,
+      args.toggle!,
+      args.openPermissionSettings!,
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Camera" }));
+    await expect(
+      await within(document.body).findByRole("menu"),
+    ).toBeInTheDocument();
+  },
+};
+
+export const MicrophonePermissionDenied: Story = {
+  args: {
+    ...Microphone.args,
+    enabled: false,
+    toggle: fn(),
+    unavailableReason: "permissionDenied",
+    openPermissionSettings: fn(),
+  },
+  play: async ({ args, canvasElement }) => {
+    await expectExplainsNoPermission(
+      within(canvasElement).getByRole("switch", { name: "Unmute microphone" }),
+      "You need to give the app permission to access the microphone.",
+      args.toggle!,
+      args.openPermissionSettings!,
+    );
+  },
+};
+
+/** Badged, and saying why, as a plain button. */
+export const PlainCameraPermissionDenied: Story = {
+  args: {
+    ...CameraPermissionDenied.args,
+    options: [],
+  },
+  play: async ({ args, canvasElement }) => {
+    await expectExplainsNoPermission(
+      within(canvasElement).getByRole("switch", { name: "Start video" }),
+      cameraNoPermission,
+      args.toggle!,
+      args.openPermissionSettings!,
     );
   },
 };
