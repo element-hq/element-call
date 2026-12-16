@@ -7,7 +7,6 @@ Please see LICENSE in the repository root for full details.
 */
 
 import EventEmitter from "events";
-import fetchMock from "fetch-mock";
 import {
   ConnectionError,
   type LocalParticipant,
@@ -20,12 +19,7 @@ import {
   ConnectionState as LivekitConnectionState,
   VideoQuality,
 } from "livekit-client";
-import { MatrixError } from "matrix-js-sdk";
 import { logger, type Logger } from "matrix-js-sdk/lib/logger";
-import {
-  type LivekitGetTokenResponse,
-  type UnstableLivekitTransport,
-} from "matrix-js-sdk/lib/matrixrtc";
 import { BehaviorSubject } from "rxjs";
 import {
   afterEach,
@@ -37,15 +31,10 @@ import {
   vi,
 } from "vitest";
 
-import {
-  LivekitConnectionError,
-  MatrixRTCError,
-  NoMatrix2AuthorizationService,
-} from "../../errors";
+import { LivekitConnectionError } from "../../errors";
 import { ObservableScope } from "../../reactive/ObservableScope";
-import { ownMemberMock } from "../../utils/test";
-import { testJWTToken } from "../../utils/test-fixtures";
-import { type ClientGetTokenParts, type ClientOpenIDParts } from "./auth";
+import { type SFUConfig } from "./auth";
+import { sfuRoomKey } from "./auth/types";
 import {
   Connection,
   type ConnectionState,
@@ -55,36 +44,28 @@ import { mockRemoteParticipant } from "./test";
 
 let testScope: ObservableScope;
 
-let client: MockedObject<ClientGetTokenParts & ClientOpenIDParts>;
-
 let fakeLivekitRoom: MockedObject<LivekitRoom>;
 let receiveVideo$: BehaviorSubject<boolean>;
 
 let localParticipantEventEmiter: EventEmitter;
 let fakeLocalParticipant: MockedObject<LocalParticipant>;
 
-const ROOM_ID = "!roomID:example.org";
-const SLOT_ID = "m.call#ROOM";
 const FIREFOX_USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:147.0) Gecko/20100101 Firefox/147.0";
 const CHROME_USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36";
 
-const url = "wss://matrix-rtc.m.localhost/livekit/sfu";
-const transport: UnstableLivekitTransport = { type: "livekit", url };
+const config: SFUConfig = {
+  url: "wss://matrix-rtc.m.localhost/livekit/sfu",
+  jwt: "jwt",
+  livekitAlias: "room",
+  livekitIdentity: "identity",
+};
 
-/** The options of a subscriber connection to `transport`. */
 function connectionOpts(): ConnectionOpts {
   return {
-    client,
-    flow: { kind: "csApi", url },
-    roomId: ROOM_ID,
-    slotId: SLOT_ID,
-    role: "subscriber",
-    transport,
-    serverName: "m.localhost",
+    config,
     scope: testScope,
-    ownMembershipIdentity: ownMemberMock,
     receiveVideo$,
     livekitRoomFactory: () => fakeLivekitRoom,
   };
@@ -93,16 +74,6 @@ function connectionOpts(): ConnectionOpts {
 function setupTest(): void {
   testScope = new ObservableScope();
   receiveVideo$ = new BehaviorSubject(true);
-  client = vi.mocked<ClientGetTokenParts & ClientOpenIDParts>({
-    getOpenIdToken: vi.fn().mockResolvedValue({
-      access_token: "rYsmGUEwNjKgJYyeNUkZseJN",
-      token_type: "Bearer",
-      matrix_server_name: "example.org",
-      expires_in: 3600,
-    }),
-    getLivekitToken: vi.fn().mockResolvedValue({ jwt: testJWTToken }),
-  });
-
   localParticipantEventEmiter = new EventEmitter();
 
   fakeLocalParticipant = vi.mocked<LocalParticipant>({
@@ -170,7 +141,6 @@ function mockUserAgent(userAgent: string): void {
 afterEach(() => {
   vi.useRealTimers();
   vi.clearAllMocks();
-  fetchMock.reset();
 });
 
 describe("Start connection states", () => {
@@ -181,105 +151,6 @@ describe("Start connection states", () => {
     const connection = new Connection(opts, logger);
 
     expect(connection.state$.getValue()).toEqual({ state: "initialized" });
-  });
-
-  it("fail to get SFU token then error state", async () => {
-    setupTest();
-    vi.useFakeTimers();
-
-    const opts = connectionOpts();
-
-    const connection = new Connection(opts, logger);
-
-    const capturedStates: ConnectionState[] = [];
-    const s = connection.state$.subscribe((value) => {
-      capturedStates.push(value);
-    });
-    onTestFinished(() => s.unsubscribe());
-
-    const deferred = Promise.withResolvers<LivekitGetTokenResponse>();
-
-    client.getLivekitToken.mockImplementation(
-      async (): Promise<LivekitGetTokenResponse> => {
-        return await deferred.promise;
-      },
-    );
-
-    connection.start().catch(() => {
-      // expected to throw
-    });
-
-    let capturedState = capturedStates.pop();
-    expect(capturedState).toBeDefined();
-    expect(capturedState).toEqual({ state: "authenticating" });
-
-    deferred.reject(new MatrixRTCError("Failed to get token"));
-
-    await vi.runAllTimersAsync();
-
-    capturedState = capturedStates.pop();
-    if (capturedState?.state === "error") {
-      expect(capturedState.error.message).toEqual("Failed to get token");
-      expect(connection.transport).toEqual(transport);
-    } else {
-      expect.fail(
-        "Expected error state but got " + JSON.stringify(capturedState),
-      );
-    }
-  });
-
-  it("fail to get JWT token and error state", async () => {
-    setupTest();
-    vi.useFakeTimers();
-
-    const opts = connectionOpts();
-
-    const connection = new Connection(opts, logger);
-
-    const capturedStates: ConnectionState[] = [];
-    const s = connection.state$.subscribe((value) => {
-      capturedStates.push(value);
-    });
-    onTestFinished(() => s.unsubscribe());
-
-    const deferredSFU = Promise.withResolvers<void>();
-    client.getLivekitToken.mockImplementation(async () => {
-      await deferredSFU.promise;
-      throw new MatrixError(
-        {
-          errcode: "M_LOOKUP_FAILED",
-          error: "Failed to look up user info from homeserver",
-        },
-        500,
-      );
-    });
-
-    connection.start().catch(() => {
-      // expected to throw
-    });
-
-    let capturedState = capturedStates.pop();
-    expect(capturedState).toBeDefined();
-    expect(capturedState).toEqual({ state: "authenticating" });
-
-    deferredSFU.resolve();
-    await vi.runAllTimersAsync();
-
-    capturedState = capturedStates.pop();
-
-    if (
-      capturedState?.state === "error" &&
-      capturedState.error.cause instanceof Error
-    ) {
-      expect(capturedState.error.cause.message).toContain(
-        "Failed to look up user info from homeserver",
-      );
-      expect(connection.transport).toEqual(transport);
-    } else {
-      expect.fail(
-        "Expected error state but got " + JSON.stringify(capturedState),
-      );
-    }
   });
 
   it("fail to connect to livekit error state", async () => {
@@ -309,7 +180,10 @@ describe("Start connection states", () => {
     let capturedState = capturedStates.pop();
     expect(capturedState).toBeDefined();
 
-    expect(capturedState).toEqual({ state: "authenticating" });
+    expect(capturedState).toEqual({
+      state: "started",
+      livekitState: LivekitConnectionState.Disconnected,
+    });
 
     deferredSFU.resolve();
     await vi.runAllTimersAsync();
@@ -323,7 +197,6 @@ describe("Start connection states", () => {
       expect(capturedState.error.cause.message).toContain(
         "Failed to connect to livekit",
       );
-      expect(connection.transport).toEqual(transport);
     } else {
       expect.fail(
         "Expected FailedToStart state but got " + JSON.stringify(capturedState),
@@ -348,90 +221,37 @@ describe("Start connection states", () => {
 
     const initialState = capturedStates.shift();
     expect(initialState).toEqual({ state: "initialized" });
-    const fetchingState = capturedStates.shift();
-    expect(fetchingState).toEqual({ state: "authenticating" });
     const disconnectedState = capturedStates.shift();
     expect(disconnectedState).toEqual({
-      state: "authenticated",
+      state: "started",
       livekitState: LivekitConnectionState.Disconnected,
     });
     const connectingState = capturedStates.shift();
     expect(connectingState).toEqual({
-      state: "authenticated",
+      state: "started",
       livekitState: LivekitConnectionState.Connecting,
     });
     const connectedState = capturedStates.shift();
     expect(connectedState).toEqual({
-      state: "authenticated",
+      state: "started",
       livekitState: LivekitConnectionState.Connected,
     });
   });
 
-  it("authenticates a publisher on a livekit_service_url transport through the JWT service", async () => {
+  it("connects to the SFU with the token it was given", async () => {
     setupTest();
-    const serviceUrl = "https://matrix-rtc.example.org/livekit/jwt";
-    fetchMock.post(`${serviceUrl}/sfu/get`, {
-      status: 200,
-      body: { url: "wss://sfu", jwt: testJWTToken },
-    });
     fakeLivekitRoom.connect.mockResolvedValue(undefined);
-    const connection = new Connection(
-      {
-        ...connectionOpts(),
-        role: "publisher",
-        transport: { type: "livekit", livekit_service_url: serviceUrl },
-        flow: { kind: "openID", serviceUrl },
-      },
-      logger,
-    );
-
-    await connection.start();
-
-    expect(client.getLivekitToken).not.toHaveBeenCalled();
-    expect(fetchMock.called(`${serviceUrl}/sfu/get`)).toBe(true);
-    expect(fakeLivekitRoom.connect).toHaveBeenCalledWith(
-      "wss://sfu",
-      testJWTToken,
-      { autoSubscribe: true },
-    );
-    expect(connection.livekitAlias).toBe("!example_room_id");
-  });
-
-  it("fails where the homeserver lacks the client-server API endpoint", async () => {
-    setupTest();
-    client.getLivekitToken.mockRejectedValue(
-      new MatrixError({ errcode: "M_UNRECOGNIZED" }, 404),
-    );
     const connection = new Connection(connectionOpts(), logger);
 
-    await expect(connection.start()).rejects.toThrow(
-      expect.any(NoMatrix2AuthorizationService),
-    );
-    expect(connection.state$.value.state).toBe("error");
-  });
-
-  it("connects with the token it was handed, without fetching one", async () => {
-    setupTest();
-    const config = {
-      url: "wss://handed.example.org",
-      jwt: "handed",
-      livekitAlias: "alias",
-      livekitIdentity: "identity",
-    };
-    const connection = new Connection(
-      { ...connectionOpts(), role: "publisher", config },
-      logger,
-    );
-
     await connection.start();
 
-    expect(client.getLivekitToken).not.toHaveBeenCalled();
-    expect(client.getOpenIdToken).not.toHaveBeenCalled();
-    expect(fakeLivekitRoom.connect).toHaveBeenCalledWith(
+    expect(fakeLivekitRoom.connect).toHaveBeenCalledExactlyOnceWith(
       config.url,
       config.jwt,
-      expect.anything(),
+      { autoSubscribe: true },
     );
+    expect(connection.config).toBe(config);
+    expect(connection.key).toBe(sfuRoomKey(config));
   });
 
   it("retries a join that failed on the WebSocket in Firefox", async () => {
@@ -454,7 +274,7 @@ describe("Start connection states", () => {
 
     expect(fakeLivekitRoom.connect).toHaveBeenCalledTimes(2);
     expect(capturedStates.at(-1)).toEqual({
-      state: "authenticated",
+      state: "started",
       livekitState: LivekitConnectionState.Connected,
     });
     expect(capturedStates.some((st) => st.state === "error")).toBe(false);

@@ -86,7 +86,7 @@ export function createDataChannel$({
     const state = connection?.state$.value;
     if (
       connection === null ||
-      state?.state !== "authenticated" ||
+      state?.state !== "started" ||
       state.livekitState !== LivekitConnectionState.Connected
     )
       throw new Error("Cannot send data: the local transport is not connected");

@@ -48,7 +48,9 @@ import {
   supportsDelegation,
 } from "./LivekitBackend";
 import {
+  connectionTo,
   exampleServiceUrl,
+  exampleSfuConfig,
   exampleTransport,
   mockRemoteParticipant,
 } from "./test";
@@ -131,18 +133,18 @@ describe("supportsDelegation", () => {
 
 describe("toMediaConnectionState", () => {
   it("maps every state and passes an error through", () => {
-    expect(toMediaConnectionState({ state: "authenticating" })).toBe(
-      MediaConnectionState.Preparing,
+    expect(toMediaConnectionState({ state: "initialized" })).toBe(
+      MediaConnectionState.Initialized,
     );
     expect(
       toMediaConnectionState({
-        state: "authenticated",
+        state: "started",
         livekitState: LivekitConnectionState.Connected,
       }),
     ).toBe(MediaConnectionState.Connected);
     expect(
       toMediaConnectionState({
-        state: "authenticated",
+        state: "started",
         livekitState: LivekitConnectionState.SignalReconnecting,
       }),
     ).toBe(MediaConnectionState.Reconnecting);
@@ -176,20 +178,29 @@ describe("createLivekitBackend", () => {
     participants$: BehaviorSubject<RemoteParticipant[]>;
     state$: BehaviorSubject<ConnectionState>;
   }[];
-  const sfuConfig: auth.SFUConfig = {
-    url: "wss://sfu.example.org",
-    jwt: "jwt",
-    livekitAlias: "alias",
-    livekitIdentity: "identity",
+  /** The token a transport resolves to here: a room of its own on the SFU or service it names. */
+  const configFor = (transport: UnstableLivekitTransport): auth.SFUConfig => {
+    const flow = auth.chooseAuthFlow(transport, true);
+    return exampleSfuConfig(flow.kind === "csApi" ? flow.url : flow.serviceUrl);
   };
+  const sfuConfig = configFor(exampleTransport);
+  /** The connection made for the room `transport` resolves to here. */
+  const connectionFor = (
+    transport: UnstableLivekitTransport,
+  ): (typeof connections)[number] | undefined =>
+    connections.find(
+      ({ connection }) => connection.config.url === configFor(transport).url,
+    );
   /** Stands in for the publisher's token request, which the backend makes itself. */
   let authenticate: MockInstance<typeof auth.authenticateWithFallback>;
+  /** Stands in for the subscriber token requests of the remote transports. */
+  let getSFUConfig: MockInstance<typeof auth.getSFUConfig>;
   /** What the backend built the factory with. */
   let factoryArgs: ConstructorParameters<
     typeof connectionFactory.LivekitConnectionFactory
   >;
   const connected: ConnectionState = {
-    state: "authenticated",
+    state: "started",
     livekitState: LivekitConnectionState.Connected,
   };
 
@@ -206,22 +217,12 @@ describe("createLivekitBackend", () => {
         return {
           createConnection: (
             scope: ObservableScope,
-            role: auth.ConnectionRole,
-            transport: UnstableLivekitTransport,
-            serverName: string,
-            flow: auth.AuthFlow,
-            _ownMembershipIdentity: unknown,
-            _logger: unknown,
-            config?: auth.SFUConfig,
+            config: auth.SFUConfig,
           ): Connection => {
             const participants$ = new BehaviorSubject<RemoteParticipant[]>([]);
             const state$ = new BehaviorSubject<ConnectionState>(initialState);
             const connection = {
-              role,
-              transport,
-              serverName,
-              flow,
-              config,
+              ...connectionTo(config),
               state$,
               remoteParticipants$: scope.behavior(participants$),
               livekitRoom: fakeLivekitRoom(),
@@ -243,9 +244,16 @@ describe("createLivekitBackend", () => {
       .spyOn(auth, "authenticateWithFallback")
       .mockImplementation(async ({ transport }) =>
         Promise.resolve({
-          config: sfuConfig,
+          config: configFor(transport),
           flow: auth.chooseAuthFlow(transport, true),
         }),
+      );
+    getSFUConfig = vi
+      .spyOn(auth, "getSFUConfig")
+      .mockImplementation(async ({ flow }) =>
+        Promise.resolve(
+          exampleSfuConfig(flow.kind === "csApi" ? flow.url : flow.serviceUrl),
+        ),
       );
   });
   afterEach(() => {
@@ -292,16 +300,22 @@ describe("createLivekitBackend", () => {
       expect(
         fetchMock.called(`${exampleServiceUrl}/delegate_delayed_leave`),
       ).toBe(transport === exampleTransport);
+      expect(authenticate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          transport,
+          serverName: "example.org",
+          role: "publisher",
+        }),
+      );
+      // The one connection is made with the token that request returned
       expect(connections).toHaveLength(1);
-      expect(connections[0].connection.role).toBe("publisher");
-      expect(connections[0].connection.transport).toEqual(transport);
-      expect(connections[0].connection.serverName).toBe("example.org");
+      expect(connections[0].connection.config).toEqual(configFor(transport));
     },
   );
 
   it("hands every connection the factory makes the receive video choice, true until set", () => {
     const b = backend();
-    const receiveVideo$ = factoryArgs[5];
+    const receiveVideo$ = factoryArgs[2];
     expect(receiveVideo$.value).toBe(true);
 
     b.setReceiveVideo(false);
@@ -322,8 +336,10 @@ describe("createLivekitBackend", () => {
     const capabilities = await backend().prepareLocalTransport(remoteTransport);
 
     expect(capabilities).toEqual({ canDelegateDelayedLeave: false });
-    expect(connections[0].connection.role).toBe("publisher");
-    expect(connections[0].connection.serverName).toBe("sample.com");
+    expect(authenticate).toHaveBeenCalledWith(
+      expect.objectContaining({ serverName: "sample.com", role: "publisher" }),
+    );
+    expect(connections).toHaveLength(1);
   });
 
   it("holds the publisher token before the join, and before any connection exists", async () => {
@@ -361,9 +377,7 @@ describe("createLivekitBackend", () => {
     expect(prepared).toBe(true);
     // The publisher connection is handed the token instead of fetching its own
     expect(connections).toHaveLength(1);
-    expect(
-      (connections[0].connection as unknown as { config: unknown }).config,
-    ).toBe(sfuConfig);
+    expect(connections[0].connection.config).toBe(sfuConfig);
     expect(b.local.mediaConnection$.value?.state).toBe(
       MediaConnectionState.Connected,
     );
@@ -428,9 +442,7 @@ describe("createLivekitBackend", () => {
     });
 
     expect(connections).toHaveLength(1);
-    expect(connections[0].connection.role).toBe("publisher");
-    expect(connections[0].connection.transport).toEqual(bothTransport);
-    expect(connections[0].connection.flow).toEqual(flow);
+    expect(connections[0].connection.config).toBe(sfuConfig);
     expect(
       fetchMock.called(`${exampleServiceUrl}/delegate_delayed_leave`),
     ).toBe(true);
@@ -542,10 +554,15 @@ describe("createLivekitBackend", () => {
         bob(bothTransport, [hashedId, legacyId]),
       );
       await flushPromises();
-      // Bob names our JWT service, so no connection of his own, and none
-      // through a client-server API our homeserver does not have
+      // Bob's token comes from our JWT service, not through a client-server
+      // API our homeserver does not have, and leads to the room we are in
+      expect(getSFUConfig).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          flow: { kind: "openID", serviceUrl: exampleServiceUrl },
+          role: "subscriber",
+        }),
+      );
       expect(connections).toHaveLength(1);
-      expect(connections[0].connection.flow.kind).toBe("openID");
 
       connections[0].participants$.next([
         mockRemoteParticipant({
@@ -580,10 +597,8 @@ describe("createLivekitBackend", () => {
         bob(otherTransport, [legacyId]),
       );
       await flushPromises();
-      const remote = connections.find(
-        (c) => c.connection.role === "subscriber",
-      );
-      expect(remote?.connection.transport).toEqual(otherTransport);
+      const remote = connectionFor(otherTransport);
+      expect(remote).toBeDefined();
 
       // The same identity on our own transport is someone else's room
       connections[0].participants$.next([
@@ -627,10 +642,8 @@ describe("createLivekitBackend", () => {
       await flushPromises();
 
       expect(media.tracks$.value).toBeNull();
-      const remote = connections.find(
-        (c) => c.connection.role === "subscriber",
-      );
-      expect(remote?.connection.transport).toEqual(otherTransport);
+      const remote = connectionFor(otherTransport);
+      expect(remote).toBeDefined();
       const transports = b.connections$.value.map(({ transport }) => transport);
       expect(transports).toHaveLength(2);
       expect(transports).toEqual(
@@ -669,11 +682,14 @@ describe("createLivekitBackend", () => {
       });
       await flushPromises();
 
-      const remote = connections.find(
-        (c) => c.connection.role === "subscriber",
+      expect(getSFUConfig).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          flow: { kind: "csApi", url: carlsTransport.url },
+          serverName: "sample.com",
+          role: "subscriber",
+        }),
       );
-      expect(remote?.connection.transport).toEqual(carlsTransport);
-      expect(remote?.connection.serverName).toBe("sample.com");
+      expect(connectionFor(carlsTransport)).toBeDefined();
     });
 
     it("connects to a remote publisher's transport on the SFU's homeserver", async () => {
@@ -690,11 +706,126 @@ describe("createLivekitBackend", () => {
       });
       await flushPromises();
 
-      const remote = connections.find(
-        (c) => c.connection.role === "subscriber",
+      expect(getSFUConfig).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({
+          flow: { kind: "csApi", url: remoteTransport.url },
+          serverName: "sample.com",
+          role: "subscriber",
+        }),
       );
-      expect(remote?.connection.transport).toEqual(remoteTransport);
-      expect(remote?.connection.serverName).toBe("sample.com");
+      expect(connectionFor(remoteTransport)).toBeDefined();
+    });
+
+    it("shows a member on another homeserver's transport from the one connection to the room both lead to", async () => {
+      const b = await prepared();
+      // sample.com runs its own token service in front of our SFU
+      const viaSample: UnstableLivekitTransport = {
+        type: "livekit",
+        url: urlTransport.url,
+      };
+      const { media, connection$ } = b.mediaFor(testScope(), {
+        ...bob(viaSample, ["carl-hashed"]),
+        userId: "@carl:sample.com",
+      });
+      await flushPromises();
+
+      // Two token requests, one room, so one connection
+      expect(getSFUConfig).toHaveBeenCalledExactlyOnceWith(
+        expect.objectContaining({ serverName: "sample.com" }),
+      );
+      expect(connections).toHaveLength(1);
+      expect(b.connections$.value.map((c) => c.serverName)).toEqual([
+        "example.org",
+        "sample.com",
+      ]);
+      expect(connection$.value?.state).toBe(MediaConnectionState.Connected);
+
+      connections[0].participants$.next([
+        mockRemoteParticipant({
+          identity: "carl-hashed",
+          trackPublications: new Map(),
+        }),
+      ]);
+      await flushPromises();
+      expect(media.tracks$.value).toEqual([]);
+
+      // The shared connection's state is every transport's state
+      connections[0].state$.next({
+        state: "started",
+        livekitState: LivekitConnectionState.Reconnecting,
+      });
+      expect(b.connections$.value.map((c) => c.state)).toEqual([
+        MediaConnectionState.Reconnecting,
+        MediaConnectionState.Reconnecting,
+      ]);
+    });
+
+    it("reports a member's transport as preparing, then resolved, then by its connection", async () => {
+      const b = await prepared();
+      const token = Promise.withResolvers<auth.SFUConfig>();
+      getSFUConfig.mockReturnValue(token.promise);
+      const { media, connection$ } = b.mediaFor(
+        testScope(),
+        bob(otherTransport, [legacyId]),
+      );
+      const seen: BackendConnection[] = [];
+      connection$.subscribe((c) => c && seen.push(c));
+      await flushPromises();
+
+      expect(seen).toEqual([
+        {
+          transport: otherTransport,
+          serverName: "example.org",
+          state: MediaConnectionState.Preparing,
+          resolved: undefined,
+        },
+      ]);
+      expect(connections).toHaveLength(1);
+
+      const config = configFor(otherTransport);
+      token.resolve(config);
+      await flushPromises();
+
+      expect(seen).toHaveLength(2);
+      expect(seen[1]).toMatchObject({
+        state: MediaConnectionState.Connected,
+        resolved: { type: "livekit", url: config.url, token: config.jwt },
+      });
+      expect(connection$.value).toBe(b.connections$.value[1]);
+      // No media before the connection carries the member
+      expect(media.tracks$.value).toBeNull();
+
+      // What was fetched is the same object for as long as the token is
+      connectionFor(otherTransport)!.state$.next({
+        state: "started",
+        livekitState: LivekitConnectionState.Reconnecting,
+      });
+      expect(seen).toHaveLength(3);
+      expect(seen[2].resolved).toBe(seen[1].resolved);
+    });
+
+    it("reports the error of a member's token request, and opens no connection for it", async () => {
+      const b = await prepared();
+      const error = new MatrixRTCError("refused");
+      getSFUConfig.mockRejectedValue(error);
+      const { media, connection$ } = b.mediaFor(
+        testScope(),
+        bob(otherTransport, [legacyId]),
+      );
+      await flushPromises();
+
+      expect(connection$.value).toEqual({
+        transport: otherTransport,
+        serverName: "example.org",
+        state: error,
+        resolved: undefined,
+      });
+      expect(connections).toHaveLength(1);
+      expect(media.tracks$.value).toBeNull();
+      // Our own connection is not affected
+      expect(b.local.mediaConnection$.value?.state).toBe(
+        MediaConnectionState.Connected,
+      );
     });
 
     it("hands back the connection that carries the member, the very entry of connections$", async () => {
@@ -715,14 +846,20 @@ describe("createLivekitBackend", () => {
         transport: exampleTransport,
         serverName: "example.org",
         state: MediaConnectionState.Connected,
-        resolved: undefined,
+        resolved: {
+          type: "livekit",
+          url: sfuConfig.url,
+          token: sfuConfig.jwt,
+          roomAlias: sfuConfig.livekitAlias,
+          identity: sfuConfig.livekitIdentity,
+        },
       });
       expect(b.connections$.value).toHaveLength(1);
       expect(connection$.value).toBe(b.connections$.value[0]);
       expect(b.local.mediaConnection$.value).toBe(b.connections$.value[0]);
 
       connections[0].state$.next({
-        state: "authenticated",
+        state: "started",
         livekitState: LivekitConnectionState.Reconnecting,
       });
       expect(connection$.value?.state).toBe(MediaConnectionState.Reconnecting);

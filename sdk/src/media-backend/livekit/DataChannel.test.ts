@@ -19,14 +19,14 @@ import { Epoch } from "../../reactive/ObservableScope";
 import { testScope } from "../../utils/test";
 import { type DataPacket } from "../api";
 import { type Connection, type ConnectionState } from "./Connection";
-import { ConnectionMap } from "./ConnectionMap";
+import { type ConnectionMap } from "./ConnectionMap";
 import { createDataChannel$ } from "./DataChannel";
-import { exampleTransport } from "./test";
+import { connectionMapOf, connectionTo, exampleSfuConfig } from "./test";
 
 const encode = (text: string): Uint8Array => new TextEncoder().encode(text);
 
 const connected: ConnectionState = {
-  state: "authenticated",
+  state: "started",
   livekitState: LivekitConnectionState.Connected,
 };
 
@@ -41,8 +41,7 @@ function fakeConnection(
   const room = new EventEmitter();
   const publishData = vi.fn(async () => Promise.resolve());
   const connection = {
-    transport: { ...exampleTransport, livekit_service_url: url },
-    serverName: "example.org",
+    ...connectionTo(exampleSfuConfig(url)),
     state$: constant(state),
     livekitRoom: Object.assign(room, { localParticipant: { publishData } }),
   } as unknown as Connection;
@@ -54,9 +53,9 @@ function setup(connections: Connection[]): {
   connections$: BehaviorSubject<Epoch<ConnectionMap>>;
   sendData: (topic: string, text: string) => Promise<void>;
 } {
-  const data = new ConnectionMap(true);
-  for (const connection of connections) data.add(connection, []);
-  const connections$ = new BehaviorSubject(new Epoch(data));
+  const connections$ = new BehaviorSubject(
+    new Epoch(connectionMapOf(...connections)),
+  );
   const { data$, sendData } = createDataChannel$({
     scope: testScope(),
     connectionMap$: connections$,
@@ -99,10 +98,9 @@ describe("data$", () => {
     const second = fakeConnection("https://sfu-2");
     const { received, connections$ } = setup([first.connection]);
 
-    const data = new ConnectionMap(true);
-    data.add(first.connection, []);
-    data.add(second.connection, []);
-    connections$.next(new Epoch(data, 1));
+    connections$.next(
+      new Epoch(connectionMapOf(first.connection, second.connection), 1),
+    );
 
     first.room.emit(RoomEvent.DataReceived, encode("one"), {
       identity: "alice",

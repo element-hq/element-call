@@ -23,12 +23,12 @@ import { FailToStartLivekitConnection, MatrixRTCError } from "../../errors";
 import { Epoch, type ObservableScope } from "../../reactive/ObservableScope";
 import { flushPromises, mockEmitter, testScope } from "../../utils/test";
 import { type Connection, type ConnectionState } from "./Connection";
-import { ConnectionMap } from "./ConnectionMap";
+import { type ConnectionMap } from "./ConnectionMap";
 import { createLivekitLocalMedia } from "./LocalMedia";
-import { exampleTransport } from "./test";
+import { connectionMapOf, connectionTo, exampleSfuConfig } from "./test";
 
 const connected: ConnectionState = {
-  state: "authenticated",
+  state: "started",
   livekitState: LivekitConnectionState.Connected,
 };
 
@@ -39,7 +39,7 @@ interface FakeConnection {
   state$: BehaviorSubject<ConnectionState>;
 }
 
-/** A connection to the local transport with a participant that publishes on demand. */
+/** A connection with a participant that publishes on demand. */
 function fakeConnection(state: ConnectionState = connected): FakeConnection {
   const participant = fakeLocalParticipant();
   const room = {
@@ -53,9 +53,7 @@ function fakeConnection(state: ConnectionState = connected): FakeConnection {
   } as unknown as LivekitRoom;
   const state$ = new BehaviorSubject<ConnectionState>(state);
   const connection = {
-    role: "publisher",
-    transport: exampleTransport,
-    serverName: "example.org",
+    ...connectionTo(exampleSfuConfig()),
     state$,
     livekitRoom: room,
   } as unknown as Connection;
@@ -63,9 +61,7 @@ function fakeConnection(state: ConnectionState = connected): FakeConnection {
 }
 
 function mapOf(...connections: Connection[]): Epoch<ConnectionMap> {
-  const map = new ConnectionMap(true);
-  for (const connection of connections) map.add(connection, []);
-  return new Epoch(map);
+  return new Epoch(connectionMapOf(...connections));
 }
 
 function setup(
@@ -97,12 +93,11 @@ describe("createLivekitLocalMedia", () => {
     const { connection } = fakeConnection();
     const subscriber = {
       ...fakeConnection().connection,
-      role: "subscriber",
-      transport: { type: "livekit", livekit_service_url: "https://other" },
+      ...connectionTo(exampleSfuConfig("wss://other.example.org")),
     } as unknown as Connection;
     expect(media.connection$.value).toBeNull();
 
-    connectionMap$.next(mapOf(subscriber, connection));
+    connectionMap$.next(mapOf(connection, subscriber));
     expect(media.connection$.value).toBe(connection);
   });
 

@@ -9,6 +9,7 @@ import { type Logger } from "matrix-js-sdk/lib/logger";
 import { type CallMembershipIdentityParts } from "matrix-js-sdk/lib/matrixrtc/EncryptionManager";
 import { BehaviorSubject, combineLatest, map, of, switchMap } from "rxjs";
 
+import { type ResolvedTransport } from "../../api";
 import { type MatrixRTCError, toMatrixRTCError } from "../../errors";
 import { type Behavior } from "../../reactive/Behavior";
 import { generateItemsWithEpoch } from "../../reactive/observable";
@@ -56,6 +57,33 @@ export interface TransportResolution {
   /** Whether this is the transport we publish on, whose token lets us. */
   local: boolean;
   state: TransportResolutionState;
+}
+
+const apiResolvedTransports = new WeakMap<SFUConfig, ResolvedTransport>();
+
+/**
+ * What a transport resolved to as the SDK's API reports it; undefined until
+ * its token is in hand. The one place a resolution becomes the public type,
+ * and the same object for as long as the token is the same, so that a host
+ * can tell a new fetch by identity.
+ */
+export function convertToApiResolvedTransport({
+  state,
+}: TransportResolution): ResolvedTransport | undefined {
+  if (state.state !== "resolved") return undefined;
+  const { config } = state;
+  let resolved = apiResolvedTransports.get(config);
+  if (resolved === undefined) {
+    resolved = {
+      type: "livekit",
+      url: config.url,
+      token: config.jwt,
+      roomAlias: config.livekitAlias,
+      identity: config.livekitIdentity,
+    };
+    apiResolvedTransports.set(config, resolved);
+  }
+  return resolved;
 }
 
 /** The transports in use at one moment, each with how far its token request got. */

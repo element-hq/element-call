@@ -17,9 +17,11 @@ import { flushPromises, ownMemberMock, testScope } from "../../utils/test";
 import { type SFUConfig, type TransportLocator } from "./auth";
 import { sfuRoomKey } from "./auth/types";
 import {
+  convertToApiResolvedTransport,
   createResolvedTransportMap$,
   type ResolvedTransportMap,
   transportKey,
+  type TransportResolution,
 } from "./ResolvedTransports";
 
 const url = "wss://sfu.example.org";
@@ -92,6 +94,38 @@ describe("transportKey", () => {
   it("tells one transport on two homeservers apart", () => {
     expect(transportKey(ours)).not.toBe(transportKey(sameSfuElsewhere));
     expect(transportKey(ours)).toBe(transportKey({ ...ours }));
+  });
+});
+
+describe("convertToApiResolvedTransport", () => {
+  it("reports what the token says, as one object per token", async () => {
+    const { map$ } = create([otherSfu]);
+    const resolution = (): TransportResolution =>
+      map$.value.value.forTransport(otherSfu)!;
+    expect(convertToApiResolvedTransport(resolution())).toBeUndefined();
+
+    requests[0].resolve({ jwt: jwt("another room", "someone") });
+    await flushPromises();
+
+    const resolved = convertToApiResolvedTransport(resolution());
+    expect(resolved).toEqual({
+      type: "livekit",
+      url: "wss://sfu.sample.com",
+      token: jwt("another room", "someone"),
+      roomAlias: "another room",
+      identity: "someone",
+    });
+    // A later snapshot of the same token is not a new fetch
+    expect(convertToApiResolvedTransport(resolution())).toBe(resolved);
+  });
+
+  it("reports nothing for a transport whose token could not be fetched", async () => {
+    const { map$ } = create([otherSfu]);
+    requests[0].reject(new MatrixRTCError("refused"));
+    await flushPromises();
+    expect(
+      convertToApiResolvedTransport(map$.value.value.forTransport(otherSfu)!),
+    ).toBeUndefined();
   });
 });
 

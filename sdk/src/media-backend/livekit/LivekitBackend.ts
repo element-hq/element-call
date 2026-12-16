@@ -18,15 +18,11 @@ import {
   map,
   type Observable,
   of,
-  shareReplay,
+  scan,
   switchMap,
 } from "rxjs";
 
-import {
-  type BackendConnection,
-  type ResolvedTransport,
-  type RTCMember,
-} from "../../api";
+import { type BackendConnection, type RTCMember } from "../../api";
 import { type MediaQuality } from "../../config";
 import { MatrixRTCError, toMatrixRTCError } from "../../errors";
 import { type MemberMedia } from "../../media-api";
@@ -52,15 +48,8 @@ import {
   type TransportLocator,
 } from "./auth";
 import { type Connection } from "./Connection";
-import {
-  LivekitConnectionFactory,
-  ResolvedConnection,
-} from "./ConnectionFactory";
-import {
-  ConnectionMap,
-  createConnectionMap$,
-  type TransportLocatorWithCsSupport,
-} from "./ConnectionMap";
+import { LivekitConnectionFactory } from "./ConnectionFactory";
+import { ConnectionMap, createConnectionMap$ } from "./ConnectionMap";
 import { toMediaConnectionState } from "./connectionState";
 import { createDataChannel$ } from "./DataChannel";
 import { createKeyProvider } from "./KeyProvider";
@@ -69,7 +58,13 @@ import {
   participantSourcesEqual,
 } from "./LivekitMemberMedia";
 import { createLivekitLocalMedia } from "./LocalMedia";
-import { transportKey } from "./ResolvedTransports";
+import {
+  convertToApiResolvedTransport,
+  createResolvedTransportMap$,
+  type LocalResolvedTransport,
+  transportKey,
+  type TransportResolution,
+} from "./ResolvedTransports";
 
 export interface LivekitBackendOptions {
   /**
@@ -84,9 +79,10 @@ export interface LivekitBackendOptions {
 }
 
 /**
- * MatrixRTC media over LiveKit SFUs: one room per transport, the local one
- * published on, every remote one subscribed to, each authenticated for its
- * role through the homeserver or the transport's JWT service.
+ * MatrixRTC media over LiveKit SFUs. Every transport in use is resolved to a
+ * token, for its role, through the homeserver or the transport's JWT service;
+ * one connection is held per LiveKit room those tokens lead to, the local
+ * one published on, every other one subscribed to.
  */
 export function createLivekitBackend(
   scope: ObservableScope,
@@ -108,8 +104,9 @@ export function createLivekitBackend(
     : [requestsOrMedia.requests, requestsOrMedia];
   const keyProvider = createKeyProvider(encryptionSystem, mediaKeys$, logger);
   const transports = createTransportRegistry(scope);
-  const localTransport$ =
-    new BehaviorSubject<TransportLocatorWithCsSupport | null>(null);
+  const localTransport$ = new BehaviorSubject<LocalResolvedTransport | null>(
+    null,
+  );
   const audioOutputDeviceId$ = new BehaviorSubject<string | undefined>(
     undefined,
   );
@@ -120,9 +117,6 @@ export function createLivekitBackend(
   );
   const receiveVideo$ = new BehaviorSubject(true);
   const connectionFactory = new LivekitConnectionFactory(
-    client,
-    roomId,
-    slotId,
     publish,
     audioOutputDeviceId$,
     receiveVideo$,
@@ -130,25 +124,61 @@ export function createLivekitBackend(
     mediaQuality,
   );
 
-  // The map exists once the local transport holds its token: the publisher
-  // role sits on one connection, and which one is fixed per map, as is
-  // whether the client-server API is usable
+  // Two layers, both built once the local transport holds its token: every
+  // transport in use resolved to a token, then one connection per LiveKit
+  // room those tokens lead to
   const connectionMap$ = scope.behavior<Epoch<ConnectionMap>>(
-    mapScoped(scope, localTransport$, (mapScope, localTransport) =>
+    mapScoped(scope, localTransport$, (mapScope, local) =>
       createConnectionMap$({
         scope: mapScope,
         connectionFactory,
-        localTransport,
-        remoteTransports$: transports.transports$,
+        resolvedTransports$: createResolvedTransportMap$({
+          scope: mapScope,
+          local,
+          remoteTransports$: transports.transports$,
+          client,
+          ownMembershipIdentity,
+          roomId,
+          slotId,
+          logger,
+        }),
         logger,
-        ownMembershipIdentity,
       }),
-    ).pipe(
-      switchMap(
-        // Nothing is looked up in an empty map, so how it is keyed is moot.
-        (map$) => map$ ?? of(new Epoch(new ConnectionMap(true))),
+    ).pipe(switchMap((map$) => map$ ?? of(new Epoch(new ConnectionMap())))),
+  );
+
+  // What the API reports per transport in use, read off both layers: the
+  // token request until the transport is resolved, its connection from then on
+  const backendConnections$ = scope.behavior(
+    connectionMap$.pipe(
+      switchMap(({ value: connections }) => {
+        const resolutions = connections.resolvedTransports?.all() ?? [];
+        if (resolutions.length === 0) return of([]);
+        return combineLatest(
+          resolutions.map((resolution) =>
+            backendConnection$(
+              resolution,
+              connections.getConnectionForTransport(resolution.locator),
+            ),
+          ),
+        );
+      }),
+      // An entry that reads the same is the same object, so that
+      // `connections$` and the members hold one entry per transport and a
+      // host can tell by identity which is whose
+      scan(
+        (previous, entries) =>
+          new Map(
+            entries.map((next) => {
+              const key = transportKey(next);
+              const last = previous.get(key);
+              return [key, last && sameEntry(last, next) ? last : next];
+            }),
+          ),
+        new Map<string, BackendConnection & TransportLocator>(),
       ),
     ),
+    new Map<string, BackendConnection & TransportLocator>(),
   );
 
   const localMedia_ = createLivekitLocalMedia({
@@ -304,12 +334,11 @@ export function createLivekitBackend(
         );
     });
     const connection$ = memberScope.behavior(
-      combineLatest([locator$, connectionMap$]).pipe(
-        switchMap(([locator, { value: connections }]) => {
-          const connection =
-            locator && connections.getConnectionForTransport(locator);
-          return connection ? backendConnection$(connection) : of(undefined);
-        }),
+      combineLatest([locator$, backendConnections$]).pipe(
+        map(
+          ([locator, entries]) => locator && entries.get(transportKey(locator)),
+        ),
+        distinctUntilChanged(),
       ),
     );
     return {
@@ -319,20 +348,20 @@ export function createLivekitBackend(
   };
 
   const connections$ = scope.behavior<BackendConnection[]>(
-    connectionMap$.pipe(
-      switchMap(({ value }) => {
-        const connections = value.getConnections();
-        if (connections.length === 0) return of([]);
-        return combineLatest(connections.map(backendConnection$));
-      }),
-    ),
+    backendConnections$.pipe(map((entries) => [...entries.values()])),
   );
 
   const localMediaConnection$ = scope.behavior(
-    combineLatest([localMedia_.connection$, localPreparation$]).pipe(
-      switchMap(([connection, preparation]) =>
-        connection ? backendConnection$(connection) : of(preparation),
+    combineLatest([
+      localTransport$,
+      backendConnections$,
+      localPreparation$,
+    ]).pipe(
+      map(
+        ([local, entries, preparation]) =>
+          (local && entries.get(transportKey(local))) ?? preparation,
       ),
+      distinctUntilChanged(),
     ),
   );
 
@@ -366,37 +395,39 @@ function locatorOf(
     : undefined;
 }
 
-const backendConnections = new WeakMap<
-  Connection,
-  Observable<BackendConnection>
->();
-
 /**
- * A connection as the backend reports it. One stream per connection, so that
- * `connections$` and the members it carries hold the same object and a host
- * can tell by identity which entry is whose.
+ * One transport in use as the backend reports it: `Preparing` or the error
+ * while its token is not in hand, then the state of the connection its token
+ * led to, which other transports may share.
  */
 function backendConnection$(
-  connection: Connection,
-): Observable<BackendConnection> {
-  let shared$ = backendConnections.get(connection);
-  if (shared$ === undefined) {
-    const resolved$: Observable<ResolvedTransport | undefined> =
-      connection instanceof ResolvedConnection
-        ? connection.resolved$
-        : of(undefined);
-    shared$ = combineLatest([connection.state$, resolved$]).pipe(
-      map(([state, resolved]): BackendConnection => ({
-        transport: connection.transport,
-        serverName: connection.serverName,
-        state: toMediaConnectionState(state),
-        resolved,
-      })),
-      shareReplay({ bufferSize: 1, refCount: true }),
-    );
-    backendConnections.set(connection, shared$);
-  }
-  return shared$;
+  resolution: TransportResolution,
+  connection: Connection | null,
+): Observable<BackendConnection & TransportLocator> {
+  const { locator, state: resolutionState } = resolution;
+  const state$: Observable<MediaConnectionState | Error> =
+    resolutionState.state === "resolving"
+      ? of(MediaConnectionState.Preparing)
+      : resolutionState.state === "error"
+        ? of(resolutionState.error)
+        : (connection?.state$.pipe(map(toMediaConnectionState)) ??
+          of(MediaConnectionState.Initialized));
+  return state$.pipe(
+    map((state) => ({
+      ...locator,
+      state,
+      resolved: convertToApiResolvedTransport(resolution),
+    })),
+  );
+}
+
+function sameEntry(a: BackendConnection, b: BackendConnection): boolean {
+  return (
+    a.transport === b.transport &&
+    a.serverName === b.serverName &&
+    a.state === b.state &&
+    a.resolved === b.resolved
+  );
 }
 
 export interface TransportRegistry {
