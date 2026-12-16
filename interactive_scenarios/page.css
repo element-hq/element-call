@@ -1,0 +1,21 @@
+/*
+Copyright 2026 Element Creations Ltd.
+
+SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+Please see LICENSE in the repository root for full details.
+*/
+
+/* The page around the call views. It owns the document, which a call view
+never does, so this is the one stylesheet here that names `body`. */
+
+html,
+body,
+#root {
+  block-size: 100%;
+  margin: 0;
+}
+
+body {
+  color-scheme: dark;
+  font-family: Inter, system-ui, sans-serif;
+}

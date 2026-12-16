@@ -61,4 +61,13 @@ pnpm test:playwright        # or :open
 pnpm dev:component          # component harness, port 3001
 pnpm dev:sdk                # SDK harness, port 3002
 pnpm dev:widget-rtc-sdk     # widget RTC SDK example widget, port 3003
+pnpm scenarios              # interactive scenarios, port 3004, no backend needed
 ```
+
+## Interactive scenarios
+
+`interactive_scenarios/` plays a call view on a mocked backend: a Matrix room and
+an SFU in memory, driven by scripts and by hand from its devtools. Use it to look
+at a state that is hard to stage with real clients. It is a review tool, not a
+test layer: what it shows still needs its unit test, story and e2e spec. Its own
+docs start at [`interactive_scenarios/README.md`](../../interactive_scenarios/README.md).

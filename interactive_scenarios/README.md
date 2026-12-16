@@ -1,0 +1,29 @@
+# Interactive scenarios
+
+Try a call view in a situation that is hard to stage with real people: a call
+filling up, a connection dropping, two screens shared at once. Each scenario
+is a **mocked backend** — a Matrix room and an SFU in memory — and the call
+view runs on it unchanged, with the real MatrixRTC SDK in between. No
+homeserver, no LiveKit, no second browser.
+
+```sh
+pnpm scenarios          # http://localhost:3004, hot reloading
+pnpm scenarios:start    # build, then serve the build
+```
+
+Pick a call view and a scenario. Press <kbd>Ctrl</kbd> + <kbd>D</kbd> for the
+devtools: the scenario's custom actions, a timeline of everything that
+happened on the backend, its current state, and manual controls for all of it.
+
+## What is in this folder
+
+| Path                                                                     | For    | What it is                                               |
+| ------------------------------------------------------------------------ | ------ | -------------------------------------------------------- |
+| [`scenarios.md`](./scenarios.md)                                         | Humans | The scenarios, described in words. The one file to edit. |
+| [`internal/synchroniseScenarios.md`](./internal/synchroniseScenarios.md) | Agents | How to bring the code back in sync with `scenarios.md`   |
+| [`internal/scenarioAgent.md`](./internal/scenarioAgent.md)               | Agents | How a scenario file is written, and where its code goes  |
+| [`internal/scenarioArchitecture.md`](./internal/scenarioArchitecture.md) | Both   | What is mocked, what is real, how to extend the backend  |
+| `scenarios/`                                                             | Agents | One file per scenario, each with a `build-from` header   |
+| `internal/`                                                              | Agents | The mocked backend and what scenarios are written with   |
+| `index.tsx`, `ScenarioRunner.tsx`, `devtools/`                           | Both   | The app                                                  |
+| `callViews.ts`                                                           | Both   | The call views a scenario can be played on               |
