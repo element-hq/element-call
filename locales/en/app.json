@@ -193,6 +193,15 @@
   "mute_microphone_button_label": "Mute microphone",
   "participant_count_one": "{{count, number}}",
   "participant_count_other": "{{count, number}}",
+  "poor_connection": {
+    "announcement": "Your connection is poor. Low bandwidth mode can improve the call.",
+    "description": "Turn on Low bandwidth mode to improve call performance.",
+    "pill": "Poor connection",
+    "setting_description": "Offer Low bandwidth mode when your connection is poor.",
+    "setting_label": "Poor connection hint",
+    "title": "Poor connection",
+    "turn_on_low_bandwidth": "Low bandwidth mode"
+  },
   "qr_code": "QR Code",
   "rageshake_button_error_caption": "Retry sending logs",
   "rageshake_request_modal": {

@@ -142,6 +142,7 @@ function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
     footerVm,
     developerSettingsVm,
     lowBandwidthIndicatorVm,
+    poorConnectionHintVm,
     matrixRoom,
     client,
   } = getBasicCallViewModelEnvironment(
@@ -159,6 +160,7 @@ function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
       footerVm={footerVm}
       developerSettingsVm={developerSettingsVm}
       lowBandwidthIndicatorVm={lowBandwidthIndicatorVm}
+      poorConnectionHintVm={poorConnectionHintVm}
       matrixInfo={matrixInfo}
       matrixRoom={matrixRoom}
       onShareClick={null}

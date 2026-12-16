@@ -133,6 +133,11 @@ export const showHandRaisedTimer = new Setting<boolean>(
 
 export const showReactions = new Setting<boolean>("reactions-show", true);
 
+export const poorConnectionHint = new Setting<boolean>(
+  "poor-connection-hint",
+  true,
+);
+
 export const playReactionsSound = new Setting<boolean>(
   "reactions-play-sound",
   true,
