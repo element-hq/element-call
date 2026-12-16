@@ -6,6 +6,7 @@ Please see LICENSE in the repository root for full details.
 */
 
 import classNames from "classnames";
+import { logger } from "matrix-js-sdk/lib/logger";
 import { toDataURL } from "qrcode";
 import { type FC, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -31,6 +32,7 @@ export const QrCode: FC<Props> = ({ data, className }) => {
         }
       })
       .catch((reason) => {
+        logger.error("Failed to create QR code", reason);
         if (!isCancelled) {
           setUrl(null);
         }

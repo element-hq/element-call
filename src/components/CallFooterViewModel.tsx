@@ -29,6 +29,7 @@ import {
  *
  * @param scope - ObservableScope that bounds the lifetime of derived behaviors.
  * @param callModel - The root CallViewModel; provides layout, grid mode, reactions, etc.
+ *   Its Low bandwidth mode makes the camera and screen sharing unavailable.
  * @param muteStates - Audio and video mute state + toggles.
  * @param mediaDevices - Available and selected input devices.
  * @param backgroundEffectsState$ - The background pipeline's state: whether
@@ -73,6 +74,7 @@ export function createCallFooterViewModel(
         disableDeviceSwitcher$,
         backgroundEffectsState$,
         callModel.camera$,
+        callModel.lowBandwidth$,
       ),
     ),
     // candidat to move into the FooterViewModel
@@ -86,12 +88,8 @@ export function createCallFooterViewModel(
     ),
 
     openSettings$: scope.behavior(
-      combineLatest([
-        callModel.showModals$,
-        callModel.showHeader$,
-        callModel.setSettingsOpen$,
-      ]).pipe(
-        map(([showModals, showHeader, setSettingsOpen]) =>
+      combineLatest([callModel.showModals$, callModel.setSettingsOpen$]).pipe(
+        map(([showModals, setSettingsOpen]) =>
           showModals && headerStyle !== HeaderStyle.AppBar && showControls
             ? (): void => setSettingsOpen(true)
             : undefined,
@@ -105,6 +103,7 @@ export function createCallFooterViewModel(
 
     sharingScreen$: callModel.sharingScreen$,
     toggleScreenSharing$: constant(callModel.toggleScreenSharing ?? undefined),
+    screenShareUnavailable$: callModel.lowBandwidth$,
 
     audioOutputSwitcher$: scope.behavior(
       callModel.audioOutputSwitcher$.pipe(
@@ -170,6 +169,7 @@ export function createLobbyFooterViewModel(
     debugTileLayout: false,
     showFooter: true,
     toggleScreenSharing: undefined,
+    screenShareUnavailable: false,
     layoutSwitchVm: null,
     sharingScreen: false,
     audioOutputSwitcher: undefined,
@@ -189,6 +189,7 @@ export function createLobbyFooterViewModel(
       constant(false),
       backgroundEffectsState$,
       camera$,
+      constant(false),
     ),
   });
 }

@@ -7,6 +7,7 @@ Please see LICENSE in the repository root for full details.
 
 import { Avatar as CompoundAvatar } from "@vector-im/compound-web";
 import { type MatrixClient } from "matrix-js-sdk";
+import { logger } from "matrix-js-sdk/lib/logger";
 import {
   useMemo,
   type FC,
@@ -129,6 +130,7 @@ export const Avatar: FC<Props> = ({
         setAvatarUrl(objectUrl);
       })
       .catch((ex) => {
+        logger.warn("Failed to get avatar", ex);
         if (stale) {
           return;
         }

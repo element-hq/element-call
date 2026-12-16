@@ -88,7 +88,10 @@ interface Props {
   roomId?: string;
   /** The media connections the participation holds, while in a call. */
   mediaConnections?: MediaConnectionInfo[];
-  /** Only available while in a call. Used by the developer tab. */
+  /**
+   * Only available while in a call. Used by the developer tab, and for the
+   * Low bandwidth mode switch in the video tab.
+   */
   developerSettingsVm?: ViewModel<DeveloperSettingsSnapshot>;
 }
 
@@ -102,7 +105,7 @@ export const SettingsModal: FC<Props> = ({
   client,
   roomId,
   mediaConnections,
-  developerSettingsVm,
+  developerSettingsVm = outOfCallDeveloperSettingsTabViewModel,
 }) => {
   const { t } = useTranslation();
 
@@ -239,6 +242,7 @@ export const SettingsModal: FC<Props> = ({
         </Form>
         <Separator />
         <BlurCheckbox />
+        <LowBandwidthModeSwitch vm={developerSettingsVm} />
       </>
     ),
   };
@@ -270,7 +274,7 @@ export const SettingsModal: FC<Props> = ({
         client={client}
         mediaConnections={mediaConnections}
         roomId={roomId}
-        vm={developerSettingsVm ?? outOfCallDeveloperSettingsTabViewModel}
+        vm={developerSettingsVm}
       />
     ),
   };
@@ -292,7 +296,6 @@ export const SettingsModal: FC<Props> = ({
       className={styles.settingsModal}
       open={open}
       onDismiss={onDismiss}
-      tabbed
     >
       <TabContainer
         label={t("common.settings")}
@@ -303,3 +306,35 @@ export const SettingsModal: FC<Props> = ({
     </Modal>
   );
 };
+
+function LowBandwidthModeSwitch({
+  vm,
+}: {
+  vm: ViewModel<DeveloperSettingsSnapshot>;
+}): ReactNode {
+  const { t } = useTranslation();
+  const lowBandwidthMode = useBehavior(vm.lowBandwidthMode$);
+  if (lowBandwidthMode === null) return null;
+  const { enabled, setEnabled } = lowBandwidthMode;
+  return (
+    <>
+      <Separator />
+      <Form>
+        <InlineField
+          name="lowBandwidthMode"
+          control={
+            <CheckboxControl
+              checked={enabled}
+              onChange={(event): void => setEnabled(event.target.checked)}
+            />
+          }
+        >
+          <Label>{t("low_bandwidth_mode.switch_label")}</Label>
+          <HelpMessage>
+            {t("low_bandwidth_mode.switch_description")}
+          </HelpMessage>
+        </InlineField>
+      </Form>
+    </>
+  );
+}

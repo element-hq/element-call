@@ -221,7 +221,7 @@ describe("AudioOutput Tests", () => {
   it("Test mappings", () => {
     // In a real life setup there would be first a blanked list
     // then the real one.
-    withTestScheduler(({ behavior, cold, schedule, expectObservable }) => {
+    withTestScheduler(({ behavior, cold, expectObservable }) => {
       vi.mocked(ComponentsCore.createMediaDeviceObserver).mockReturnValue(
         cold("a", {
           // In a real life setup there would be first a blanked list

@@ -22,6 +22,11 @@
   value with no default is never an option; a test seam is never an option
   either — mock the dependency it comes from. See `createCallViewModel$`, with
   `CallViewModelProps` and `CallViewModelOptions`.
+- A sub view model built from the call's may take the whole `CallViewModel`.
+  Type that parameter as `Pick<CallViewModel, "foo$" | "setFoo">` rather than
+  spreading the fields over several parameters: the caller passes `vm`, a test
+  passes only what is read. See `createDeveloperSettingsTabViewModel`,
+  `createLowBandwidthIndicatorViewModel`.
 - `foo$` is an observable. `Behavior<T>`, an observable with a current value, is
   the default for anything a view reads.
 

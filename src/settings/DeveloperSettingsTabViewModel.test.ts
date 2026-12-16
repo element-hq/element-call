@@ -6,9 +6,8 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { BehaviorSubject } from "rxjs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { type CallViewModel } from "../state/CallViewModel/CallViewModel";
 import { testScope } from "../utils/test";
 import {
   createDeveloperSettingsTabViewModel,
@@ -22,7 +21,9 @@ describe("createDeveloperSettingsTabViewModel", () => {
     const vm = createDeveloperSettingsTabViewModel(testScope(), {
       keyRotationSuppressed$,
       participantCount$,
-    } as unknown as CallViewModel);
+      lowBandwidth$: new BehaviorSubject(false),
+      setLowBandwidth: vi.fn(),
+    });
 
     expect(vm.keyRotation$.value).toEqual({
       suppressed: false,
@@ -37,11 +38,35 @@ describe("createDeveloperSettingsTabViewModel", () => {
       participantCount: 50,
     });
   });
+
+  it("projects the call's Low bandwidth mode, and turns it on and off", () => {
+    const lowBandwidth$ = new BehaviorSubject(false);
+    const setLowBandwidth = vi.fn();
+    const vm = createDeveloperSettingsTabViewModel(testScope(), {
+      keyRotationSuppressed$: new BehaviorSubject(false),
+      participantCount$: new BehaviorSubject(1),
+      lowBandwidth$,
+      setLowBandwidth,
+    });
+
+    expect(vm.lowBandwidthMode$.value?.enabled).toBe(false);
+    lowBandwidth$.next(true);
+    expect(vm.lowBandwidthMode$.value?.enabled).toBe(true);
+
+    vm.lowBandwidthMode$.value?.setEnabled(false);
+    expect(setLowBandwidth).toHaveBeenCalledWith(false);
+  });
 });
 
 describe("outOfCallDeveloperSettingsTabViewModel", () => {
   it("has no key rotation state", () => {
     expect(outOfCallDeveloperSettingsTabViewModel.keyRotation$.value).toBe(
+      null,
+    );
+  });
+
+  it("has no Low bandwidth mode switch", () => {
+    expect(outOfCallDeveloperSettingsTabViewModel.lowBandwidthMode$.value).toBe(
       null,
     );
   });

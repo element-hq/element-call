@@ -143,6 +143,7 @@ export function createRTCParticipation(
     timings,
     logger,
   });
+  if (options.receiveVideo === false) backend.setReceiveVideo(false);
 
   // If the backend is LiveKit, we check it for transports as well, as a
   // fallback: another member's SFU may let us publish (MSC4195). LiveKit only,
@@ -325,6 +326,7 @@ export function createRTCParticipation(
     mediaConnections$: backend.connections$,
     setAudioOutputDeviceId: async (deviceId) =>
       backend.setAudioOutputDeviceId(deviceId),
+    setReceiveVideo: (receive) => backend.setReceiveVideo(receive),
     sendData: async (topic, text) => backend.sendData(topic, text),
     data$,
   };

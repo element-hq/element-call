@@ -7,7 +7,7 @@ Please see LICENSE in the repository root for full details.
 
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
-import { startPair, tileOf, type User } from "./harness.ts";
+import { receivedWidth, startPair, tileOf, type User } from "./harness.ts";
 
 /**
  * What a member's media looks like from the other side: it plays, it is
@@ -153,25 +153,6 @@ function remoteTile(viewer: 0 | 1, shown: 0 | 1): Locator {
 
 async function resize(tile: Locator, width: number): Promise<void> {
   await tile.evaluate((t, w) => (t.style.width = `${w}px`), width);
-}
-
-/** The width of the video as decoded, once it satisfies the condition. */
-async function receivedWidth(
-  video: Locator,
-  until: (width: number) => boolean,
-): Promise<number> {
-  // Switching simulcast layers takes the SFU a few seconds
-  let width = 0;
-  await expect
-    .poll(
-      async () => {
-        width = await video.evaluate((v: HTMLVideoElement) => v.videoWidth);
-        return until(width);
-      },
-      { timeout: 60_000 },
-    )
-    .toBe(true);
-  return width;
 }
 
 async function frames(video: Locator): Promise<number> {

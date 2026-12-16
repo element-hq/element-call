@@ -16,8 +16,11 @@ import {
   merge,
   Observable,
   of,
+  scan,
   Subject,
+  switchAll,
   switchMap,
+  tap,
   withLatestFrom,
 } from "rxjs";
 
@@ -55,19 +58,66 @@ export class MuteState<Label, Selected> {
 
   private devicesConnectedBefore = false;
 
-  private readonly canControlDevices$ = combineLatest([
+  /**
+   * The user's last request, kept while the device is forced off or the
+   * handler is still applying it. Only the end of a hold restores it.
+   */
+  private readonly chosen = new BehaviorSubject(this.enabledByDefault);
+
+  /**
+   * The host asked for the device off while it could not be controlled: it
+   * then stays off when the hold ends.
+   *
+   * The normal case would be to use `setEnabled$.value(false)` but that is not
+   * available while the device cannot be controlled.
+   */
+  public chooseOff(): void {
+    this.chosen.next(false);
+  }
+
+  private readonly forceMuteTempSource$ = new BehaviorSubject(constant(false));
+  private readonly forceMuteTemp$ = this.forceMuteTempSource$.pipe(switchAll());
+
+  /**
+   * Forces the mute like `forceMute$` for as long as `tempMute$` is true, but
+   * when it lets go the device comes back as the user last chose it. Used for
+   * Low bandwidth mode.
+   */
+  public followForceMuteTemp(
+    scope: ObservableScope,
+    tempMute$: Behavior<boolean>,
+  ): void {
+    this.forceMuteTempSource$.next(tempMute$);
+    scope.onEnd(() => {
+      if (this.forceMuteTempSource$.value === tempMute$)
+        this.forceMuteTempSource$.next(constant(false));
+    });
+  }
+
+  private readonly canControlDevicesData$ = combineLatest([
     this.device.available$,
     this.forceMute$,
+    this.forceMuteTemp$,
   ]).pipe(
-    map(([available, forceMute]) => {
-      return !forceMute && available.size > 0;
+    scan(
+      (previous, [available, forceMute, tempMute]) => ({
+        canControl: !forceMute && !tempMute && available.size > 0,
+        tempMute,
+        released: previous.tempMute && !tempMute,
+      }),
+      { canControl: false, tempMute: false, released: false },
+    ),
+    tap(({ canControl: canControlDevices, released }) => {
+      // The restore is one-shot: a device that only comes back later comes
+      // back off, as it would without the hold
+      if (released && !canControlDevices) this.chosen.next(false);
     }),
   );
 
   private readonly data$ = this.scope.behavior<MuteStateData>(
-    this.canControlDevices$.pipe(
-      distinctUntilChanged(),
-      map((canControlDevices) => {
+    this.canControlDevicesData$.pipe(
+      distinctUntilChanged((a, b) => a.canControl === b.canControl),
+      map(({ canControl: canControlDevices, released }) => {
         logger.info(
           `MuteState: canControlDevices: ${canControlDevices}, enabled by default: ${this.enabledByDefault}`,
         );
@@ -94,9 +144,12 @@ export class MuteState<Label, Selected> {
           handlerAttached && this.devicesConnectedBefore;
         // Set the flag. A marker, that we reached this code before.
         this.devicesConnectedBefore = true;
-        const initialWanted = deviceCameBackInCall
-          ? false
-          : this.enabledByDefault;
+        const initialWanted = released
+          ? this.chosen.value
+          : deviceCameBackInCall
+            ? false
+            : this.enabledByDefault;
+        this.chosen.next(initialWanted);
         // With a handler attached we start off and let the sync below actually call
         // the handler, so the switch shows "on" only once the track is really there.
         // Without one (lobby) enabled = initialWanted -> no call to handler.
@@ -104,7 +157,9 @@ export class MuteState<Label, Selected> {
         const set$ = new Subject<boolean>();
         const toggle$ = new Subject<void>();
         const syncing$ = new BehaviorSubject(false);
-        const desired$ = merge(set$, toggle$.pipe(map(() => !enabled)));
+        const desired$ = merge(set$, toggle$.pipe(map(() => !enabled))).pipe(
+          tap((desired) => this.chosen.next(desired)),
+        );
         const enabled$ = new Observable<boolean>((subscriber) => {
           subscriber.next(enabled);
           let latestDesired = initialWanted;
@@ -273,6 +328,8 @@ export class MuteStates {
         ) {
           newState.video_enabled = request.data.video_enabled;
           setVideoEnabled(newState.video_enabled);
+        } else if (request.data.video_enabled === false) {
+          this.video.chooseOff();
         }
         request.reply(newState);
       });

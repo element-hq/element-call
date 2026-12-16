@@ -108,6 +108,7 @@ interface FakeBackend {
   mediaConnection$: BehaviorSubject<BackendConnection | undefined>;
   data$: Subject<DataPacket>;
   setPublishing: Mock<(publish: boolean) => void>;
+  setReceiveVideo: Mock<(receive: boolean) => void>;
   delegateDelayedLeave: Mock<(delayId: string) => Promise<void>>;
   mediaFor: Mock<MediaBackend["mediaFor"]>;
 }
@@ -155,6 +156,7 @@ function setup(
     ),
     data$: new Subject<DataPacket>(),
     setPublishing: vi.fn(),
+    setReceiveVideo: vi.fn(),
     delegateDelayedLeave: vi.fn(async () => Promise.resolve()),
     mediaFor: vi.fn(() => ({
       media: { tracks$: constant(null), encryptionError$: EMPTY },
@@ -181,6 +183,7 @@ function setup(
       mediaFor: fake.mediaFor,
       connections$: constant([]),
       setAudioOutputDeviceId: vi.fn(),
+      setReceiveVideo: fake.setReceiveVideo,
       sendData: vi.fn(),
       data$: fake.data$,
     };
@@ -376,6 +379,21 @@ describe("createRTCParticipation", () => {
       encryptionSystem: { kind: E2eeType.PER_PARTICIPANT },
       timings: { ...defaultSessionTimings, networkErrorRetryMs: 250 },
     });
+    scope.end();
+  });
+
+  it("hands the receive video choice to the backend, from the join options on", () => {
+    const { participation, fake, scope } = setup({ receiveVideo: false });
+    expect(fake.setReceiveVideo.mock.calls).toEqual([[false]]);
+
+    participation.setReceiveVideo(true);
+    expect(fake.setReceiveVideo).toHaveBeenLastCalledWith(true);
+    scope.end();
+  });
+
+  it("leaves the backend receiving video when the join options say nothing", () => {
+    const { fake, scope } = setup();
+    expect(fake.setReceiveVideo).not.toHaveBeenCalled();
     scope.end();
   });
 

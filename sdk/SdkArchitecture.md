@@ -229,6 +229,8 @@ export interface MatrixRTCClientOptions {
   timings?: Partial<SessionTimings>;
   /** Limits on what is published; LiveKit's defaults otherwise. */
   mediaQuality?: MediaQuality;
+  /** Whether remote video is received from the first connection on; true when left out. */
+  receiveVideo?: boolean;
   /** Use this transport instead of asking the homeserver. */
   transport?: Transport;
   /** Use this transport when the homeserver advertises none of the backend's type. */
@@ -337,6 +339,15 @@ export interface MatrixRTCClient {
    * the browser's choice, never calls it.
    */
   setAudioOutputDeviceId(deviceId: string): Promise<void>;
+
+  /**
+   * Which remote video is received, on every transport, including transports
+   * connected later and after a reconnection:
+   * - true (the default): every remote video, in full.
+   * - false: no remote camera; screen shares at their lowest layer.
+   * Audio is always received.
+   */
+  setReceiveVideo(receive: boolean): void;
 
   /**
    * Sends a short text to every member on the local transport, over a

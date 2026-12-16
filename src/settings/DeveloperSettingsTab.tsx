@@ -92,6 +92,12 @@ export interface KeyRotationInfo {
   participantCount: number;
 }
 
+/** The Low bandwidth mode switch, which the settings show in the Video tab. */
+export interface LowBandwidthModeSwitch {
+  enabled: boolean;
+  setEnabled: (enabled: boolean) => void;
+}
+
 /**
  * The Snapshot combines all fields the developer settings tab needs from the
  * surrounding call. Everything else in this tab is read from the settings store
@@ -100,6 +106,8 @@ export interface KeyRotationInfo {
 export interface DeveloperSettingsSnapshot {
   /** The media key rotation state, or `null` when we are not in a call. */
   keyRotation: KeyRotationInfo | null;
+  /** The Low bandwidth mode switch, or `null` when we are not in a call. */
+  lowBandwidthMode: LowBandwidthModeSwitch | null;
 }
 
 /**
@@ -565,43 +573,38 @@ export const DeveloperSettingsTab: FC<Props> = ({
         saveButtonLabel={t("developer_mode.custom_transport.save")}
         savingLabel={t("developer_mode.custom_transport.saving")}
         cancelButtonLabel={t("developer_mode.custom_transport.reset")}
-        onSave={useCallback(
-          async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
-            if (roomId === undefined || customTransportTextBuffer === "") {
-              setCustomTransport(null);
-              return;
-            }
+        onSave={useCallback(async (): Promise<void> => {
+          if (roomId === undefined || customTransportTextBuffer === "") {
+            setCustomTransport(null);
+            return;
+          }
 
-            try {
-              const userId = client.getUserId();
-              const deviceId = client.getDeviceId();
-              const serverName = client.getDomain();
+          try {
+            const userId = client.getUserId();
+            const deviceId = client.getDeviceId();
+            const serverName = client.getDomain();
 
-              if (userId === null || deviceId === null || serverName === null) {
-                throw new Error("Invalid user, device ID or server name");
-              }
-              const transport = JSON.parse(customTransportTextBuffer);
-              // Validate the transport by attempting to get a token for it
-              await authenticateWithTransport({
-                client,
-                membership: { userId, deviceId, memberId: "" },
-                transport,
-                serverName: transport.server_name ?? serverName,
-                roomId,
-                slotId: "org.example.fake-slot#room",
-                role: "publisher",
-                logger,
-              });
-              setCustomTransportUpdateError(null);
-              setCustomTransport(transport);
-            } catch {
-              setCustomTransportUpdateError(
-                "invalid transport (did not update)",
-              );
+            if (userId === null || deviceId === null || serverName === null) {
+              throw new Error("Invalid user, device ID or server name");
             }
-          },
-          [customTransportTextBuffer, setCustomTransport, client, roomId],
-        )}
+            const transport = JSON.parse(customTransportTextBuffer);
+            // Validate the transport by attempting to get a token for it
+            await authenticateWithTransport({
+              client,
+              membership: { userId, deviceId, memberId: "" },
+              transport,
+              serverName: transport.server_name ?? serverName,
+              roomId,
+              slotId: "org.example.fake-slot#room",
+              role: "publisher",
+              logger,
+            });
+            setCustomTransportUpdateError(null);
+            setCustomTransport(transport);
+          } catch {
+            setCustomTransportUpdateError("invalid transport (did not update)");
+          }
+        }, [customTransportTextBuffer, setCustomTransport, client, roomId])}
         value={customTransportTextBuffer}
         onChange={useCallback(
           (event: ChangeEvent<HTMLInputElement>): void => {
@@ -609,12 +612,9 @@ export const DeveloperSettingsTab: FC<Props> = ({
           },
           [setCustomTransportTextBuffer],
         )}
-        onCancel={useCallback(
-          (e: React.FormEvent<HTMLFormElement>) => {
-            setCustomTransport(null);
-          },
-          [setCustomTransport],
-        )}
+        onCancel={useCallback(() => {
+          setCustomTransport(null);
+        }, [setCustomTransport])}
         serverInvalid={customTransportUpdateError !== null}
       >
         {customTransportUpdateError !== null && (

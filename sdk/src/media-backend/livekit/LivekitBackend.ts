@@ -108,6 +108,7 @@ export function createLivekitBackend(
   const audioOutputDeviceId$ = new BehaviorSubject<string | undefined>(
     undefined,
   );
+  const receiveVideo$ = new BehaviorSubject(true);
   const connectionFactory = new LivekitConnectionFactory(
     client,
     // The MSC defines no unstable feature flag. If the transport names a
@@ -121,6 +122,7 @@ export function createLivekitBackend(
     slotId,
     publish,
     audioOutputDeviceId$,
+    receiveVideo$,
     keyProvider,
     mediaQuality,
   );
@@ -319,6 +321,7 @@ export function createLivekitBackend(
     mediaFor,
     connections$,
     setAudioOutputDeviceId: localMedia_.setAudioOutputDeviceId,
+    setReceiveVideo: (receive) => receiveVideo$.next(receive),
     sendData,
     data$,
   };

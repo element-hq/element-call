@@ -7,7 +7,15 @@ Please see LICENSE in the repository root for full details.
 
 import { logger } from "matrix-js-sdk/lib/logger";
 import { BehaviorSubject, NEVER, Subject } from "rxjs";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  onTestFinished,
+  test,
+  vi,
+} from "vitest";
 
 import {
   type DeviceMuteRequest,
@@ -460,5 +468,194 @@ describe("MuteStates", () => {
     muteStates.video.setEnabled$.value?.(true);
     await flushPromises();
     expect(lastVideoEnabled).toBe(true);
+  });
+
+  describe("in Low bandwidth mode", () => {
+    test("holds the camera off and closes every way of turning it on", async () => {
+      const { muteStates, handler, deviceMute$, lowBandwidth$ } =
+        videoOnInCall();
+      await flushPromises();
+      expect(muteStates.video.enabled$.value).toBe(true);
+
+      lowBandwidth$.next(true);
+      await flushPromises();
+
+      expect(handler).toHaveBeenLastCalledWith(false);
+      expect(muteStates.video.enabled$.value).toBe(false);
+      expect(muteStates.video.setEnabled$.value).toBeNull();
+      expect(muteStates.video.toggle$.value).toBeNull();
+
+      const reply = vi.fn();
+      deviceMute$.next({ data: { video_enabled: true }, reply });
+      await flushPromises();
+      expect(reply).toHaveBeenCalledExactlyOnceWith({
+        audio_enabled: false,
+        video_enabled: false,
+      });
+      expect(handler).not.toHaveBeenLastCalledWith(true);
+    });
+
+    test("restores a camera chosen on when it ends", async () => {
+      const { muteStates, handler, lowBandwidth$ } = videoOnInCall();
+      await flushPromises();
+
+      lowBandwidth$.next(true);
+      await flushPromises();
+      lowBandwidth$.next(false);
+      await flushPromises();
+
+      expect(muteStates.video.enabled$.value).toBe(true);
+      expect(handler).toHaveBeenLastCalledWith(true);
+    });
+
+    test("leaves a camera chosen off off when it ends", async () => {
+      const { muteStates, handler, lowBandwidth$ } = videoOnInCall();
+      await flushPromises();
+      muteStates.video.setEnabled$.value!(false);
+      await flushPromises();
+      handler.mockClear();
+
+      lowBandwidth$.next(true);
+      await flushPromises();
+      lowBandwidth$.next(false);
+      await flushPromises();
+
+      expect(muteStates.video.enabled$.value).toBe(false);
+      expect(handler).not.toHaveBeenCalledWith(true);
+    });
+
+    test("keeps the camera off after it ends where the host turned it off meanwhile", async () => {
+      const { muteStates, deviceMute$, lowBandwidth$ } = videoOnInCall();
+      await flushPromises();
+      lowBandwidth$.next(true);
+      await flushPromises();
+
+      const reply = vi.fn();
+      deviceMute$.next({ data: { video_enabled: false }, reply });
+      await flushPromises();
+      expect(reply).toHaveBeenCalledWith({
+        audio_enabled: false,
+        video_enabled: false,
+      });
+      lowBandwidth$.next(false);
+      await flushPromises();
+
+      expect(muteStates.video.enabled$.value).toBe(false);
+    });
+
+    test("restores a camera that earpiece mode had forced off, once both have ended", async () => {
+      const { muteStates, audioOutput, lowBandwidth$ } = videoOnInCall();
+      await flushPromises();
+      audioOutput.select("1111");
+      await flushPromises();
+      expect(muteStates.video.enabled$.value).toBe(false);
+
+      lowBandwidth$.next(true);
+      audioOutput.select("0000");
+      await flushPromises();
+      lowBandwidth$.next(false);
+      await flushPromises();
+
+      expect(muteStates.video.enabled$.value).toBe(true);
+    });
+
+    test("restores only once: ended under earpiece mode, the camera comes back off", async () => {
+      const { muteStates, audioOutput, lowBandwidth$ } = videoOnInCall();
+      await flushPromises();
+      audioOutput.select("1111");
+      lowBandwidth$.next(true);
+      await flushPromises();
+
+      lowBandwidth$.next(false);
+      await flushPromises();
+      expect(muteStates.video.setEnabled$.value).toBeNull();
+
+      audioOutput.select("0000");
+      await flushPromises();
+      expect(muteStates.video.setEnabled$.value).not.toBeNull();
+      expect(muteStates.video.enabled$.value).toBe(false);
+    });
+
+    test("holds the camera off from the start when already on", async () => {
+      const { muteStates } = videoOnInCall(new BehaviorSubject(true));
+      await flushPromises();
+
+      expect(muteStates.video.enabled$.value).toBe(false);
+      expect(muteStates.video.setEnabled$.value).toBeNull();
+    });
+
+    test("lets go of the camera when the call ends while it is on", async () => {
+      const { muteStates, handler, lowBandwidth$, callScope } = videoOnInCall();
+      await flushPromises();
+      lowBandwidth$.next(true);
+      await flushPromises();
+      expect(muteStates.video.enabled$.value).toBe(false);
+
+      callScope.end();
+      await flushPromises();
+
+      expect(muteStates.video.enabled$.value).toBe(true);
+      expect(handler).toHaveBeenLastCalledWith(true);
+      expect(muteStates.video.setEnabled$.value).not.toBeNull();
+    });
+
+    test("keeps following the next call when the one before it ends late", async () => {
+      const { muteStates, callScope } = videoOnInCall();
+      const nextCallScope = new ObservableScope();
+      onTestFinished(() => nextCallScope.end());
+      const nextLowBandwidth$ = new BehaviorSubject(false);
+      muteStates.video.followForceMuteTemp(nextCallScope, nextLowBandwidth$);
+      await flushPromises();
+
+      callScope.end();
+      nextLowBandwidth$.next(true);
+      await flushPromises();
+
+      expect(muteStates.video.enabled$.value).toBe(false);
+      expect(muteStates.video.setEnabled$.value).toBeNull();
+    });
+
+    /** A call with the camera on, a handler attached and a host to talk to. */
+    function videoOnInCall(lowBandwidth$ = new BehaviorSubject(false)): {
+      muteStates: MuteStates;
+      handler: ReturnType<typeof vi.fn<(desired: boolean) => Promise<boolean>>>;
+      deviceMute$: Subject<HostRequest<DeviceMuteRequest, DeviceMuteState>>;
+      audioOutput: MediaDevice<
+        AudioOutputDeviceLabel,
+        SelectedAudioOutputDevice
+      >;
+      lowBandwidth$: BehaviorSubject<boolean>;
+      /** The call's own scope, which the mute states outlive. */
+      callScope: ObservableScope;
+    } {
+      const deviceMute$ = new Subject<
+        HostRequest<DeviceMuteRequest, DeviceMuteState>
+      >();
+      const audioOutput = aAudioOutputDevices();
+      const muteStates = new MuteStates(
+        testScope,
+        mockMediaDevices({
+          audioInput: aAudioInput(),
+          audioOutput,
+          videoInput: aVideoInput(),
+        }),
+        { audioEnabled: false, videoEnabled: true },
+        { ...nullHostBridge, deviceMute$ },
+      );
+      const callScope = new ObservableScope();
+      muteStates.video.followForceMuteTemp(callScope, lowBandwidth$);
+      const handler = vi.fn(async (desired: boolean) =>
+        Promise.resolve(desired),
+      );
+      muteStates.video.setHandler(handler);
+      return {
+        muteStates,
+        handler,
+        deviceMute$,
+        audioOutput,
+        lowBandwidth$,
+        callScope,
+      };
+    }
   });
 });

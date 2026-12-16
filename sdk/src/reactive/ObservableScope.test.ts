@@ -119,9 +119,7 @@ describe("Reconcile", () => {
     const behavior$ = new BehaviorSubject<number>(0);
 
     const setup = vi.fn().mockImplementation(async () => await sleep(100));
-    const cleanup = vi
-      .fn()
-      .mockImplementation(async (n: number) => await sleep(100));
+    const cleanup = vi.fn().mockImplementation(async () => await sleep(100));
     scope.reconcile(behavior$, async (value) => {
       await setup();
       return async (): Promise<void> => {
@@ -152,14 +150,12 @@ describe("Reconcile", () => {
     const scope = testScope();
     const behavior$ = new BehaviorSubject<number>(0);
 
-    const setup = vi
-      .fn()
-      .mockImplementation(async (n: number) => await sleep(100));
+    const setup = vi.fn().mockImplementation(async () => await sleep(100));
 
     const cleanupLock = Promise.withResolvers();
     const cleanup = vi
       .fn()
-      .mockImplementation(async (n: number) => await cleanupLock.promise);
+      .mockImplementation(async () => await cleanupLock.promise);
 
     scope.reconcile(behavior$, async (value) => {
       await setup(value);
@@ -218,14 +214,12 @@ describe("Reconcile", () => {
     const scope = testScope();
     const behavior$ = new BehaviorSubject<number>(0);
 
-    const setup = vi
-      .fn()
-      .mockImplementation(async (n: number) => await sleep(3000));
+    const setup = vi.fn().mockImplementation(async () => await sleep(3000));
 
     const cleanupLock = Promise.withResolvers();
     const cleanup = vi
       .fn()
-      .mockImplementation(async (n: number) => await cleanupLock.promise);
+      .mockImplementation(async () => await cleanupLock.promise);
 
     scope.reconcile(behavior$, async (value) => {
       await setup(value);

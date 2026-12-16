@@ -408,7 +408,12 @@ export function mockRemoteMedia(
   roomMember: Partial<RoomMember>,
   /** The tracks, or a behavior of them for a test that has them arrive. */
   tracks: MockTracks | Behavior<MockTracks>,
-  { transport }: { transport?: Transport } = { transport: exampleTransport },
+  {
+    transport,
+    videoPaused$ = constant(false),
+  }: { transport?: Transport; videoPaused$?: Behavior<boolean> } = {
+    transport: exampleTransport,
+  },
 ): RemoteUserMediaViewModel {
   const member = mockMatrixRoomMember(rtcMember, roomMember);
   return createRemoteUserMedia(testScope(), {
@@ -424,6 +429,7 @@ export function mockRemoteMedia(
     encryptionSystem: { kind: E2eeType.PER_PARTICIPANT },
     transport$: constant(transport),
     pretendToBeDisconnected$: constant(false),
+    videoPaused$,
     displayName$: constant(member.rawDisplayName ?? "nodisplayname"),
     mxcAvatarUrl$: constant(member.getMxcAvatarUrl()),
     handRaised$: constant(null),
@@ -579,6 +585,7 @@ function mockSlotWithParticipation(
     keyRotationSuppressed$,
     mediaConnections$,
     setAudioOutputDeviceId: vi.fn(async () => Promise.resolve()),
+    setReceiveVideo: vi.fn(),
     sendData: vi.fn(async () => Promise.resolve()),
     data$: NEVER,
   };
@@ -722,12 +729,9 @@ export function mockMediaDevices(data: Partial<MediaDevices>): MediaDevices {
   } as MediaDevices;
 }
 
-export function mockMuteStates(
-  joined$: Observable<boolean> = of(true),
-): MuteStates {
-  const observableScope = new ObservableScope();
+export function mockMuteStates(): MuteStates {
   return new MuteStates(
-    observableScope,
+    testScope(),
     mockMediaDevices({}),
     { audioEnabled: false, videoEnabled: false },
     nullHostBridge,

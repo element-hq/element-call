@@ -22,6 +22,8 @@ import { vitest } from "vitest";
 
 import { type FooterSnapshot } from "../components/CallFooter";
 import { createCallFooterViewModel } from "../components/CallFooterViewModel";
+import { type LowBandwidthIndicatorSnapshot } from "../components/LowBandwidthIndicator";
+import { createLowBandwidthIndicatorViewModel } from "../components/LowBandwidthIndicatorViewModel";
 import { type RaisedHandInfo, type ReactionInfo } from "../reactions";
 import { type DeveloperSettingsSnapshot } from "../settings/DeveloperSettingsTab";
 import { createDeveloperSettingsTabViewModel } from "../settings/DeveloperSettingsTabViewModel";
@@ -171,6 +173,7 @@ export function getBasicCallViewModelEnvironment(
   vm: CallViewModel;
   footerVm: ViewModel<FooterSnapshot>;
   developerSettingsVm: ViewModel<DeveloperSettingsSnapshot>;
+  lowBandwidthIndicatorVm: ViewModel<LowBandwidthIndicatorSnapshot>;
   rtcMemberships$: BehaviorSubject<CallMembership[]>;
   rtcSession: MockRTCSession;
   matrixRoom: Room;
@@ -255,6 +258,11 @@ export function getBasicCallViewModelEnvironment(
     vm,
     footerVm,
     developerSettingsVm: createDeveloperSettingsTabViewModel(testScope(), vm),
+    lowBandwidthIndicatorVm: createLowBandwidthIndicatorViewModel(
+      testScope(),
+      vm,
+      { showControls: true, platform: "desktop" },
+    ),
     rtcMemberships$,
     rtcSession,
     matrixRoom,

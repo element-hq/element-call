@@ -105,7 +105,6 @@
     // TODO: These had to be disabled in the eslint -> oxlint migration. Would be nice to
     // enable them in future or at least document why we're disabling them.
     "eslint/no-await-in-loop": "off",
-    "eslint/no-unused-vars": ["error", { "args": "none" }],
     "import/default": "off",
     "jsdoc/check-tag-names": "off",
     "jsx-a11y/prefer-tag-over-role": "off",

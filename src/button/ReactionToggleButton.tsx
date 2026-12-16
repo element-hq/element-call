@@ -241,8 +241,7 @@ export function ReactionToggleButton({
       />
       <Modal
         open={showReactionsMenu}
-        title={t("action.pick_reaction")}
-        hideHeader
+        title={t("common.reactions")}
         classNameModal={styles.reactionPopupMenuModal}
         className={styles.reactionPopupMenuRoot}
         onDismiss={() => setShowReactionsMenu(false)}
