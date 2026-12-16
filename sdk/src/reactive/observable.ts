@@ -7,12 +7,12 @@ Please see LICENSE in the repository root for full details.
 
 import { logger } from "matrix-js-sdk/lib/logger";
 import {
-  type Observable,
   audit,
   defer,
   filter,
   finalize,
   map,
+  Observable,
   of,
   scan,
   tap,
@@ -20,6 +20,7 @@ import {
   BehaviorSubject,
   type OperatorFunction,
   distinctUntilChanged,
+  switchMap,
 } from "rxjs";
 
 import { type Behavior } from "./Behavior";
@@ -261,4 +262,24 @@ function generateItemsInternal<
       ),
     );
   /* eslint-enable @typescript-eslint/no-explicit-any */
+}
+
+/**
+ * Applies a given projection to each value emitted by the source Observable.
+ * The `project` function additionally receives an {@link ObservableScope}.
+ */
+export function mapScoped<A, B>(
+  project: (a: A, scope: ObservableScope) => B,
+): OperatorFunction<A, B> {
+  return (a$) =>
+    a$.pipe(
+      switchMap(
+        (a) =>
+          new Observable<B>((subscriber) => {
+            const scope = new ObservableScope();
+            subscriber.next(project(a, scope));
+            return (): void => scope.end();
+          }),
+      ),
+    );
 }
