@@ -69,6 +69,7 @@ import {
   participantSourcesEqual,
 } from "./LivekitMemberMedia";
 import { createLivekitLocalMedia } from "./LocalMedia";
+import { transportKey } from "./ResolvedTransports";
 
 export interface LivekitBackendOptions {
   /**
@@ -396,19 +397,6 @@ function backendConnection$(
     backendConnections.set(connection, shared$);
   }
   return shared$;
-}
-
-/**
- * The key used for a transport locator in the transport registry.
- *
- * Note that this is *not* the key used for folding locators into connections.
- */
-function transportKey({ transport, serverName }: TransportLocator): string {
-  return JSON.stringify([
-    "url" in transport ? transport.url : null,
-    "livekit_service_url" in transport ? transport.livekit_service_url : null,
-    serverName,
-  ]);
 }
 
 export interface TransportRegistry {
