@@ -27,7 +27,11 @@ import {
 import { type BackendConnection, type RTCMember } from "../../api";
 import { defaultSessionTimings } from "../../config";
 import { E2eeType } from "../../encryption";
-import { MatrixRTCError, NoMatrix2AuthorizationService } from "../../errors";
+import {
+  DuplicateIdentityError,
+  MatrixRTCError,
+  NoMatrix2AuthorizationService,
+} from "../../errors";
 import { constant } from "../../reactive/Behavior";
 import { ObservableScope } from "../../reactive/ObservableScope";
 import {
@@ -826,6 +830,30 @@ describe("createLivekitBackend", () => {
       expect(b.local.mediaConnection$.value?.state).toBe(
         MediaConnectionState.Connected,
       );
+    });
+
+    it("reports an eviction on the connection we publish on as ours, and on another one as its members'", async () => {
+      const b = await prepared();
+      const { connection$ } = b.mediaFor(
+        testScope(),
+        bob(otherTransport, [legacyId]),
+      );
+      await flushPromises();
+
+      const theirs = new DuplicateIdentityError();
+      connectionFor(otherTransport)!.state$.next({
+        state: "error",
+        error: theirs,
+      });
+      // The call goes on: only an error on our own connection fails it
+      expect(connection$.value?.state).toBe(theirs);
+      expect(b.local.mediaConnection$.value?.state).toBe(
+        MediaConnectionState.Connected,
+      );
+
+      const ours = new DuplicateIdentityError();
+      connections[0].state$.next({ state: "error", error: ours });
+      expect(b.local.mediaConnection$.value?.state).toBe(ours);
     });
 
     it("hands back the connection that carries the member, the very entry of connections$", async () => {

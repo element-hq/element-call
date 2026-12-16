@@ -14,6 +14,7 @@ import {
   ConnectionError,
   ConnectionErrorReason,
   type ConnectionState as LivekitConnectionState,
+  DisconnectReason,
   getBrowser,
   type Participant,
   type RemoteParticipant,
@@ -37,6 +38,7 @@ import {
 } from "rxjs";
 
 import {
+  DuplicateIdentityError,
   MatrixRTCError,
   InsufficientCapacityError,
   LivekitConnectionError,
@@ -145,11 +147,51 @@ export class Connection {
     );
     this.logRemoteTrackEvents();
     this.startReceivePolicyObserver();
+    this.failOnEviction();
 
     scope.onEnd(() => {
       this.logger.info(`Connection scope ended, stopping connection`);
       void this.stop();
     });
+  }
+
+  /**
+   * Turns the SFU closing this connection because another one joined under
+   * its identity into an error. Nothing reconnects from it: connecting again
+   * would close the other connection in turn.
+   */
+  private failOnEviction(): void {
+    fromEvent(
+      this.livekitRoom,
+      RoomEvent.Disconnected,
+      (reason?: DisconnectReason) => reason,
+    )
+      .pipe(this.scope.bind())
+      .subscribe((reason) => {
+        // Leaving also makes the SFU close us, sometimes for this reason
+        if (this.stopped || reason !== DisconnectReason.DUPLICATE_IDENTITY)
+          return;
+        this.logger.warn(
+          "The SFU closed this connection: another one joined under its identity",
+        );
+        this.setState({ state: "error", error: new DuplicateIdentityError() });
+      });
+  }
+
+  /**
+   * Fails the connection without it ever connecting. For a room the SFU has
+   * closed an earlier connection to, see {@link failOnEviction}.
+   */
+  public fail(error: MatrixRTCError): void {
+    this.setState({ state: "error", error });
+  }
+
+  private setState(state: ConnectionState): void {
+    // The room goes on reporting its own state after a failure; the first
+    // error stays until the connection is stopped
+    if (this._state$.value.state === "error" && state.state !== "stopped")
+      return;
+    this._state$.next(state);
   }
 
   /**
@@ -323,7 +365,7 @@ export class Connection {
       connectionStateObserver(this.livekitRoom)
         .pipe(this.scope.bind())
         .subscribe((livekitState) =>
-          this._state$.next({ state: "started", livekitState }),
+          this.setState({ state: "started", livekitState }),
         );
 
       try {
@@ -374,7 +416,7 @@ export class Connection {
         return;
       }
       this.logger.debug(`Failed to connect to LiveKit room: ${error}`);
-      this._state$.next({
+      this.setState({
         state: "error",
         error:
           error instanceof MatrixRTCError
@@ -423,7 +465,7 @@ export class Connection {
     // disconnect sees the flag and does not report the abort as an error.
     this.stopped = true;
     await this.livekitRoom.disconnect();
-    this._state$.next({ state: "stopped" });
+    this.setState({ state: "stopped" });
     this.logger.debug("stop: DONE disconnecting from lk room");
   }
 }

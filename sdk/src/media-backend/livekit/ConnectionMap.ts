@@ -10,6 +10,7 @@ import { type RemoteParticipant } from "livekit-client";
 import { type Logger } from "matrix-js-sdk/lib/logger";
 import { combineLatest, of, switchMap } from "rxjs";
 
+import { DuplicateIdentityError } from "../../errors";
 import { type Behavior } from "../../reactive/Behavior";
 import { generateItemsWithEpoch } from "../../reactive/observable";
 import { Epoch, type ObservableScope } from "../../reactive/ObservableScope";
@@ -112,13 +113,17 @@ export function createConnectionMap$({
   logger: parentLogger,
 }: Props): Behavior<Epoch<ConnectionMap>> {
   const logger = parentLogger.getChild("[ConnectionMap]");
+  // The rooms the SFU closed a connection of ours to for a duplicate
+  // identity. They stay closed for as long as the map lives: joining again
+  // would close whoever took our place in turn
+  const evicted = new Set<SfuRoomKey>();
 
   const connections$ = scope.behavior(
     resolvedTransports$.pipe(
       generateItemsWithEpoch(
         "ConnectionMap connections$",
         roomsToConnect,
-        (scope, config$) => {
+        (scope, config$, key) => {
           // Read once: the transport the token was fetched for leaving must
           // not move the connection to another transport's token
           const connection = connectionFactory.createConnection(
@@ -126,6 +131,17 @@ export function createConnectionMap$({
             config$.value,
             logger,
           );
+          if (evicted.has(key)) {
+            connection.fail(new DuplicateIdentityError());
+            return connection;
+          }
+          connection.state$.pipe(scope.bind()).subscribe((state) => {
+            if (
+              state.state === "error" &&
+              state.error instanceof DuplicateIdentityError
+            )
+              evicted.add(key);
+          });
           // The state carries the progress, errors included
           connection.start().catch(() => {});
           return connection;

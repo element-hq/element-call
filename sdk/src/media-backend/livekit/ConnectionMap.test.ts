@@ -11,13 +11,13 @@ import { logger } from "matrix-js-sdk/lib/logger";
 import { BehaviorSubject } from "rxjs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { MatrixRTCError } from "../../errors";
+import { DuplicateIdentityError, MatrixRTCError } from "../../errors";
 import { type Behavior } from "../../reactive/Behavior";
 import { Epoch, type ObservableScope } from "../../reactive/ObservableScope";
 import { testScope } from "../../utils/test";
 import { type SFUConfig, type TransportLocator } from "./auth";
 import { sfuRoomKey } from "./auth/types";
-import { type Connection } from "./Connection";
+import { type Connection, type ConnectionState } from "./Connection";
 import { type ConnectionFactory } from "./ConnectionFactory";
 import { ConnectionMap, createConnectionMap$ } from "./ConnectionMap";
 import {
@@ -73,8 +73,10 @@ interface Created {
   connection: Connection;
   config: SFUConfig;
   participants$: BehaviorSubject<RemoteParticipant[]>;
+  state$: BehaviorSubject<ConnectionState>;
   start: ReturnType<typeof vi.fn>;
   stop: ReturnType<typeof vi.fn>;
+  fail: ReturnType<typeof vi.fn>;
 }
 
 /** Every connection the factory was asked for, the stopped ones included. */
@@ -84,15 +86,29 @@ const factory: ConnectionFactory = {
     const participants$ = new BehaviorSubject<RemoteParticipant[]>([]);
     const start = vi.fn(async () => Promise.resolve());
     const stop = vi.fn(async () => Promise.resolve());
+    const fail = vi.fn();
+    const state$ = new BehaviorSubject<ConnectionState>({
+      state: "initialized",
+    });
     const connection = {
       ...connectionTo(config),
       remoteParticipants$: participants$,
+      state$,
       start,
       stop,
+      fail,
     } as unknown as Connection;
     // A real connection stops with its scope
     scope.onEnd(() => void stop());
-    created.push({ connection, config, participants$, start, stop });
+    created.push({
+      connection,
+      config,
+      participants$,
+      state$,
+      start,
+      stop,
+      fail,
+    });
     return connection;
   },
 };
@@ -246,6 +262,58 @@ describe("createConnectionMap$", () => {
     expect(
       map$.value.value.getParticipantsForTransport(SAME_SFU_ELSEWHERE),
     ).toEqual([]);
+  });
+});
+
+describe("a room the SFU evicted us from", () => {
+  const withOther = (): ResolvedTransportMap =>
+    transports([OTHER_SFU, resolved(otherConfig)]);
+
+  it("is not joined again for as long as the map lives, whoever leads to it later", () => {
+    const { map$, resolvedTransports$ } = create(withOther());
+    created[1].state$.next({
+      state: "error",
+      error: new DuplicateIdentityError(),
+    });
+
+    // Everyone on it leaves, and someone comes back
+    resolvedTransports$.next(new Epoch(transports(), 1));
+    resolvedTransports$.next(new Epoch(withOther(), 2));
+
+    expect(created).toHaveLength(3);
+    expect(created[2].fail).toHaveBeenCalledExactlyOnceWith(
+      expect.any(DuplicateIdentityError),
+    );
+    expect(created[2].start).not.toHaveBeenCalled();
+    // The transport still reads off that connection, so its members show its error
+    expect(map$.value.value.getConnectionForTransport(OTHER_SFU)).toBe(
+      created[2].connection,
+    );
+  });
+
+  it("is joined again after any other failure", () => {
+    const { resolvedTransports$ } = create(withOther());
+    created[1].state$.next({
+      state: "error",
+      error: new MatrixRTCError("no capacity"),
+    });
+
+    resolvedTransports$.next(new Epoch(transports(), 1));
+    resolvedTransports$.next(new Epoch(withOther(), 2));
+
+    expect(created[2].fail).not.toHaveBeenCalled();
+    expect(created[2].start).toHaveBeenCalledOnce();
+  });
+
+  it("leaves the other rooms alone", () => {
+    create(withOther());
+    created[1].state$.next({
+      state: "error",
+      error: new DuplicateIdentityError(),
+    });
+
+    expect(created[0].fail).not.toHaveBeenCalled();
+    expect(created[0].stop).not.toHaveBeenCalled();
   });
 });
 
