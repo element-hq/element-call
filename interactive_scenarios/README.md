@@ -11,6 +11,9 @@ pnpm scenarios          # http://localhost:3004, hot reloading
 pnpm scenarios:start    # build, then serve the build
 ```
 
+Every pull request from a branch of this repository also gets them as a preview,
+at `https://pr<N>-interactive-scenarios--element-call.netlify.app`.
+
 Pick a call view and a scenario. Press <kbd>Ctrl</kbd> + <kbd>D</kbd> for the
 devtools: the scenario's custom actions, a timeline of everything that
 happened on the backend, its current state, and manual controls for all of it.

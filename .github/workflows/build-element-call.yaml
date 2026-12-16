@@ -7,7 +7,7 @@ on:
         type: string
       package:
         type: string # This would ideally be a `choice` type, but that isn't supported yet
-        description: The package type to be built. Must be one of 'full', 'embedded', 'widget-rtc-sdk' or 'component'
+        description: The package type to be built. Must be one of 'full', 'embedded', 'widget-rtc-sdk', 'interactive-scenarios' or 'component'
         required: true
       build_mode:
         type: string # This would ideally be a `choice` type, but that isn't supported yet
@@ -82,7 +82,8 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: build-output-${{ inputs.package }}
-          path: ${{ inputs.package == 'component' && 'component-pack' || 'dist' }}
+          # The scenarios build beside their own index.html, not in the app's dist
+          path: ${{ inputs.package == 'component' && 'component-pack' || inputs.package == 'interactive-scenarios' && 'interactive_scenarios/dist' || 'dist' }}
           if-no-files-found: error
           # We'll only use this in a triggered job, then we're done with it
           retention-days: 1
