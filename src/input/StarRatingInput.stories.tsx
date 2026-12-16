@@ -19,7 +19,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Default: Story = {
   args: {
-    starCount: 5,
+    value: 4,
     onChange: fn(),
   },
 };

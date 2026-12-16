@@ -12,7 +12,7 @@ import {
   MediaConnectionState,
 } from "@element-hq/matrixrtc-sdk";
 import type * as MatrixRTCSdk from "@element-hq/matrixrtc-sdk";
-import { render, waitFor, screen } from "@testing-library/react";
+import { fireEvent, render, waitFor, screen } from "@testing-library/react";
 import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { TooltipProvider } from "@vector-im/compound-web";
 import type { MatrixClient } from "matrix-js-sdk";
@@ -31,6 +31,7 @@ import {
 import { outOfCallDeveloperSettingsTabViewModel } from "./DeveloperSettingsTabViewModel";
 import {
   customTransport as customTransportSetting,
+  duplicateTiles as duplicateTilesSetting,
   enableExtendedLivekitLogs as enableExtendedLivekitLogsSetting,
   matrixRTCMode as matrixRTCModeSetting,
 } from "./settings";
@@ -324,6 +325,35 @@ describe("DeveloperSettingsTab", () => {
         screen.getByText("invalid transport (did not update)"),
       ).toBeInTheDocument();
       expect(customTransportSetting.getValue()).toBe(null);
+    });
+  });
+
+  describe("duplicate tiles", () => {
+    afterEach(() => {
+      duplicateTilesSetting.setValue(0);
+    });
+
+    it("sets the number of tile copies, ignoring negative numbers", async () => {
+      const user = userEvent.setup();
+      render(
+        <TooltipProvider>
+          <DeveloperSettingsTab
+            client={createMockMatrixClient()}
+            env={{} as unknown as ImportMetaEnv}
+            vm={outOfCallDeveloperSettingsTabViewModel}
+          />
+        </TooltipProvider>,
+      );
+      const input = screen.getByRole("spinbutton", {
+        name: "Number of additional tile copies per participant",
+      });
+
+      await user.clear(input);
+      await user.type(input, "3");
+      expect(duplicateTilesSetting.getValue()).toBe(3);
+
+      fireEvent.change(input, { target: { value: "-1" } });
+      expect(duplicateTilesSetting.getValue()).toBe(3);
     });
   });
 

@@ -14,11 +14,13 @@ Please see LICENSE in the repository root for full details.
 }
 
 .fieldRow {
-  margin-bottom: 24px;
+  display: flex;
+  flex-direction: row;
+  gap: var(--cpd-space-6x);
 }
 
-.fieldRow:last-child {
-  margin-bottom: 0;
+.field {
+  flex-grow: 1;
 }
 
 .button {
