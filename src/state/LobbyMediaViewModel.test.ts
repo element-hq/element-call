@@ -17,7 +17,12 @@ import { BehaviorSubject, of } from "rxjs";
 import { describe, expect, it, vi } from "vitest";
 
 import { nullHostBridge } from "../HostBridge";
-import { flushPromises, mockMediaDevices, testScope } from "../utils/test";
+import {
+  flushPromises,
+  mockDevicePermission,
+  mockMediaDevices,
+  testScope,
+} from "../utils/test";
 import { type BackgroundEffectsState } from "./BackgroundEffects";
 import { createLobbyMediaViewModel } from "./LobbyMediaViewModel";
 import { type MediaDevices } from "./MediaDevices";
@@ -81,6 +86,32 @@ describe("LobbyMediaViewModel", () => {
     expect(muteStates.audio.enabled$.value).toBe(false);
     expect(muteStates.video.enabled$.value).toBe(false);
   });
+
+  it("leaves a denied camera out, so the microphone still opens", async () => {
+    const { media, muteStates } = setup(undefined, { cameraDenied: true });
+    await flushPromises();
+
+    expect(media.capture).toHaveBeenCalledExactlyOnceWith([
+      expect.objectContaining({ source: "microphone" }),
+    ]);
+    expect(muteStates.audio.enabled$.value).toBe(true);
+    expect(muteStates.video.enabled$.value).toBe(false);
+  });
+
+  it("tells each device's permission whether it opened", async () => {
+    const opened = setup();
+    await flushPromises();
+    const { microphone, camera } = opened.mediaDevices.permissions;
+    expect(microphone.reportOpened).toHaveBeenCalled();
+    expect(camera.reportOpened).toHaveBeenCalled();
+
+    const refusal = new DOMException("Permission denied", "NotAllowedError");
+    const refused = setup(async () => Promise.reject(refusal));
+    await flushPromises();
+    const permissions = refused.mediaDevices.permissions;
+    expect(permissions.microphone.reportFailed).toHaveBeenCalledWith(refusal);
+    expect(permissions.camera.reportFailed).toHaveBeenCalledWith(refusal);
+  });
 });
 
 const processor = { name: "blur" } as VideoProcessor;
@@ -91,6 +122,7 @@ function setup(
   ) => Promise<(LocalAudioMediaTrack | LocalVideoMediaTrack)[]> = async (
     requests,
   ) => Promise.resolve(requests.map(fakeTrack)),
+  { cameraDenied = false }: { cameraDenied?: boolean } = {},
 ): {
   media: LocalMedia;
   vm: ReturnType<typeof createLobbyMediaViewModel>;
@@ -123,6 +155,10 @@ function setup(
   const mediaDevices = mockMediaDevices({
     audioInput: device("mic"),
     videoInput: device("cam"),
+    permissions: {
+      microphone: mockDevicePermission(),
+      camera: { ...mockDevicePermission(), denied$: constant(cameraDenied) },
+    },
   } as Partial<MediaDevices>);
   const muteStates = new MuteStates(
     scope,

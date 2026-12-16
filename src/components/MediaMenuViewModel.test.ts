@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { backgroundEffect as backgroundEffectSetting } from "../settings/settings";
 import { type BackgroundEffectsState } from "../state/BackgroundEffects";
 import { type Behavior, constant } from "../state/Behavior";
-import type { DeviceLabel } from "../state/MediaDevices";
+import type { DeviceLabel, MediaDevices } from "../state/MediaDevices";
 import { shippedBackgrounds } from "../tracks/backgroundEffectCatalog";
 import type * as BackgroundImages from "../tracks/backgroundImages";
 import {
@@ -24,9 +24,11 @@ import {
 import {
   flushPromises,
   testScope,
+  mockDevicePermission,
   mockMuteStates,
   mockMediaDevices,
   mockVideoTrack,
+  withTestScheduler,
 } from "../utils/test";
 import {
   createAudioMenuViewModel,
@@ -83,6 +85,30 @@ const devices = mockMediaDevices({
   },
 });
 
+const yesNo = { y: true, n: false };
+const reasons = {
+  u: undefined,
+  d: "permissionDenied",
+  l: "lowBandwidthMode",
+} as const;
+
+/** The devices, with the app denied each device while its marbles say so. */
+function withDenied({
+  microphone$ = constant(false),
+  camera$ = constant(false),
+}: {
+  microphone$?: Behavior<boolean>;
+  camera$?: Behavior<boolean>;
+}): MediaDevices {
+  return mockMediaDevices({
+    ...devices,
+    permissions: {
+      microphone: { ...mockDevicePermission(), denied$: microphone$ },
+      camera: { ...mockDevicePermission(), denied$: camera$ },
+    },
+  });
+}
+
 function audioMenu(disableSwitcher = false): MediaMenuViewModel {
   return createAudioMenuViewModel(
     testScope(),
@@ -129,6 +155,19 @@ describe("createAudioMenuViewModel", () => {
     expect(audioMenu().outputOptions$.value).toEqual([]);
   });
 
+  it("is unavailable while the app may not use the microphone", () => {
+    withTestScheduler(({ behavior, expectObservable, scope }) => {
+      const menu = createAudioMenuViewModel(
+        scope,
+        mockMuteStates(),
+        withDenied({ microphone$: behavior("nyn", yesNo) }),
+        constant(false),
+      );
+      expectObservable(menu.unavailableReason$).toBe("udu", reasons);
+      expectObservable(menu.openPermissionSettings$).toBe("u", reasons);
+    });
+  });
+
   it.each([true, false])(
     "offers to pick an output only where the platform can route to it (%s)",
     (canRoute) => {
@@ -142,6 +181,21 @@ describe("createCameraMenuViewModel", () => {
   afterEach(() => {
     backgroundEffectSetting.setValue("none");
     added$.next([]);
+  });
+
+  it("says the app may not use the camera, ahead of low bandwidth mode", () => {
+    withTestScheduler(({ behavior, expectObservable, scope }) => {
+      const menu = createCameraMenuViewModel(
+        scope,
+        mockMuteStates(),
+        withDenied({ camera$: behavior("nyyn", yesNo) }),
+        constant(false),
+        constant({ supported: true, processor: undefined }),
+        constant(null),
+        behavior("nnyy", yesNo),
+      );
+      expectObservable(menu.unavailableReason$).toBe("ud-l", reasons);
+    });
   });
 
   it("offers effects where they run, saying where they run slowly", () => {

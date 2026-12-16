@@ -15,6 +15,7 @@ import {
 import { type Logger } from "matrix-js-sdk/lib/logger";
 import { combineLatest } from "rxjs";
 
+import { type DevicePermission } from "./DevicePermissions";
 import { type MediaDevice } from "./MediaDevices";
 import { type Handler } from "./MuteStates";
 
@@ -29,6 +30,8 @@ export interface TrackSupply {
  * The mute switch drives the track, which reports back what the device
  * allowed, so a denied permission flips the switch back. A source is muted
  * and unmuted while its track exists and published when it does not.
+ *
+ * @param permission - Told whether each publish opened the device.
  */
 export function followMuteState(
   scope: ObservableScope,
@@ -39,6 +42,7 @@ export function followMuteState(
   },
   track$: Behavior<LocalMediaTrack | undefined>,
   supply: TrackSupply,
+  permission: Pick<DevicePermission, "reportOpened" | "reportFailed">,
   source: "microphone" | "camera",
   logger: Logger,
 ): void {
@@ -56,9 +60,11 @@ export function followMuteState(
     if (!enabled) return false;
     try {
       await supply.publish();
+      permission.reportOpened();
       return true;
     } catch (e) {
       logger.error(`Failed to publish the ${source}`, e);
+      permission.reportFailed(e);
       desired = false;
       return false;
     }
