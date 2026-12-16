@@ -16,14 +16,17 @@ import type { DefaultNamespace, ParseKeys, TFunction, TOptions } from "i18next";
 // Abstract to force consumers to use the function below rather than calling the
 // constructor directly
 export abstract class TranslatedError extends Error {
+  /**
+   * The error message in the user's preferred language.
+   */
+  public readonly translatedMessage: string;
+
   public constructor(
-    message: string,
-    /**
-     * The error message in the user's preferred language.
-     */
-    public readonly translatedMessage: string,
+    messageKey: ParseKeys<DefaultNamespace, TOptions>,
+    translationFn: TFunction<DefaultNamespace>,
   ) {
-    super(message);
+    super(translationFn(messageKey, { lng: "en" }));
+    this.translatedMessage = translationFn(messageKey);
   }
 }
 
@@ -31,20 +34,7 @@ class TranslatedErrorImpl extends TranslatedError {}
 
 // i18next-parser can't detect calls to a constructor, so we expose a bare
 // function instead
-/**
- * Construct a new {@link TranslatedError}.
- */
 export const translatedError = (
   messageKey: ParseKeys<DefaultNamespace, TOptions>,
   t: TFunction<"app", undefined>,
-): TranslatedError =>
-  new TranslatedErrorImpl(t(messageKey, { lng: "en" }), t(messageKey));
-
-/**
- * Construct a new {@link TranslatedError} by directly specifying the message
- * rather than a translation key. Should only be used in tests.
- */
-export const mockTranslatedError = (
-  message: string,
-  translatedMessage: string,
-): TranslatedError => new TranslatedErrorImpl(message, translatedMessage);
+): TranslatedError => new TranslatedErrorImpl(messageKey, t);

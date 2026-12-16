@@ -7,9 +7,10 @@ Please see LICENSE in the repository root for full details.
 
 import { render, screen } from "@testing-library/react";
 import { Form } from "@vector-im/compound-web";
+import type { TFunction, TOptions } from "i18next";
 import { expect, test } from "vitest";
 
-import { mockTranslatedError } from "../TranslatedError";
+import { translatedError } from "../TranslatedError";
 import { ErrorMessage } from "./ErrorMessage";
 
 test("ErrorMessage shows an Error", () => {
@@ -24,12 +25,14 @@ test("ErrorMessage shows an Error", () => {
 });
 
 test("ErrorMessage shows a TranslatedError", () => {
+  const t = ((_key: string, options?: TOptions) =>
+    options?.lng === "en"
+      ? "Image is too large"
+      : "Duı sao fúaq ꝡo") as TFunction<"app", undefined>;
   render(
     <Form.Root onSubmit={(e) => e.preventDefault()}>
       <Form.Field name="error">
-        <ErrorMessage
-          error={mockTranslatedError("Image is too large", "Duı sao fúaq ꝡo")}
-        />
+        <ErrorMessage error={translatedError("recaptcha_dismissed", t)} />
       </Form.Field>
     </Form.Root>,
   );
