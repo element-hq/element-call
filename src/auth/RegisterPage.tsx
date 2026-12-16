@@ -230,7 +230,9 @@ export const RegisterPage: FC = () => {
             <Trans i18nKey="register_auth_links">
               <p>Already have an account?</p>
               <p>
-                <Link to="/login">Log in</Link>
+                <Link to="/login" state={location.state}>
+                  Log in
+                </Link>
                 {" Or "}
                 <Link to="/">Access as a guest</Link>
               </p>

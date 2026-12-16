@@ -87,6 +87,16 @@ describe("RegisterPage", () => {
     expect(await screen.findByText("/standup")).toBeVisible();
   });
 
+  it("keeps where the user came from when they go to log in instead", async () => {
+    const user = userEvent.setup();
+    renderPage({ from: "/standup" });
+
+    await user.click(screen.getByRole("link", { name: "Log in" }));
+
+    expect(screen.getByText("/login")).toBeVisible();
+    expect(screen.getByText("returns to /standup")).toBeVisible();
+  });
+
   it("registers nobody and says why when the passwords differ", async () => {
     const user = userEvent.setup();
     renderPage();
@@ -144,4 +154,12 @@ function renderPage(state?: { from: string }): void {
   );
 }
 
-const CurrentPath: FC = () => <output>{useLocation().pathname}</output>;
+const CurrentPath: FC = () => {
+  const { pathname, state } = useLocation();
+  return (
+    <>
+      <output>{pathname}</output>
+      {state?.from && <output>returns to {state.from}</output>}
+    </>
+  );
+};

@@ -111,7 +111,9 @@ export const LoginPage: FC = () => {
             <p>{t("login_auth_links_prompt")}</p>
             <p>
               <Trans i18nKey="login_auth_links">
-                <Link to="/register">Create an account</Link>
+                <Link to="/register" state={location.state}>
+                  Create an account
+                </Link>
                 {" Or "}
                 <Link to="/">Access as a guest</Link>
               </Trans>

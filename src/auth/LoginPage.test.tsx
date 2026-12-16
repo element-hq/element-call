@@ -74,6 +74,16 @@ describe("LoginPage", () => {
     expect(await screen.findByText("/standup")).toBeVisible();
   });
 
+  it("keeps where the user came from when they go to register instead", async () => {
+    const user = userEvent.setup();
+    renderPage({ from: "/standup" });
+
+    await user.click(screen.getByRole("link", { name: "Create an account" }));
+
+    expect(screen.getByText("/register")).toBeVisible();
+    expect(screen.getByText("returns to /standup")).toBeVisible();
+  });
+
   it("shows why logging in failed and lets the user retry", async () => {
     login.mockRejectedValue(new Error("Invalid username or password"));
     const user = userEvent.setup();
@@ -117,4 +127,12 @@ function renderPage(state?: { from: string }): void {
   );
 }
 
-const CurrentPath: FC = () => <output>{useLocation().pathname}</output>;
+const CurrentPath: FC = () => {
+  const { pathname, state } = useLocation();
+  return (
+    <>
+      <output>{pathname}</output>
+      {state?.from && <output>returns to {state.from}</output>}
+    </>
+  );
+};
