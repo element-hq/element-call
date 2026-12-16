@@ -12,7 +12,7 @@ Please see LICENSE in the repository root for full details.
 }
 
 .starRating:has(:focus-visible) {
-  outline: 2px solid var(--cpd-color-border-focused);
+  outline: var(--cpd-border-width-2) solid var(--cpd-color-border-focused);
 }
 
 .inputContainer {
