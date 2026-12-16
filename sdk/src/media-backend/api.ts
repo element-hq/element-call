@@ -33,12 +33,12 @@ import { type Behavior } from "../reactive/Behavior";
 import { type ObservableScope } from "../reactive/ObservableScope";
 
 export enum MediaConnectionState {
-  /** The backend holds no connection for the transport. */
+  /** The backend has not taken up the transport. */
   Uninitialized = "uninitialized",
-  /** The connection exists and has not attempted anything yet. */
-  Initialized = "initialized",
-  /** Fetching whatever the connection needs first; the SFU token for LiveKit. */
+  /** Fetching what the transport needs to connect; the SFU token for LiveKit. */
   Preparing = "preparing",
+  /** What it needs is in hand, and its connection has not attempted anything yet. */
+  Initialized = "initialized",
   Connecting = "connecting",
   Connected = "connected",
   Reconnecting = "reconnecting",
@@ -142,13 +142,17 @@ export interface MediaBackend {
   ): {
     media: MemberMedia;
     /**
-     * The connection that carries the member, the same entry as in
-     * `connections$`; undefined while the backend holds none for its transport.
+     * The member's transport and the connection it leads to, the same entry
+     * as in `connections$`; undefined while the backend has not taken up the
+     * transport.
      */
     connection$: Behavior<BackendConnection | undefined>;
   };
 
-  /** Every connection the backend holds, whatever its state. */
+  /**
+   * One entry per transport in use, whatever its state. Transports that lead
+   * to the same connection are an entry each.
+   */
   readonly connections$: Behavior<BackendConnection[]>;
 
   /**

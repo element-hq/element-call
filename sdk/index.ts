@@ -38,6 +38,7 @@ export {
   type SessionTimings,
 } from "./src/config";
 export {
+  DuplicateIdentityError,
   ErrorCategory,
   ErrorCode,
   FailToGetOpenIdToken,

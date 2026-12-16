@@ -215,7 +215,10 @@ export interface RTCParticipation {
    */
   keyRotationSuppressed$: Behavior<boolean>;
 
-  /** Every media connection the participation holds, whatever its state. */
+  /**
+   * One entry per transport in use, whatever its state. Transports that share
+   * a connection are an entry each.
+   */
   mediaConnections$: Behavior<BackendConnection[]>;
 
   /**
@@ -261,8 +264,10 @@ export interface DataMessage {
 // Transports
 
 /**
- * The media connection to one transport: how a host reads whether media
- * flows, which `ParticipationState` does not say.
+ * One transport in use and the media connection it leads to: how a host reads
+ * whether media flows, which `ParticipationState` does not say. Transports
+ * that lead to the same place share a connection, and then report its state
+ * alike.
  */
 export interface BackendConnection {
   /** The transport as it appears in memberships. */
@@ -273,12 +278,14 @@ export interface BackendConnection {
    * `transport` and differ only in this.
    */
   serverName: string;
-  /** `Uninitialized` while the backend holds no connection for the transport. */
+  /**
+   * `Uninitialized` while the backend has not taken up the transport, then
+   * the fetch of what it needs to connect, then the connection's own state.
+   */
   state: MediaConnectionState | Error;
   /**
-   * What the backend fetched to connect; undefined until it has, and again
-   * after the connection stops. One object per fetch, so that a change of
-   * state does not read as a change of this.
+   * What the backend fetched to connect; undefined until it has. One object
+   * per fetch, so that a change of state does not read as a change of this.
    */
   resolved: ResolvedTransport | undefined;
 }
@@ -331,8 +338,8 @@ export interface RTCMember {
    * The media connection to the transport this member is on; undefined when
    * the membership names none. On a slot's member it only names the
    * transport: `Uninitialized`, nothing resolved. A participation's local and
-   * remote members carry the connection itself once the backend holds one,
-   * the same object as its entry in `mediaConnections$`.
+   * remote members carry the backend's entry for the transport once it has
+   * taken it up, the same object as in `mediaConnections$`.
    */
   mediaConnection$: Behavior<BackendConnection | undefined>;
   /** What the member's application says about itself, e.g. `intent`. */

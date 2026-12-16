@@ -40,11 +40,11 @@ therefore `Element Call → sdk`, never the reverse.
 │  │   crate behind a bridge   │   Transport ───▶│ auth: MSC4195 CS API or   │ │
 │  │ memberships from room     │ delegateDelayed │   JWT service, by shape   │ │
 │  │   state and sticky events │   Leave ───────▶│   and role; delegation    │ │
-│  │ own membership, delayed   │                 │ ConnectionMap: one        │ │
-│  │   leave, retries          │ mediaKeys$ ────▶│   LiveKit room per        │ │
-│  │ discovery of the local    │ mediaFor$ ─────▶│   transport locator,      │ │
-│  │   transport (homeserver)  │ ◀─ tracks$,     │   local published,        │ │
-│  │ membership state machine  │ encryptionError$│   remote subscribed       │ │
+│  │ own membership, delayed   │                 │ ResolvedTransports: a     │ │
+│  │   leave, retries          │ mediaKeys$ ────▶│   token per transport     │ │
+│  │ discovery of the local    │ mediaFor$ ─────▶│ ConnectionMap: one        │ │
+│  │   transport (homeserver)  │ ◀─ tracks$,     │   connection per LiveKit  │ │
+│  │ membership state machine  │ encryptionError$│   room the tokens name    │ │
 │  │   (LocalMembership)       │ local.publish,  │ Publisher: local tracks,  │ │
 │  │ member → its connection   │   setPublishing▶│   upstream paused until   │ │
 │  │   (BackendConnection)     │ ◀─ connections$ │   joined                  │ │
@@ -330,7 +330,7 @@ export interface MatrixRTCClient {
    */
   keyRotationSuppressed$: Behavior<boolean>;
 
-  /** Every media connection the participation holds, whatever its state. */
+  /** One entry per transport in use, whatever its state; transports sharing a connection are an entry each. */
   mediaConnections$: Behavior<BackendConnection[]>;
 
   /**
@@ -436,7 +436,7 @@ export interface RTCMember {
   /**
    * The media connection to the transport this member is on; undefined when
    * the membership names none. `Uninitialized` with nothing resolved until the
-   * backend holds a connection for the transport.
+   * backend takes up the transport.
    */
   mediaConnection$: Behavior<BackendConnection | undefined>;
   /**
@@ -488,12 +488,12 @@ export interface BackendConnection {
   transport: Transport;
   /** The homeserver that operates the transport; two connections may differ only in this. */
   serverName: string;
-  /** `Uninitialized` while the backend holds no connection for the transport. */
+  /** `Uninitialized` until the backend takes up the transport, then the token fetch, then the connection's own state. */
   state: MediaConnectionState | Error;
   /**
-   * What the backend fetched to connect. Undefined until it has, and again
-   * after the connection stops. The local transport resolves before the join,
-   * since the membership needs it; remote ones when their connection starts.
+   * What the backend fetched to connect. Undefined until it has. The local
+   * transport resolves before the join, since the membership needs it; remote
+   * ones after it, each before its connection exists.
    */
   resolved: ResolvedTransport | undefined;
 }
@@ -656,15 +656,20 @@ probed, before the join.
 The client-server API needs the name of the homeserver the transport belongs to:
 our own homeserver asks that server for the token, over federation where it is
 not ours. The backend derives it from the member's user id, and from our own for
-the local transport. A JWT service is reached directly, so members of several
-homeservers advertising the same one share a connection.
+the local transport. A JWT service is reached directly.
 
-Connections are keyed on the flow and what it authenticates against: the `url`
-plus the server name for the client-server API, the service URL for the JWT
-service. Transports with the same key would get us the same identity on the
-same SFU, so they share a connection. A connection map is built per local
-transport, so whether the API is usable is fixed for the life of a map and of
-every key in it; ruling the API out replaces the map.
+The backend is two layers. The first resolves every transport in use to a
+token: ours as a publisher, before the join and before anything else, then one
+subscriber token for each other transport, where a transport is the same as
+another only if it is the same on the same homeserver. Which SFU room a
+transport leads to is the token service's business, so it is only known from
+the token. The second layer holds one connection per LiveKit room, the SFU
+address plus the room the token names, whatever identity the token carries:
+two homeservers in front of one SFU issue tokens for the same room, and
+joining it twice under one identity would have the SFU close the first
+connection. Where several tokens lead to one room the connection is made with
+ours, the only one sure to let us publish. Whether the client-server API is
+usable is settled by our own token request and fixed from then on.
 
 ## Media: `tracks$` and `MediaTrack`
 

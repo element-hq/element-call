@@ -109,7 +109,7 @@ export function createLivekitLocalMedia({
     const publisher = new Publisher(
       connection.livekitRoom,
       desired,
-      logger.getChild(`[Publisher ${JSON.stringify(connection.transport)}]`),
+      logger.getChild(`[Publisher ${connection.config.url}]`),
       media,
     );
     publisher$.next(publisher);

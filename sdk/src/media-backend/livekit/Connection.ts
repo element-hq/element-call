@@ -14,6 +14,7 @@ import {
   ConnectionError,
   ConnectionErrorReason,
   type ConnectionState as LivekitConnectionState,
+  DisconnectReason,
   getBrowser,
   type Participant,
   type RemoteParticipant,
@@ -27,8 +28,6 @@ import {
   VideoQuality,
 } from "livekit-client";
 import { type Logger } from "matrix-js-sdk/lib/logger";
-import { type UnstableLivekitTransport } from "matrix-js-sdk/lib/matrixrtc";
-import { type CallMembershipIdentityParts } from "matrix-js-sdk/lib/matrixrtc/EncryptionManager";
 import {
   BehaviorSubject,
   distinctUntilChanged,
@@ -39,47 +38,22 @@ import {
 } from "rxjs";
 
 import {
+  DuplicateIdentityError,
   MatrixRTCError,
   InsufficientCapacityError,
   LivekitConnectionError,
-  NoMatrix2AuthorizationService,
   PeerConnectionTimeoutError,
   SFURoomCreationRestrictedError,
   UnknownRTCError,
 } from "../../errors";
 import { type Behavior } from "../../reactive/Behavior";
 import { type ObservableScope } from "../../reactive/ObservableScope";
-import {
-  type ClientGetTokenParts,
-  type ClientOpenIDParts,
-  type AuthFlow,
-  type ConnectionRole,
-  getSFUConfig,
-  type SFUConfig,
-} from "./auth";
+import { type SFUConfig, type SfuRoomKey } from "./auth";
+import { sfuRoomKey } from "./auth/types";
 
 export interface ConnectionOpts {
-  /** The identity parts to use on this connection */
-  ownMembershipIdentity: CallMembershipIdentityParts;
-  /** Whether we publish on this connection or only subscribe. */
-  role: ConnectionRole;
-  /** The media transport to connect to. */
-  transport: UnstableLivekitTransport;
-  /** The homeserver the transport belongs to. */
-  serverName: string;
-  /** The Matrix client, for the token exchange. */
-  client: ClientGetTokenParts & ClientOpenIDParts;
-  /** The flow to authenticate with. */
-  flow: AuthFlow;
-  /**
-   * Called when the client-server API flow finds the API missing while
-   * authenticating us as a publisher.
-   */
-  onCsApiMissing: () => void;
-  /** The Matrix room the session is in. */
-  roomId: string;
-  /** The MatrixRTC slot the session is in. */
-  slotId: string;
+  /** Where to connect and with which token. */
+  config: SFUConfig;
   /** The observable scope to use for this connection. */
   scope: ObservableScope;
   /**
@@ -98,15 +72,14 @@ export interface ConnectionOpts {
 export type ConnectionState =
   /** Created, nothing started yet. */
   | { state: "initialized" }
-  /** `start` was called; the SFU token is being fetched. */
-  | { state: "authenticating" }
-  /** The token is in hand; the LiveKit room's own state from here. */
-  | { state: "authenticated"; livekitState: LivekitConnectionState }
+  /** `start` was called; the LiveKit room's own state from here. */
+  | { state: "started"; livekitState: LivekitConnectionState }
   | { state: "error"; error: MatrixRTCError }
   | { state: "stopped" };
 
 /**
- * A connection to a Matrix RTC LiveKit backend.
+ * A connection to one LiveKit room, made with a token that is already in
+ * hand: it connects and reports, and never authenticates.
  *
  * Expose observables for participants and connection state.
  */
@@ -121,19 +94,11 @@ export class Connection {
    */
   public readonly state$: Behavior<ConnectionState> = this._state$;
 
-  /** Whether we publish on this connection or only subscribe. */
-  public readonly role: ConnectionRole;
+  /** The SFU, the token, and the room and identity the token carries. */
+  public readonly config: SFUConfig;
 
-  /**
-   * The media transport to connect to.
-   */
-  public readonly transport: UnstableLivekitTransport;
-
-  /** The homeserver the transport belongs to. */
-  public readonly serverName: string;
-
-  /** The flow that issues this connection's tokens. */
-  public readonly flow: AuthFlow;
+  /** The LiveKit room this connection is to; no two connections share one. */
+  public readonly key: SfuRoomKey;
 
   public readonly livekitRoom: LivekitRoom;
 
@@ -149,25 +114,13 @@ export class Connection {
   public readonly remoteParticipants$: Behavior<RemoteParticipant[]>;
 
   /**
-   * The alias of the LiveKit room.
-   */
-  public get livekitAlias(): string | undefined {
-    return this._livekitAlias;
-  }
-  private _livekitAlias?: string;
-
-  /**
    * Whether the connection has been stopped.
    * @see Connection.stop
    * */
   protected stopped = false;
+  private stopping?: Promise<void>;
 
-  private readonly client: ClientGetTokenParts & ClientOpenIDParts;
-  private readonly onCsApiMissing: () => void;
-  private readonly roomId: string;
-  private readonly slotId: string;
   private readonly logger: Logger;
-  private readonly ownMembershipIdentity: CallMembershipIdentityParts;
   private readonly receiveVideo$: Behavior<boolean>;
   /**
    * Creates a new connection to a matrix RTC LiveKit backend.
@@ -177,23 +130,16 @@ export class Connection {
    * @param logger - The logger to use.
    */
   public constructor(opts: ConnectionOpts, logger: Logger) {
-    this.ownMembershipIdentity = opts.ownMembershipIdentity;
-    this.roomId = opts.roomId;
-    this.slotId = opts.slotId;
+    const { config, scope } = opts;
     this.logger = logger.getChild(
-      `[Connection ${JSON.stringify(opts.transport)}]`,
+      `[Connection ${config.url} ${config.livekitAlias}]`,
     );
     this.logger.debug(`constructor called`);
-    const { role, transport, serverName, client, scope } = opts;
 
     this.scope = scope;
     this.livekitRoom = opts.livekitRoomFactory();
-    this.role = role;
-    this.transport = transport;
-    this.serverName = serverName;
-    this.client = client;
-    this.flow = opts.flow;
-    this.onCsApiMissing = opts.onCsApiMissing;
+    this.config = config;
+    this.key = sfuRoomKey(config);
     this.receiveVideo$ = opts.receiveVideo$;
 
     this.remoteParticipants$ = scope.behavior(
@@ -202,11 +148,51 @@ export class Connection {
     );
     this.logRemoteTrackEvents();
     this.startReceivePolicyObserver();
+    this.failOnEviction();
 
     scope.onEnd(() => {
       this.logger.info(`Connection scope ended, stopping connection`);
       void this.stop();
     });
+  }
+
+  /**
+   * Turns the SFU closing this connection because another one joined under
+   * its identity into an error. Nothing reconnects from it: connecting again
+   * would close the other connection in turn.
+   */
+  private failOnEviction(): void {
+    fromEvent(
+      this.livekitRoom,
+      RoomEvent.Disconnected,
+      (reason?: DisconnectReason) => reason,
+    )
+      .pipe(this.scope.bind())
+      .subscribe((reason) => {
+        // Leaving also makes the SFU close us, sometimes for this reason
+        if (this.stopped || reason !== DisconnectReason.DUPLICATE_IDENTITY)
+          return;
+        this.logger.warn(
+          "The SFU closed this connection: another one joined under its identity",
+        );
+        this.setState({ state: "error", error: new DuplicateIdentityError() });
+      });
+  }
+
+  /**
+   * Fails the connection without it ever connecting. For a room the SFU has
+   * closed an earlier connection to, see {@link failOnEviction}.
+   */
+  public fail(error: MatrixRTCError): void {
+    this.setState({ state: "error", error });
+  }
+
+  private setState(state: ConnectionState): void {
+    // The room goes on reporting its own state after a failure; the first
+    // error stays until the connection is stopped
+    if (this._state$.value.state === "error" && state.state !== "stopped")
+      return;
+    this._state$.next(state);
   }
 
   /**
@@ -364,12 +350,7 @@ export class Connection {
   }
 
   /**
-   * Starts the connection.
-   *
-   * This will:
-   * 1. Authenticate with the transport for our role, through the homeserver
-   *    or the JWT service.
-   * 2. Connect to the LiveKit room the token is for.
+   * Connects to the LiveKit room the token is for.
    *
    * The errors are also represented as a state in the `state$` observable.
    * It is safe to ignore those errors and handle them accordingly via the `state$` observable.
@@ -381,25 +362,11 @@ export class Connection {
     this.logger.debug("Starting Connection");
     this.stopped = false;
     try {
-      this._state$.next({ state: "authenticating" });
-      const { url, jwt, livekitAlias } = await this.getSFUConfig();
-      this.logger.debug(
-        "Starting Connection - jwt: ",
-        jwt,
-        "wss: ",
-        url,
-        "livekitAlias: ",
-        livekitAlias,
-      );
-      this._livekitAlias = livekitAlias;
-      // If we were stopped while fetching the config, don't proceed to connect
-      if (this.stopped) return;
-
-      // Setup observer once we are done with getSFUConfig
+      const { url, jwt } = this.config;
       connectionStateObserver(this.livekitRoom)
         .pipe(this.scope.bind())
         .subscribe((livekitState) =>
-          this._state$.next({ state: "authenticated", livekitState }),
+          this.setState({ state: "started", livekitState }),
         );
 
       try {
@@ -450,7 +417,7 @@ export class Connection {
         return;
       }
       this.logger.debug(`Failed to connect to LiveKit room: ${error}`);
-      this._state$.next({
+      this.setState({
         state: "error",
         error:
           error instanceof MatrixRTCError
@@ -486,49 +453,22 @@ export class Connection {
     return { autoSubscribe: this.receiveVideo$.value };
   }
 
-  protected async getSFUConfig(): Promise<SFUConfig> {
-    try {
-      return await getSFUConfig({
-        client: this.client,
-        membership: this.ownMembershipIdentity,
-        role: this.role,
-        flow: this.flow,
-        serverName: this.serverName,
-        roomId: this.roomId,
-        slotId: this.slotId,
-        logger: this.logger,
-      });
-    } catch (e) {
-      // If authenticating through the CS API failed and we are the publisher
-      // connection, trigger the callback before the error surfaces. If falling
-      // back to the OpenID flow is possible, the connection is stopped and
-      // replaced, so it never shows as failed.
-      //
-      // Subscriber connections are explicitly excluded here because the publishing
-      // connection may already have authenticated and delegated its delayed leave.
-      if (
-        e instanceof NoMatrix2AuthorizationService &&
-        this.role === "publisher"
-      )
-        this.onCsApiMissing();
-      throw e;
-    }
-  }
-
   /**
    * Stops the connection.
    *
-   * This will disconnect from the LiveKit room.
-   * If the connection is already stopped, this is a no-op.
+   * This will disconnect from the LiveKit room. Every call resolves once
+   * that one disconnect has finished.
    */
   public async stop(): Promise<void> {
-    this.logger.debug("stop: disconnecting from lk room");
-    if (this.stopped) return;
-    // Mark as stopped before disconnecting so that a connect() aborted by the
-    // disconnect sees the flag and does not report the abort as an error.
-    this.stopped = true;
-    await this.livekitRoom.disconnect();
-    this._state$.next({ state: "stopped" });
-    this.logger.debug("stop: DONE disconnecting from lk room");
+    this.stopping ??= (async (): Promise<void> => {
+      this.logger.debug("stop: disconnecting from lk room");
+      // Mark as stopped before disconnecting so that a connect() aborted by
+      // the disconnect sees the flag and does not report the abort as an error.
+      this.stopped = true;
+      await this.livekitRoom.disconnect();
+      this.setState({ state: "stopped" });
+      this.logger.debug("stop: DONE disconnecting from lk room");
+    })();
+    return this.stopping;
   }
 }

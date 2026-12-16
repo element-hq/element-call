@@ -14,6 +14,7 @@ import { afterEach, describe, expect, it, type Mocked, vi } from "vitest";
 
 import {
   type AuthFlow,
+  authenticateWithFallback,
   authenticateWithTransport,
   chooseAuthFlow,
   delegateDelayedLeave,
@@ -260,6 +261,23 @@ describe("authenticateWithTransport", () => {
       ).toEqual(expect.objectContaining({ jwt }));
       expect(client.getLivekitToken).toHaveBeenCalledTimes(1);
       expect(jwtServiceCalls()).toEqual([endpoint]);
+    },
+  );
+
+  it.each([
+    ["the client-server API", false, viaCsApi],
+    ["OpenID where the homeserver lacks the endpoint", true, viaOpenID],
+  ] as const)(
+    "reports %s as the flow that issued the token",
+    async (_name, apiMissing, flow) => {
+      mockJWTService();
+      if (apiMissing)
+        client.getLivekitToken.mockRejectedValueOnce(unsupportedError);
+      const authenticated = await authenticateWithFallback({
+        ...defaultParams,
+        transport: urlAndServiceUrlTransport,
+      });
+      expect(authenticated.flow).toEqual(flow);
     },
   );
 
