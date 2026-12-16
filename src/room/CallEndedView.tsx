@@ -52,7 +52,7 @@ export const CallEndedView: FC<Props> = ({
       PosthogAnalytics.instance.eventQualitySurvey.track(
         endedCallId,
         feedbackText,
-        starRating!,
+        starRating ?? 0,
       );
 
       setSubmitting(true);
