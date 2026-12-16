@@ -118,6 +118,7 @@ export class Connection {
    * @see Connection.stop
    * */
   protected stopped = false;
+  private stopping?: Promise<void>;
 
   private readonly logger: Logger;
   private readonly receiveVideo$: Behavior<boolean>;
@@ -455,17 +456,19 @@ export class Connection {
   /**
    * Stops the connection.
    *
-   * This will disconnect from the LiveKit room.
-   * If the connection is already stopped, this is a no-op.
+   * This will disconnect from the LiveKit room. Every call resolves once
+   * that one disconnect has finished.
    */
   public async stop(): Promise<void> {
-    this.logger.debug("stop: disconnecting from lk room");
-    if (this.stopped) return;
-    // Mark as stopped before disconnecting so that a connect() aborted by the
-    // disconnect sees the flag and does not report the abort as an error.
-    this.stopped = true;
-    await this.livekitRoom.disconnect();
-    this.setState({ state: "stopped" });
-    this.logger.debug("stop: DONE disconnecting from lk room");
+    this.stopping ??= (async (): Promise<void> => {
+      this.logger.debug("stop: disconnecting from lk room");
+      // Mark as stopped before disconnecting so that a connect() aborted by
+      // the disconnect sees the flag and does not report the abort as an error.
+      this.stopped = true;
+      await this.livekitRoom.disconnect();
+      this.setState({ state: "stopped" });
+      this.logger.debug("stop: DONE disconnecting from lk room");
+    })();
+    return this.stopping;
   }
 }

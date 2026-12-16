@@ -14,7 +14,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { DuplicateIdentityError, MatrixRTCError } from "../../errors";
 import { type Behavior } from "../../reactive/Behavior";
 import { Epoch, type ObservableScope } from "../../reactive/ObservableScope";
-import { testScope } from "../../utils/test";
+import { flushPromises, testScope } from "../../utils/test";
 import { type SFUConfig, type TransportLocator } from "./auth";
 import { sfuRoomKey } from "./auth/types";
 import { type Connection, type ConnectionState } from "./Connection";
@@ -82,7 +82,10 @@ interface Created {
 /** Every connection the factory was asked for, the stopped ones included. */
 let created: Created[];
 const factory: ConnectionFactory = {
-  createConnection: (scope: ObservableScope, config: SFUConfig): Connection => {
+  createConnection: (
+    _scope: ObservableScope,
+    config: SFUConfig,
+  ): Connection => {
     const participants$ = new BehaviorSubject<RemoteParticipant[]>([]);
     const start = vi.fn(async () => Promise.resolve());
     const stop = vi.fn(async () => Promise.resolve());
@@ -98,8 +101,6 @@ const factory: ConnectionFactory = {
       stop,
       fail,
     } as unknown as Connection;
-    // A real connection stops with its scope
-    scope.onEnd(() => void stop());
     created.push({
       connection,
       config,
@@ -265,6 +266,41 @@ describe("createConnectionMap$", () => {
   });
 });
 
+describe("a room that is left and led to again", () => {
+  const withOther = (): ResolvedTransportMap =>
+    transports([OTHER_SFU, resolved(otherConfig)]);
+
+  it("is joined again only once the connection it had has disconnected", async () => {
+    const { resolvedTransports$ } = create(withOther());
+    const disconnected = Promise.withResolvers<void>();
+    created[1].stop.mockReturnValue(disconnected.promise);
+
+    resolvedTransports$.next(new Epoch(transports(), 1));
+    resolvedTransports$.next(new Epoch(withOther(), 2));
+    await flushPromises();
+    // A join of the old connection may still be on its way to the SFU
+    expect(created[2].start).not.toHaveBeenCalled();
+
+    disconnected.resolve();
+    await flushPromises();
+    expect(created[2].start).toHaveBeenCalledOnce();
+  });
+
+  it("is not joined by a connection that was dropped while it waited", async () => {
+    const { resolvedTransports$ } = create(withOther());
+    const disconnected = Promise.withResolvers<void>();
+    created[1].stop.mockReturnValue(disconnected.promise);
+
+    resolvedTransports$.next(new Epoch(transports(), 1));
+    resolvedTransports$.next(new Epoch(withOther(), 2));
+    resolvedTransports$.next(new Epoch(transports(), 3));
+    disconnected.resolve();
+    await flushPromises();
+
+    expect(created[2].start).not.toHaveBeenCalled();
+  });
+});
+
 describe("a room the SFU evicted us from", () => {
   const withOther = (): ResolvedTransportMap =>
     transports([OTHER_SFU, resolved(otherConfig)]);
@@ -291,7 +327,7 @@ describe("a room the SFU evicted us from", () => {
     );
   });
 
-  it("is joined again after any other failure", () => {
+  it("is joined again after any other failure", async () => {
     const { resolvedTransports$ } = create(withOther());
     created[1].state$.next({
       state: "error",
@@ -300,6 +336,7 @@ describe("a room the SFU evicted us from", () => {
 
     resolvedTransports$.next(new Epoch(transports(), 1));
     resolvedTransports$.next(new Epoch(withOther(), 2));
+    await flushPromises();
 
     expect(created[2].fail).not.toHaveBeenCalled();
     expect(created[2].start).toHaveBeenCalledOnce();

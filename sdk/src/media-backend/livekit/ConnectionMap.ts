@@ -117,6 +117,10 @@ export function createConnectionMap$({
   // identity. They stay closed for as long as the map lives: joining again
   // would close whoever took our place in turn
   const evicted = new Set<SfuRoomKey>();
+  // The last connection to each room, disconnecting or gone. The next one to
+  // that room waits for it: a join of the old one that reaches the SFU after
+  // the new one's would have the SFU close the new one for a duplicate identity
+  const closing = new Map<SfuRoomKey, Promise<void>>();
 
   const connections$ = scope.behavior(
     resolvedTransports$.pipe(
@@ -142,8 +146,21 @@ export function createConnectionMap$({
             )
               evicted.add(key);
           });
-          // The state carries the progress, errors included
-          connection.start().catch(() => {});
+          let ended = false;
+          scope.onEnd(() => {
+            ended = true;
+            closing.set(
+              key,
+              connection.stop().catch(() => {}),
+            );
+          });
+          const start = (): void => {
+            // The state carries the progress, errors included
+            if (!ended) connection.start().catch(() => {});
+          };
+          const predecessor = closing.get(key);
+          if (predecessor) void predecessor.then(start);
+          else start();
           return connection;
         },
       ),
