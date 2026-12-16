@@ -63,23 +63,12 @@ Header.displayName = "Header";
 interface LeftNavProps extends HTMLAttributes<HTMLElement> {
   children: ReactNode;
   className?: string;
-  hideMobile?: boolean;
 }
 
-export const LeftNav: FC<LeftNavProps> = ({
-  children,
-  className,
-  hideMobile,
-  ...rest
-}) => {
+export const LeftNav: FC<LeftNavProps> = ({ children, className, ...rest }) => {
   return (
     <div
-      className={classNames(
-        styles.nav,
-        styles.leftNav,
-        { [styles.hideMobile]: hideMobile },
-        className,
-      )}
+      className={classNames(styles.nav, styles.leftNav, className)}
       {...rest}
     >
       {children}
@@ -90,23 +79,16 @@ export const LeftNav: FC<LeftNavProps> = ({
 interface RightNavProps extends HTMLAttributes<HTMLElement> {
   children?: ReactNode;
   className?: string;
-  hideMobile?: boolean;
 }
 
 export const RightNav: FC<RightNavProps> = ({
   children,
   className,
-  hideMobile,
   ...rest
 }) => {
   return (
     <div
-      className={classNames(
-        styles.nav,
-        styles.rightNav,
-        { [styles.hideMobile]: hideMobile },
-        className,
-      )}
+      className={classNames(styles.nav, styles.rightNav, className)}
       {...rest}
     >
       {children}
