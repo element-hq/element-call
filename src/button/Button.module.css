@@ -9,6 +9,25 @@ Please see LICENSE in the repository root for full details.
   animation: spin 1s linear infinite;
 }
 
+.permissionDenied {
+  position: relative;
+  display: inline-flex;
+}
+
+.permissionDeniedBadge {
+  position: absolute;
+  inset-block-start: calc(-1 * var(--cpd-space-1x));
+  inset-inline-end: calc(-1 * var(--cpd-space-1x));
+  color: var(--cpd-color-icon-critical-primary);
+  /* Fills the icon's cut-out mark, which would otherwise show the button. */
+  background: radial-gradient(
+    circle,
+    var(--cpd-color-icon-on-solid-primary) 55%,
+    transparent 56%
+  );
+  pointer-events: none;
+}
+
 @keyframes spin {
   from {
     transform: rotate(0deg);

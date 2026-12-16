@@ -13,6 +13,7 @@ import {
   VideoCallSolidIcon,
   VideoCallOffSolidIcon,
   EndCallIcon,
+  ErrorSolidIcon,
   ShareScreenSolidIcon,
   OverflowHorizontalIcon,
   OverflowVerticalIcon,
@@ -48,33 +49,79 @@ interface MicButtonProps extends ComponentProps<"button"> {
   enabled: boolean;
   busy?: boolean;
   size?: "md" | "lg";
+  /**
+   * Whether the app may not use the microphone. The button is then shown off,
+   * greyed out and badged, but can still be pressed to say why.
+   */
+  permissionDenied?: boolean;
 }
 
-export const MicButton: FC<MicButtonProps> = ({ enabled, busy, ...props }) => {
+export const MicButton: FC<MicButtonProps> = ({
+  enabled,
+  busy,
+  permissionDenied = false,
+  ...props
+}) => {
   const { t } = useTranslation();
-  const Icon = busy ? SpinnerIcon : enabled ? MicOnSolidIcon : MicOffSolidIcon;
+  const Icon = busy
+    ? SpinnerIcon
+    : enabled && !permissionDenied
+      ? MicOnSolidIcon
+      : MicOffSolidIcon;
   const label = enabled
     ? t("mute_microphone_button_label")
     : t("unmute_microphone_button_label");
 
   return (
-    <Tooltip label={label}>
-      <CpdButton
-        iconOnly
-        Icon={Icon}
-        kind={enabled ? "secondary" : "primary"}
-        role="switch"
-        aria-checked={enabled}
-        {...props}
-        aria-busy={busy}
-        className={classNames(props.className, {
-          [styles.rotate]: !!busy,
-        })}
-        disabled={props.disabled || busy}
-      />
-    </Tooltip>
+    <PermissionDeniedBadge permissionDenied={permissionDenied}>
+      <Tooltip
+        label={label}
+        caption={
+          permissionDenied ? t("permissions.no_permission_title") : undefined
+        }
+      >
+        <CpdButton
+          iconOnly
+          Icon={Icon}
+          kind={enabled && !permissionDenied ? "secondary" : "primary"}
+          role="switch"
+          aria-checked={enabled && !permissionDenied}
+          {...props}
+          aria-busy={busy}
+          {...(permissionDenied ? { "aria-disabled": true } : {})}
+          className={classNames(props.className, {
+            [styles.rotate]: !!busy,
+          })}
+          disabled={!permissionDenied && (props.disabled || busy)}
+        />
+      </Tooltip>
+    </PermissionDeniedBadge>
   );
 };
+
+interface PermissionDeniedBadgeProps {
+  permissionDenied: boolean;
+  children: ReactElement;
+}
+
+/** Marks a device's button with an error badge while the app may not use it. */
+const PermissionDeniedBadge: FC<PermissionDeniedBadgeProps> = ({
+  permissionDenied,
+  children,
+}) =>
+  permissionDenied ? (
+    <span className={styles.permissionDenied}>
+      {children}
+      <ErrorSolidIcon
+        className={styles.permissionDeniedBadge}
+        width={20}
+        height={20}
+        aria-hidden
+      />
+    </span>
+  ) : (
+    children
+  );
 
 /**
  * What a button does is unavailable for now, and why. The button stays
@@ -89,40 +136,59 @@ interface VideoButtonProps extends ComponentProps<"button"> {
   busy?: boolean;
   size?: "md" | "lg";
   unavailable?: Unavailable;
+  /**
+   * Whether the app may not use the camera. The button is then shown off,
+   * greyed out and badged, but can still be pressed to say why.
+   */
+  permissionDenied?: boolean;
 }
 
 export const VideoButton: FC<VideoButtonProps> = ({
   enabled,
   busy,
   unavailable,
+  permissionDenied = false,
   ...props
 }) => {
   const { t } = useTranslation();
   const Icon = busy
     ? SpinnerIcon
-    : enabled
+    : enabled && !permissionDenied
       ? VideoCallSolidIcon
       : VideoCallOffSolidIcon;
   const label = enabled
     ? t("stop_video_button_label")
     : t("start_video_button_label");
 
+  const button = (
+    <CpdButton
+      iconOnly
+      Icon={Icon}
+      kind={enabled && !permissionDenied ? "secondary" : "primary"}
+      role="switch"
+      aria-checked={enabled && !permissionDenied}
+      {...props}
+      aria-busy={busy}
+      {...(permissionDenied ? { "aria-disabled": true } : {})}
+      className={classNames(props.className, {
+        [styles.rotate]: !!busy,
+      })}
+      disabled={!permissionDenied && (props.disabled || busy)}
+    />
+  );
+
   return (
-    <UnavailableTooltip label={label} unavailable={unavailable}>
-      <CpdButton
-        iconOnly
-        Icon={Icon}
-        kind={enabled ? "secondary" : "primary"}
-        role="switch"
-        aria-checked={enabled}
-        {...props}
-        aria-busy={busy}
-        className={classNames(props.className, {
-          [styles.rotate]: !!busy,
-        })}
-        disabled={props.disabled || busy}
-      />
-    </UnavailableTooltip>
+    <PermissionDeniedBadge permissionDenied={permissionDenied}>
+      {permissionDenied ? (
+        <Tooltip label={label} caption={t("permissions.no_permission_title")}>
+          {button}
+        </Tooltip>
+      ) : (
+        <UnavailableTooltip label={label} unavailable={unavailable}>
+          {button}
+        </UnavailableTooltip>
+      )}
+    </PermissionDeniedBadge>
   );
 };
 

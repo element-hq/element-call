@@ -58,10 +58,15 @@ export interface MediaMenuSnapshot {
   /** Turns the device on or off. Undefined while it can't be toggled. (disable interaction state) */
   toggle: (() => void) | undefined;
   /**
-   * Why the device can't be turned on, where the user is to be told. Camera
-   * only.
+   * Why the device can't be turned on, told to the user:
+   * - "lowBandwidthMode": the call holds the camera off. Camera only.
+   * - "permissionDenied": the app may not use the device. Pressing the button
+   *   says so and offers `openPermissionSettings`.
+   * - undefined: nothing holds it off.
    */
-  unavailableReason: "lowBandwidthMode" | undefined;
+  unavailableReason: "lowBandwidthMode" | "permissionDenied" | undefined;
+  /** Takes the user to where they can allow the device. Undefined where there is no such place. */
+  openPermissionSettings: (() => void) | undefined;
   options: MenuOptions[];
   selected: string | undefined;
   select: ((id: string) => void) | undefined;
@@ -139,6 +144,7 @@ export function createAudioMenuViewModel(
     ...createStaticViewModel({
       ...noBackgroundEffects,
       unavailableReason: undefined,
+      openPermissionSettings: undefined,
     }),
     enabled$: audio.enabled$,
     busy$: audio.syncing$,
@@ -212,6 +218,7 @@ export function createCameraMenuViewModel(
       outputOptions: [],
       selectedOutput: undefined,
       selectOutput: undefined,
+      openPermissionSettings: undefined,
     }),
     enabled$: video.enabled$,
     busy$: video.syncing$,

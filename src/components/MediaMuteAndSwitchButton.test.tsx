@@ -158,6 +158,35 @@ describe("MediaMuteAndSwitchButton", () => {
     expect(onMute).not.toHaveBeenCalled();
   });
 
+  test("says there is no permission instead of turning the device on", async () => {
+    const user = userEvent.setup();
+    const onMute = vi.fn();
+    const onUpdateSettings = vi.fn();
+    const { getByRole } = renderComponent(
+      <MediaMuteAndSwitchButton
+        onMuteClick={onMute}
+        iconsAndLabels="video"
+        enabled={false}
+        permissionDenied={{ onUpdateSettings }}
+      />,
+    );
+
+    const videoButton = getByRole("switch", { name: "Start video" });
+    expect(videoButton).toHaveAttribute("aria-disabled", "true");
+    expect(videoButton).not.toBeDisabled();
+
+    await user.click(videoButton);
+    const dialog = await screen.findByRole("dialog", { name: "No permission" });
+    expect(dialog).toHaveTextContent(
+      "You need to give the app permission to access the camera.",
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: "Update settings" }),
+    );
+    expect(onUpdateSettings).toHaveBeenCalled();
+    expect(onMute).not.toHaveBeenCalled();
+  });
+
   test("requests device names when opened", async () => {
     const user = userEvent.setup();
     const requestDeviceNames = vi.fn();
