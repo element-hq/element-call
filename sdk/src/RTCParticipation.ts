@@ -169,12 +169,10 @@ export function createRTCParticipation(
       options,
       transportFromBackends,
       logger,
-    ).then(
-      async (transport): Promise<PreparedTransport> => ({
-        transport,
-        ...(await backend.prepareLocalTransport(transport)),
-      }),
-    ),
+    ).then(async (transport): Promise<PreparedTransport> => ({
+      transport,
+      ...(await backend.prepareLocalTransport(transport)),
+    })),
   );
 
   const localMembership = createLocalMembership$({
@@ -223,7 +221,8 @@ export function createRTCParticipation(
         "RTCParticipation remoteMembers",
         function* (members) {
           for (const member of members)
-            if (!member.local) yield { keys: [member] as const, data: undefined };
+            if (!member.local)
+              yield { keys: [member] as const, data: undefined };
         },
         (memberScope, _data$, member) => {
           const { media, connection$ } = backend.mediaFor(memberScope, member);
