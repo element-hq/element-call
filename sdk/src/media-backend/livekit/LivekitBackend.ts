@@ -129,7 +129,6 @@ export function createLivekitBackend(
   const connectionMap$ = scope.behavior<Epoch<ConnectionMap>>(
     localTransport$.pipe(
       mapScoped(
-        "connectionMap$",
         (localTransport, scope) =>
           localTransport &&
           createConnectionMap$({

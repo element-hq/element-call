@@ -115,7 +115,7 @@ test("mapScoped", () => {
   const ended = vi.fn();
   const output$ = scope.behavior(
     input$.pipe(
-      mapScoped("output$", (value, scope) => {
+      mapScoped((value, scope) => {
         scope.onEnd(() => ended(value));
         return value.toUpperCase();
       }),

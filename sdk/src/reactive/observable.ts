@@ -7,12 +7,12 @@ Please see LICENSE in the repository root for full details.
 
 import { logger } from "matrix-js-sdk/lib/logger";
 import {
-  type Observable,
   audit,
   defer,
   filter,
   finalize,
   map,
+  Observable,
   of,
   scan,
   tap,
@@ -20,6 +20,7 @@ import {
   BehaviorSubject,
   type OperatorFunction,
   distinctUntilChanged,
+  switchMap,
 } from "rxjs";
 
 import { type Behavior } from "./Behavior";
@@ -151,28 +152,6 @@ export function filterBehavior<T, S extends T>(
     );
 }
 
-/**
- * Applies a given projection to each value emitted by the source Observable.
- * The `project` function additionally receives an {@link ObservableScope}.
- */
-export function mapScoped<A, B>(
-  name: string,
-  project: (a: A, scope: ObservableScope) => B,
-): OperatorFunction<A, B> {
-  return (a$) =>
-    a$.pipe(
-      generateItemsInternal(
-        name,
-        function* (a) {
-          yield { keys: [a], data: undefined };
-        },
-        (scope, _data$, a) => project(a, scope),
-        (items) => items,
-      ),
-      map(([item]) => item),
-    );
-}
-
 function generateItemsInternal<
   Input,
   Keys extends [unknown, ...unknown[]],
@@ -283,4 +262,24 @@ function generateItemsInternal<
       ),
     );
   /* eslint-enable @typescript-eslint/no-explicit-any */
+}
+
+/**
+ * Applies a given projection to each value emitted by the source Observable.
+ * The `project` function additionally receives an {@link ObservableScope}.
+ */
+export function mapScoped<A, B>(
+  project: (a: A, scope: ObservableScope) => B,
+): OperatorFunction<A, B> {
+  return (a$) =>
+    a$.pipe(
+      switchMap(
+        (a) =>
+          new Observable<B>((subscriber) => {
+            const scope = new ObservableScope();
+            subscriber.next(project(a, scope));
+            return (): void => scope.end();
+          }),
+      ),
+    );
 }
