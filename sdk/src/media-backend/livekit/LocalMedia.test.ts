@@ -22,7 +22,6 @@ import { E2eeType } from "../../encryption";
 import { FailToStartLivekitConnection, MatrixRTCError } from "../../errors";
 import { Epoch, type ObservableScope } from "../../reactive/ObservableScope";
 import { flushPromises, mockEmitter, testScope } from "../../utils/test";
-import { MediaConnectionState } from "../api";
 import { type Connection, type ConnectionState } from "./Connection";
 import { ConnectionMap } from "./ConnectionMap";
 import { createLivekitLocalMedia } from "./LocalMedia";
@@ -102,22 +101,9 @@ describe("createLivekitLocalMedia", () => {
       transport: { type: "livekit", livekit_service_url: "https://other" },
     } as unknown as Connection;
     expect(media.connection$.value).toBeNull();
-    expect(media.connectionState$.value).toBe(MediaConnectionState.Initialized);
 
     connectionMap$.next(mapOf(subscriber, connection));
     expect(media.connection$.value).toBe(connection);
-    expect(media.connectionState$.value).toBe(MediaConnectionState.Connected);
-  });
-
-  it("follows the connection's state", () => {
-    const { media, connectionMap$ } = setup();
-    const { connection, state$ } = fakeConnection({ state: "authenticating" });
-    connectionMap$.next(mapOf(connection));
-    expect(media.connectionState$.value).toBe(MediaConnectionState.Preparing);
-
-    const error = new MatrixRTCError("no token");
-    state$.next({ state: "error", error });
-    expect(media.connectionState$.value).toBe(error);
   });
 
   it("creates the tracks on the first publish and holds them back until then", async () => {

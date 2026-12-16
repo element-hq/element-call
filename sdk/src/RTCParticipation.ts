@@ -52,10 +52,10 @@ import {
   createLocalRTCMember,
   createRemoteRTCMember,
 } from "./matrixrtc/Members";
-import { type TransportRegistry } from "./matrixrtc/Transports";
 import {
   type MediaBackend,
   type MediaBackendContext,
+  MediaConnectionState,
   type MediaKey,
 } from "./media-backend/api";
 import { createLivekitBackend } from "./media-backend/livekit/LivekitBackend";
@@ -90,15 +90,8 @@ export interface ParticipationDeps {
   >;
   slot: ParticipationSlot;
   jsSdkSession: JsSdkRTCSession;
-  transports: TransportRegistry;
   slotOptions: RTCSlotOptions;
   logger: Logger;
-}
-
-/** The participation, plus what the slot reads from it without exposing it. */
-export interface ParticipationInternals {
-  participation: RTCParticipation;
-  connections$: MediaBackend["connections$"];
 }
 
 /**
@@ -112,12 +105,11 @@ export function createRTCParticipation(
     client,
     slot,
     jsSdkSession,
-    transports,
     slotOptions: { encryptionSystem },
     logger: parentLogger,
   }: ParticipationDeps,
   options: RTCParticipationOptions,
-): ParticipationInternals {
+): RTCParticipation {
   const { matrixRTCMode } = options;
   const { roomId, members$ } = slot;
   // The full `{application}#{id}`, which the auth service and the other
@@ -229,13 +221,13 @@ export function createRTCParticipation(
         "RTCParticipation remoteMembers",
         function* (members) {
           for (const member of members)
-            if (!member.local) yield { keys: [member] as const, data: member };
+            if (!member.local)
+              yield { keys: [member] as const, data: undefined };
         },
-        (memberScope, member$) =>
-          createRemoteRTCMember(
-            member$.value,
-            backend.mediaFor(memberScope, member$.value),
-          ),
+        (memberScope, _data$, member) => {
+          const { media, connection$ } = backend.mediaFor(memberScope, member);
+          return createRemoteRTCMember(memberScope, member, media, connection$);
+        },
       ),
     ),
   );
@@ -256,7 +248,15 @@ export function createRTCParticipation(
   );
   const localMember$ = scope.behavior<LocalRTCMember | null>(
     ownMember$.pipe(
-      map((member) => member && createLocalRTCMember(member, backend.local)),
+      map(
+        (member) =>
+          member &&
+          createLocalRTCMember(
+            member,
+            backend.local,
+            backend.local.mediaConnection$,
+          ),
+      ),
     ),
   );
 
@@ -289,11 +289,15 @@ export function createRTCParticipation(
   const state$ = scope.behavior<ParticipationState>(
     combineLatest([
       localMembership.state$,
-      backend.local.connectionState$,
+      backend.local.mediaConnection$,
     ]).pipe(
       scan(
-        (previous, [membership, media]) =>
-          participationState(previous, membership, media),
+        (previous, [membership, connection]) =>
+          participationState(
+            previous,
+            membership,
+            connection?.state ?? MediaConnectionState.Uninitialized,
+          ),
         { kind: "waitingForTransport" } as ParticipationState,
       ),
       distinctUntilChanged(deepCompare),
@@ -307,23 +311,20 @@ export function createRTCParticipation(
   };
 
   return {
-    connections$: backend.connections$,
-    participation: {
-      slot,
-      leave,
-      state$,
-      localMember$,
-      remoteMembers$,
-      publish: async (request) => backend.local.publish(request),
-      unpublish: async (source) => backend.local.unpublish(source),
-      keyRotationSuppressed$: createKeyRotationSuppressed$(scope, jsSdkSession),
-      connectedTransports$: transports.connected$,
-      setAudioOutputDeviceId: async (deviceId) =>
-        backend.setAudioOutputDeviceId(deviceId),
-      setReceiveVideo: (receive) => backend.setReceiveVideo(receive),
-      sendData: async (topic, text) => backend.sendData(topic, text),
-      data$,
-    },
+    slot,
+    leave,
+    state$,
+    localMember$,
+    remoteMembers$,
+    publish: async (request) => backend.local.publish(request),
+    unpublish: async (source) => backend.local.unpublish(source),
+    keyRotationSuppressed$: createKeyRotationSuppressed$(scope, jsSdkSession),
+    mediaConnections$: backend.connections$,
+    setAudioOutputDeviceId: async (deviceId) =>
+      backend.setAudioOutputDeviceId(deviceId),
+    setReceiveVideo: (receive) => backend.setReceiveVideo(receive),
+    sendData: async (topic, text) => backend.sendData(topic, text),
+    data$,
   };
 }
 

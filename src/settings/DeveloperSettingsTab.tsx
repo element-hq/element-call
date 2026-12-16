@@ -7,7 +7,7 @@ Please see LICENSE in the repository root for full details.
 
 import {
   authenticateWithTransport,
-  type TransportMetadata,
+  type BackendConnection,
 } from "@element-hq/matrixrtc-sdk";
 import { Button, Form, Heading, Separator } from "@vector-im/compound-web";
 import {
@@ -66,10 +66,10 @@ import settingsStyles from "./SettingsModal.module.css";
 /**
  * The state of MatrixRTC's media key rotation.
  */
-/** One connected transport, as the panel shows it. */
-export interface TransportInfo {
-  transport: TransportMetadata;
-  /** Whether this is the transport the local member publishes on. */
+/** One media connection, as the panel shows it. */
+export interface MediaConnectionInfo {
+  connection: BackendConnection;
+  /** Whether this is the connection the local member publishes on. */
   local: boolean;
 }
 
@@ -124,15 +124,15 @@ export type DeveloperSettingsClientParts = Pick<
 interface Props {
   client: DeveloperSettingsClientParts;
   roomId?: string;
-  /** The transports the client is connected to, while in a call. */
-  transports?: TransportInfo[];
+  /** The media connections the participation holds, while in a call. */
+  mediaConnections?: MediaConnectionInfo[];
   env: ImportMetaEnv;
   vm: ViewModel<DeveloperSettingsSnapshot>;
 }
 
 export const DeveloperSettingsTab: FC<Props> = ({
   client,
-  transports,
+  mediaConnections,
   roomId,
   env,
   vm,
@@ -658,9 +658,15 @@ export const DeveloperSettingsTab: FC<Props> = ({
           </Form.HelpMessage>
         </Form.InlineField>
       </Form.Root>
-      {transports?.map(({ transport, local }) => (
-        <TransportBox key={transport.id} transport={transport} local={local} />
-      ))}
+      {mediaConnections?.map(({ connection, local }) => {
+        const key = JSON.stringify({
+          transport: connection.transport,
+          serverName: connection.serverName,
+        });
+        return (
+          <MediaConnectionBox key={key} connection={connection} local={local} />
+        );
+      })}
       <Separator />
       <MediaQualitySettings
         id="camera"
@@ -733,23 +739,32 @@ function transportText(transport: UnstableLivekitTransport | null): string {
   return transport === null ? "" : JSON.stringify(transport);
 }
 
-const TransportBox: FC<TransportInfo> = ({ transport, local }) => {
+const MediaConnectionBox: FC<MediaConnectionInfo> = ({
+  connection: { transport, serverName, state, resolved },
+  local,
+}) => {
   const { t } = useTranslation();
-  const resolved = useBehavior(transport.resolved$);
   return (
     <div className={styles.livekit_room_box}>
-      <h4>{t("developer_mode.livekit_sfu", { url: transport.id })}</h4>
+      <h4>
+        {t("developer_mode.livekit_sfu", { url: JSON.stringify(transport) })}
+      </h4>
       <p>
         {t("developer_mode.livekit_server_info")}({local ? "local" : "remote"})
       </p>
       <pre className={styles.pre}>
-        {resolved === undefined
-          ? "not connected"
-          : JSON.stringify(
-              { ...resolved, token: resolved.token && "<redacted>" },
-              null,
-              2,
-            )}
+        {JSON.stringify(
+          {
+            serverName,
+            state: state instanceof Error ? `error: ${state.message}` : state,
+            resolved: resolved && {
+              ...resolved,
+              token: resolved.token && "<redacted>",
+            },
+          },
+          null,
+          2,
+        )}
       </pre>
     </div>
   );

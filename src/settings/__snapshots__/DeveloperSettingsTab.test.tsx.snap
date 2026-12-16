@@ -403,7 +403,7 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
     class="_livekit_room_box_2ddec4"
   >
     <h4>
-      LiveKit SFU: https://local-sfu.example.org/jwt
+      LiveKit SFU: {"type":"livekit","livekit_service_url":"https://local-sfu.example.org/jwt"}
     </h4>
     <p>
       LiveKit server info
@@ -415,11 +415,15 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
       class="_pre_2ddec4"
     >
       {
-  "type": "livekit",
-  "token": "&lt;redacted&gt;",
-  "url": "wss://local-sfu.example.org",
-  "roomAlias": "TestAlias",
-  "identity": "localParticipantIdentity"
+  "serverName": "example.org",
+  "state": "connected",
+  "resolved": {
+    "type": "livekit",
+    "token": "&lt;redacted&gt;",
+    "url": "wss://local-sfu.example.org",
+    "roomAlias": "TestAlias",
+    "identity": "localParticipantIdentity"
+  }
 }
     </pre>
   </div>
@@ -427,7 +431,7 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
     class="_livekit_room_box_2ddec4"
   >
     <h4>
-      LiveKit SFU: https://remote-sfu.example.org/jwt
+      LiveKit SFU: {"type":"livekit","livekit_service_url":"https://remote-sfu.example.org/jwt"}
     </h4>
     <p>
       LiveKit server info
@@ -438,7 +442,10 @@ exports[`DeveloperSettingsTab > renders and matches snapshot 1`] = `
     <pre
       class="_pre_2ddec4"
     >
-      not connected
+      {
+  "serverName": "example.org",
+  "state": "uninitialized"
+}
     </pre>
   </div>
   <div

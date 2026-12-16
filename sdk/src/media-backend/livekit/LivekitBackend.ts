@@ -21,10 +21,15 @@ import {
   NEVER,
   type Observable,
   of,
+  shareReplay,
   switchMap,
 } from "rxjs";
 
-import { type ResolvedTransport, type RTCMember } from "../../api";
+import {
+  type BackendConnection,
+  type ResolvedTransport,
+  type RTCMember,
+} from "../../api";
 import { type MediaQuality } from "../../config";
 import { MatrixRTCError } from "../../errors";
 import { type MemberMedia } from "../../media-api";
@@ -37,7 +42,6 @@ import {
 } from "../../reactive/ObservableScope";
 import { serverNameOf, serverNameOfTransport } from "../../utils/serverName";
 import {
-  type BackendConnection,
   type MediaBackend,
   type MediaBackendContext,
   type TransportCapabilities,
@@ -228,19 +232,14 @@ export function createLivekitBackend(
   const mediaFor = (
     memberScope: ObservableScope,
     member: RTCMember,
-  ): MemberMedia => {
+  ): {
+    media: MemberMedia;
+    connection$: Behavior<BackendConnection | undefined>;
+  } => {
     const { backendIdentities } = member;
     const locator$ = memberScope.behavior(
-      member.transport$.pipe(
-        map((transport): TransportLocator | undefined => {
-          const raw = transport?.raw;
-          return isUnstableLivekitTransport(raw)
-            ? {
-                transport: raw,
-                serverName: serverNameOfTransport(raw, member.userId),
-              }
-            : undefined;
-        }),
+      member.mediaConnection$.pipe(
+        map((connection) => locatorOf(connection?.transport, member.userId)),
         distinctUntilChanged(
           (a, b) => (a && transportKey(a)) === (b && transportKey(b)),
         ),
@@ -278,7 +277,19 @@ export function createLivekitBackend(
           `${member.rtcBackendIdentity}: LiveKit participant missing on ${transportString}`,
         );
     });
-    return createLivekitMemberMedia(memberScope, source$, encryptionSystem);
+    const connection$ = memberScope.behavior(
+      combineLatest([locator$, connectionMap$]).pipe(
+        switchMap(([locator, { value: connections }]) => {
+          const connection =
+            locator && connections.getConnectionForTransport(locator);
+          return connection ? backendConnection$(connection) : of(undefined);
+        }),
+      ),
+    );
+    return {
+      media: createLivekitMemberMedia(memberScope, source$, encryptionSystem),
+      connection$,
+    };
   };
 
   const connections$ = scope.behavior<BackendConnection[]>(
@@ -288,6 +299,14 @@ export function createLivekitBackend(
         if (connections.length === 0) return of([]);
         return combineLatest(connections.map(backendConnection$));
       }),
+    ),
+  );
+
+  const localMediaConnection$ = scope.behavior(
+    localMedia_.connection$.pipe(
+      switchMap((connection) =>
+        connection ? backendConnection$(connection) : of(undefined),
+      ),
     ),
   );
 
@@ -301,7 +320,7 @@ export function createLivekitBackend(
     transportTypes: ["m.livekit", "livekit"],
     prepareLocalTransport,
     delegateDelayedLeave: delegateLeave,
-    local: localMedia_,
+    local: { ...localMedia_, mediaConnection$: localMediaConnection$ },
     mediaFor,
     connections$,
     setAudioOutputDeviceId: localMedia_.setAudioOutputDeviceId,
@@ -338,20 +357,47 @@ async function authenticated(
   return connection;
 }
 
+/** Where to reach a member's transport; undefined for one that is not LiveKit's. */
+function locatorOf(
+  transport: Transport | undefined,
+  userId: string,
+): TransportLocator | undefined {
+  return isUnstableLivekitTransport(transport)
+    ? { transport, serverName: serverNameOfTransport(transport, userId) }
+    : undefined;
+}
+
+const backendConnections = new WeakMap<
+  Connection,
+  Observable<BackendConnection>
+>();
+
+/**
+ * A connection as the backend reports it. One stream per connection, so that
+ * `connections$` and the members it carries hold the same object and a host
+ * can tell by identity which entry is whose.
+ */
 function backendConnection$(
   connection: Connection,
 ): Observable<BackendConnection> {
-  const resolved$: Observable<ResolvedTransport | undefined> =
-    connection instanceof ResolvedConnection
-      ? connection.resolved$
-      : of(undefined);
-  return combineLatest([connection.state$, resolved$]).pipe(
-    map(([state, resolved]): BackendConnection => ({
-      transport: connection.transport,
-      state: toMediaConnectionState(state),
-      resolved,
-    })),
-  );
+  let shared$ = backendConnections.get(connection);
+  if (shared$ === undefined) {
+    const resolved$: Observable<ResolvedTransport | undefined> =
+      connection instanceof ResolvedConnection
+        ? connection.resolved$
+        : of(undefined);
+    shared$ = combineLatest([connection.state$, resolved$]).pipe(
+      map(([state, resolved]): BackendConnection => ({
+        transport: connection.transport,
+        serverName: connection.serverName,
+        state: toMediaConnectionState(state),
+        resolved,
+      })),
+      shareReplay({ bufferSize: 1, refCount: true }),
+    );
+    backendConnections.set(connection, shared$);
+  }
+  return shared$;
 }
 
 /**

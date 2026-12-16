@@ -35,7 +35,7 @@ import { useBehavior } from "../useBehavior";
 import {
   DeveloperSettingsTab,
   type DeveloperSettingsSnapshot,
-  type TransportInfo,
+  type MediaConnectionInfo,
 } from "./DeveloperSettingsTab";
 import { outOfCallDeveloperSettingsTabViewModel } from "./DeveloperSettingsTabViewModel";
 import { DeviceSelection } from "./DeviceSelection";
@@ -86,8 +86,8 @@ interface Props {
   onTabChange: (tab: SettingsTab) => void;
   client: SettingsClientParts;
   roomId?: string;
-  /** The transports the client is connected to, while in a call. */
-  transports?: TransportInfo[];
+  /** The media connections the participation holds, while in a call. */
+  mediaConnections?: MediaConnectionInfo[];
   /**
    * Only available while in a call. Used by the developer tab, and for the
    * Low bandwidth mode switch in the video tab.
@@ -104,7 +104,7 @@ export const SettingsModal: FC<Props> = ({
   onTabChange,
   client,
   roomId,
-  transports,
+  mediaConnections,
   developerSettingsVm = outOfCallDeveloperSettingsTabViewModel,
 }) => {
   const { t } = useTranslation();
@@ -272,7 +272,7 @@ export const SettingsModal: FC<Props> = ({
       <DeveloperSettingsTab
         env={import.meta.env}
         client={client}
-        transports={transports}
+        mediaConnections={mediaConnections}
         roomId={roomId}
         vm={developerSettingsVm}
       />

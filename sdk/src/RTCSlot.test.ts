@@ -30,6 +30,7 @@ import { ObservableScope } from "./reactive/ObservableScope";
 import { createRTCSlot } from "./RTCSlot";
 import { type SdkMatrixBackend } from "./SdkMatrixBackend";
 import {
+  exampleTransport,
   mockEmitter,
   mockRtcMembership,
   MockRTCSession,
@@ -80,7 +81,7 @@ function idleBackend(): MediaBackend {
     prepareLocalTransport: async () => new Promise(() => {}),
     delegateDelayedLeave: vi.fn(),
     local: {
-      connectionState$: constant(MediaConnectionState.Initialized),
+      mediaConnection$: constant(undefined),
       setPublishing: vi.fn(),
       publishError$: constant(null),
       publish: vi.fn(),
@@ -259,6 +260,24 @@ describe("createRTCSlot", () => {
       expect(slot.members$.value[0]).toBe(bob);
       expect(bob.matrixEventId$.value).toBe(resent.eventId);
       expect(resent.eventId).not.toBe(first.eventId);
+    });
+
+    it("gives a member an uninitialized connection to its membership's transport", () => {
+      const { client, room, session } = setup();
+      session.memberships = [mockRtcMembership("@bob:example.org", "BOB")];
+      const slot = createRTCSlot(
+        testScope(),
+        backendOf(client, room),
+        options,
+        session.asMockedSession(),
+      );
+      const [bob] = slot.members$.value;
+      expect(bob.mediaConnection$.value).toEqual({
+        transport: exampleTransport,
+        serverName: "example.org",
+        state: MediaConnectionState.Uninitialized,
+        resolved: undefined,
+      });
     });
   });
 });

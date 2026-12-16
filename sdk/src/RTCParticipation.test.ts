@@ -18,17 +18,15 @@ import { BehaviorSubject, EMPTY, Subject } from "rxjs";
 import { describe, expect, it, type Mock, vi } from "vitest";
 
 import {
+  type BackendConnection,
   type DataMessage,
   type ParticipationState,
   type RTCMember,
   type RTCParticipationOptions,
-  type TransportMetadata,
 } from "./api";
 import { defaultSessionTimings, MatrixRTCMode } from "./config";
 import { E2eeType } from "./encryption";
 import { MatrixRTCError } from "./errors";
-import { transportId } from "./matrixrtc/Transports";
-import { type MemberMedia } from "./media-api";
 import {
   type DataPacket,
   type MediaBackend,
@@ -68,15 +66,6 @@ const publisherJWT = [
 const deviceId = "AAAA";
 const legacyMemberId = `${userId}:${deviceId}`;
 
-function metadata(raw: Transport): TransportMetadata {
-  return {
-    type: raw.type,
-    id: transportId(raw),
-    raw,
-    resolved$: constant(undefined),
-  };
-}
-
 function member(
   overrides: Partial<RTCMember> & Pick<RTCMember, "userId" | "memberId">,
 ): RTCMember {
@@ -86,13 +75,27 @@ function member(
     backendIdentities: [overrides.memberId],
     deviceId: "DEV",
     matrixEventId$: constant(`$${overrides.memberId}`),
-    transport$: constant(metadata(transport)),
+    mediaConnection$: constant({
+      transport,
+      serverName: "example.org",
+      state: MediaConnectionState.Uninitialized,
+      resolved: undefined,
+    }),
     applicationData$: constant({}),
     displayName$: constant(overrides.userId),
     avatarUrl$: constant(undefined),
     ...overrides,
   };
 }
+
+/** The connections the fake backend carries the remote members and us on. */
+const remoteConnection: BackendConnection = {
+  transport,
+  serverName: "example.org",
+  state: MediaConnectionState.Connected,
+  resolved: undefined,
+};
+const localConnection: BackendConnection = { ...remoteConnection };
 
 const bob = member({ userId: "@bob:example.org", memberId: "bob-member" });
 const own = member({ userId, deviceId, memberId: legacyMemberId, local: true });
@@ -102,12 +105,12 @@ interface FakeBackend {
   backend: MediaBackend;
   context: MediaBackendContext;
   prepared: PromiseWithResolvers<{ canDelegateDelayedLeave: boolean }>;
-  connectionState$: BehaviorSubject<MediaConnectionState | Error>;
+  mediaConnection$: BehaviorSubject<BackendConnection | undefined>;
   data$: Subject<DataPacket>;
   setPublishing: Mock<(publish: boolean) => void>;
   setReceiveVideo: Mock<(receive: boolean) => void>;
   delegateDelayedLeave: Mock<(delayId: string) => Promise<void>>;
-  mediaFor: Mock<(scope: ObservableScope, member: RTCMember) => MemberMedia>;
+  mediaFor: Mock<MediaBackend["mediaFor"]>;
 }
 
 function setup(
@@ -121,7 +124,7 @@ function setup(
   } = {},
 ): {
   scope: ObservableScope;
-  participation: ReturnType<typeof createRTCParticipation>["participation"];
+  participation: ReturnType<typeof createRTCParticipation>;
   session: MockRTCSession;
   mockedSession: ReturnType<MockRTCSession["asMockedSession"]>;
   join: ReturnType<typeof vi.spyOn>;
@@ -148,16 +151,16 @@ function setup(
   const fake: Omit<FakeBackend, "backend" | "context"> &
     Partial<Pick<FakeBackend, "backend" | "context">> = {
     prepared: Promise.withResolvers(),
-    connectionState$: new BehaviorSubject<MediaConnectionState | Error>(
-      MediaConnectionState.Initialized,
+    mediaConnection$: new BehaviorSubject<BackendConnection | undefined>(
+      undefined,
     ),
     data$: new Subject<DataPacket>(),
     setPublishing: vi.fn(),
     setReceiveVideo: vi.fn(),
     delegateDelayedLeave: vi.fn(async () => Promise.resolve()),
     mediaFor: vi.fn(() => ({
-      tracks$: constant(null),
-      encryptionError$: EMPTY,
+      media: { tracks$: constant(null), encryptionError$: EMPTY },
+      connection$: constant(remoteConnection),
     })),
   };
   const backendFactory = (
@@ -169,7 +172,7 @@ function setup(
       prepareLocalTransport: async () => fake.prepared.promise,
       delegateDelayedLeave: fake.delegateDelayedLeave,
       local: {
-        connectionState$: backendScope.behavior(fake.connectionState$),
+        mediaConnection$: backendScope.behavior(fake.mediaConnection$),
         setPublishing: fake.setPublishing,
         publishError$: constant(null),
         publish: vi.fn(),
@@ -189,7 +192,7 @@ function setup(
     return backend;
   };
 
-  const { participation } = createRTCParticipation(
+  const participation = createRTCParticipation(
     scope,
     {
       client,
@@ -201,7 +204,6 @@ function setup(
         members$: scope.behavior(members$),
       },
       jsSdkSession: mockedSession,
-      transports: { get: metadata, connected$: constant([]) },
       slotOptions: { encryptionSystem: { kind: E2eeType.PER_PARTICIPANT } },
       logger,
     },
@@ -227,7 +229,7 @@ function setup(
 }
 
 describe("createRTCParticipation", () => {
-  it("joins the session once the transport is prepared, and is connected once the media is", async () => {
+  it("joins the session once the transport is prepared, and is connected whatever the media does", async () => {
     const { participation, join, fake, states } = setup();
     expect(states).toEqual([{ kind: "waitingForTransport" }]);
     await flushPromises();
@@ -244,16 +246,18 @@ describe("createRTCParticipation", () => {
         delayedLeaveEventDelayMs: defaultSessionTimings.delayedLeave.delay_ms,
       }),
     );
-    expect(participation.state$.value).toEqual({ kind: "connecting" });
-
-    fake.connectionState$.next(MediaConnectionState.Connected);
+    // The state is the MatrixRTC one: the media is read off the connection,
+    // whether it has yet to come up or has dropped
     expect(participation.state$.value).toEqual({ kind: "connected" });
 
-    fake.connectionState$.next(MediaConnectionState.Reconnecting);
-    expect(participation.state$.value).toEqual({
-      kind: "reconnecting",
-      reason: "media",
+    fake.mediaConnection$.next(localConnection);
+    expect(participation.state$.value).toEqual({ kind: "connected" });
+
+    fake.mediaConnection$.next({
+      ...localConnection,
+      state: MediaConnectionState.Reconnecting,
     });
+    expect(participation.state$.value).toEqual({ kind: "connected" });
   });
 
   it("publishes on another member's SFU where the homeserver advertises none", async () => {
@@ -317,10 +321,10 @@ describe("createRTCParticipation", () => {
     await flushPromises();
     const error = new MatrixRTCError("SFU gone");
 
-    fake.connectionState$.next(error);
+    fake.mediaConnection$.next({ ...localConnection, state: error });
     expect(participation.state$.value).toEqual({ kind: "failed", error });
 
-    fake.connectionState$.next(MediaConnectionState.Connected);
+    fake.mediaConnection$.next(localConnection);
     expect(participation.state$.value).toEqual({ kind: "failed", error });
   });
 
@@ -432,6 +436,45 @@ describe("createRTCParticipation", () => {
       local: true,
       memberId: legacyMemberId,
     });
+    scope.end();
+  });
+
+  it("puts the backend's connections on its members in place of the slot's uninitialized ones", () => {
+    const { participation, members$, fake, scope } = setup();
+    fake.mediaConnection$.next(localConnection);
+    members$.next([own, bob]);
+
+    const [remote] = participation.remoteMembers$.value;
+    expect(remote.mediaConnection$.value).toBe(remoteConnection);
+    expect(bob.mediaConnection$.value?.state).toBe(
+      MediaConnectionState.Uninitialized,
+    );
+
+    expect(participation.localMember$.value?.mediaConnection$.value).toBe(
+      localConnection,
+    );
+    scope.end();
+  });
+
+  it("keeps the slot's uninitialized connection on a remote member while the backend holds none", () => {
+    const { participation, members$, fake, scope } = setup();
+    const connection$ = new BehaviorSubject<BackendConnection | undefined>(
+      undefined,
+    );
+    fake.mediaFor.mockReturnValue({
+      media: { tracks$: constant(null), encryptionError$: EMPTY },
+      connection$,
+    });
+    members$.next([own, bob]);
+
+    const [remote] = participation.remoteMembers$.value;
+    expect(remote.mediaConnection$.value).toBe(bob.mediaConnection$.value);
+
+    connection$.next(remoteConnection);
+    expect(remote.mediaConnection$.value).toBe(remoteConnection);
+
+    connection$.next(undefined);
+    expect(remote.mediaConnection$.value).toBe(bob.mediaConnection$.value);
     scope.end();
   });
 

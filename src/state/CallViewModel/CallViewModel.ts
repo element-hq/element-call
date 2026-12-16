@@ -8,9 +8,9 @@ Please see LICENSE in the repository root for full details.
 
 import {
   type AudioCaptureSettings,
+  type BackendConnection,
   type Behavior,
   constant,
-  type DisconnectReason,
   type EncryptionSystem,
   generateItems,
   type LocalAudioMediaTrack,
@@ -22,7 +22,6 @@ import {
   type PublishRequest,
   type RemoteRTCMember,
   trackBySource$,
-  type TransportMetadata,
   type VideoCaptureSettings,
   type VideoProcessor,
 } from "@element-hq/matrixrtc-sdk";
@@ -61,6 +60,7 @@ import {
 } from "rxjs";
 
 import { PosthogAnalytics } from "../../analytics/PosthogAnalytics.ts";
+import { type CallReconnectingReason } from "../../analytics/PosthogEvents";
 import { setPipEnabled$ } from "../../controls";
 import { type HostBridge, nullHostBridge } from "../../HostBridge";
 import { isFirefox, platform } from "../../Platform";
@@ -135,6 +135,7 @@ import {
   createReceivedDecline$,
 } from "./CallNotificationLifecycle.ts";
 import { createFunctionalMembers$ } from "./FunctionalMembers.ts";
+import { createReconnectingReason$ } from "./reconnectingReason";
 
 /** How a call captures and encodes the tracks it publishes. */
 export interface CaptureSettings {
@@ -410,8 +411,8 @@ export interface CallViewModel {
   /** Our own camera track, while one is published. */
   camera$: Behavior<LocalVideoMediaTrack | undefined>;
   remoteMembers$: Behavior<RemoteRTCMember[]>;
-  /** The transports the client holds a connection to, for the developer panel. */
-  connectedTransports$: Behavior<TransportMetadata[]>;
+  /** The media connections the participation holds, for the developer panel. */
+  mediaConnections$: Behavior<BackendConnection[]>;
   /** List of participants raising their hand */
   handsRaised$: Behavior<Record<string, RaisedHandInfo>>;
   /** List of reactions. Keys are: membership.membershipId (currently predefined as: `${membershipEvent.userId}:${membershipEvent.deviceId}`)*/
@@ -702,8 +703,12 @@ export function createCallViewModel$(
     localUser: { userId, deviceId },
   });
 
+  const reconnectingReason$ = createReconnectingReason$(
+    scope,
+    rtcParticipation,
+  );
   const reconnecting$ = scope.behavior(
-    rtcParticipation.state$.pipe(map((state) => state.kind === "reconnecting")),
+    reconnectingReason$.pipe(map((reason) => reason !== null)),
   );
 
   const handsRaised$ = scope.behavior(
@@ -757,7 +762,9 @@ export function createCallViewModel$(
             member,
             encryptionSystem,
             transport$: scope.behavior(
-              member.transport$.pipe(map((transport) => transport?.raw)),
+              member.mediaConnection$.pipe(
+                map((connection) => connection?.transport),
+              ),
             ),
             mediaDevices,
             pretendToBeDisconnected$: reconnecting$,
@@ -1602,22 +1609,27 @@ export function createCallViewModel$(
     });
   };
 
-  let reconnectStart: { time: number; reason: DisconnectReason } | null = null;
-  rtcParticipation.state$.pipe(scope.bind()).subscribe((state) => {
-    if (state.kind === "reconnecting") {
-      reconnectStart ??= { time: Date.now(), reason: state.reason };
-    } else if (state.kind === "connected" && reconnectStart !== null) {
-      const reason =
-        reconnectStart.reason === "media" ? "livekit" : reconnectStart.reason;
-      PosthogAnalytics.instance.eventCallReconnecting.track(
-        matrixRoom.roomId,
-        reason,
-        (Date.now() - reconnectStart.time) / 1000,
-      );
-      PosthogAnalytics.instance.eventCallEnded.cacheReconnecting(reason);
-      reconnectStart = null;
-    }
-  });
+  // One reconnect is counted from the first link that dropped until all are
+  // back, however many drop in between
+  let reconnectStart: { time: number; reason: CallReconnectingReason } | null =
+    null;
+  combineLatest([reconnectingReason$, rtcParticipation.state$])
+    .pipe(scope.bind())
+    .subscribe(([reason, state]) => {
+      if (reason !== null) {
+        reconnectStart ??= { time: Date.now(), reason };
+      } else if (state.kind === "connected" && reconnectStart !== null) {
+        PosthogAnalytics.instance.eventCallReconnecting.track(
+          matrixRoom.roomId,
+          reconnectStart.reason,
+          (Date.now() - reconnectStart.time) / 1000,
+        );
+        PosthogAnalytics.instance.eventCallEnded.cacheReconnecting(
+          reconnectStart.reason,
+        );
+        reconnectStart = null;
+      }
+    });
 
   return {
     autoLeave$: autoLeave$,
@@ -1648,7 +1660,7 @@ export function createCallViewModel$(
     setLowBandwidth: (enabled: boolean): void => lowBandwidth$.next(enabled),
     localMember$: rtcParticipation.localMember$,
     remoteMembers$: rtcParticipation.remoteMembers$,
-    connectedTransports$: rtcParticipation.connectedTransports$,
+    mediaConnections$: rtcParticipation.mediaConnections$,
     handsRaised$: handsRaised$,
     reactions$: reactions$,
     joinSoundEffect$: joinSoundEffect$,

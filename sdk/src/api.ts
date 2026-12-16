@@ -35,7 +35,10 @@ import {
   type MemberMedia,
   type PublishRequest,
 } from "./media-api";
-import { type MediaBackendFactory } from "./media-backend/api";
+import {
+  type MediaBackendFactory,
+  type MediaConnectionState,
+} from "./media-backend/api";
 import { type Behavior } from "./reactive/Behavior";
 
 export { MatrixRTCError } from "./errors";
@@ -154,25 +157,26 @@ export interface RTCParticipationOptions {
 export type MatrixDisconnectReason = "sync" | "membership" | "probablyLeft";
 
 /**
- * Why the participation is not connected: the first failing link, in the
- * order they depend on each other. The media connection comes last because
- * it is worth little while the Matrix side is down.
+ * The MatrixRTC state of the participation.
+ * If you're looking for the state of the media connections, see the local
+ * member's `mediaConnection$` for our own `BackendConnection`, or
+ * `mediaConnections$` for all of them.
  */
-export type DisconnectReason = MatrixDisconnectReason | "media";
-
 export type ParticipationState =
   /** Asking the homeserver for a transport, or preparing it. */
   | { kind: "waitingForTransport" }
-  /** Transport known; joining the session and connecting the media for the first time. */
+  /** Transport known; joining the session. */
   | { kind: "connecting" }
-  /** Membership joined and the local media connection up. */
+  /** Membership joined. Says nothing about the media: that may still be connecting. */
   | { kind: "connected" }
-  /** Was connected and one link is down. Back to `connected` or on to `failed`. */
-  | { kind: "reconnecting"; reason: DisconnectReason }
+  /** Was connected and a homeserver link is down. Back to `connected` or on to `failed`. */
+  | { kind: "reconnecting"; reason: MatrixDisconnectReason }
   /**
-   * The membership or the media connection ended with an error. Terminal
-   * unless `left`. A failed publication is not fatal: the member can still
-   * receive, so it stays on the local member's media.
+   * The participation ended with an error, the membership's or the local
+   * media connection's. Terminal unless `left`. After a media error the
+   * membership is still in the room until `leave()`. A failed publication is
+   * not fatal: the member can still receive, so it stays on the local
+   * member's media.
    */
   | { kind: "failed"; error: MatrixRTCError }
   /** `leave()` was called. Terminal. */
@@ -211,8 +215,8 @@ export interface RTCParticipation {
    */
   keyRotationSuppressed$: Behavior<boolean>;
 
-  /** Transports the participation currently holds a live connection to. */
-  connectedTransports$: Behavior<TransportMetadata[]>;
+  /** Every media connection the participation holds, whatever its state. */
+  mediaConnections$: Behavior<BackendConnection[]>;
 
   /**
    * Plays the members' audio on this device from now on. Rejects where the
@@ -222,7 +226,7 @@ export interface RTCParticipation {
   setAudioOutputDeviceId(deviceId: string): Promise<void>;
 
   /**
-   * Which remote video is received, on every transport, including transports
+   * Which remote video is received (on all connections), including transports
    * connected later and after a reconnection:
    * - true (the default): every remote video, in full.
    * - false: no remote camera; screen shares at their lowest layer.
@@ -257,28 +261,32 @@ export interface DataMessage {
 // Transports
 
 /**
- * One transport advertised in a membership. Transport independent: `type` and
- * `id` are all the SDK needs; `raw` and `resolved$` are there for a
- * backend-specific developer panel and for connection diagnostics.
+ * The media connection to one transport: how a host reads whether media
+ * flows, which `ParticipationState` does not say.
  */
-export interface TransportMetadata {
-  /** `"m.livekit"` or `"livekit"` today. */
-  type: string;
-  /** Stable key, unique per transport in the slot: the raw transport, serialised with sorted keys. */
-  id: string;
-  /** The transport object as it appears in the membership. */
-  raw: Transport;
+export interface BackendConnection {
+  /** The transport as it appears in memberships. */
+  transport: Transport;
   /**
-   * What the backend had to fetch before it could connect. Undefined until the
-   * connection has resolved it, and again after the connection stops.
+   * The homeserver that operates the transport: the one the transport names,
+   * else the one of the member advertising it. Two connections may share a
+   * `transport` and differ only in this.
    */
-  resolved$: Behavior<ResolvedTransport | undefined>;
+  serverName: string;
+  /** `Uninitialized` while the backend holds no connection for the transport. */
+  state: MediaConnectionState | Error;
+  /**
+   * What the backend fetched to connect; undefined until it has, and again
+   * after the connection stops. One object per fetch, so that a change of
+   * state does not read as a change of this.
+   */
+  resolved: ResolvedTransport | undefined;
 }
 
 export type ResolvedTransport =
   | {
       type: "livekit";
-      /** The SFU websocket url, as opposed to the JWT service url in `raw`. */
+      /** The SFU websocket url, as opposed to the JWT service url in `transport`. */
       url: string;
       /** A secret: fit for a developer panel, never for a log line. */
       token: string;
@@ -319,8 +327,14 @@ export interface RTCMember {
    * sent again while the member stays the same.
    */
   matrixEventId$: Behavior<string>;
-  /** Which transport this member is on; undefined when the membership has none. */
-  transport$: Behavior<TransportMetadata | undefined>;
+  /**
+   * The media connection to the transport this member is on; undefined when
+   * the membership names none. On a slot's member it only names the
+   * transport: `Uninitialized`, nothing resolved. A participation's local and
+   * remote members carry the connection itself once the backend holds one,
+   * the same object as its entry in `mediaConnections$`.
+   */
+  mediaConnection$: Behavior<BackendConnection | undefined>;
   /** What the member's application says about itself, e.g. `intent`. */
   applicationData$: Behavior<Record<string, unknown>>;
 
