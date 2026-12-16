@@ -46,7 +46,8 @@ colleague. What you leave out, the agent decides and lists in its report.
 What the backend can play: people joining and leaving the room and the call
 (with either kind of MatrixRTC membership), microphones, cameras and screen
 shares that are published, muted and speaking, cameras of any resolution
-(180p to 1080p, or a phone held upright), raised hands and reactions,
+(180p to 1080p, or a phone held upright), background effects on my own
+camera, raised hands and reactions,
 ringing, a renamed room, an unreachable homeserver, a dropped or failed media
 connection, a client that crashes, media that cannot be decrypted. Ask for
 anything else in the same plain words; the agent extends the backend.

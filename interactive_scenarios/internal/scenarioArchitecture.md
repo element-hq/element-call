@@ -47,6 +47,9 @@ The backend object is `{ ...CallMatrixBackend, mediaBackend, matrix, log, me,
 - The Matrix half is hand-written on purpose: no js-sdk `Room` or
   `MatrixClient`. Events are js-sdk `MatrixEvent`s, because the session calls
   their methods; everything else is plain maps.
+- The local camera runs the call's `VideoProcessor` (background blur) for
+  real, on the drawing or on the device's own camera, and restarts it when the
+  camera shows something else. Remote tracks have no processor.
 - The mock media backend is written against the SDK's public `MediaBackend`
   contract, imported from `@element-hq/matrixrtc-sdk`, not against LiveKit.
 

@@ -8,6 +8,7 @@ Please see LICENSE in the repository root for full details.
 import {
   createRTCSlot,
   E2eeType,
+  type LocalVideoMediaTrack,
   MatrixRTCMode,
   MediaConnectionState,
   ObservableScope,
@@ -227,6 +228,114 @@ describe("a real slot on the scenario backend", () => {
         ?.resolution,
     ).toEqual(RESOLUTIONS["720p"]);
     expect(await local.setRealCamera(true)).toBe(false);
+  });
+
+  it("runs the call's processor on the local camera and restarts it as the camera changes", async () => {
+    const opened: MediaStreamTrack[] = [];
+    vi.stubGlobal("navigator", {
+      mediaDevices: {
+        getUserMedia: async ({ video }: MediaStreamConstraints) => {
+          const { exact = "default" } = ((video as MediaTrackConstraints)
+            .deviceId ?? {}) as { exact?: string };
+          const track = {
+            stop: vi.fn(),
+            getSettings: () => ({ deviceId: exact }),
+          } as unknown as MediaStreamTrack;
+          opened.push(track);
+          return Promise.resolve({ getVideoTracks: () => [track] });
+        },
+      },
+    });
+    vi.stubGlobal("MediaStream", class {});
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    const output = (): MediaStreamTrack =>
+      ({ stop: vi.fn() }) as unknown as MediaStreamTrack;
+    const blur = {
+      name: "blur",
+      init: vi.fn(async () => Promise.resolve(output())),
+      restart: vi.fn(async () => Promise.resolve(output())),
+      destroy: vi.fn(async () => Promise.resolve()),
+    };
+    const { local, snapshot } = backend.mediaBackend;
+    const processor = (): string | null | undefined =>
+      snapshot().local.tracks?.find((track) => track.source === "camera")
+        ?.processor;
+    const participation = await join();
+    const camera = participation.localMember$.value?.tracks$.value?.find(
+      (track): track is LocalVideoMediaTrack => track.source === "camera",
+    );
+
+    // Nothing to work on here: a drawn camera has no picture without a canvas
+    await camera?.setProcessor(blur);
+    expect(processor()).toBe("blur");
+    expect(blur.init).not.toHaveBeenCalled();
+
+    await local.setRealCamera(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(blur.init).toHaveBeenCalledExactlyOnceWith(
+      opened[0],
+      expect.any(HTMLVideoElement),
+    );
+    await camera?.setProcessor(blur);
+    expect(blur.init).toHaveBeenCalledOnce();
+
+    await camera?.setDevice("usb");
+    await vi.advanceTimersByTimeAsync(0);
+    expect(blur.restart).toHaveBeenLastCalledWith(
+      opened[1],
+      expect.any(HTMLVideoElement),
+    );
+    await camera?.setEnabled(false);
+    await camera?.setEnabled(true);
+    await vi.advanceTimersByTimeAsync(0);
+    expect(blur.restart).toHaveBeenLastCalledWith(
+      opened[2],
+      expect.any(HTMLVideoElement),
+    );
+
+    await camera?.setProcessor(undefined);
+    expect(processor()).toBeNull();
+    expect(blur.destroy).toHaveBeenCalledOnce();
+
+    await camera?.setProcessor(blur);
+    expect(blur.init).toHaveBeenCalledTimes(2);
+    scope.end();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(blur.destroy).toHaveBeenCalledTimes(2);
+    vi.unstubAllGlobals();
+  });
+
+  it("keeps the camera unprocessed where its processor cannot start", async () => {
+    const track = { stop: vi.fn(), getSettings: () => ({}) };
+    vi.stubGlobal("navigator", {
+      mediaDevices: {
+        getUserMedia: async () =>
+          Promise.resolve({ getVideoTracks: () => [track] }),
+      },
+    });
+    vi.stubGlobal("MediaStream", class {});
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    const broken = {
+      name: "broken",
+      init: vi.fn(async () => Promise.reject(new Error("no GPU"))),
+      restart: vi.fn(),
+      destroy: vi.fn(),
+    };
+    const participation = await join();
+    await backend.mediaBackend.local.setRealCamera(true);
+    const camera = participation.localMember$.value?.tracks$.value?.find(
+      (candidate): candidate is LocalVideoMediaTrack =>
+        candidate.source === "camera",
+    );
+
+    await expect(camera?.setProcessor(broken)).rejects.toThrow("no GPU");
+    expect(
+      backend.mediaBackend
+        .snapshot()
+        .local.tracks?.find(({ source }) => source === "camera")?.processor,
+    ).toBeNull();
+    expect(broken.destroy).not.toHaveBeenCalled();
+    vi.unstubAllGlobals();
   });
 
   it("reconnects when the media connection drops", async () => {

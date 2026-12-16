@@ -177,6 +177,7 @@ const Tracks: FC<{ tracks: TrackInfo[] | null }> = ({ tracks }) => (
           {track.muted && " muted"}
           {track.speaking && " speaking"}
           {track.encrypted && " e2ee"}
+          {track.processor && ` ${track.processor}`}
           {track.resolution &&
             ` ${track.resolution.width}×${track.resolution.height}`}
         </Tag>

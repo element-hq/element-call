@@ -6,9 +6,11 @@ Please see LICENSE in the repository root for full details.
 */
 
 import {
+  type HandedOverTrack,
   type LocalAudioMediaTrack,
   type LocalVideoMediaTrack,
   type MediaSource,
+  type VideoProcessor,
 } from "@element-hq/matrixrtc-sdk";
 import { BehaviorSubject, of } from "rxjs";
 
@@ -37,6 +39,11 @@ export interface MockTrack
    * drawn. Only a camera can be real. Resolves to whether a device is shown.
    */
   setReal(on: boolean): Promise<boolean>;
+  /**
+   * The processor the call set on a camera. It runs for real, on the device or
+   * on the drawing, and is restarted whenever the camera shows something else.
+   */
+  readonly processorName: string | null;
   /** Stops the picture; the track is not used again. */
   stop(): void;
 }
@@ -72,6 +79,8 @@ export interface MockTrackOptions {
   deviceTrack?: MediaStreamTrack;
   /** A camera that opens the device the call picks. See `MockTrack.setReal`. */
   real?: boolean;
+  /** A processor a lobby already runs on `deviceTrack`: adopted, not started again. */
+  processor?: HandedOverTrack["processor"];
   /** Called with what the call asks of a local track. */
   onControl?: (what: string, detail?: unknown) => void;
 }
@@ -89,6 +98,7 @@ export function createMockTrack({
   resolution: initialResolution,
   deviceTrack,
   real: initiallyReal = false,
+  processor: adopted,
   onControl,
 }: MockTrackOptions): MockTrack {
   const kind =
@@ -108,14 +118,67 @@ export function createMockTrack({
   let real = initiallyReal || deviceTrack !== undefined;
   let deviceId: string | undefined;
   let deviceRequests = 0;
+  // The call's processor on a camera, and what it makes of the picture: null
+  // until it has been given a picture to work on
+  let effect: Effect | null = adopted
+    ? {
+        processor: adopted.processor,
+        output: adopted.processedTrack,
+        input: deviceTrack,
+      }
+    : null;
+  let effectInput: HTMLVideoElement | undefined;
+  // One operation on a processor at a time: a destroy during an init breaks it
+  let turn: Promise<unknown> = Promise.resolve();
+  const inTurn = async <T>(run: () => Promise<T>): Promise<T> => {
+    const next = turn.then(run, run);
+    turn = next.catch(() => {});
+    return next;
+  };
+  // The drawing is redrawn for whoever looks at it: a tile or a processor
+  const keepDrawing = (): void =>
+    picture?.setPlaying(elements.size > 0 || effect !== null);
+  const reshow = (): void => {
+    for (const element of elements) show(element);
+  };
+  /** Has the processor work on what the camera shows now, device or drawing. */
+  const process = async (): Promise<void> =>
+    inTurn(async () => {
+      const current = effect;
+      const input = device ?? picture?.stream?.getVideoTracks()[0];
+      if (current === null || input === undefined) return;
+      // Nobody sees a camera that is off: the processor catches up, once,
+      // with whatever the camera shows when it is back on
+      if (muted$.value) return;
+      if (current.output !== null && current.input === input) return;
+      current.input = input;
+      // A processor reads its frames from a playing element
+      effectInput ??= document.createElement("video");
+      effectInput.muted = true;
+      effectInput.playsInline = true;
+      effectInput.srcObject = new MediaStream([input]);
+      effectInput.play().catch(() => {});
+      current.output =
+        current.output === null
+          ? await current.processor.init(input, effectInput)
+          : await current.processor.restart(input, effectInput);
+      if (effect === current) reshow();
+    });
+  const catchUp = (): void => {
+    process().catch((error) =>
+      onControl?.("could not restart its processor", { error: String(error) }),
+    );
+  };
   const showDevice = (next: MediaStreamTrack | null): void => {
     if (picture === null || next === device) return;
     picture.setPlaying(false);
     device?.stop();
     device = next;
     picture = createPicture(label, source, drawnAt, device);
-    picture.setPlaying(elements.size > 0);
-    for (const element of elements) show(element);
+    keepDrawing();
+    reshow();
+    onControl?.(device ? "shows the real camera" : "shows the drawing");
+    catchUp();
   };
   /**
    * Makes the device follow what the track was asked for: the one the call
@@ -142,7 +205,9 @@ export function createMockTrack({
     }
   };
   const show = (element: HTMLMediaElement): void => {
-    element.srcObject = picture?.stream ?? null;
+    element.srcObject = effect?.output
+      ? new MediaStream([effect.output])
+      : (picture?.stream ?? null);
     // As LiveKit attaches video: muted, or a page nobody has clicked in yet
     // may not start it and the tile stays black
     element.muted = true;
@@ -183,13 +248,13 @@ export function createMockTrack({
     attach(element): void {
       if (picture === null || elements.has(element)) return;
       elements.add(element);
-      picture.setPlaying(true);
+      keepDrawing();
       show(element);
     },
     detach(element): void {
       if (!elements.delete(element)) return;
       element.srcObject = null;
-      if (elements.size === 0) picture?.setPlaying(false);
+      keepDrawing();
     },
     setAudioContext(): void {},
     setVolume(): void {},
@@ -198,6 +263,7 @@ export function createMockTrack({
       onControl?.(enabled ? "unmuted" : "muted");
       // A muted camera closes its device, as a real one does
       await followDevice();
+      catchUp();
       return enabled;
     },
     async setDevice(next): Promise<void> {
@@ -210,22 +276,60 @@ export function createMockTrack({
       onControl?.("switched facing mode");
       return Promise.resolve(undefined);
     },
+    get processorName(): string | null {
+      return effect?.processor.name ?? null;
+    },
     async setProcessor(processor): Promise<void> {
+      if (processor === effect?.processor) return;
       onControl?.(
         processor
           ? `uses processor ${processor.name}`
           : "removed its processor",
       );
-      return Promise.resolve();
+      // Only a camera has a picture a processor can work on
+      if (source !== "camera") return;
+      const previous = effect;
+      const next = processor ? { processor, output: null } : null;
+      effect = next;
+      keepDrawing();
+      reshow();
+      await inTurn(async () => endEffect(previous));
+      try {
+        await process();
+      } catch (error) {
+        if (effect === next) effect = null;
+        keepDrawing();
+        reshow();
+        onControl?.("could not start its processor", { error: String(error) });
+        throw error;
+      }
     },
     stop(): void {
       for (const element of elements) element.srcObject = null;
       elements.clear();
+      const ended = effect;
+      effect = null;
       picture?.setPlaying(false);
       deviceRequests++;
       device?.stop();
+      void inTurn(async () => endEffect(ended));
     },
   };
+}
+
+interface Effect {
+  processor: VideoProcessor;
+  /** What the processor makes of the picture; null until it was initialised. */
+  output: MediaStreamTrack | null;
+  /** What `output` was made from, to tell when it has fallen behind. */
+  input?: MediaStreamTrack;
+}
+
+/** Tears down a processor that ran; one that never started has nothing to end. */
+async function endEffect(effect: Effect | null): Promise<void> {
+  if (!effect?.output) return;
+  effect.output.stop();
+  await effect.processor.destroy();
 }
 
 interface Picture {
@@ -237,7 +341,7 @@ interface Picture {
 /**
  * A drawn stand-in for a camera or a screen. It costs one canvas redraw at the
  * track's resolution every `FRAME_INTERVAL_MS`, and only while an element is
- * showing it.
+ * showing it or a processor is working on it.
  */
 function createPicture(
   label: string,

@@ -11,6 +11,7 @@ import {
   type DataPacket,
   E2eeType,
   type EncryptionError,
+  type HandedOverTrack,
   type MediaBackend,
   type MediaBackendContext,
   type MediaBackendFactory,
@@ -88,6 +89,8 @@ export interface TrackInfo {
   encrypted: boolean;
   /** Of a fake picture; null for audio and for a device's own track. */
   resolution: Resolution | null;
+  /** The name of the processor the call runs on the local camera. */
+  processor: string | null;
 }
 
 /** The SFU's side of the call as the devtools show it. */
@@ -442,7 +445,7 @@ export function createMockLivekitMediaBackend({
     const addLocalTrack = (
       source: MediaSource,
       muted = false,
-      deviceTrack?: MediaStreamTrack,
+      { track: deviceTrack, processor }: Partial<HandedOverTrack> = {},
     ): MockTrack => {
       const track = createMockTrack({
         id: `local/${source}`,
@@ -452,6 +455,7 @@ export function createMockLivekitMediaBackend({
         encrypted: created.encrypted,
         resolution: source === "camera" ? nextCameraResolution() : undefined,
         deviceTrack,
+        processor,
         real: source === "camera" && realCamera,
         onControl: (what, detail) => {
           log.add("app", "media", `Local ${source} ${what}`, detail);
@@ -471,6 +475,10 @@ export function createMockLivekitMediaBackend({
         processor: undefined,
       });
       const track = addLocalTrack(request.source);
+      if (request.source === "camera" && request.processor)
+        track.setProcessor(request.processor).catch(() => {
+          // Logged by the track; the camera is published unprocessed
+        });
       if (request.source === "screenShare" && request.audio !== false)
         addLocalTrack("screenShareAudio");
       changed();
@@ -486,7 +494,7 @@ export function createMockLivekitMediaBackend({
         else
           for (const [source, handedOver] of context.publish.takeTracks()) {
             log.add("app", "media", `Published the lobby's ${source}`);
-            addLocalTrack(source, handedOver.muted, handedOver.track);
+            addLocalTrack(source, handedOver.muted, handedOver);
           }
         log.add("remote", "media", "Local connection is connected");
         created.connectionState$.next(MediaConnectionState.Connected);
@@ -612,6 +620,7 @@ function trackInfo(track: MockTrack): TrackInfo {
     speaking: track.isActive$.value,
     encrypted: track.encrypted,
     resolution: track.resolution,
+    processor: track.processorName,
   };
 }
 
