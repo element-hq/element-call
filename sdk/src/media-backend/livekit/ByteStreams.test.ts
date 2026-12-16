@@ -12,8 +12,8 @@ import {
 } from "livekit-client";
 import { describe, expect, it, vi } from "vitest";
 
-import { byteStreams$, type ReceivedBytes } from "./ByteStreams";
 import { flushPromises } from "../../utils/test";
+import { byteStreams$, type ReceivedBytes } from "./ByteStreams";
 
 function fakeRoom(): {
   room: LivekitRoom;

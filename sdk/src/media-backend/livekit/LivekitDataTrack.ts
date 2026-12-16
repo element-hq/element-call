@@ -5,8 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type Logger } from "matrix-js-sdk/lib/logger";
 import { type RemoteDataTrack, type Room as LivekitRoom } from "livekit-client";
+import { type Logger } from "matrix-js-sdk/lib/logger";
 import { filter, map, Observable, share } from "rxjs";
 
 import { type DataTrack } from "../../media-api";

@@ -5,7 +5,6 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { logger } from "matrix-js-sdk/lib/logger";
 import {
   type ByteStreamHandler,
   type ByteStreamReader,
@@ -13,10 +12,11 @@ import {
   type RemoteDataTrack,
   type Room as LivekitRoom,
 } from "livekit-client";
+import { logger } from "matrix-js-sdk/lib/logger";
 import { describe, expect, it, vi } from "vitest";
 
-import { createLivekitDataTrack } from "./LivekitDataTrack";
 import { flushPromises } from "../../utils/test";
+import { createLivekitDataTrack } from "./LivekitDataTrack";
 
 function remoteTrack(
   name: string,

@@ -21,6 +21,10 @@ import { describe, expect, it, vi } from "vitest";
 
 import { E2eeType } from "../../encryption";
 import { FailToStartLivekitConnection, MatrixRTCError } from "../../errors";
+import {
+  type LocalAudioMediaTrack,
+  type LocalDataTrack,
+} from "../../media-api";
 import { Epoch, type ObservableScope } from "../../reactive/ObservableScope";
 import { flushPromises, mockEmitter, testScope } from "../../utils/test";
 import { MediaConnectionState } from "../api";
@@ -28,10 +32,6 @@ import { type Connection, type ConnectionState } from "./Connection";
 import { ConnectionMap } from "./ConnectionMap";
 import { createLivekitLocalMedia } from "./LocalMedia";
 import { exampleTransport } from "./test";
-import {
-  type LocalAudioMediaTrack,
-  type LocalDataTrack,
-} from "../../media-api";
 
 const connected: ConnectionState = {
   state: "authenticated",

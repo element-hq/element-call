@@ -19,7 +19,6 @@ import { type CallMembershipIdentityParts } from "matrix-js-sdk/lib/matrixrtc/En
 import { BehaviorSubject, combineLatest, map } from "rxjs";
 
 import { type ResolvedTransport } from "../../api";
-import { watchRemoteDataTracks } from "./RemoteDataTracks";
 import { type MediaQuality } from "../../config";
 import { type PublishRequest } from "../../media-api";
 import { type Behavior } from "../../reactive/Behavior";
@@ -39,6 +38,7 @@ import {
   videoCaptureOptions,
   videoPublishOptions,
 } from "./publishOptions";
+import { watchRemoteDataTracks } from "./RemoteDataTracks";
 
 export interface ConnectionFactory {
   createConnection(

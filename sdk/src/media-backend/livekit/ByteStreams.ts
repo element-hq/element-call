@@ -5,11 +5,11 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { logger as rootLogger } from "matrix-js-sdk/lib/logger";
 import {
   type ByteStreamReader,
   type Room as LivekitRoom,
 } from "livekit-client";
+import { logger as rootLogger } from "matrix-js-sdk/lib/logger";
 import { catchError, concatMap, EMPTY, from, Observable, share } from "rxjs";
 
 /** One byte stream, read to its end. */

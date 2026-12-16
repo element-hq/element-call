@@ -9,7 +9,6 @@ import {
   observeParticipantMedia,
   roomEventSelector,
 } from "@livekit/components-core";
-import { type Logger } from "matrix-js-sdk/lib/logger";
 import {
   type LocalParticipant,
   type Participant,
@@ -17,6 +16,7 @@ import {
   RoomEvent,
   type TrackPublication,
 } from "livekit-client";
+import { type Logger } from "matrix-js-sdk/lib/logger";
 import {
   EMPTY,
   filter,
@@ -40,11 +40,11 @@ import { generateItems } from "../../reactive/observable";
 import { type ObservableScope } from "../../reactive/ObservableScope";
 import { shallowEquals as arrayShallowEquals } from "../../utils/array";
 import { createLivekitDataTrack } from "./LivekitDataTrack";
-import { remoteDataTracks$ } from "./RemoteDataTracks";
 import {
   createLivekitMediaTrack,
   createLocalLivekitMediaTrack,
 } from "./LivekitMediaTrack";
+import { remoteDataTracks$ } from "./RemoteDataTracks";
 
 /** Where a member's media comes from: its participant on a room, null while it has none. */
 export type ParticipantSource<P extends Participant = Participant> = {

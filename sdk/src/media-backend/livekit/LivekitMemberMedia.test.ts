@@ -6,7 +6,6 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { EventEmitter } from "events";
-import { logger } from "matrix-js-sdk/lib/logger";
 import {
   ParticipantEvent,
   type RemoteDataTrack,
@@ -16,6 +15,7 @@ import {
   Track,
   type TrackPublication,
 } from "livekit-client";
+import { logger } from "matrix-js-sdk/lib/logger";
 import { describe, expect, it } from "vitest";
 
 import { E2eeType } from "../../encryption";
