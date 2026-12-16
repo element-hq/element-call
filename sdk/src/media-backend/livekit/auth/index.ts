@@ -101,19 +101,44 @@ export type AuthenticateWithTransportParams = Omit<
  * @throws {@link NoMatrix2AuthorizationService} if the client-server API is missing
  * but the transport does not allow falling back to the OpenID flow.
  */
-export async function authenticateWithTransport({
+export async function authenticateWithTransport(
+  params: AuthenticateWithTransportParams,
+): Promise<SFUConfig> {
+  return (await authenticateWithFallback(params)).config;
+}
+
+/** What authenticating with a transport yields, and the flow that issued it. */
+export interface AuthenticatedTransport {
+  config: SFUConfig;
+  flow: AuthFlow;
+}
+
+/**
+ * Authenticates with a transport through the client-server API flow where the
+ * transport allows it, and through the OpenID flow where the API turns out to
+ * be missing and the transport names a JWT service.
+ *
+ * @throws {@link NoMatrix2AuthorizationService} if the client-server API is missing
+ * but the transport does not allow falling back to the OpenID flow.
+ */
+export async function authenticateWithFallback({
   transport,
   ...params
-}: AuthenticateWithTransportParams): Promise<SFUConfig> {
+}: AuthenticateWithTransportParams): Promise<AuthenticatedTransport> {
+  const preferred = chooseAuthFlow(transport, true);
   try {
-    const flow = chooseAuthFlow(transport, true);
-    return await getSFUConfig({ ...params, flow });
+    return {
+      config: await getSFUConfig({ ...params, flow: preferred }),
+      flow: preferred,
+    };
   } catch (e) {
     const flow = chooseAuthFlow(transport, false);
     // Nothing else to try unless the API is missing and there is a JWT service
     if (!(e instanceof NoMatrix2AuthorizationService) || flow.kind !== "openID")
       throw e;
-    return await getSFUConfig({ ...params, flow });
+    // The MSC defines no unstable feature flag, so the failed request is how
+    // the API is found missing
+    return { config: await getSFUConfig({ ...params, flow }), flow };
   }
 }
 

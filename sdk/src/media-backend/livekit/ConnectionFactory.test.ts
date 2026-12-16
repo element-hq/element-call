@@ -59,7 +59,6 @@ function create(
 ): { connection: ResolvedConnection; options: RoomOptions } {
   const factory = new LivekitConnectionFactory(
     client(),
-    () => {},
     "!room:example.org",
     "m.call#ROOM",
     publish,

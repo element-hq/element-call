@@ -18,7 +18,7 @@ import {
   mapEpoch,
   type ObservableScope,
 } from "../../reactive/ObservableScope";
-import { chooseAuthFlow, type TransportLocator } from "./auth";
+import { chooseAuthFlow, type SFUConfig, type TransportLocator } from "./auth";
 import { type Connection } from "./Connection";
 import { type ConnectionFactory } from "./ConnectionFactory";
 
@@ -60,6 +60,8 @@ export interface TransportLocatorWithCsSupport extends TransportLocator {
    * reached through the client-server API.
    */
   csApiUsable: boolean;
+  /** The token we publish with, fetched before the map exists. */
+  config: SFUConfig;
 }
 
 /** The connections at one moment, with the remote participants seen on each. */
@@ -180,6 +182,7 @@ export function createConnectionMap$({
             chooseAuthFlow(transport, csApiUsable),
             ownMembershipIdentity,
             logger,
+            key === localTransportKey ? localTransport.config : undefined,
           );
           // The state carries the progress, errors included
           void connection.start();

@@ -42,7 +42,6 @@ import {
   MatrixRTCError,
   InsufficientCapacityError,
   LivekitConnectionError,
-  NoMatrix2AuthorizationService,
   PeerConnectionTimeoutError,
   SFURoomCreationRestrictedError,
   UnknownRTCError,
@@ -72,10 +71,10 @@ export interface ConnectionOpts {
   /** The flow to authenticate with. */
   flow: AuthFlow;
   /**
-   * Called when the client-server API flow finds the API missing while
-   * authenticating us as a publisher.
+   * The token to connect with, where it was fetched ahead of the connection;
+   * the connection fetches its own where this is left out.
    */
-  onCsApiMissing: () => void;
+  config?: SFUConfig;
   /** The Matrix room the session is in. */
   roomId: string;
   /** The MatrixRTC slot the session is in. */
@@ -163,7 +162,7 @@ export class Connection {
   protected stopped = false;
 
   private readonly client: ClientGetTokenParts & ClientOpenIDParts;
-  private readonly onCsApiMissing: () => void;
+  private readonly config?: SFUConfig;
   private readonly roomId: string;
   private readonly slotId: string;
   private readonly logger: Logger;
@@ -193,7 +192,7 @@ export class Connection {
     this.serverName = serverName;
     this.client = client;
     this.flow = opts.flow;
-    this.onCsApiMissing = opts.onCsApiMissing;
+    this.config = opts.config;
     this.receiveVideo$ = opts.receiveVideo$;
 
     this.remoteParticipants$ = scope.behavior(
@@ -368,7 +367,7 @@ export class Connection {
    *
    * This will:
    * 1. Authenticate with the transport for our role, through the homeserver
-   *    or the JWT service.
+   *    or the JWT service, unless it was handed its token.
    * 2. Connect to the LiveKit room the token is for.
    *
    * The errors are also represented as a state in the `state$` observable.
@@ -487,32 +486,17 @@ export class Connection {
   }
 
   protected async getSFUConfig(): Promise<SFUConfig> {
-    try {
-      return await getSFUConfig({
-        client: this.client,
-        membership: this.ownMembershipIdentity,
-        role: this.role,
-        flow: this.flow,
-        serverName: this.serverName,
-        roomId: this.roomId,
-        slotId: this.slotId,
-        logger: this.logger,
-      });
-    } catch (e) {
-      // If authenticating through the CS API failed and we are the publisher
-      // connection, trigger the callback before the error surfaces. If falling
-      // back to the OpenID flow is possible, the connection is stopped and
-      // replaced, so it never shows as failed.
-      //
-      // Subscriber connections are explicitly excluded here because the publishing
-      // connection may already have authenticated and delegated its delayed leave.
-      if (
-        e instanceof NoMatrix2AuthorizationService &&
-        this.role === "publisher"
-      )
-        this.onCsApiMissing();
-      throw e;
-    }
+    if (this.config !== undefined) return this.config;
+    return await getSFUConfig({
+      client: this.client,
+      membership: this.ownMembershipIdentity,
+      role: this.role,
+      flow: this.flow,
+      serverName: this.serverName,
+      roomId: this.roomId,
+      slotId: this.slotId,
+      logger: this.logger,
+    });
   }
 
   /**

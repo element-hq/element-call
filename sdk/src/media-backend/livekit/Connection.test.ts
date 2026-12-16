@@ -78,7 +78,6 @@ function connectionOpts(): ConnectionOpts {
   return {
     client,
     flow: { kind: "csApi", url },
-    onCsApiMissing: vi.fn(),
     roomId: ROOM_ID,
     slotId: SLOT_ID,
     role: "subscriber",
@@ -398,59 +397,41 @@ describe("Start connection states", () => {
     expect(connection.livekitAlias).toBe("!example_room_id");
   });
 
-  it.each([
-    ["reports", "publisher", 1],
-    // A 404 there, once we publish through the API, is not the API missing
-    ["does not report", "subscriber", 0],
-  ] as const)(
-    "%s the CS API missing as a %s where the homeserver lacks the endpoint",
-    async (_what, role, reports) => {
-      setupTest();
-      const opts = { ...connectionOpts(), role };
-      client.getLivekitToken.mockRejectedValue(
-        new MatrixError({ errcode: "M_UNRECOGNIZED" }, 404),
-      );
-      const connection = new Connection(opts, logger);
-
-      await expect(connection.start()).rejects.toThrow(
-        expect.any(NoMatrix2AuthorizationService),
-      );
-      expect(opts.onCsApiMissing).toHaveBeenCalledTimes(reports);
-      expect(connection.state$.value.state).toBe("error");
-    },
-  );
-
-  it("does not show as failed when reporting the CS API missing gets it stopped", async () => {
+  it("fails where the homeserver lacks the client-server API endpoint", async () => {
     setupTest();
-    fakeLivekitRoom.disconnect.mockResolvedValue(undefined);
     client.getLivekitToken.mockRejectedValue(
       new MatrixError({ errcode: "M_UNRECOGNIZED" }, 404),
     );
-    const connection: Connection = new Connection(
-      {
-        ...connectionOpts(),
-        role: "publisher",
-        onCsApiMissing: () => void connection.stop(),
-      },
+    const connection = new Connection(connectionOpts(), logger);
+
+    await expect(connection.start()).rejects.toThrow(
+      expect.any(NoMatrix2AuthorizationService),
+    );
+    expect(connection.state$.value.state).toBe("error");
+  });
+
+  it("connects with the token it was handed, without fetching one", async () => {
+    setupTest();
+    const config = {
+      url: "wss://handed.example.org",
+      jwt: "handed",
+      livekitAlias: "alias",
+      livekitIdentity: "identity",
+    };
+    const connection = new Connection(
+      { ...connectionOpts(), role: "publisher", config },
       logger,
     );
 
     await connection.start();
-    await vi.waitFor(() =>
-      expect(connection.state$.value).toEqual({ state: "stopped" }),
-    );
-  });
 
-  it("does not report the CS API missing where the homeserver refuses the request", async () => {
-    setupTest();
-    const opts = { ...connectionOpts(), role: "publisher" as const };
-    client.getLivekitToken.mockRejectedValue(
-      new MatrixError({ errcode: "M_FORBIDDEN" }, 403),
+    expect(client.getLivekitToken).not.toHaveBeenCalled();
+    expect(client.getOpenIdToken).not.toHaveBeenCalled();
+    expect(fakeLivekitRoom.connect).toHaveBeenCalledWith(
+      config.url,
+      config.jwt,
+      expect.anything(),
     );
-    const connection = new Connection(opts, logger);
-
-    await expect(connection.start()).rejects.toThrow();
-    expect(opts.onCsApiMissing).not.toHaveBeenCalled();
   });
 
   it("retries a join that failed on the WebSocket in Firefox", async () => {

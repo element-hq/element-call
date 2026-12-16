@@ -48,6 +48,8 @@ export interface ConnectionFactory {
     flow: AuthFlow,
     ownMembershipIdentity: CallMembershipIdentityParts,
     logger: Logger,
+    /** The token to connect with, where it was fetched ahead of the connection. */
+    config?: SFUConfig,
   ): Connection;
 }
 
@@ -104,7 +106,6 @@ function resolvedTransport(config: SFUConfig): ResolvedTransport {
 export class LivekitConnectionFactory implements ConnectionFactory {
   public constructor(
     private readonly client: ClientGetTokenParts & ClientOpenIDParts,
-    private readonly onCsApiMissing: () => void,
     private readonly roomId: string,
     private readonly slotId: string,
     private readonly publish: PublishRequest[],
@@ -122,6 +123,7 @@ export class LivekitConnectionFactory implements ConnectionFactory {
     flow: AuthFlow,
     ownMembershipIdentity: CallMembershipIdentityParts,
     logger: Logger,
+    config?: SFUConfig,
   ): Connection {
     return new ResolvedConnection(
       {
@@ -132,7 +134,7 @@ export class LivekitConnectionFactory implements ConnectionFactory {
         serverName,
         flow,
         client: this.client,
-        onCsApiMissing: this.onCsApiMissing,
+        config,
         scope,
         receiveVideo$: this.receiveVideo$,
         livekitRoomFactory: () =>

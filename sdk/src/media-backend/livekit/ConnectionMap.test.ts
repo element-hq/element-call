@@ -18,7 +18,7 @@ import {
   ObservableScope,
 } from "../../reactive/ObservableScope";
 import { ownMemberMock, withTestScheduler } from "../../utils/test";
-import { type TransportLocator } from "./auth";
+import { type SFUConfig, type TransportLocator } from "./auth";
 import { type Connection } from "./Connection.ts";
 import { type ConnectionFactory } from "./ConnectionFactory.ts";
 import { createConnectionMap$, ConnectionMap } from "./ConnectionMap.ts";
@@ -60,6 +60,14 @@ const URL_AND_SERVICE_URL_TRANSPORT: TransportLocator = {
     livekit_service_url: "https://jwt.example.org",
   },
   serverName: "example.org",
+};
+
+/** The token the local transport was resolved with before the map exists. */
+const LOCAL_CONFIG: SFUConfig = {
+  url: "wss://sfu.example.org",
+  jwt: "local",
+  livekitAlias: "alias",
+  livekitIdentity: "identity",
 };
 
 /** Tells the locators used here apart; not the key the map folds them by. */
@@ -120,7 +128,11 @@ describe("connections$ stream", () => {
       const connectionMap$ = createConnectionMap$({
         scope: testScope,
         connectionFactory: fakeConnectionFactory,
-        localTransport: { ...TRANSPORT_1, csApiUsable: true },
+        localTransport: {
+          ...TRANSPORT_1,
+          csApiUsable: true,
+          config: LOCAL_CONFIG,
+        },
         remoteTransports$: behavior("a", {
           a: new Epoch([TRANSPORT_1, TRANSPORT_2], 0),
         }),
@@ -157,7 +169,11 @@ describe("connections$ stream", () => {
       const connectionMap$ = createConnectionMap$({
         scope: testScope,
         connectionFactory: fakeConnectionFactory,
-        localTransport: { ...TRANSPORT_1, csApiUsable: true },
+        localTransport: {
+          ...TRANSPORT_1,
+          csApiUsable: true,
+          config: LOCAL_CONFIG,
+        },
         remoteTransports$: behavior("a", {
           a: new Epoch([TRANSPORT_2], 0),
         }),
@@ -176,6 +192,8 @@ describe("connections$ stream", () => {
             { kind: "openID", serviceUrl: "https://lk.example.org" },
             ownMemberMock,
             expect.anything(),
+            // Fetched ahead of the map; a subscriber fetches its own
+            LOCAL_CONFIG,
           );
           expect(createConnection).toHaveBeenCalledWith(
             expect.anything(),
@@ -185,6 +203,7 @@ describe("connections$ stream", () => {
             { kind: "openID", serviceUrl: "https://lk.sample.com" },
             ownMemberMock,
             expect.anything(),
+            undefined,
           );
           return true;
         }),
@@ -201,7 +220,11 @@ describe("connections$ stream", () => {
       const connectionMap$ = createConnectionMap$({
         scope: testScope,
         connectionFactory: fakeConnectionFactory,
-        localTransport: { ...TRANSPORT_1, csApiUsable: true },
+        localTransport: {
+          ...TRANSPORT_1,
+          csApiUsable: true,
+          config: LOCAL_CONFIG,
+        },
         remoteTransports$: behavior("a", {
           a: new Epoch([sameServiceElsewhere], 0),
         }),
@@ -226,6 +249,7 @@ describe("connections$ stream", () => {
             { kind: "openID", serviceUrl: "https://lk.example.org" },
             expect.anything(),
             expect.anything(),
+            LOCAL_CONFIG,
           );
           return true;
         }),
@@ -246,7 +270,11 @@ describe("connections$ stream", () => {
       const connectionMap$ = createConnectionMap$({
         scope: testScope,
         connectionFactory: fakeConnectionFactory,
-        localTransport: { ...urlTransport, csApiUsable: true },
+        localTransport: {
+          ...urlTransport,
+          csApiUsable: true,
+          config: LOCAL_CONFIG,
+        },
         remoteTransports$: behavior("a", {
           a: new Epoch([sameUrlElsewhere], 0),
         }),
@@ -274,7 +302,11 @@ describe("connections$ stream", () => {
       const connectionMap$ = createConnectionMap$({
         scope,
         connectionFactory: fakeConnectionFactory,
-        localTransport: { ...URL_AND_SERVICE_URL_TRANSPORT, csApiUsable: true },
+        localTransport: {
+          ...URL_AND_SERVICE_URL_TRANSPORT,
+          csApiUsable: true,
+          config: LOCAL_CONFIG,
+        },
         remoteTransports$: constant(
           new Epoch([URL_TRANSPORT, SERVICE_URL_TRANSPORT]),
         ),
@@ -305,6 +337,7 @@ describe("connections$ stream", () => {
             { kind: "csApi", url: "wss://sfu.example.org" },
             ownMemberMock,
             expect.anything(),
+            LOCAL_CONFIG,
           );
           return true;
         }),
@@ -317,7 +350,11 @@ describe("connections$ stream", () => {
       const connectionMap$ = createConnectionMap$({
         scope,
         connectionFactory: fakeConnectionFactory,
-        localTransport: { ...SERVICE_URL_TRANSPORT, csApiUsable: false },
+        localTransport: {
+          ...SERVICE_URL_TRANSPORT,
+          csApiUsable: false,
+          config: LOCAL_CONFIG,
+        },
         remoteTransports$: constant(
           new Epoch([
             {
@@ -351,7 +388,11 @@ describe("connections$ stream", () => {
     createConnectionMap$({
       scope: testScope,
       connectionFactory: fakeConnectionFactory,
-      localTransport: { ...URL_AND_SERVICE_URL_TRANSPORT, csApiUsable: false },
+      localTransport: {
+        ...URL_AND_SERVICE_URL_TRANSPORT,
+        csApiUsable: false,
+        config: LOCAL_CONFIG,
+      },
       remoteTransports$: constant(new Epoch([])),
       logger,
       ownMembershipIdentity: ownMemberMock,
@@ -367,6 +408,7 @@ describe("connections$ stream", () => {
       { kind: "openID", serviceUrl: "https://jwt.example.org" },
       ownMemberMock,
       expect.anything(),
+      LOCAL_CONFIG,
     );
   });
 
@@ -375,7 +417,11 @@ describe("connections$ stream", () => {
       const connectionMap$ = createConnectionMap$({
         scope: testScope,
         connectionFactory: fakeConnectionFactory,
-        localTransport: { ...TRANSPORT_1, csApiUsable: true },
+        localTransport: {
+          ...TRANSPORT_1,
+          csApiUsable: true,
+          config: LOCAL_CONFIG,
+        },
         remoteTransports$: behavior("abcdef", {
           a: new Epoch([TRANSPORT_1], 0),
           b: new Epoch([TRANSPORT_1], 1),
@@ -418,7 +464,11 @@ describe("connections$ stream", () => {
       const connectionMap$ = createConnectionMap$({
         scope: testScope,
         connectionFactory: fakeConnectionFactory,
-        localTransport: { ...TRANSPORT_1, csApiUsable: true },
+        localTransport: {
+          ...TRANSPORT_1,
+          csApiUsable: true,
+          config: LOCAL_CONFIG,
+        },
         remoteTransports$: behavior("abc", {
           a: new Epoch([TRANSPORT_1], 0),
           b: new Epoch([TRANSPORT_1, TRANSPORT_2], 1),
@@ -571,7 +621,11 @@ describe("connectionMap$", () => {
       const connectionMap$ = createConnectionMap$({
         scope: testScope,
         connectionFactory: fakeConnectionFactory,
-        localTransport: { ...TRANSPORT_1, csApiUsable: true },
+        localTransport: {
+          ...TRANSPORT_1,
+          csApiUsable: true,
+          config: LOCAL_CONFIG,
+        },
         remoteTransports$: behavior("a", {
           a: new Epoch([TRANSPORT_1, TRANSPORT_2], 0),
         }),
