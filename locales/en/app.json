@@ -66,7 +66,8 @@
     "unencrypted": "Not encrypted",
     "username": "Username",
     "video": "Video",
-    "video_controls": "Video controls"
+    "video_controls": "Video controls",
+    "your_profile": "Your profile"
   },
   "developer_mode": {
     "always_show_iphone_earpiece": "Show iPhone earpiece option on all platforms",
