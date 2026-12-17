@@ -47,6 +47,7 @@ import {
 import { ObservableScope } from "../../reactive/ObservableScope";
 import { ownMemberMock } from "../../utils/test";
 import { testJWTToken } from "../../utils/test-fixtures";
+import { MediaConnectionState } from "../api";
 import { type ClientGetTokenParts, type ClientOpenIDParts } from "./auth";
 import {
   Connection,
@@ -986,6 +987,29 @@ describe("remote track logging", () => {
     expect(
       messages().filter((m) => m.startsWith("Participant disconnected")),
     ).toHaveLength(0);
+  });
+});
+
+describe("mediaState$", () => {
+  it("reads a drop as a drop, for a reader that only arrives after it", async () => {
+    vi.useFakeTimers();
+    setupTest();
+    const connection = setupRemoteConnection();
+    await connection.start();
+    await vi.runAllTimersAsync();
+    expect(connection.mediaState$.value).toBe(MediaConnectionState.Connected);
+
+    fakeLivekitRoom.state = LivekitConnectionState.Disconnected;
+    fakeLivekitRoom.emit(
+      RoomEvent.ConnectionStateChanged,
+      LivekitConnectionState.Disconnected,
+    );
+
+    // A first reader since the connection connected: before, one arriving
+    // with no other reader left started over and took this for a first connect
+    const read: (MediaConnectionState | Error)[] = [];
+    connection.mediaState$.subscribe((state) => read.push(state)).unsubscribe();
+    expect(read).toEqual([MediaConnectionState.Disconnected]);
   });
 });
 

@@ -57,7 +57,6 @@ import {
   createConnectionMap$,
   type TransportLocatorWithCsSupport,
 } from "./ConnectionMap";
-import { mediaConnectionStates } from "./connectionState";
 import { createDataChannel$ } from "./DataChannel";
 import { createKeyProvider } from "./KeyProvider";
 import {
@@ -384,7 +383,7 @@ function backendConnection$(
         ? connection.resolved$
         : of(undefined);
     shared$ = combineLatest([
-      mediaConnectionStates(connection.state$),
+      connection.mediaState$,
       resolved$,
       connection.connectionQuality$,
     ]).pipe(

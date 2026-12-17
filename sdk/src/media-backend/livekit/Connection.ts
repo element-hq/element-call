@@ -52,6 +52,7 @@ import {
 } from "../../errors";
 import { type Behavior } from "../../reactive/Behavior";
 import { type ObservableScope } from "../../reactive/ObservableScope";
+import { type MediaConnectionState } from "../api";
 import {
   type ClientGetTokenParts,
   type ClientOpenIDParts,
@@ -60,6 +61,7 @@ import {
   getSFUConfig,
   type SFUConfig,
 } from "./auth";
+import { mediaConnectionStates } from "./connectionState";
 
 export interface ConnectionOpts {
   /** The identity parts to use on this connection */
@@ -123,6 +125,13 @@ export class Connection {
    * The current state of the connection to the media transport.
    */
   public readonly state$: Behavior<ConnectionState> = this._state$;
+
+  /**
+   * The connection's state as the session sees it. Built once, in the
+   * connection's own scope, so that it remembers whether the connection has
+   * connected however many readers come and go.
+   */
+  public readonly mediaState$: Behavior<MediaConnectionState | Error>;
 
   private readonly _connectionQuality$ =
     new BehaviorSubject<ConnectionQuality | null>(null);
@@ -200,6 +209,7 @@ export class Connection {
     const { role, transport, serverName, client, scope } = opts;
 
     this.scope = scope;
+    this.mediaState$ = scope.behavior(mediaConnectionStates(this._state$));
     this.livekitRoom = opts.livekitRoomFactory();
     this.role = role;
     this.transport = transport;
