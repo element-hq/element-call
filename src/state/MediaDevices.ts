@@ -25,7 +25,7 @@ import {
   audioInput as audioInputSetting,
   audioOutput as audioOutputSetting,
   videoInput as videoInputSetting,
-} from "../settings/settings";
+} from "../settings";
 import { switchWhen } from "../utils/observable";
 import { AndroidControlledAudioOutput } from "./AndroidControlledAudioOutput.ts";
 import { type Behavior, constant } from "./Behavior";

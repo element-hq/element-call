@@ -24,7 +24,7 @@ import { E2eeType } from "../e2ee/e2eeType";
 import { Header, HeaderLogo, LeftNav, RightNav } from "../Header";
 import { ErrorMessage } from "../input/ErrorMessage";
 import { useProfile } from "../profile/useProfile";
-import { useOptInAnalytics } from "../settings/settings";
+import { useOptInAnalytics } from "../settings";
 import { defaultSettingsTab, SettingsModal } from "../settings/SettingsModal";
 import { useUrlParams } from "../UrlParams";
 import { UserMenu } from "../UserMenu";

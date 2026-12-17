@@ -73,7 +73,7 @@ import {
   duplicateTiles,
   playReactionsSound,
   showReactions,
-} from "../../settings/settings";
+} from "../../settings";
 import { HeaderStyle, type UrlParams } from "../../UrlParams";
 import { shallowEquals as arrayShallowEquals } from "../../utils/array";
 import {

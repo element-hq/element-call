@@ -11,7 +11,7 @@ import {
 } from "@livekit/track-processors";
 import { createContext, type FC, type JSX, use } from "react";
 
-import { backgroundEffect as backgroundEffectSetting } from "../settings/settings";
+import { backgroundEffect as backgroundEffectSetting } from "../settings";
 import {
   type BackgroundEffects,
   type BackgroundEffectsState,

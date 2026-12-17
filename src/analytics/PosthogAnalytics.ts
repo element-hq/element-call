@@ -15,7 +15,7 @@ import posthog, {
 } from "posthog-js";
 import { type Subscription } from "rxjs";
 
-import { optInAnalytics } from "../settings/settings";
+import { optInAnalytics } from "../settings";
 import {
   CallEndedTracker,
   CallStartedTracker,

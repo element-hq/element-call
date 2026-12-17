@@ -24,7 +24,7 @@ import { GenericReaction, ReactionSet } from "../reactions";
 import {
   playReactionsSound as playReactionsSoundSetting,
   soundEffectVolume as soundEffectVolumeSetting,
-} from "../settings/settings";
+} from "../settings";
 import { prefetchSounds } from "../soundUtils";
 import { type CallViewModel } from "../state/CallViewModel/CallViewModel";
 import { useAudioContext } from "../useAudioContext";

@@ -9,11 +9,11 @@ import { logger } from "matrix-js-sdk/lib/logger";
 import { type UnstableLivekitTransport } from "matrix-js-sdk/lib/matrixrtc";
 import { BehaviorSubject } from "rxjs";
 
-import { PosthogAnalytics } from "../analytics/PosthogAnalytics";
-import { MatrixRTCMode } from "../config/ConfigOptions";
-import { type Behavior } from "../state/Behavior";
-import { type EffectId } from "../tracks/backgroundEffectCatalog";
-import { useBehavior } from "../useBehavior";
+import { PosthogAnalytics } from "./analytics/PosthogAnalytics";
+import { MatrixRTCMode } from "./config/ConfigOptions";
+import { type Behavior } from "./state/Behavior";
+import { type EffectId } from "./tracks/backgroundEffectCatalog";
+import { useBehavior } from "./useBehavior";
 
 export class Setting<T> {
   public constructor(

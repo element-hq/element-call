@@ -9,7 +9,7 @@ import { type LocalVideoMediaTrack } from "@element-hq/matrixrtc-sdk";
 import { combineLatest, map, type Observable } from "rxjs";
 
 import { platform } from "../Platform";
-import { debugTileLayout as debugTileLayoutSetting } from "../settings/settings";
+import { debugTileLayout as debugTileLayoutSetting } from "../settings";
 import { type BackgroundEffectsState } from "../state/BackgroundEffects";
 import { type Behavior, constant } from "../state/Behavior";
 import { type CallViewModel } from "../state/CallViewModel/CallViewModel";

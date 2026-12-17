@@ -12,7 +12,7 @@ import { BrowserRouter } from "react-router-dom";
 import { expect, vi, afterEach, beforeEach, test } from "vitest";
 
 import { MediaDevicesContext } from "./MediaDevicesContext";
-import { soundEffectVolume as soundEffectVolumeSetting } from "./settings/settings";
+import { soundEffectVolume as soundEffectVolumeSetting } from "./settings";
 import { constant } from "./state/Behavior";
 import { useAudioContext } from "./useAudioContext";
 import { mockMediaDevices } from "./utils/test";

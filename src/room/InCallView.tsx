@@ -87,7 +87,7 @@ import {
   screenShareCodec,
   screenShareFramerate,
   screenShareResolution,
-} from "../settings/settings";
+} from "../settings";
 import {
   SettingsModal,
   type SettingsClientParts,

@@ -24,7 +24,7 @@ import {
 } from "rxjs";
 
 import { type ReactionOption } from "../../reactions";
-import { showConnectionStats } from "../../settings/settings";
+import { showConnectionStats } from "../../settings";
 import { type LocalUserMediaViewModel } from "./LocalUserMediaViewModel";
 import {
   createMemberMedia,

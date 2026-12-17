@@ -8,7 +8,7 @@ Please see LICENSE in the repository root for full details.
 import { combineLatest, startWith } from "rxjs";
 
 import { setAudioEnabled$ } from "../controls";
-import { muteAllAudio as muteAllAudioSetting } from "../settings/settings";
+import { muteAllAudio as muteAllAudioSetting } from "../settings";
 import { globalScope } from "./ObservableScope";
 
 /**
