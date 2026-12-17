@@ -39,10 +39,12 @@ widgetTest(
     ).toBeVisible();
 
     // Crash the call from its developer settings
-    await callFrame.getByRole("button", { name: "Settings" }).click();
-    await callFrame.getByRole("tab", { name: "Preferences" }).click();
+    await callFrame.getByRole("button", { name: "More" }).click();
+    await callFrame.getByRole("menuitem", { name: "Preferences" }).click();
     await callFrame.getByText("Developer mode", { exact: true }).check();
-    await callFrame.getByRole("tab", { name: "Developer" }).click();
+    await callFrame.getByTestId("modal_close").click();
+    await callFrame.getByRole("button", { name: "More" }).click();
+    await callFrame.getByRole("menuitem", { name: "Developer tools" }).click();
     await callFrame.getByRole("button", { name: "Throw test error" }).click();
     await expect(callFrame.getByText("Something went wrong")).toBeVisible();
 

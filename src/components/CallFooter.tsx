@@ -5,14 +5,24 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import {
+  ChatProblemIcon,
+  CodeIcon,
+  EditIcon,
+  MicOnIcon,
+  PreferencesIcon,
+  VideoCallIcon,
+  VideoCallOffIcon,
+} from "@vector-im/compound-design-tokens/assets/web/icons";
+import { Menu, MenuItem, ToggleMenuItem } from "@vector-im/compound-web";
 import classNames from "classnames";
-import { type FC, type JSX, type Ref, useMemo } from "react";
+import { type FC, type JSX, type Ref, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
   EndCallButton,
   ShareScreenButton,
-  SettingsButton,
+  OverflowButton,
   ReactionToggleButton,
   LoudspeakerButton,
   type ReactionData,
@@ -33,6 +43,11 @@ export interface AudioOutputSwitcher {
   switch: () => void;
 }
 
+export interface LowBandwidthModeToggle {
+  enabled: boolean;
+  setEnabled: (enabled: boolean) => void;
+}
+
 /**
  * The Snapshot combines all fields required to populate the view.
  *
@@ -49,8 +64,12 @@ export interface AudioOutputSwitcher {
 export type FooterSnapshot = FooterActions & FooterState;
 export interface FooterActions {
   toggleScreenSharing: (() => void) | undefined;
-  /** Also controls if the settings button is visible */
-  openSettings: (() => void) | undefined;
+  showFeedbackModal: (() => void) | null;
+  showRageshakeModal: (() => void) | null;
+  showAudioControlsModal: (() => void) | null;
+  showVideoControlsModal: (() => void) | null;
+  showPreferencesModal: (() => void) | null;
+  showDeveloperToolsModal: (() => void) | null;
   /** Also controls if the hangup button is visible */
   hangup: (() => void) | undefined;
 }
@@ -85,6 +104,9 @@ export interface FooterState {
   reactionIdentifier: string | undefined;
   reactionData: ReactionData | undefined;
 
+  /** Also controls if the low bandwidth toggle is visible */
+  lowBandwidthMode: LowBandwidthModeToggle | null;
+
   // debug stuff
   debugTileLayout: boolean;
   tileStoreGeneration: number | undefined;
@@ -107,6 +129,8 @@ export const CallFooter: FC<FooterProps> = ({
   vm,
 }) => {
   const { t } = useTranslation();
+  const [overflowOpen, setOverflowOpen] = useState(false);
+
   const asOverlay = useBehavior(vm.asOverlay$);
   const showFooter = useBehavior(vm.showFooter$);
   const hideControls = useBehavior(vm.hideControls$);
@@ -114,12 +138,18 @@ export const CallFooter: FC<FooterProps> = ({
   const layoutSwitchVm = useBehavior(vm.layoutSwitchVm$);
   const audioMenuVm = useBehavior(vm.audioMenuVm$);
   const cameraMenuVm = useBehavior(vm.cameraMenuVm$);
-  const openSettings = useBehavior(vm.openSettings$);
+  const showFeedbackModal = useBehavior(vm.showFeedbackModal$);
+  const showRageshakeModal = useBehavior(vm.showRageshakeModal$);
+  const showAudioControlsModal = useBehavior(vm.showAudioControlsModal$);
+  const showVideoControlsModal = useBehavior(vm.showVideoControlsModal$);
+  const showPreferencesModal = useBehavior(vm.showPreferencesModal$);
+  const showDeveloperToolsModal = useBehavior(vm.showDeveloperToolsModal$);
   const sharingScreen = useBehavior(vm.sharingScreen$);
   const toggleScreenSharing = useBehavior(vm.toggleScreenSharing$);
   const screenShareUnavailable = useBehavior(vm.screenShareUnavailable$);
   const reactionIdentifier = useBehavior(vm.reactionIdentifier$);
   const reactionData = useBehavior(vm.reactionData$);
+  const lowBandwidthMode = useBehavior(vm.lowBandwidthMode$);
   const audioOutputSwitcher = useBehavior(vm.audioOutputSwitcher$);
   const hangup = useBehavior(vm.hangup$);
   const debugTileLayout = useBehavior(vm.debugTileLayout$);
@@ -128,6 +158,7 @@ export const CallFooter: FC<FooterProps> = ({
   const showLogo = useBehavior(vm.showLogo$);
 
   const buttons: JSX.Element[] = [];
+  const overflowItems: JSX.Element[] = [];
 
   buttons.push(
     <MediaMenuButton
@@ -201,14 +232,94 @@ export const CallFooter: FC<FooterProps> = ({
     );
   }
 
-  if (openSettings !== undefined) {
-    buttons.push(
-      <SettingsButton
-        size={buttonSize}
-        key="settings"
-        onClick={openSettings}
-        data-testid="settings-bottom"
+  if (showFeedbackModal !== null) {
+    overflowItems.push(
+      <MenuItem
+        key="feedback"
+        Icon={EditIcon}
+        label={t("feedback.send")}
+        onSelect={showFeedbackModal}
       />,
+    );
+  }
+  if (showRageshakeModal !== null) {
+    overflowItems.push(
+      <MenuItem
+        key="rageshake"
+        Icon={ChatProblemIcon}
+        label={t("rageshake.title")}
+        onSelect={showRageshakeModal}
+      />,
+    );
+  }
+  if (showAudioControlsModal !== null) {
+    overflowItems.push(
+      <MenuItem
+        key="audio"
+        Icon={MicOnIcon}
+        label={t("common.audio_controls")}
+        onSelect={showAudioControlsModal}
+      />,
+    );
+  }
+  if (showVideoControlsModal !== null) {
+    overflowItems.push(
+      <MenuItem
+        key="video"
+        Icon={VideoCallIcon}
+        label={t("common.video_controls")}
+        onSelect={showVideoControlsModal}
+      />,
+    );
+  }
+  if (lowBandwidthMode !== null) {
+    overflowItems.push(
+      <ToggleMenuItem
+        key="low_bandwidth"
+        Icon={VideoCallOffIcon}
+        label={t("low_bandwidth_mode.switch_label")}
+        checked={lowBandwidthMode.enabled}
+        onSelect={(e) => {
+          e.preventDefault();
+          lowBandwidthMode.setEnabled(!lowBandwidthMode.enabled);
+        }}
+      />,
+    );
+  }
+  if (showPreferencesModal !== null) {
+    overflowItems.push(
+      <MenuItem
+        key="preferences"
+        Icon={PreferencesIcon}
+        label={t("common.preferences")}
+        onSelect={showPreferencesModal}
+      />,
+    );
+  }
+  if (showDeveloperToolsModal !== null) {
+    overflowItems.push(
+      <MenuItem
+        key="developer_tools"
+        Icon={CodeIcon}
+        label={t("developer_mode.title")}
+        onSelect={showDeveloperToolsModal}
+      />,
+    );
+  }
+
+  if (overflowItems.length > 0) {
+    buttons.push(
+      <Menu
+        key="overflow"
+        title={t("common.more")}
+        open={overflowOpen}
+        onOpenChange={setOverflowOpen}
+        trigger={
+          <OverflowButton size={buttonSize} data-testid="incall_overflow" />
+        }
+      >
+        {overflowItems}
+      </Menu>,
     );
   }
 

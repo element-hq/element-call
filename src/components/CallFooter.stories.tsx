@@ -160,7 +160,10 @@ const meta = {
       },
     },
     toggleScreenSharing: fnArgType,
-    openSettings: fnArgType,
+    showFeedbackModal: fnArgType,
+    showRageshakeModal: fnArgType,
+    showPreferencesModal: fnArgType,
+    showDeveloperToolsModal: fnArgType,
     hangup: fnArgType,
   },
 } satisfies Meta<typeof CallFooterStoryWrapper>;
@@ -174,7 +177,12 @@ export const Default: Story = {
     layout: "grid",
     setLayout: fn(),
     withDevices: false,
-    openSettings: fn(),
+    showFeedbackModal: fn(),
+    showRageshakeModal: fn(),
+    showAudioControlsModal: null,
+    showVideoControlsModal: null,
+    showPreferencesModal: fn(),
+    showDeveloperToolsModal: fn(),
     toggleScreenSharing: fn(),
     hangup: fn(),
     buttonSize: "md",
@@ -188,6 +196,7 @@ export const Default: Story = {
     audioOutputSwitcher: undefined,
     reactionIdentifier: undefined,
     reactionData: undefined,
+    lowBandwidthMode: { enabled: false, setEnabled: fn() },
     debugTileLayout: false,
     tileStoreGeneration: undefined,
   },
@@ -329,9 +338,13 @@ export const Lobby: Story = {
   args: {
     ...Default.args,
     showLogo: false,
-    openSettings: undefined,
+    showFeedbackModal: null,
+    showRageshakeModal: () => {},
+    showPreferencesModal: () => {},
+    showDeveloperToolsModal: null,
     layout: null,
     toggleScreenSharing: undefined,
+    lowBandwidthMode: null,
   },
   parameters: {
     ...Default.parameters,
@@ -357,7 +370,7 @@ export const LobbyRecentButtonMobile: Story = {
 };
 
 const screenShareExplanation =
-  "You can't share your screen while Low bandwidth mode is on. To turn it off, select Cancel on the Low bandwidth mode banner, or use Video settings.";
+  "You can't share your screen while low bandwidth mode is on. To turn it off, select Cancel.";
 
 /** The camera and screen share both held, each saying why. */
 export const LowBandwidthMode: Story = {

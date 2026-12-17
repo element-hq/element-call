@@ -15,6 +15,16 @@ import {
   type RTCSlot,
   constant,
 } from "@element-hq/matrixrtc-sdk";
+import {
+  ChatProblemIcon,
+  CodeIcon,
+  EditIcon,
+  MicOnIcon,
+  PreferencesIcon,
+  VideoCallIcon,
+  VideoCallOffIcon,
+} from "@vector-im/compound-design-tokens/assets/web/icons";
+import { Menu, MenuItem, ToggleMenuItem } from "@vector-im/compound-web";
 import classNames from "classnames";
 import { type MatrixClient, type Room as MatrixRoom } from "matrix-js-sdk";
 import { logger as rootLogger } from "matrix-js-sdk/lib/logger";
@@ -38,6 +48,7 @@ import {
   useAppBarSecondaryButton,
   useAppBarSubtitle,
 } from "../AppBar.tsx";
+import { AudioControlsModal } from "../AudioControlsModal.tsx";
 import { SettingsIconButton } from "../button/Button.tsx";
 import { InviteButton } from "../button/InviteButton";
 import { CallFooter, type FooterSnapshot } from "../components/CallFooter.tsx";
@@ -48,7 +59,9 @@ import {
 } from "../components/LowBandwidthIndicator.tsx";
 import { createLowBandwidthIndicatorViewModel } from "../components/LowBandwidthIndicatorViewModel.ts";
 import { Config } from "../config/Config";
+import { DeveloperToolsModal } from "../DeveloperToolsModal.tsx";
 import { E2eeType } from "../e2ee/e2eeType";
+import { FeedbackModal } from "../FeedbackModal.tsx";
 import { type CallLayoutOutputs } from "../grid/CallLayout";
 import { Grid, type TileProps } from "../grid/Grid";
 import { makeGridLayout } from "../grid/GridLayout";
@@ -62,14 +75,16 @@ import { useHostBridge } from "../HostBridge.ts";
 import { useMediaDevices } from "../MediaDevicesContext.ts";
 import overlayStyles from "../Overlay.module.css";
 import { platform } from "../Platform";
+import { PreferencesModal } from "../PreferencesModal.tsx";
+import { ProfileModal } from "../ProfileModal.tsx";
+import { useRageshakeRequestModal } from "../rageshake/submit.ts";
+import { RageshakeModal } from "../RageshakeModal.tsx";
 import { ReactionsReader } from "../reactions/ReactionsReader";
 import {
   ReactionsSenderProvider,
   useReactionsSender,
 } from "../reactions/useReactionsSender";
 import { useRootElement } from "../RootElementContext";
-import { type DeveloperSettingsSnapshot } from "../settings/DeveloperSettingsTab.tsx";
-import { createDeveloperSettingsTabViewModel } from "../settings/DeveloperSettingsTabViewModel.ts";
 import {
   advancedCamera,
   advancedScreenShare,
@@ -88,12 +103,6 @@ import {
   screenShareFramerate,
   screenShareResolution,
 } from "../settings";
-import {
-  SettingsModal,
-  type SettingsClientParts,
-  defaultSettingsTab,
-} from "../settings/SettingsModal";
-import { useRageshakeRequestModal } from "../rageshake/submit";
 import {
   type CallNotificationWrapper,
   createSentCallNotification$,
@@ -125,6 +134,7 @@ import { useMergedRefs } from "../useMergedRefs";
 import { useValueBehavior } from "../useValueBehavior.ts";
 import { useWakeLock } from "../useWakeLock";
 import { observeElementSize$ } from "../utils/elementSize";
+import { VideoControlsModal } from "../VideoControlsModal.tsx";
 import { CallEventAudioRenderer } from "./CallEventAudioRenderer";
 import { EarpieceOverlay } from "./EarpieceOverlay.tsx";
 import styles from "./InCallView.module.css";
@@ -216,8 +226,6 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
   const [footerVm, setFooterVm] = useState<ViewModel<FooterSnapshot> | null>(
     null,
   );
-  const [developerSettingsVm, setDeveloperSettingsVm] =
-    useState<ViewModel<DeveloperSettingsSnapshot> | null>(null);
   const [lowBandwidthIndicatorVm, setLowBandwidthIndicatorVm] =
     useState<ViewModel<LowBandwidthIndicatorSnapshot> | null>(null);
 
@@ -321,7 +329,6 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
       { showControls: urlParams.showControls, header: urlParams.header },
     );
     setFooterVm(footerVm);
-    setDeveloperSettingsVm(createDeveloperSettingsTabViewModel(scope, vm));
     setLowBandwidthIndicatorVm(
       createLowBandwidthIndicatorViewModel(scope, vm, {
         showControls: urlParams.showControls,
@@ -346,7 +353,6 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
 
   if (vm === null) return null;
   if (footerVm === null) return null;
-  if (developerSettingsVm === null) return null;
   if (lowBandwidthIndicatorVm === null) return null;
 
   return (
@@ -359,7 +365,6 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
         {...props}
         vm={vm}
         footerVm={footerVm}
-        developerSettingsVm={developerSettingsVm}
         lowBandwidthIndicatorVm={lowBandwidthIndicatorVm}
       />
     </ReactionsSenderProvider>
@@ -367,10 +372,8 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
 };
 
 export interface InCallViewProps {
-  client: SettingsClientParts;
   vm: CallViewModel;
   footerVm: ViewModel<FooterSnapshot>;
-  developerSettingsVm: ViewModel<DeveloperSettingsSnapshot>;
   lowBandwidthIndicatorVm: ViewModel<LowBandwidthIndicatorSnapshot>;
   matrixInfo: MatrixInfo;
   matrixRoom: Pick<MatrixRoom, "roomId">;
@@ -379,10 +382,8 @@ export interface InCallViewProps {
 }
 
 export const InCallView: FC<InCallViewProps> = ({
-  client,
   vm,
   footerVm,
-  developerSettingsVm,
   lowBandwidthIndicatorVm,
   matrixInfo,
   matrixRoom,
@@ -391,7 +392,6 @@ export const InCallView: FC<InCallViewProps> = ({
 }) => {
   const logger = rootLogger.getChild("[InCallView]");
   const { t } = useTranslation();
-  const hostBridge = useHostBridge();
   const { sendReaction, toggleRaisedHand } = useReactionsSender();
 
   useWakeLock();
@@ -449,6 +449,7 @@ export const InCallView: FC<InCallViewProps> = ({
   const ringingVm = useBehavior(vm.ringingVm$);
   const remoteMembers = useBehavior(vm.remoteMembers$);
   const participantCount = useBehavior(vm.participantCount$);
+  const lowBandwidth = useBehavior(vm.lowBandwidth$);
   const reconnecting = useBehavior(vm.reconnecting$);
   const screenShareError = useBehavior(vm.screenShareError$);
   const layout = useBehavior(vm.layout$);
@@ -456,8 +457,8 @@ export const InCallView: FC<InCallViewProps> = ({
   const showNameTags = useBehavior(vm.showNameTags$);
   const showHeader = useBehavior(vm.showHeader$);
   const showModals = useBehavior(vm.showModals$);
-  const settingsOpen = useBehavior(vm.settingsOpen$);
-  const setSettingsOpen = useBehavior(vm.setSettingsOpen$);
+  const audioControlsModalVm = useBehavior(vm.audioControlsModal.vm$);
+  const developerToolsModal = useBehavior(vm.developerToolsModal$);
   const earpieceMode = useBehavior(vm.earpieceMode$);
   const audioOutputSwitcher = useBehavior(vm.audioOutputSwitcher$);
 
@@ -490,20 +491,6 @@ export const InCallView: FC<InCallViewProps> = ({
     [vm],
   );
   const onPointerOut = useCallback(() => vm.unhoverScreen(), [vm]);
-
-  const [settingsTab, setSettingsTab] = useState(defaultSettingsTab);
-
-  const openProfile = useMemo(
-    () =>
-      // The profile is only ours to edit when the account is ours
-      hostBridge.supportsProfileChanges
-        ? (): void => {
-            setSettingsTab("profile");
-            setSettingsOpen(true);
-          }
-        : null,
-    [setSettingsTab, setSettingsOpen, hostBridge],
-  );
 
   const [headerRef, headerBounds] = useMeasure();
   const [footerRef, footerBounds] = useMeasure();
@@ -633,6 +620,7 @@ export const InCallView: FC<InCallViewProps> = ({
   // need to remove them from the accessibility tree and block focus.
   const contentObscured = reconnecting || earpieceMode;
 
+  const showProfileModal = vm.profileModal?.show;
   const Tile = useMemo(
     () =>
       function Tile({
@@ -661,7 +649,7 @@ export const InCallView: FC<InCallViewProps> = ({
           <GridTile
             ref={ref}
             vm={model}
-            onOpenProfile={openProfile}
+            onOpenProfile={showProfileModal ?? null}
             targetWidth={targetWidth}
             targetHeight={targetHeight}
             className={classNames(className, styles.tile)}
@@ -689,7 +677,7 @@ export const InCallView: FC<InCallViewProps> = ({
           />
         );
       },
-    [vm, openProfile, contentObscured],
+    [vm, contentObscured, showProfileModal],
   );
 
   const layouts = useMemo(() => {
@@ -792,18 +780,61 @@ export const InCallView: FC<InCallViewProps> = ({
     matrixRoom.roomId,
   );
 
+  const [settingsOpen, setSettingsOpen] = useState(false);
   useAppBarSecondaryButton(
-    <SettingsIconButton
-      key="settings"
-      onClick={() => setSettingsOpen(true)}
-      data-testid="settings-app-bar"
-    />,
-  );
-
-  const mediaConnections = useBehavior(vm.mediaConnections$);
-  const localMember = useBehavior(vm.localMember$);
-  const localConnection = useBehavior(
-    localMember?.mediaConnection$ ?? constant(undefined),
+    <Menu
+      title={t("common.settings")}
+      open={settingsOpen}
+      onOpenChange={setSettingsOpen}
+      trigger={
+        <SettingsIconButton key="settings" data-testid="settings-app-bar" />
+      }
+    >
+      {vm.feedbackModal && (
+        <MenuItem
+          Icon={EditIcon}
+          label={t("feedback.send")}
+          onSelect={vm.feedbackModal.show}
+        />
+      )}
+      <MenuItem
+        Icon={ChatProblemIcon}
+        label={t("rageshake.title")}
+        onSelect={vm.rageshakeModal.show}
+      />
+      <MenuItem
+        Icon={MicOnIcon}
+        label={t("common.audio_controls")}
+        onSelect={vm.audioControlsModal.show}
+      />
+      <MenuItem
+        Icon={VideoCallIcon}
+        label={t("common.video_controls")}
+        onSelect={vm.videoControlsModal.show}
+      />
+      <ToggleMenuItem
+        key="low_bandwidth"
+        Icon={VideoCallOffIcon}
+        label={t("low_bandwidth_mode.switch_label")}
+        checked={lowBandwidth}
+        onSelect={(e) => {
+          e.preventDefault();
+          vm.setLowBandwidth(!lowBandwidth);
+        }}
+      />
+      <MenuItem
+        Icon={PreferencesIcon}
+        label={t("common.preferences")}
+        onSelect={vm.preferencesModal.show}
+      />
+      {developerToolsModal && (
+        <MenuItem
+          Icon={CodeIcon}
+          label={t("developer_mode.title")}
+          onSelect={developerToolsModal.show}
+        />
+      )}
+    </Menu>,
   );
 
   return (
@@ -844,20 +875,16 @@ export const InCallView: FC<InCallViewProps> = ({
       />
       {showModals && (
         <>
+          {vm.feedbackModal && <FeedbackModal vm={vm.feedbackModal.vm} />}
+          <RageshakeModal vm={vm.rageshakeModal.vm} />
+          <AudioControlsModal vm={audioControlsModalVm} />
+          <VideoControlsModal vm={vm.videoControlsModal.vm} />
+          {vm.profileModal && <ProfileModal vm={vm.profileModal.vm} />}
+          <PreferencesModal vm={vm.preferencesModal.vm} />
+          {developerToolsModal && (
+            <DeveloperToolsModal vm={developerToolsModal.vm} />
+          )}
           <RageshakeRequestModal {...rageshakeRequestModalProps} />
-          <SettingsModal
-            client={client}
-            roomId={matrixRoom.roomId}
-            open={settingsOpen}
-            onDismiss={(): void => setSettingsOpen(false)}
-            tab={settingsTab}
-            onTabChange={setSettingsTab}
-            developerSettingsVm={developerSettingsVm}
-            mediaConnections={mediaConnections.map((connection) => ({
-              connection,
-              local: connection === localConnection,
-            }))}
-          />
         </>
       )}
     </div>

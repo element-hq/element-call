@@ -8,7 +8,6 @@ Please see LICENSE in the repository root for full details.
 
 import {
   type AudioCaptureSettings,
-  type BackendConnection,
   type Behavior,
   constant,
   type EncryptionSystem,
@@ -64,6 +63,8 @@ import { type CallReconnectingReason } from "../../analytics/PosthogEvents";
 import { setPipEnabled$ } from "../../controls";
 import { type HostBridge, nullHostBridge } from "../../HostBridge";
 import { isFirefox, platform } from "../../Platform";
+import { type ProfileClientParts } from "../../profile/useProfile.ts";
+import { type ClientRageshakeParts } from "../../rageshake/collect.ts";
 import {
   type RaisedHandInfo,
   type ReactionInfo,
@@ -82,7 +83,20 @@ import {
   UnknownCallError,
 } from "../../utils/errors.ts";
 import { createToggle$ } from "../../utils/observable";
+import {
+  type AudioControlsModalViewModel,
+  createAudioControlsModalViewModel$,
+} from "../AudioControlsModalViewModel.ts";
 import { type BackgroundEffectsState } from "../BackgroundEffects";
+import {
+  createDeveloperToolsModalViewModel$,
+  type DeveloperToolsClientParts,
+  type DeveloperToolsModalViewModel,
+} from "../DeveloperToolsModalViewModel.ts";
+import {
+  createFeedbackModalViewModel,
+  type FeedbackModalViewModel,
+} from "../FeedbackModalViewModel.ts";
 import { createFloatingTile } from "../FloatingTile.ts";
 import { gridLikeLayout } from "../GridLikeLayout";
 import {
@@ -125,9 +139,25 @@ import { type MuteStates } from "../MuteStates";
 import { oneOnOneDesktopLayout } from "../OneOnOneDesktopLayout";
 import { oneOnOneMobileLayout } from "../OneOnOneMobileLayout";
 import { pipLayout } from "../PipLayout";
+import {
+  createPreferencesModalViewModel,
+  type PreferencesModalViewModel,
+} from "../PreferencesModalViewModel.ts";
+import {
+  createProfileModalViewModel,
+  type ProfileModalViewModel,
+} from "../ProfileModalViewModel.ts";
+import {
+  createRageshakeModalViewModel,
+  type RageshakeModalViewModel,
+} from "../RageshakeModalViewModel.ts";
 import { spotlightExpandedLayout } from "../SpotlightExpandedLayout";
 import { TileStore } from "../TileStore";
 import { type GridTileViewModel } from "../TileViewModel.ts";
+import {
+  createVideoControlsModalViewModel,
+  type VideoControlsModalViewModel,
+} from "../VideoControlsModalViewModel.ts";
 import {
   type AutoLeaveReason,
   type CallNotificationWrapper,
@@ -205,7 +235,10 @@ export interface CallViewModelProps {
     | "on"
     | "off"
   >;
-  client: Pick<MatrixClient, "getUserId" | "getDeviceId">;
+  client: Pick<MatrixClient, "getUserId" | "getDeviceId"> &
+    ClientRageshakeParts &
+    ProfileClientParts &
+    DeveloperToolsClientParts;
   mediaDevices: MediaDevices;
   muteStates: MuteStates;
   encryptionSystem: EncryptionSystem;
@@ -411,8 +444,6 @@ export interface CallViewModel {
   /** Our own camera track, while one is published. */
   camera$: Behavior<LocalVideoMediaTrack | undefined>;
   remoteMembers$: Behavior<RemoteRTCMember[]>;
-  /** The media connections the participation holds, for the developer panel. */
-  mediaConnections$: Behavior<BackendConnection[]>;
   /** List of participants raising their hand */
   handsRaised$: Behavior<Record<string, RaisedHandInfo>>;
   /** List of reactions. Keys are: membership.membershipId (currently predefined as: `${membershipEvent.userId}:${membershipEvent.deviceId}`)*/
@@ -472,8 +503,19 @@ export interface CallViewModel {
    */
   showModals$: Behavior<boolean>;
 
-  settingsOpen$: Behavior<boolean>;
-  setSettingsOpen$: Behavior<(open: boolean) => void>;
+  feedbackModal: { show: () => void; vm: FeedbackModalViewModel } | null;
+  rageshakeModal: { show: () => void; vm: RageshakeModalViewModel };
+  audioControlsModal: {
+    show: () => void;
+    vm$: Behavior<AudioControlsModalViewModel>;
+  };
+  videoControlsModal: { show: () => void; vm: VideoControlsModalViewModel };
+  profileModal: { show: () => void; vm: ProfileModalViewModel } | null;
+  preferencesModal: { show: () => void; vm: PreferencesModalViewModel };
+  developerToolsModal$: Behavior<{
+    show: () => void;
+    vm: DeveloperToolsModalViewModel;
+  } | null>;
 
   // audio routing
   /**
@@ -1296,9 +1338,66 @@ export function createCallViewModel$(
     windowMode$.pipe(map((mode) => mode !== "pip")),
   );
 
-  const settingsOpen$ = new BehaviorSubject(false);
-  const setSettingsOpen$ = constant((open: boolean) => {
-    settingsOpen$.next(open);
+  const showFeedbackModal$ = new Subject<void>();
+  const feedbackModal = createFeedbackModalViewModel({
+    scope,
+    show$: showFeedbackModal$,
+    roomId: matrixRoom.roomId,
+  });
+
+  const showRageshakeModal$ = new Subject<void>();
+  const rageshakeModalVm = createRageshakeModalViewModel({
+    scope,
+    show$: merge(
+      showRageshakeModal$,
+      feedbackModal?.showRageshakeModal$ ?? NEVER,
+    ),
+    roomId: matrixRoom.roomId,
+    client,
+  });
+
+  const showAudioControlsModal$ = new Subject<void>();
+  const audioControlsModalVm$ = createAudioControlsModalViewModel$({
+    scope,
+    show$: showAudioControlsModal$,
+  });
+
+  const showVideoControlsModal$ = new Subject<void>();
+  const videoControlsModalVm = createVideoControlsModalViewModel({
+    scope,
+    show$: showVideoControlsModal$,
+  });
+
+  const showProfileModal$ = new Subject<void>();
+  const profileModalVm = createProfileModalViewModel({
+    scope,
+    show$: showProfileModal$,
+    client,
+    hostBridge,
+  });
+
+  const showPreferencesModal$ = new Subject<void>();
+  const preferencesModalVm = createPreferencesModalViewModel({
+    scope,
+    show$: showPreferencesModal$,
+  });
+
+  const showDeveloperToolsModal$ = new Subject<void>();
+  const developerToolsVm$ = createDeveloperToolsModalViewModel$({
+    scope,
+    show$: showDeveloperToolsModal$,
+    client,
+    inCall: {
+      roomId: matrixRoom.roomId,
+      mediaConnections$: rtcParticipation.mediaConnections$,
+      localConnection$: scope.behavior(
+        rtcParticipation.localMember$.pipe(
+          switchMap((member) => member?.mediaConnection$ ?? of(undefined)),
+        ),
+      ),
+      keyRotationSuppressed$: rtcParticipation.keyRotationSuppressed$,
+      participantCount$,
+    },
   });
 
   const showHeader$ = scope.behavior<boolean>(
@@ -1660,7 +1759,6 @@ export function createCallViewModel$(
     setLowBandwidth: (enabled: boolean): void => lowBandwidth$.next(enabled),
     localMember$: rtcParticipation.localMember$,
     remoteMembers$: rtcParticipation.remoteMembers$,
-    mediaConnections$: rtcParticipation.mediaConnections$,
     handsRaised$: handsRaised$,
     reactions$: reactions$,
     joinSoundEffect$: joinSoundEffect$,
@@ -1683,8 +1781,35 @@ export function createCallViewModel$(
     showHeader$: showHeader$,
     showFooter$: showFooter$,
     showModals$,
-    settingsOpen$: settingsOpen$,
-    setSettingsOpen$: setSettingsOpen$,
+    feedbackModal: feedbackModal && {
+      show: () => showFeedbackModal$.next(),
+      vm: feedbackModal.vm,
+    },
+    rageshakeModal: {
+      show: () => showRageshakeModal$.next(),
+      vm: rageshakeModalVm,
+    },
+    audioControlsModal: {
+      show: () => showAudioControlsModal$.next(),
+      vm$: audioControlsModalVm$,
+    },
+    videoControlsModal: {
+      show: () => showVideoControlsModal$.next(),
+      vm: videoControlsModalVm,
+    },
+    profileModal: profileModalVm && {
+      show: () => showProfileModal$.next(),
+      vm: profileModalVm,
+    },
+    preferencesModal: {
+      show: () => showPreferencesModal$.next(),
+      vm: preferencesModalVm,
+    },
+    developerToolsModal$: scope.behavior(
+      developerToolsVm$.pipe(
+        map((vm) => vm && { show: () => showDeveloperToolsModal$.next(), vm }),
+      ),
+    ),
     edgeToEdge$,
     earpieceMode$: earpieceMode$,
     audioOutputSwitcher$: audioOutputSwitcher$,

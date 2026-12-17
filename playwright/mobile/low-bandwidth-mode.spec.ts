@@ -21,14 +21,16 @@ test("@mobile a tap on the camera button in Low bandwidth mode says why it stays
   await expect(page.getByTestId("name_tag")).toContainText("John Doe");
 
   await setLowBandwidthMode(page, true);
+  // Before forcing an interaction with the camera button, tap the microphone
+  // button to make sure that the overflow menu has fully dismissed
+  await page.getByTestId("incall_mute").click();
   const camera = page.getByTestId("incall_videomute");
   await expect(camera).toHaveAttribute("aria-disabled", "true");
-
   // Playwright treats aria-disabled as disabled and would wait for it to clear
   await camera.tap({ force: true });
 
   await expect(page.getByRole("tooltip")).toHaveText(
-    "You can't turn on your camera while Low bandwidth mode is on. To turn it off, select Cancel on the Low bandwidth mode banner, or use Video settings.",
+    "You can't turn on your camera while low bandwidth mode is on. To turn it off, select Cancel.",
   );
   await expect(camera).toHaveAttribute("aria-checked", "false");
 
