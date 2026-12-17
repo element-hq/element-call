@@ -21,6 +21,8 @@ Please see LICENSE in the repository root for full details.
  * at build time, so a rule that is not confined to Element Call's own elements
  * styles the host's page too, and one that depends on a class above them, such
  * as a theme class, changes with the host's page.
+ * Bundled CommonJS that calls `require()` for an external module, React say,
+ * builds without complaint but throws as soon as the host imports the module.
  * The script makes sure, the build fails on each of those issues.
  */
 
@@ -44,6 +46,12 @@ const inlineLimit = 16 * 1024;
  * files, so that only an asset finding its way back in trips it.
  */
 const moduleBudget = 4 * 1024 * 1024;
+
+/**
+ * From the error rolldown's stand-in for `require` throws. Matched rather than
+ * the stand-in itself, `__require`, which minification renames.
+ */
+const requireStub = "Calling `require` for";
 
 const problems = [];
 
@@ -79,6 +87,15 @@ for (const file of await modules()) {
           `is inlined as a data URL. Import it with \`?url&no-inline\` so ` +
           `that it is emitted as a file.`,
       );
+
+  if (code.includes(requireStub))
+    problems.push(
+      `${file}: bundled CommonJS calls \`require()\` for an external module, ` +
+        `which throws as soon as a browser imports this file. Name that ` +
+        `module in \`esmExternalRequirePlugin\` in vite-component.config.ts ` +
+        `instead of in \`external\`. \`pnpm build:component:development\` ` +
+        `leaves the call readable, to see which module it is.`,
+    );
 
   for (const [reference] of code.matchAll(/["'`]\/assets\/[^"'`]+["'`]/g))
     problems.push(

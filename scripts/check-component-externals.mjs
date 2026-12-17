@@ -124,7 +124,20 @@ async function check({
     console.error(`Could not load ${config}`);
     return false;
   }
-  const declared = new Set(loaded.config.build?.rollupOptions?.external ?? []);
+  const rollupOptions = loaded.config.build?.rollupOptions ?? {};
+  const requireExternals = esmExternalRequireList(rollupOptions.plugins);
+  if (requireExternals === null) {
+    console.error(
+      `${config} uses esmExternalRequirePlugin, but its \`external\` list ` +
+        `could not be read. Rolldown may have changed how the plugin keeps ` +
+        `its options; update \`esmExternalRequireList\` in this script.`,
+    );
+    return false;
+  }
+  const declared = new Set([
+    ...(rollupOptions.external ?? []),
+    ...requireExternals,
+  ]);
   if (declared.size === 0) {
     console.error(
       `${config} declares nothing external. Either the option moved, or the ` +
@@ -156,6 +169,20 @@ async function check({
     console.error(`  ${specifier}\n    imported by ${files.join(", ")}`);
   console.error(`\nAdd each one to the \`external\` list in ${config}.\n`);
   return false;
+}
+
+/**
+ * The modules a build's esmExternalRequirePlugin makes external: none without
+ * the plugin, null if it has one whose list can't be read. The plugin keeps
+ * its options in `_options`, which rolldown doesn't document.
+ */
+function esmExternalRequireList(plugins) {
+  const plugin = [plugins ?? []]
+    .flat(Infinity)
+    .find((p) => p?.name === "builtin:esm-external-require");
+  if (plugin === undefined) return [];
+  const external = plugin._options?.external;
+  return Array.isArray(external) ? external : null;
 }
 
 let ok = true;
