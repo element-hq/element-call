@@ -75,5 +75,10 @@ function sfuName({ transport, resolved }: BackendConnection): string {
     transport.url,
   ].find((candidate) => typeof candidate === "string");
   if (url === undefined) return transport.type;
-  return URL.parse(url)?.host || url;
+  // Not URL.parse: Safari has it only from 18
+  try {
+    return new URL(url).host || url;
+  } catch {
+    return url;
+  }
 }

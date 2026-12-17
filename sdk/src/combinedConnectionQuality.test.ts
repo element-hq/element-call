@@ -108,6 +108,15 @@ describe("describeCombinedConnectionQuality", () => {
     );
   });
 
+  it("names an SFU by its url as it is, where that is not a url", () => {
+    const connections = [
+      { ...own(Connected, "good"), transport: { type: "livekit", url: "sfu" } },
+    ];
+    expect(describeCombinedConnectionQuality("good", connections, isOwn)).toBe(
+      "own connection quality good (sfu: good)",
+    );
+  });
+
   it("names the connections that are down while pending", () => {
     const connections = [own(Connected, "good"), peer(Reconnecting, null)];
     expect(
