@@ -23,17 +23,19 @@ interface Props {
   value: StarRating | undefined;
   onChange: (value: StarRating) => void;
   required?: boolean;
+  className?: string;
 }
 
 export function StarRatingInput({
   value,
   onChange,
   required,
+  className,
 }: Props): JSX.Element {
   const [hover, setHover] = useState(0);
   const { t } = useTranslation();
   return (
-    <div className={styles.starRating}>
+    <div className={classNames(className, styles.starRating)}>
       {[...Array(starCount)].map((_star, index) => {
         index += 1;
         const filled = index <= (hover || value || 0);
