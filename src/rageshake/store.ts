@@ -51,7 +51,7 @@ enum ConsoleLoggerEvent {
 
 // A class which monkey-patches the global console and stores log lines.
 
-interface LogEntry {
+export interface LogEntry {
   id: string;
   lines: string;
   index?: number;

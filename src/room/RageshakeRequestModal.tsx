@@ -11,7 +11,7 @@ import { useTranslation } from "react-i18next";
 
 import { ErrorMessage } from "../input/ErrorMessage";
 import { Modal, type Props as ModalProps } from "../Modal";
-import { useSubmitRageshake } from "../settings/submit-rageshake";
+import { useSubmitRageshake } from "../rageshake/submit";
 
 interface Props extends Omit<ModalProps, "title" | "children"> {
   rageshakeRequestId: string;

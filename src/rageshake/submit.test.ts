@@ -17,7 +17,7 @@ import {
 
 import { getUrlParams } from "../UrlParams";
 import { mockConfig } from "../utils/test";
-import { getRageshakeSubmitUrl } from "./submit-rageshake";
+import { getRageshakeSubmitUrl } from "./submit";
 
 vi.mock("../UrlParams", () => ({ getUrlParams: vi.fn() }));
 

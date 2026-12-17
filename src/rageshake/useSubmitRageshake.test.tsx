@@ -20,10 +20,10 @@ import {
 
 import { ClientContextProvider } from "../ClientContext";
 import { DEFAULT_CONFIG } from "../config/ConfigOptions";
+import { advancedCamera, advancedScreenShare } from "../settings";
 import { getUrlParams } from "../UrlParams";
 import { mockConfig } from "../utils/test";
-import { advancedCamera, advancedScreenShare } from "./settings";
-import { useSubmitRageshake, getRageshakeSubmitUrl } from "./submit-rageshake";
+import { getRageshakeSubmitUrl, useSubmitRageshake } from "./submit";
 
 vi.mock("../UrlParams", () => ({ getUrlParams: vi.fn() }));
 
@@ -66,6 +66,7 @@ function renderWithMockClient(
 ): void {
   const client = vi.mocked<MatrixClient>({
     getUserId: vi.fn().mockReturnValue("@user:localhost"),
+    getDeviceId: vi.fn().mockReturnValue("DEVICE"),
     getUser: vi.fn().mockReturnValue(null),
     credentials: {
       userId: "@user:localhost",

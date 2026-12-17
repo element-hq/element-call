@@ -7,7 +7,7 @@ Please see LICENSE in the repository root for full details.
 
 import { expect, it } from "vitest";
 
-import { init as initRageshake } from "./rageshake";
+import { init as initRageshake } from "./store";
 
 it("Logger should not crash if JSON.stringify fails", async () => {
   // JSON.stringify can throw. We want to make sure that the logger can handle this gracefully.

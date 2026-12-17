@@ -7,7 +7,7 @@ Please see LICENSE in the repository root for full details.
 
 import { afterEach, expect, it, vi } from "vitest";
 
-import { init as initRageshake } from "./rageshake";
+import { init as initRageshake } from "./store";
 
 afterEach(() => {
   vi.useRealTimers();

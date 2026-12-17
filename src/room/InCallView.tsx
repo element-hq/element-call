@@ -93,7 +93,7 @@ import {
   type SettingsClientParts,
   defaultSettingsTab,
 } from "../settings/SettingsModal";
-import { useRageshakeRequestModal } from "../settings/submit-rageshake";
+import { useRageshakeRequestModal } from "../rageshake/submit";
 import {
   type CallNotificationWrapper,
   createSentCallNotification$,
