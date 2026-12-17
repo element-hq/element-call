@@ -8,7 +8,7 @@ Please see LICENSE in the repository root for full details.
 import {
   type BackendConnection,
   type ConnectionQuality,
-  type OwnConnectionQuality,
+  type CombinedConnectionQuality,
 } from "./api";
 import { MediaConnectionState } from "./media-backend/api";
 
@@ -17,9 +17,9 @@ import { MediaConnectionState } from "./media-backend/api";
  * the ones we only receive on included. No rating counts while any connection
  * is down, and a connection that has not rated us yet hides nothing.
  */
-export function ownConnectionQuality(
+export function combinedConnectionQuality(
   connections: BackendConnection[],
-): OwnConnectionQuality {
+): CombinedConnectionQuality {
   if (connections.some(isDown)) return "pending";
   const ratings = connections
     .map(({ quality }) => quality)
@@ -31,11 +31,11 @@ export function ownConnectionQuality(
 }
 
 /**
- * One log line for a change of `ownConnectionQuality`, naming each SFU's part
+ * One log line for a change of `combinedConnectionQuality`, naming each SFU's part
  * in it, so that a bug report alone says which SFU rated us down.
  */
-export function describeOwnQuality(
-  quality: OwnConnectionQuality,
+export function describeCombinedConnectionQuality(
+  quality: CombinedConnectionQuality,
   connections: BackendConnection[],
   isOwn: (connection: BackendConnection) => boolean,
 ): string {

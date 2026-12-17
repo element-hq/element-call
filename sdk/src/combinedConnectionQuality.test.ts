@@ -11,18 +11,21 @@ import { describe, expect, it } from "vitest";
 import {
   type BackendConnection,
   type ConnectionQuality,
-  type OwnConnectionQuality,
+  type CombinedConnectionQuality,
 } from "./api";
+import {
+  describeCombinedConnectionQuality,
+  combinedConnectionQuality,
+} from "./combinedConnectionQuality";
 import { MediaConnectionState } from "./media-backend/api";
-import { describeOwnQuality, ownConnectionQuality } from "./ownQuality";
 
 const { Connected, Connecting, Disconnected, Initialized, Preparing } =
   MediaConnectionState;
 const Reconnecting = MediaConnectionState.Reconnecting;
 const failed = new Error("SFU gone");
 
-describe("ownConnectionQuality", () => {
-  it.each<[string, BackendConnection[], OwnConnectionQuality]>([
+describe("combinedConnectionQuality", () => {
+  it.each<[string, BackendConnection[], CombinedConnectionQuality]>([
     ["no connection", [], "pending"],
     [
       "no rating at all",
@@ -51,7 +54,7 @@ describe("ownConnectionQuality", () => {
       "lost",
     ],
   ])("%s", (_, connections, expected) =>
-    expect(ownConnectionQuality(connections)).toBe(expected),
+    expect(combinedConnectionQuality(connections)).toBe(expected),
   );
 
   it.each<[string, BackendConnection[]]>([
@@ -69,30 +72,37 @@ describe("ownConnectionQuality", () => {
     ["our own failed", [own(failed, null), peer(Connected, "lost")]],
     ["a peer failed", [own(Connected, "lost"), peer(failed, null)]],
   ])("is pending whatever the others say: %s", (_, connections) =>
-    expect(ownConnectionQuality(connections)).toBe("pending"),
+    expect(combinedConnectionQuality(connections)).toBe("pending"),
   );
 
   it.each([Initialized, Preparing, Connecting])(
     "lets a peer still %s for the first time hide nothing",
     (state) =>
       expect(
-        ownConnectionQuality([own(Connected, "poor"), peer(state, null)]),
+        combinedConnectionQuality([own(Connected, "poor"), peer(state, null)]),
       ).toBe("poor"),
   );
 
   it("lets a connected peer that has not rated us yet hide nothing", () =>
     expect(
-      ownConnectionQuality([own(Connected, "poor"), peer(Connected, null)]),
+      combinedConnectionQuality([
+        own(Connected, "poor"),
+        peer(Connected, null),
+      ]),
     ).toBe("poor"));
 });
 
-describe("describeOwnQuality", () => {
+describe("describeCombinedConnectionQuality", () => {
   const isOwn = (c: BackendConnection): boolean => c.transport === ownSfu;
 
   it("names each SFU's rating, ours marked", () => {
     const connections = [own(Connected, "good"), peer(Connected, "poor")];
     expect(
-      describeOwnQuality(ownConnectionQuality(connections), connections, isOwn),
+      describeCombinedConnectionQuality(
+        combinedConnectionQuality(connections),
+        connections,
+        isOwn,
+      ),
     ).toBe(
       "own connection quality poor (own sfu-a.example.org: good; sfu-b.example.org: poor)",
     );
@@ -101,7 +111,11 @@ describe("describeOwnQuality", () => {
   it("names the connections that are down while pending", () => {
     const connections = [own(Connected, "good"), peer(Reconnecting, null)];
     expect(
-      describeOwnQuality(ownConnectionQuality(connections), connections, isOwn),
+      describeCombinedConnectionQuality(
+        combinedConnectionQuality(connections),
+        connections,
+        isOwn,
+      ),
     ).toBe("own connection quality pending (sfu-b.example.org reconnecting)");
   });
 });

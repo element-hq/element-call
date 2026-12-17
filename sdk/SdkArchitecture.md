@@ -25,7 +25,7 @@ therefore `Element Call → sdk`, never the reverse.
 │   public API, all Behaviors:                                                 │
 │     join() leave() state$                                                    │
 │     localMember$ remoteMembers$ memberCount$ sendData() data$                │
-│     keyRotationSuppressed$ mediaConnections$ ownQuality$                     │
+│     keyRotationSuppressed$ mediaConnections$ allConnectionsQuality$          │
 │                                                                              │
 │   per member    RTCMember   { id userId deviceId membership$ displayName$    │
 │                               avatarUrl$ mediaConnection$ tracks$            │
@@ -334,7 +334,7 @@ export interface MatrixRTCClient {
   mediaConnections$: Behavior<BackendConnection[]>;
 
   /** The SFUs' rating of our own connection; see "Our connection quality". */
-  ownQuality$: Behavior<OwnConnectionQuality>;
+  allConnectionsQuality$: Behavior<CombinedConnectionQuality>;
 
   /**
    * Plays the members' audio on this device from now on. Rejects where the
@@ -520,7 +520,7 @@ export type ResolvedTransport =
 
 ### Our connection quality
 
-`ownQuality$` is how the SFUs rate our own connection: `"excellent"`, `"good"`,
+`allConnectionsQuality$` is how the SFUs rate our own connection: `"excellent"`, `"good"`,
 `"poor"` or `"lost"`, the worst over every transport the participation is
 connected to, including the ones we only receive on. It is `"pending"` while
 there is nothing to act on: before any SFU has rated us, and while any

@@ -554,7 +554,7 @@ describe("createRTCParticipation", () => {
           }),
         },
       );
-      expectObservable(participation.ownQuality$).toBe("agp-ae", {
+      expectObservable(participation.allConnectionsQuality$).toBe("agp-ae", {
         a: "pending",
         p: "poor",
         g: "good",

@@ -989,17 +989,17 @@ describe("remote track logging", () => {
   });
 });
 
-describe("ownQuality$", () => {
+describe("connectionQuality$", () => {
   it("follows the SFU's rating of the local participant, Unknown as null", async () => {
     const connection = await connected();
-    expect(connection.ownQuality$.value).toBeNull();
+    expect(connection.connectionQuality$.value).toBeNull();
 
     rateUs(ConnectionQuality.Poor);
-    expect(connection.ownQuality$.value).toBe("poor");
+    expect(connection.connectionQuality$.value).toBe("poor");
     rateUs(ConnectionQuality.Lost);
-    expect(connection.ownQuality$.value).toBe("lost");
+    expect(connection.connectionQuality$.value).toBe("lost");
     rateUs(ConnectionQuality.Unknown);
-    expect(connection.ownQuality$.value).toBeNull();
+    expect(connection.connectionQuality$.value).toBeNull();
   });
 
   it("ignores a remote participant's rating", async () => {
@@ -1012,7 +1012,7 @@ describe("ownQuality$", () => {
       ConnectionQuality.Lost,
       bob,
     );
-    expect(connection.ownQuality$.value).toBe("good");
+    expect(connection.connectionQuality$.value).toBe("good");
   });
 
   it.each([
@@ -1026,10 +1026,10 @@ describe("ownQuality$", () => {
 
       setLivekitState(reconnecting);
       setLivekitState(LivekitConnectionState.Connected);
-      expect(connection.ownQuality$.value).toBe("poor");
+      expect(connection.connectionQuality$.value).toBe("poor");
 
       rateUs(ConnectionQuality.Good);
-      expect(connection.ownQuality$.value).toBe("good");
+      expect(connection.connectionQuality$.value).toBe("good");
     },
   );
 
@@ -1038,7 +1038,7 @@ describe("ownQuality$", () => {
     rateUs(ConnectionQuality.Poor);
 
     await connection.stop();
-    expect(connection.ownQuality$.value).toBeNull();
+    expect(connection.connectionQuality$.value).toBeNull();
   });
 
   async function connected(): Promise<Connection> {

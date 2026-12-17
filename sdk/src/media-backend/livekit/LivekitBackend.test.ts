@@ -205,7 +205,7 @@ describe("createLivekitBackend", () => {
               serverName,
               flow,
               state$,
-              ownQuality$: constant(null),
+              connectionQuality$: constant(null),
               remoteParticipants$: scope.behavior(participants$),
               livekitRoom: fakeLivekitRoom(),
               start: vi.fn(async () => Promise.resolve()),

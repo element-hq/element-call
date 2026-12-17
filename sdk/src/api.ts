@@ -188,7 +188,7 @@ export type ParticipationState =
  * before any SFU has rated us, and while any SFU connection is reconnecting or
  * has failed. The connection is poor while it is "poor" or "lost".
  */
-export type OwnConnectionQuality = "pending" | ConnectionQuality;
+export type CombinedConnectionQuality = "pending" | ConnectionQuality;
 
 /** The span between our `join()` of a slot and our `leave()`. */
 export interface RTCParticipation {
@@ -226,8 +226,8 @@ export interface RTCParticipation {
   /** Every media connection the participation holds, whatever its state. */
   mediaConnections$: Behavior<BackendConnection[]>;
 
-  /** The SFUs' rating of our own connection; see `OwnConnectionQuality`. */
-  ownQuality$: Behavior<OwnConnectionQuality>;
+  /** The SFUs' rating of our own connection; see `CombinedConnectionQuality`. */
+  allConnectionsQuality$: Behavior<CombinedConnectionQuality>;
 
   /**
    * Plays the members' audio on this device from now on. Rejects where the

@@ -124,16 +124,15 @@ export class Connection {
    */
   public readonly state$: Behavior<ConnectionState> = this._state$;
 
-  private readonly _ownQuality$ = new BehaviorSubject<ConnectionQuality | null>(
-    null,
-  );
+  private readonly _connectionQuality$ =
+    new BehaviorSubject<ConnectionQuality | null>(null);
 
   /**
    * The SFU's latest rating of our own connection to it, as livekit-client
    * holds it; null until it rates us, and once the connection has stopped.
    */
-  public readonly ownQuality$: Behavior<ConnectionQuality | null> =
-    this._ownQuality$;
+  public readonly connectionQuality$: Behavior<ConnectionQuality | null> =
+    this._connectionQuality$;
 
   /** Whether we publish on this connection or only subscribe. */
   public readonly role: ConnectionRole;
@@ -421,7 +420,7 @@ export class Connection {
       )
         .pipe(this.scope.bind())
         .subscribe((quality) =>
-          this._ownQuality$.next(
+          this._connectionQuality$.next(
             ratedQuality(quality as LivekitConnectionQuality),
           ),
         );
@@ -552,7 +551,7 @@ export class Connection {
     // disconnect sees the flag and does not report the abort as an error.
     this.stopped = true;
     await this.livekitRoom.disconnect();
-    this._ownQuality$.next(null);
+    this._connectionQuality$.next(null);
     this._state$.next({ state: "stopped" });
     this.logger.debug("stop: DONE disconnecting from lk room");
   }
