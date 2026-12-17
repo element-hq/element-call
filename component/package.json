@@ -42,7 +42,7 @@
   },
   "peerDependencies": {
     "@vector-im/compound-design-tokens": "^11.0.0",
-    "@vector-im/compound-web": "^10.5.0",
+    "@vector-im/compound-web": "^10.9.0",
     "react": "^19",
     "react-dom": "^19"
   }

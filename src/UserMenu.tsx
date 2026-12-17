@@ -6,12 +6,10 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { Menu, MenuItem } from "@vector-im/compound-web";
-import { type FC, useMemo, useState } from "react";
+import { type FC, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation } from "react-router-dom";
 
 import { Avatar, Size } from "./Avatar";
-import { LinkButton } from "./button";
 import LoginIcon from "./icons/Login.svg?react";
 import LogoutIcon from "./icons/Logout.svg?react";
 import SettingsIcon from "./icons/Settings.svg?react";
@@ -19,8 +17,6 @@ import UserIcon from "./icons/User.svg?react";
 import styles from "./UserMenu.module.css";
 
 interface Props {
-  preventNavigation: boolean;
-  isAuthenticated: boolean;
   isPasswordlessUser: boolean;
   userId: string;
   displayName: string;
@@ -29,8 +25,6 @@ interface Props {
 }
 
 export const UserMenu: FC<Props> = ({
-  preventNavigation,
-  isAuthenticated,
   isPasswordlessUser,
   userId,
   displayName,
@@ -38,55 +32,7 @@ export const UserMenu: FC<Props> = ({
   onAction,
 }) => {
   const { t } = useTranslation();
-  const location = useLocation();
-
-  const items = useMemo(() => {
-    const arr = [];
-
-    if (isAuthenticated) {
-      arr.push({
-        key: "user",
-        icon: UserIcon,
-        label: displayName,
-        dataTestid: "usermenu_user",
-      });
-      arr.push({
-        key: "settings",
-        icon: SettingsIcon,
-        label: t("common.settings"),
-      });
-
-      if (isPasswordlessUser && !preventNavigation) {
-        arr.push({
-          key: "login",
-          label: t("action.sign_in"),
-          icon: LoginIcon,
-          dataTestid: "usermenu_login",
-        });
-      }
-
-      if (!isPasswordlessUser && !preventNavigation) {
-        arr.push({
-          key: "logout",
-          label: t("action.sign_out"),
-          icon: LogoutIcon,
-          dataTestid: "usermenu_logout",
-        });
-      }
-    }
-
-    return arr;
-  }, [isAuthenticated, isPasswordlessUser, displayName, preventNavigation, t]);
-
   const [open, setOpen] = useState(false);
-
-  if (!isAuthenticated) {
-    return (
-      <LinkButton to={{ pathname: "/login" }} state={{ from: location }}>
-        {t("log_in")}
-      </LinkButton>
-    );
-  }
 
   return (
     <Menu
@@ -101,7 +47,7 @@ export const UserMenu: FC<Props> = ({
           className={styles.userButton}
           data-testid="usermenu_open"
         >
-          {isAuthenticated && (!isPasswordlessUser || avatarUrl) ? (
+          {!isPasswordlessUser || avatarUrl ? (
             <Avatar
               id={userId}
               name={displayName}
@@ -114,15 +60,32 @@ export const UserMenu: FC<Props> = ({
         </button>
       }
     >
-      {items.map(({ key, icon: Icon, label, dataTestid }) => (
+      <MenuItem
+        Icon={UserIcon}
+        label={displayName}
+        data-testid="usermenu_user"
+        onSelect={() => onAction("user")}
+      />
+      <MenuItem
+        Icon={SettingsIcon}
+        label={t("common.settings")}
+        onSelect={() => onAction("settings")}
+      />
+      {isPasswordlessUser ? (
         <MenuItem
-          key={key}
-          Icon={Icon}
-          label={label}
-          data-testid={dataTestid}
-          onSelect={() => onAction(key)}
+          Icon={LoginIcon}
+          label={t("action.sign_in")}
+          data-testid="usermenu_login"
+          onSelect={() => onAction("login")}
         />
-      ))}
+      ) : (
+        <MenuItem
+          Icon={LogoutIcon}
+          label={t("action.sign_out")}
+          data-testid="usermenu_logout"
+          onSelect={() => onAction("logout")}
+        />
+      )}
     </Menu>
   );
 };

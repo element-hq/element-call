@@ -67,7 +67,6 @@ import { findRemotePublishLivekitTransport } from "./media-backend/livekit/Remot
 import { participationState } from "./participationState";
 import { generateItems } from "./reactive/observable";
 import { type ObservableScope } from "./reactive/ObservableScope";
-import { mapScoped } from "./utils/mapScoped";
 
 /** What is needed for our own participation. */
 export interface ParticipationDeps {
@@ -226,19 +225,12 @@ export function createRTCParticipation(
         "RTCParticipation remoteMembers",
         function* (members) {
           for (const member of members)
-            if (!member.local) yield { keys: [member] as const, data: member };
+            if (!member.local)
+              yield { keys: [member] as const, data: undefined };
         },
-        (memberScope, member$) => {
-          const { media, connection$ } = backend.mediaFor(
-            memberScope,
-            member$.value,
-          );
-          return createRemoteRTCMember(
-            memberScope,
-            member$.value,
-            media,
-            connection$,
-          );
+        (memberScope, _data$, member) => {
+          const { media, connection$ } = backend.mediaFor(memberScope, member);
+          return createRemoteRTCMember(memberScope, member, media, connection$);
         },
       ),
     ),
@@ -259,13 +251,17 @@ export function createRTCParticipation(
     ),
   );
   const localMember$ = scope.behavior<LocalRTCMember | null>(
-    mapScoped(scope, ownMember$, (_memberScope, member) =>
-      createLocalRTCMember(
-        member,
-        backend.local,
-        backend.local.mediaConnection$,
+    ownMember$.pipe(
+      map(
+        (member) =>
+          member &&
+          createLocalRTCMember(
+            member,
+            backend.local,
+            backend.local.mediaConnection$,
+          ),
       ),
-    ).pipe(map((member) => member ?? null)),
+    ),
   );
 
   // A packet from an identity that is not a member is dropped, so a host only

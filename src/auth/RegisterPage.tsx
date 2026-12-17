@@ -6,7 +6,7 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { captureException } from "@sentry/react";
-import { Button, Text } from "@vector-im/compound-web";
+import { Form, Text } from "@vector-im/compound-web";
 import { logger } from "matrix-js-sdk/lib/logger";
 import { sleep } from "matrix-js-sdk/lib/utils";
 import {
@@ -15,7 +15,6 @@ import {
   type FormEvent,
   useCallback,
   useEffect,
-  useRef,
   useState,
 } from "react";
 import { Trans, useTranslation } from "react-i18next";
@@ -27,7 +26,8 @@ import { useClientLegacy } from "../ClientContext";
 import { Config } from "../config/Config";
 import { LoadingPage } from "../FullScreenView";
 import Logo from "../icons/LogoLarge.svg?react";
-import { FieldRow, InputField, ErrorMessage } from "../input/Input";
+import { ErrorMessage } from "../input/ErrorMessage";
+import { UsernameInput } from "../input/UsernameInput";
 import { usePageTitle } from "../usePageTitle";
 import styles from "./LoginPage.module.css";
 import { useInteractiveRegistration } from "./useInteractiveRegistration";
@@ -40,13 +40,13 @@ export const RegisterPage: FC = () => {
   const { loading, authenticated, passwordlessUser, client, setClient } =
     useClientLegacy();
 
-  const confirmPasswordRef = useRef<HTMLInputElement>(null);
   const navigate = useNavigate();
   const location = useLocation();
   const [registering, setRegistering] = useState(false);
   const [error, setError] = useState<Error>();
   const [password, setPassword] = useState("");
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
+  const [passwordMismatch, setPasswordMismatch] = useState(false);
   const { recaptchaKey, register } = useInteractiveRegistration(client);
   const { execute, reset, recaptchaId } = useRecaptcha(recaptchaKey);
 
@@ -54,20 +54,23 @@ export const RegisterPage: FC = () => {
     (e: FormEvent<HTMLFormElement>) => {
       e.preventDefault();
       const data = new FormData(e.target as HTMLFormElement);
-      const userName = data.get("userName") as string;
+      const username = data.get("username") as string;
       const password = data.get("password") as string;
       const passwordConfirmation = data.get("passwordConfirmation") as string;
 
-      if (password !== passwordConfirmation) return;
+      if (password !== passwordConfirmation) {
+        setPasswordMismatch(true);
+        return;
+      }
 
       const submit = async (): Promise<void> => {
         setRegistering(true);
 
         const recaptchaResponse = await execute();
         const [newClient, session] = await register(
-          userName,
+          username,
           password,
-          userName,
+          username,
           recaptchaResponse,
           passwordlessUser,
         );
@@ -130,14 +133,8 @@ export const RegisterPage: FC = () => {
   );
 
   useEffect(() => {
-    if (password && passwordConfirmation && password !== passwordConfirmation) {
-      confirmPasswordRef.current?.setCustomValidity(
-        t("register.passwords_must_match"),
-      );
-    } else {
-      confirmPasswordRef.current?.setCustomValidity("");
-    }
-  }, [password, passwordConfirmation, t]);
+    if (password === passwordConfirmation) setPasswordMismatch(false);
+  }, [password, passwordConfirmation]);
 
   useEffect(() => {
     if (!loading && authenticated && !passwordlessUser && !registering) {
@@ -162,49 +159,41 @@ export const RegisterPage: FC = () => {
           <div className={styles.formContainer}>
             <Logo width="auto" height="auto" className={styles.logo} />
             <h2>{t("register_heading")}</h2>
-            <form onSubmit={onSubmitRegisterForm}>
-              <FieldRow>
-                <InputField
-                  type="text"
-                  name="userName"
-                  placeholder={t("common.username")}
-                  label={t("common.username")}
-                  autoCorrect="off"
-                  autoCapitalize="none"
-                  prefix="@"
-                  suffix={`:${Config.defaultServerName()}`}
-                  data-testid="register_username"
-                />
-              </FieldRow>
-              <FieldRow>
-                <InputField
+            <Form.Root onSubmit={onSubmitRegisterForm}>
+              <Form.Field name="username">
+                <Form.Label>{t("common.username")}</Form.Label>
+                <UsernameInput data-testid="register_username" />
+              </Form.Field>
+              <Form.Field name="password" serverInvalid={passwordMismatch}>
+                <Form.Label>{t("common.password")}</Form.Label>
+                <Form.PasswordControl
                   required
-                  name="password"
-                  type="password"
                   onChange={(e: ChangeEvent<HTMLInputElement>): void =>
                     setPassword(e.target.value)
                   }
                   value={password}
-                  placeholder={t("common.password")}
-                  label={t("common.password")}
                   data-testid="register_password"
                 />
-              </FieldRow>
-              <FieldRow>
-                <InputField
+              </Form.Field>
+              <Form.Field
+                name="passwordConfirmation"
+                serverInvalid={passwordMismatch}
+              >
+                <Form.Label>{t("register_confirm_password_label")}</Form.Label>
+                <Form.PasswordControl
                   required
-                  type="password"
-                  name="passwordConfirmation"
                   onChange={(e: ChangeEvent<HTMLInputElement>): void =>
                     setPasswordConfirmation(e.target.value)
                   }
                   value={passwordConfirmation}
-                  placeholder={t("register_confirm_password_label")}
-                  label={t("register_confirm_password_label")}
-                  ref={confirmPasswordRef}
                   data-testid="register_confirm_password"
                 />
-              </FieldRow>
+                {passwordMismatch && (
+                  <Form.ErrorMessage>
+                    {t("register.passwords_must_match")}
+                  </Form.ErrorMessage>
+                )}
+              </Form.Field>
               <Text size="sm">
                 <Trans i18nKey="recaptcha_ssla_caption">
                   This site is protected by ReCAPTCHA and the Google{" "}
@@ -224,29 +213,26 @@ export const RegisterPage: FC = () => {
                 </Trans>
               </Text>
               {error && (
-                <FieldRow>
+                <Form.Field name="error">
                   <ErrorMessage error={error} />
-                </FieldRow>
+                </Form.Field>
               )}
-              <FieldRow>
-                <Button
-                  type="submit"
-                  disabled={registering}
-                  data-testid="register_register"
-                >
-                  {registering
-                    ? t("register.registering")
-                    : t("action.register")}
-                </Button>
-              </FieldRow>
+              <Form.Submit
+                disabled={registering}
+                data-testid="register_register"
+              >
+                {registering ? t("register.registering") : t("action.register")}
+              </Form.Submit>
               <div id={recaptchaId} />
-            </form>
+            </Form.Root>
           </div>
           <div className={styles.authLinks}>
             <Trans i18nKey="register_auth_links">
               <p>Already have an account?</p>
               <p>
-                <Link to="/login">Log in</Link>
+                <Link to="/login" state={location.state}>
+                  Log in
+                </Link>
                 {" Or "}
                 <Link to="/">Access as a guest</Link>
               </p>

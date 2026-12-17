@@ -104,12 +104,13 @@ export function createRTCMember(
  * media, on the connection that carries it. While the backend holds no
  * connection for the member's transport, the slot member's uninitialized one
  * stays, so the transport can still be read.
+ *
+ * @param connection$ - The backend's connection for the member; undefined while it holds none.
  */
 export function createRemoteRTCMember(
   scope: ObservableScope,
   member: RTCMember,
   media: MemberMedia,
-  /** The backend's connection for the member; undefined while it holds none. */
   connection$: Behavior<BackendConnection | undefined>,
 ): RemoteRTCMember {
   return {
