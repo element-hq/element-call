@@ -1,19 +1,20 @@
 /*
+Copyright 2026 Element Creations Ltd.
 Copyright 2022-2024 New Vector Ltd.
 
 SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { authenticateWithTransport } from "@element-hq/matrixrtc-sdk";
 import {
-  authenticateWithTransport,
-  type BackendConnection,
-} from "@element-hq/matrixrtc-sdk";
-import { Button, Form, Heading, Separator } from "@vector-im/compound-web";
-import {
-  UNSTABLE_MSC4354_STICKY_EVENTS,
-  type MatrixClient,
-} from "matrix-js-sdk";
+  Button,
+  Dropdown,
+  Form,
+  Heading,
+  Separator,
+} from "@vector-im/compound-web";
+import { UNSTABLE_MSC4354_STICKY_EVENTS } from "matrix-js-sdk";
 import { logger } from "matrix-js-sdk/lib/logger";
 import { type UnstableLivekitTransport } from "matrix-js-sdk/lib/matrixrtc";
 import {
@@ -27,14 +28,10 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Config } from "../config/Config";
-import { MatrixRTCMode } from "../config/ConfigOptions";
-import { Slider } from "../Slider";
-import { type ViewModel } from "../state/ViewModel.ts";
-import { useUrlParams } from "../UrlParams";
-import { useBehavior } from "../useBehavior";
-import { type ElementCallError, UnknownCallError } from "../utils/errors.ts";
-import styles from "./DeveloperSettingsTab.module.css";
+import { Config } from "./config/Config";
+import { MatrixRTCMode } from "./config/ConfigOptions";
+import styles from "./DeveloperToolsModal.module.css";
+import { Modal } from "./Modal.tsx";
 import {
   type Setting,
   useSetting,
@@ -61,41 +58,15 @@ import {
   type VideoCodec,
   enableExtendedLivekitLogs as enableExtendedLivekitLogsSetting,
 } from "./settings";
-import settingsStyles from "./SettingsModal.module.css";
-
-/**
- * The state of MatrixRTC's media key rotation.
- */
-/** One media connection, as the panel shows it. */
-export interface MediaConnectionInfo {
-  connection: BackendConnection;
-  /** Whether this is the connection the local member publishes on. */
-  local: boolean;
-}
-
-export interface KeyRotationInfo {
-  /** Whether the call is large enough that MatrixRTC has stopped rotating the media key. */
-  suppressed: boolean;
-  participantCount: number;
-}
-
-/** The Low bandwidth mode switch, which the settings show in the Video tab. */
-export interface LowBandwidthModeSwitch {
-  enabled: boolean;
-  setEnabled: (enabled: boolean) => void;
-}
-
-/**
- * The Snapshot combines all fields the developer settings tab needs from the
- * surrounding call. Everything else in this tab is read from the settings store
- * or the environment directly.
- */
-export interface DeveloperSettingsSnapshot {
-  /** The media key rotation state, or `null` when we are not in a call. */
-  keyRotation: KeyRotationInfo | null;
-  /** The Low bandwidth mode switch, or `null` when we are not in a call. */
-  lowBandwidthMode: LowBandwidthModeSwitch | null;
-}
+import { Slider } from "./Slider";
+import {
+  type KeyRotationInfo,
+  type DeveloperToolsModalViewModel,
+  type MediaConnectionInfo,
+} from "./state/DeveloperToolsModalViewModel.ts";
+import { useUrlParams } from "./UrlParams";
+import { useBehavior } from "./useBehavior";
+import { type ElementCallError, UnknownCallError } from "./utils/errors.ts";
 
 /**
  * Shows whether the call is large enough that MatrixRTC has stopped rotating the media key.
@@ -109,35 +80,14 @@ const KeyRotationStatus: FC<{ info: KeyRotationInfo }> = ({ info }) => (
   </p>
 );
 
-export type DeveloperSettingsClientParts = Pick<
-  MatrixClient,
-  | "doesServerSupportUnstableFeature"
-  | "getCrypto"
-  | "getUserId"
-  | "getDeviceId"
-  | "getDomain"
-  // To authenticate with a transport
-  | "getLivekitToken"
-  | "getOpenIdToken"
->;
-
-interface Props {
-  client: DeveloperSettingsClientParts;
-  roomId?: string;
-  /** The media connections the participation holds, while in a call. */
-  mediaConnections?: MediaConnectionInfo[];
-  env: ImportMetaEnv;
-  vm: ViewModel<DeveloperSettingsSnapshot>;
+export interface DeveloperToolsModalProps {
+  vm: DeveloperToolsModalViewModel;
 }
 
-export const DeveloperSettingsTab: FC<Props> = ({
-  client,
-  mediaConnections,
-  roomId,
-  env,
-  vm,
-}) => {
+export const DeveloperToolsModal: FC<DeveloperToolsModalProps> = ({ vm }) => {
   const { t } = useTranslation();
+  const open = useBehavior(vm.open$);
+  const mediaConnections = useBehavior(vm.mediaConnections$);
   const keyRotation = useBehavior(vm.keyRotation$);
   const [duplicateTiles, setDuplicateTiles] = useSetting(duplicateTilesSetting);
   const [debugTileLayout, setDebugTileLayout] = useSetting(
@@ -149,7 +99,7 @@ export const DeveloperSettingsTab: FC<Props> = ({
     boolean | null
   >(null);
   useEffect(() => {
-    client
+    vm.client
       .doesServerSupportUnstableFeature(UNSTABLE_MSC4354_STICKY_EVENTS)
       .then((result) => {
         setStickyEventsSupported(result);
@@ -159,7 +109,7 @@ export const DeveloperSettingsTab: FC<Props> = ({
         // As the call does
         setStickyEventsSupported(false);
       });
-  }, [client]);
+  }, [vm.client]);
 
   const [matrixRTCMode, setMatrixRTCMode] = useSetting(matrixRTCModeSetting);
   const matrixRTCModeRadioGroup = useId();
@@ -278,30 +228,21 @@ export const DeveloperSettingsTab: FC<Props> = ({
         </Form.Root>
         {advancedEnabled && (
           <>
-            <div className={settingsStyles.volumeSlider}>
-              <label htmlFor={`${id}Resolution`}>
-                {t("settings.resolution_label", "Resolution")}
-              </label>
-              <select
-                id={`${id}Resolution`}
+            <Form.Field name="resolution">
+              <Dropdown
+                label={t("settings.resolution_label", "Resolution")}
                 value={resolution}
-                onChange={(e): void => setResolution(e.target.value)}
-              >
-                {resolutionOptions.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className={settingsStyles.volumeSlider}>
-              <label>
-                {t("settings.framerate_label", "Framerate")}
-                {": "}
-                <span className={settingsStyles.settingValue}>
-                  {framerateRaw} fps
-                </span>
-              </label>
+                onValueChange={(opt): void => setResolution(opt)}
+                values={resolutionOptions.map((opt) => opt.value)}
+                renderItem={(opt) =>
+                  resolutionOptions.find(({ value }) => value === opt)!.label
+                }
+              />
+            </Form.Field>
+            <Form.Field name="framerate">
+              <Form.Label>
+                {t("settings.framerate_label", "Framerate")}: {framerateRaw} fps
+              </Form.Label>
               <Slider
                 label={t("settings.framerate_label", "Framerate")}
                 value={framerateRaw}
@@ -312,14 +253,11 @@ export const DeveloperSettingsTab: FC<Props> = ({
                 step={5}
                 tooltipFormatter={(v): string => `${v} fps`}
               />
-            </div>
-            <div className={settingsStyles.volumeSlider}>
+            </Form.Field>
+            <Form.Field name="bitrate">
               <label>
-                {t("settings.bitrate_label", "Bitrate")}
-                {": "}
-                <span className={settingsStyles.settingValue}>
-                  {(bitrateRaw / 1_000_000).toFixed(1)} Mbps
-                </span>
+                {t("settings.bitrate_label", "Bitrate")}:{" "}
+                {(bitrateRaw / 1_000_000).toFixed(1)} Mbps
               </label>
               <Slider
                 label={t("settings.bitrate_label", "Bitrate")}
@@ -333,22 +271,27 @@ export const DeveloperSettingsTab: FC<Props> = ({
                   `${(v / 1_000_000).toFixed(1)} Mbps`
                 }
               />
-            </div>
-            <div className={settingsStyles.volumeSlider}>
-              <label htmlFor={`${id}Codec`}>
-                {t("settings.codec_label", "Codec")}
-              </label>
-              <select
-                id={`${id}Codec`}
+            </Form.Field>
+            <Form.Field name="codec">
+              <Dropdown
+                label={t("settings.codec_label", "Codec")}
                 value={codec}
-                onChange={(e): void => setCodec(e.target.value as VideoCodec)}
-              >
-                <option value="vp8">VP8</option>
-                <option value="vp9">VP9</option>
-                <option value="h264">H.264</option>
-                <option value="av1">AV1</option>
-              </select>
-            </div>
+                onValueChange={(codec): void => setCodec(codec)}
+                values={["vp8", "vp9", "h264", "av1"]}
+                renderItem={(codec) => {
+                  switch (codec) {
+                    case "vp8":
+                      return "VP8";
+                    case "vp9":
+                      return "VP9";
+                    case "h264":
+                      return "H.264";
+                    case "av1":
+                      return "AV1";
+                  }
+                }}
+              />
+            </Form.Field>
           </>
         )}
       </>
@@ -421,34 +364,34 @@ export const DeveloperSettingsTab: FC<Props> = ({
   };
 
   return (
-    <>
+    <Modal open={open} onDismiss={vm.dismiss} title={t("developer_mode.title")}>
       <p>
         {t("developer_mode.hostname", {
-          hostname: window.location.hostname || "unknown",
+          hostname: vm.hostname || "unknown",
         })}
       </p>
       <p>
         {t("version", {
           productName: import.meta.env.VITE_PRODUCT_NAME || "Element Call",
-          version: import.meta.env.VITE_APP_VERSION || "dev",
+          version: vm.version,
         })}
       </p>
       <p>
         {t("developer_mode.crypto_version", {
-          version: client.getCrypto()?.getVersion() || "unknown",
+          version: vm.client.getCrypto()?.getVersion() || "unknown",
         })}
       </p>
       <p>
         {t("developer_mode.matrix_id", {
-          id: client.getUserId() || "unknown",
+          id: vm.client.getUserId() || "unknown",
         })}
       </p>
       <p>
         {t("developer_mode.device_id", {
-          id: client.getDeviceId() || "unknown",
+          id: vm.client.getDeviceId() || "unknown",
         })}
       </p>
-      {keyRotation !== null && <KeyRotationStatus info={keyRotation} />}
+      {keyRotation && <KeyRotationStatus info={keyRotation} />}
       <Separator />
       <Form.Root onSubmit={(e) => e.preventDefault()}>
         <Form.Field name="duplicateTiles">
@@ -561,16 +504,16 @@ export const DeveloperSettingsTab: FC<Props> = ({
         saveButtonLabel={t("developer_mode.custom_transport.save")}
         savingLabel={t("developer_mode.custom_transport.saving")}
         cancelButtonLabel={t("developer_mode.custom_transport.reset")}
-        onSave={useCallback(async (): Promise<void> => {
-          if (roomId === undefined || customTransportTextBuffer === "") {
+        onSave={async (): Promise<void> => {
+          if (vm.roomId === undefined || customTransportTextBuffer === "") {
             setCustomTransport(null);
             return;
           }
 
           try {
-            const userId = client.getUserId();
-            const deviceId = client.getDeviceId();
-            const serverName = client.getDomain();
+            const userId = vm.client.getUserId();
+            const deviceId = vm.client.getDeviceId();
+            const serverName = vm.client.getDomain();
 
             if (userId === null || deviceId === null || serverName === null) {
               throw new Error("Invalid user, device ID or server name");
@@ -578,11 +521,11 @@ export const DeveloperSettingsTab: FC<Props> = ({
             const transport = JSON.parse(customTransportTextBuffer);
             // Validate the transport by attempting to get a token for it
             await authenticateWithTransport({
-              client,
+              client: vm.client,
               membership: { userId, deviceId, memberId: "" },
               transport,
               serverName: transport.server_name ?? serverName,
-              roomId,
+              roomId: vm.roomId,
               slotId: "org.example.fake-slot#room",
               role: "publisher",
               logger,
@@ -592,7 +535,7 @@ export const DeveloperSettingsTab: FC<Props> = ({
           } catch {
             setCustomTransportUpdateError("invalid transport (did not update)");
           }
-        }, [customTransportTextBuffer, setCustomTransport, client, roomId])}
+        }}
         value={customTransportTextBuffer}
         onChange={useCallback(
           (event: ChangeEvent<HTMLInputElement>): void => {
@@ -600,9 +543,7 @@ export const DeveloperSettingsTab: FC<Props> = ({
           },
           [setCustomTransportTextBuffer],
         )}
-        onCancel={useCallback(() => {
-          setCustomTransport(null);
-        }, [setCustomTransport])}
+        onCancel={() => setCustomTransport(null)}
         serverInvalid={customTransportUpdateError !== null}
       >
         {customTransportUpdateError !== null && (
@@ -727,10 +668,12 @@ export const DeveloperSettingsTab: FC<Props> = ({
       </Button>
       <Separator />
       <p>{t("developer_mode.environment_variables")}</p>
-      <pre className={styles.pre}>{JSON.stringify(env, null, 2)}</pre>
+      <pre className={styles.pre}>
+        {JSON.stringify(import.meta.env, null, 2)}
+      </pre>
       <p>{t("developer_mode.url_params")}</p>
       <pre className={styles.pre}>{JSON.stringify(urlParams, null, 2)}</pre>
-    </>
+    </Modal>
   );
 };
 

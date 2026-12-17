@@ -13,8 +13,9 @@ import { useEffect } from "storybook/preview-api";
 import { sb } from "storybook/test";
 
 import EN from "../locales/en/app.json";
-import { i18n } from "../src/utils/i18n";
 import "../src/index.css";
+import { Config } from "../src/config/Config";
+import { i18n } from "../src/utils/i18n";
 
 sb.mock("../src/rageshake/submit.ts");
 
@@ -38,6 +39,8 @@ i18n
     },
   })
   .catch((e) => logger.warn("Failed to init i18n for stories", e));
+
+Config.initDefault();
 
 const preview: Preview = {
   parameters: {
