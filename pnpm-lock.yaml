@@ -124,6 +124,9 @@ importers:
       '@types/sdp-transform':
         specifier: ^2.4.5
         version: 2.15.0
+      '@types/tar-js':
+        specifier: ^0.3.5
+        version: 0.3.5
       '@typescript-eslint/utils':
         specifier: ^8.61.0
         version: 8.74.0(eslint@9.39.5(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.9.3)
@@ -250,6 +253,9 @@ importers:
       storybook:
         specifier: ^10.3.6
         version: 10.6.9(@types/react@19.3.3)(prettier@3.8.3)(react@19.3.1)
+      tar-js:
+        specifier: ^0.3.0
+        version: 0.3.0
       typescript:
         specifier: ^5.8.3
         version: 5.9.3
@@ -3460,6 +3466,9 @@ packages:
   '@types/sdp-transform@2.15.0':
     resolution: {integrity: sha512-ikIFF0EaYt/2XetIYYVeMj6SB52oVXFasJUXDzWHgzNJS5ep2Pbsu7f8f3Za+dEie8HQtt3Zr9mHYBpWT0XgxQ==}
 
+  '@types/tar-js@0.3.5':
+    resolution: {integrity: sha512-resGa1LAQLXI1tKDWnggDn7+o6fL4dZo7a8FcQKctBzC937UYp9iogiQonLElYduhzBarUUsMe/ntx/++xYgAA==}
+
   '@types/tough-cookie@4.0.5':
     resolution: {integrity: sha512-/Ad8+nIOV7Rl++6f1BdKxFSMgmoqEoYbHRpPcx3JEfv8VRsQe9Z4mCXeJBzxs7mbHY/XOZZuXlRNfhpVPbs6ZA==}
 
@@ -5848,6 +5857,9 @@ packages:
 
   tabbable@6.5.3:
     resolution: {integrity: sha512-j4SIctxVKG30ZFqT+NETm1f6NS5fiE6WGCXvwvwnUTKB1GptoRzY1oHbBroG2B7aAalbCOVwXZouUXqgbwnEAQ==}
+
+  tar-js@0.3.0:
+    resolution: {integrity: sha512-9uqP2hJUZNKRkwPDe5nXxXdzo6w+BFBPq9x/tyi5/U/DneuSesO/HMb0y5TeWpfcv49YDJTs7SrrZeeu8ZHWDA==}
 
   terser@5.46.1:
     resolution: {integrity: sha512-vzCjQO/rgUuK9sf8VJZvjqiqiHFaZLnOiimmUuOKODxWL8mm/xua7viT7aqX7dgPY60otQjUotzFMmCB4VdmqQ==}
@@ -9009,6 +9021,8 @@ snapshots:
 
   '@types/sdp-transform@2.15.0': {}
 
+  '@types/tar-js@0.3.5': {}
+
   '@types/tough-cookie@4.0.5': {}
 
   '@types/trusted-types@2.0.7':
@@ -11718,6 +11732,8 @@ snapshots:
   svg-parser@2.0.4: {}
 
   tabbable@6.5.3: {}
+
+  tar-js@0.3.0: {}
 
   terser@5.46.1:
     dependencies:
