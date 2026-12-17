@@ -17,6 +17,8 @@ allowBuilds:
   "matrix-js-sdk@git+https://github.com/matrix-org/matrix-js-sdk.git": true
   "protobufjs": true
 overrides:
+  # Fixes https://github.com/radix-ui/primitives/issues/3141
+  "@radix-ui/react-dismissable-layer": "^v1.2.4"
   # We need compatible versions of RxJS in our dependencies and LiveKit's dependencies, but
   # LiveKit has pinned it to a very specific version which is now holding us back from updating.
   # See livekit/components-js#1101 for a request for a proper solution.
