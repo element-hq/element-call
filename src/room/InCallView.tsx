@@ -172,7 +172,9 @@ export interface ActiveCallProps extends Omit<
     // Developer settings
     | "doesServerSupportUnstableFeature"
     | "getCrypto"
-  >;
+    // Rageshakes
+    | "isKeyBackupKeyStored"
+  > & { secretStorage: Pick<MatrixClient["secretStorage"], "hasKey"> };
   matrixRoom: Pick<
     MatrixRoom,
     // Call view model and reactions

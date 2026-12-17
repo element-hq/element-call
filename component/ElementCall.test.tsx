@@ -71,6 +71,8 @@ function mockClient(): MatrixClient {
     getSyncState: () => null,
     getUser: () => null,
     getCrypto: () => undefined,
+    isKeyBackupKeyStored: () => true,
+    secretStorage: { hasKey: () => true },
     sendEvent: vi.fn(),
     sendStateEvent: vi.fn(),
     _unstable_sendStickyEvent: vi.fn(),
