@@ -44,7 +44,6 @@
   "call_name": "Name of call",
   "common": {
     "analytics": "Analytics",
-    "audio": "Audio",
     "audio_controls": "Audio controls",
     "avatar": "Avatar",
     "back": "Back",
@@ -66,7 +65,6 @@
     "settings": "Settings",
     "unencrypted": "Not encrypted",
     "username": "Username",
-    "video": "Video",
     "video_controls": "Video controls",
     "your_profile": "Your profile"
   },
@@ -192,7 +190,6 @@
     "indicator_cancel": "Cancel",
     "indicator_cancel_label": "Cancel Low bandwidth mode",
     "screen_share_unavailable": "You can't share your screen while low bandwidth mode is on. To turn it off, select Cancel.",
-    "switch_description": "Turn off cameras and lower screen-share quality to save data. Lasts until the call ends.",
     "switch_label": "Low bandwidth mode",
     "turned_on": "Low bandwidth mode on"
   },
@@ -272,13 +269,11 @@
     "blur_not_supported_by_browser": "(Background blur is not supported by this device.)",
     "camera_header": "Camera quality",
     "codec_label": "Codec",
-    "developer_tab_title": "Developer",
     "devices": {
       "activating": "Activating…",
       "camera": "Camera",
       "camera_numbered": "Camera {{n}}",
       "camera_source": "Camera Source",
-      "change_device_button": "Change audio device",
       "default": "Default",
       "default_named": "Default <2>({{name}})</2>",
       "default_named_plain": "Default ({{name}})",
@@ -291,19 +286,14 @@
       "speaker_numbered": "Speaker {{n}}"
     },
     "echo_cancellation_label": "Echo cancellation",
-    "feedback_tab_body": "If you are experiencing issues or simply would like to provide some feedback, please send us a short description below.",
     "feedback_tab_description_label": "Your feedback",
-    "feedback_tab_h4": "Submit feedback",
-    "feedback_tab_send_logs_label": "Include debug logs",
     "feedback_tab_thank_you": "Thanks, we received your feedback!",
-    "feedback_tab_title": "Feedback",
     "framerate_label": "Framerate",
     "noise_suppression_label": "Noise suppression",
     "opt_in_description": "<0></0><1></1>You may withdraw consent by unchecking this box. If you are currently in a call, this setting will take effect at the end of the call.",
     "preferences_tab": {
       "developer_mode_label": "Developer mode",
       "developer_mode_label_description": "Enable developer mode and show developer settings tab.",
-      "introduction": "Here you can configure extra options for an improved experience.",
       "reactions_play_sound_description": "Play a sound effect when anyone sends a reaction.",
       "reactions_play_sound_label": "Play reaction sounds",
       "reactions_show_description": "Show an animation when anyone sends a reaction.",
