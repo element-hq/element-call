@@ -54,7 +54,7 @@ export const DeviceSelection: FC<Props> = ({
   );
 
   // There is no need to show the menu if there is no choice that can be made.
-  if (available.size <= 1) return null;
+  if (available.size === 0) return null;
 
   return (
     <div className={styles.selection}>

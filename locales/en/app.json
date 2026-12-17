@@ -45,6 +45,7 @@
   "common": {
     "analytics": "Analytics",
     "audio": "Audio",
+    "audio_controls": "Audio controls",
     "avatar": "Avatar",
     "back": "Back",
     "copied": "Copied to clipboard",
