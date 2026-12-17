@@ -185,8 +185,8 @@ export type ParticipationState =
 /**
  * How the SFUs rate our own connection: the worst over every SFU the
  * participation is connected to. "pending" while there is no rating to act on:
- * before any SFU has rated us, and while any SFU connection is reconnecting or
- * has failed. The connection is poor while it is "poor" or "lost".
+ * before any SFU has rated us, and while any SFU connection is reconnecting,
+ * disconnected or failed. The connection is poor while it is "poor" or "lost".
  */
 export type CombinedConnectionQuality = "pending" | ConnectionQuality;
 
