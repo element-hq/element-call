@@ -10,14 +10,14 @@ import userEvent from "@testing-library/user-event";
 import { Form } from "@vector-im/compound-web";
 import { describe, expect, it, vi } from "vitest";
 
-import { constant } from "../state/Behavior";
+import { DeviceSelection } from "./DeviceSelection";
+import { constant } from "./state/Behavior";
 import {
   type AudioOutputDeviceLabel,
   type DeviceLabel,
   type MediaDevice,
   type SelectedDevice,
-} from "../state/MediaDevices";
-import { DeviceSelection } from "./DeviceSelection";
+} from "./state/MediaDevices";
 
 type Device = MediaDevice<DeviceLabel | AudioOutputDeviceLabel, SelectedDevice>;
 
@@ -66,7 +66,7 @@ describe("DeviceSelection", () => {
   });
 
   it("shows nothing when there is no choice to make", () => {
-    const device = mockDevice([twoDevices[0]], "a");
+    const device = mockDevice([], undefined);
     render(
       <Form.Root onSubmit={(e) => e.preventDefault()}>
         <DeviceSelection

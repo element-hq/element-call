@@ -10,9 +10,9 @@ import { logger } from "matrix-js-sdk/lib/logger";
 import { type FC, useCallback, type JSX } from "react";
 import { useTranslation } from "react-i18next";
 
-import { Config } from "../config/Config";
+import { Config } from "./config/Config";
+import { useSubmitRageshake } from "./rageshake/submit";
 import styles from "./RageshakeButton.module.css";
-import { useSubmitRageshake } from "./submit-rageshake";
 
 interface Props {
   description: string;

@@ -22,14 +22,14 @@ import {
 } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
+import styles from "./DeviceSelection.module.css";
 import {
   type AudioOutputDeviceLabel,
   type DeviceLabel,
   type SelectedDevice,
   type MediaDevice,
-} from "../state/MediaDevices";
-import { useBehavior } from "../useBehavior";
-import styles from "./DeviceSelection.module.css";
+} from "./state/MediaDevices";
+import { useBehavior } from "./useBehavior";
 
 interface Props {
   device: MediaDevice<DeviceLabel | AudioOutputDeviceLabel, SelectedDevice>;
