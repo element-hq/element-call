@@ -260,6 +260,7 @@ export function withCallViewModel(mode: MatrixRTCMode) {
             ? MediaConnectionState.Connected
             : MediaConnectionState.Reconnecting,
           resolved: undefined,
+          quality: null,
         })),
       ),
     );

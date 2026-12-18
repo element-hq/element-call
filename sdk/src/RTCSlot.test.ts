@@ -277,6 +277,7 @@ describe("createRTCSlot", () => {
         serverName: "example.org",
         state: MediaConnectionState.Uninitialized,
         resolved: undefined,
+        quality: null,
       });
     });
   });

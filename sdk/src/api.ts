@@ -182,6 +182,14 @@ export type ParticipationState =
   /** `leave()` was called. Terminal. */
   | { kind: "left" };
 
+/**
+ * How the SFUs rate our own connection: the worst over every SFU the
+ * participation is connected to. "pending" while there is no rating to act on:
+ * before any SFU has rated us, and while any SFU connection is reconnecting,
+ * disconnected or failed. The connection is poor while it is "poor" or "lost".
+ */
+export type CombinedConnectionQuality = "pending" | ConnectionQuality;
+
 /** The span between our `join()` of a slot and our `leave()`. */
 export interface RTCParticipation {
   /** Required slot information (no `join` fn and `participation`) */
@@ -217,6 +225,13 @@ export interface RTCParticipation {
 
   /** Every media connection the participation holds, whatever its state. */
   mediaConnections$: Behavior<BackendConnection[]>;
+
+  /**
+   * The worst rating any SFU gives our own connection, over every transport
+   * we are connected to; "pending" before any has rated us and while any
+   * connection is down. See `CombinedConnectionQuality`.
+   */
+  allConnectionsQuality$: Behavior<CombinedConnectionQuality>;
 
   /**
    * Plays the members' audio on this device from now on. Rejects where the
@@ -281,7 +296,15 @@ export interface BackendConnection {
    * state does not read as a change of this.
    */
   resolved: ResolvedTransport | undefined;
+  /**
+   * How this SFU rates our own connection to it; null until it rates us. A
+   * rating held through a reconnect stays until the SFU sends another.
+   */
+  quality: ConnectionQuality | null;
 }
+
+/** An SFU's rating of a connection to it. */
+export type ConnectionQuality = "excellent" | "good" | "poor" | "lost";
 
 export type ResolvedTransport =
   | {

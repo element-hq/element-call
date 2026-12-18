@@ -10,7 +10,9 @@ import EventEmitter from "events";
 import fetchMock from "fetch-mock";
 import {
   ConnectionError,
+  ConnectionQuality,
   type LocalParticipant,
+  ParticipantEvent,
   type RemoteParticipant,
   type RemoteTrack,
   type RemoteTrackPublication,
@@ -45,6 +47,7 @@ import {
 import { ObservableScope } from "../../reactive/ObservableScope";
 import { ownMemberMock } from "../../utils/test";
 import { testJWTToken } from "../../utils/test-fixtures";
+import { MediaConnectionState } from "../api";
 import { type ClientGetTokenParts, type ClientOpenIDParts } from "./auth";
 import {
   Connection,
@@ -985,6 +988,103 @@ describe("remote track logging", () => {
       messages().filter((m) => m.startsWith("Participant disconnected")),
     ).toHaveLength(0);
   });
+});
+
+describe("mediaState$", () => {
+  it("reads a drop as a drop, for a reader that only arrives after it", async () => {
+    vi.useFakeTimers();
+    setupTest();
+    const connection = setupRemoteConnection();
+    await connection.start();
+    await vi.runAllTimersAsync();
+    expect(connection.mediaState$.value).toBe(MediaConnectionState.Connected);
+
+    fakeLivekitRoom.state = LivekitConnectionState.Disconnected;
+    fakeLivekitRoom.emit(
+      RoomEvent.ConnectionStateChanged,
+      LivekitConnectionState.Disconnected,
+    );
+
+    // A first reader since the connection connected: before, one arriving
+    // with no other reader left started over and took this for a first connect
+    const read: (MediaConnectionState | Error)[] = [];
+    connection.mediaState$.subscribe((state) => read.push(state)).unsubscribe();
+    expect(read).toEqual([MediaConnectionState.Disconnected]);
+  });
+});
+
+describe("connectionQuality$", () => {
+  it("follows the SFU's rating of the local participant, Unknown as null", async () => {
+    const connection = await connected();
+    expect(connection.connectionQuality$.value).toBeNull();
+
+    rateUs(ConnectionQuality.Poor);
+    expect(connection.connectionQuality$.value).toBe("poor");
+    rateUs(ConnectionQuality.Lost);
+    expect(connection.connectionQuality$.value).toBe("lost");
+    rateUs(ConnectionQuality.Unknown);
+    expect(connection.connectionQuality$.value).toBeNull();
+  });
+
+  it("ignores a remote participant's rating", async () => {
+    const connection = await connected();
+    rateUs(ConnectionQuality.Good);
+
+    const bob = mockRemoteParticipant({ identity: "@bob:example.org:BOB" });
+    fakeLivekitRoom.emit(
+      RoomEvent.ConnectionQualityChanged,
+      ConnectionQuality.Lost,
+      bob,
+    );
+    expect(connection.connectionQuality$.value).toBe("good");
+  });
+
+  it.each([
+    LivekitConnectionState.Reconnecting,
+    LivekitConnectionState.SignalReconnecting,
+  ])(
+    "keeps livekit-client's rating through %s, until the SFU sends another",
+    async (reconnecting) => {
+      const connection = await connected();
+      rateUs(ConnectionQuality.Poor);
+
+      setLivekitState(reconnecting);
+      setLivekitState(LivekitConnectionState.Connected);
+      expect(connection.connectionQuality$.value).toBe("poor");
+
+      rateUs(ConnectionQuality.Good);
+      expect(connection.connectionQuality$.value).toBe("good");
+    },
+  );
+
+  it("forgets the rating once stopped", async () => {
+    const connection = await connected();
+    rateUs(ConnectionQuality.Poor);
+
+    await connection.stop();
+    expect(connection.connectionQuality$.value).toBeNull();
+  });
+
+  async function connected(): Promise<Connection> {
+    setupTest();
+    const connection = setupRemoteConnection();
+    await connection.start();
+    return connection;
+  }
+
+  /** What livekit-client does with an SFU update naming our participant. */
+  function rateUs(quality: ConnectionQuality): void {
+    Object.assign(fakeLocalParticipant, { connectionQuality: quality });
+    localParticipantEventEmiter.emit(
+      ParticipantEvent.ConnectionQualityChanged,
+      quality,
+    );
+  }
+
+  function setLivekitState(state: LivekitConnectionState): void {
+    fakeLivekitRoom.state = state;
+    fakeLivekitRoom.emit(RoomEvent.ConnectionStateChanged, state);
+  }
 });
 
 //

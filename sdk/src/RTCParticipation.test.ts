@@ -34,7 +34,7 @@ import {
   MediaConnectionState,
   type MediaKey,
 } from "./media-backend/api";
-import { constant } from "./reactive/Behavior";
+import { type Behavior, constant } from "./reactive/Behavior";
 import { ObservableScope } from "./reactive/ObservableScope";
 import { createRTCParticipation } from "./RTCParticipation";
 import {
@@ -42,6 +42,7 @@ import {
   mockEmitter,
   mockRtcMembership,
   MockRTCSession,
+  withTestScheduler,
 } from "./utils/test";
 
 const transport: UnstableLivekitTransport = {
@@ -80,6 +81,7 @@ function member(
       serverName: "example.org",
       state: MediaConnectionState.Uninitialized,
       resolved: undefined,
+      quality: null,
     }),
     applicationData$: constant({}),
     displayName$: constant(overrides.userId),
@@ -94,6 +96,7 @@ const remoteConnection: BackendConnection = {
   serverName: "example.org",
   state: MediaConnectionState.Connected,
   resolved: undefined,
+  quality: null,
 };
 const localConnection: BackendConnection = { ...remoteConnection };
 
@@ -118,9 +121,11 @@ function setup(
   {
     homeserverTransports = [transport],
     memberships = [],
+    connections$ = constant([]),
   }: {
     homeserverTransports?: Transport[];
     memberships?: CallMembership[];
+    connections$?: Behavior<BackendConnection[]>;
   } = {},
 ): {
   scope: ObservableScope;
@@ -181,7 +186,7 @@ function setup(
         encryptionError$: EMPTY,
       },
       mediaFor: fake.mediaFor,
-      connections$: constant([]),
+      connections$,
       setAudioOutputDeviceId: vi.fn(),
       setReceiveVideo: fake.setReceiveVideo,
       sendData: vi.fn(),
@@ -500,6 +505,62 @@ describe("createRTCParticipation", () => {
       member: { memberId: "bob-member" },
     });
     scope.end();
+  });
+
+  it("rates our connection over every SFU, pending while one reconnects, once per change", () => {
+    const peerTransport: Transport = {
+      type: "livekit",
+      livekit_service_url: "https://peer.example.org",
+    };
+    const connection = (
+      on: Transport,
+      state: MediaConnectionState,
+      quality: BackendConnection["quality"],
+    ): BackendConnection => ({
+      transport: on,
+      serverName: "example.org",
+      state,
+      resolved: undefined,
+      quality,
+    });
+    const { Connected, Connecting, Initialized, Reconnecting } =
+      MediaConnectionState;
+    withTestScheduler(({ behavior, expectObservable }) => {
+      const { participation } = setup(
+        {},
+        {
+          connections$: behavior("abcdef", {
+            a: [connection(transport, Connecting, null)],
+            b: [
+              connection(transport, Connected, "good"),
+              connection(peerTransport, Initialized, null),
+            ],
+            c: [
+              connection(transport, Connected, "good"),
+              connection(peerTransport, Connected, "poor"),
+            ],
+            d: [
+              connection(transport, Connected, "excellent"),
+              connection(peerTransport, Connected, "poor"),
+            ],
+            e: [
+              connection(transport, Connected, "excellent"),
+              connection(peerTransport, Reconnecting, null),
+            ],
+            f: [
+              connection(transport, Connected, "excellent"),
+              connection(peerTransport, Connected, null),
+            ],
+          }),
+        },
+      );
+      expectObservable(participation.allConnectionsQuality$).toBe("agp-ae", {
+        a: "pending",
+        p: "poor",
+        g: "good",
+        e: "excellent",
+      });
+    });
   });
 
   it("leaves at most once", async () => {

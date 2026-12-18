@@ -13,9 +13,11 @@ import {
 import {
   ConnectionError,
   ConnectionErrorReason,
+  ConnectionQuality as LivekitConnectionQuality,
   type ConnectionState as LivekitConnectionState,
   getBrowser,
   type Participant,
+  ParticipantEvent,
   type RemoteParticipant,
   type RemoteTrackPublication,
   type Room as LivekitRoom,
@@ -38,6 +40,7 @@ import {
   skip,
 } from "rxjs";
 
+import { type ConnectionQuality } from "../../api";
 import {
   MatrixRTCError,
   InsufficientCapacityError,
@@ -49,6 +52,7 @@ import {
 } from "../../errors";
 import { type Behavior } from "../../reactive/Behavior";
 import { type ObservableScope } from "../../reactive/ObservableScope";
+import { type MediaConnectionState } from "../api";
 import {
   type ClientGetTokenParts,
   type ClientOpenIDParts,
@@ -57,6 +61,7 @@ import {
   getSFUConfig,
   type SFUConfig,
 } from "./auth";
+import { mediaConnectionStates } from "./connectionState";
 
 export interface ConnectionOpts {
   /** The identity parts to use on this connection */
@@ -120,6 +125,23 @@ export class Connection {
    * The current state of the connection to the media transport.
    */
   public readonly state$: Behavior<ConnectionState> = this._state$;
+
+  /**
+   * The connection's state as the session sees it. Built once, in the
+   * connection's own scope, so that it remembers whether the connection has
+   * connected however many readers come and go.
+   */
+  public readonly mediaState$: Behavior<MediaConnectionState | Error>;
+
+  private readonly _connectionQuality$ =
+    new BehaviorSubject<ConnectionQuality | null>(null);
+
+  /**
+   * The SFU's latest rating of our own connection to it, as livekit-client
+   * holds it; null until it rates us, and once the connection has stopped.
+   */
+  public readonly connectionQuality$: Behavior<ConnectionQuality | null> =
+    this._connectionQuality$;
 
   /** Whether we publish on this connection or only subscribe. */
   public readonly role: ConnectionRole;
@@ -187,6 +209,7 @@ export class Connection {
     const { role, transport, serverName, client, scope } = opts;
 
     this.scope = scope;
+    this.mediaState$ = scope.behavior(mediaConnectionStates(this._state$));
     this.livekitRoom = opts.livekitRoomFactory();
     this.role = role;
     this.transport = transport;
@@ -401,6 +424,16 @@ export class Connection {
         .subscribe((livekitState) =>
           this._state$.next({ state: "authenticated", livekitState }),
         );
+      fromEvent(
+        this.livekitRoom.localParticipant,
+        ParticipantEvent.ConnectionQualityChanged,
+      )
+        .pipe(this.scope.bind())
+        .subscribe((quality) =>
+          this._connectionQuality$.next(
+            ratedQuality(quality as LivekitConnectionQuality),
+          ),
+        );
 
       try {
         this.logger.info(`livekitRoom.connect ${url}`);
@@ -528,7 +561,25 @@ export class Connection {
     // disconnect sees the flag and does not report the abort as an error.
     this.stopped = true;
     await this.livekitRoom.disconnect();
+    this._connectionQuality$.next(null);
     this._state$.next({ state: "stopped" });
     this.logger.debug("stop: DONE disconnecting from lk room");
+  }
+}
+
+function ratedQuality(
+  quality: LivekitConnectionQuality,
+): ConnectionQuality | null {
+  switch (quality) {
+    case LivekitConnectionQuality.Excellent:
+      return "excellent";
+    case LivekitConnectionQuality.Good:
+      return "good";
+    case LivekitConnectionQuality.Poor:
+      return "poor";
+    case LivekitConnectionQuality.Lost:
+      return "lost";
+    case LivekitConnectionQuality.Unknown:
+      return null;
   }
 }

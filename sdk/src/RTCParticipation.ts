@@ -38,6 +38,10 @@ import {
   type RTCParticipationOptions,
   type RTCSlotOptions,
 } from "./api";
+import {
+  describeCombinedConnectionQuality,
+  combinedConnectionQuality,
+} from "./combinedConnectionQuality";
 import { defaultSessionTimings, MatrixRTCMode } from "./config";
 import { E2eeType } from "./encryption";
 import { createHomeserverConnected$ } from "./matrixrtc/HomeserverConnected";
@@ -304,6 +308,21 @@ export function createRTCParticipation(
     ),
   );
 
+  const allConnectionsQuality$ = scope.behavior(
+    backend.connections$.pipe(map(combinedConnectionQuality)),
+  );
+  allConnectionsQuality$
+    .pipe(scope.bind())
+    .subscribe((quality) =>
+      logger.info(
+        describeCombinedConnectionQuality(
+          quality,
+          backend.connections$.value,
+          (connection) => connection === backend.local.mediaConnection$.value,
+        ),
+      ),
+    );
+
   const leave = (): void => {
     if (state$.value.kind === "left") return;
     localMembership.leave();
@@ -320,6 +339,7 @@ export function createRTCParticipation(
     unpublish: async (source) => backend.local.unpublish(source),
     keyRotationSuppressed$: createKeyRotationSuppressed$(scope, jsSdkSession),
     mediaConnections$: backend.connections$,
+    allConnectionsQuality$,
     setAudioOutputDeviceId: async (deviceId) =>
       backend.setAudioOutputDeviceId(deviceId),
     setReceiveVideo: (receive) => backend.setReceiveVideo(receive),

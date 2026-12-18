@@ -27,6 +27,7 @@ function connection(state: BackendConnection["state"]): BackendConnection {
     serverName: "example.org",
     state,
     resolved: undefined,
+    quality: null,
   };
 }
 

@@ -33,7 +33,10 @@ import * as auth from "./auth";
 import { type TransportLocator } from "./auth";
 import { type Connection, type ConnectionState } from "./Connection";
 import * as connectionFactory from "./ConnectionFactory";
-import { toMediaConnectionState } from "./connectionState";
+import {
+  mediaConnectionStates,
+  toMediaConnectionState,
+} from "./connectionState";
 import {
   createLivekitBackend,
   createTransportRegistry,
@@ -205,6 +208,8 @@ describe("createLivekitBackend", () => {
               serverName,
               flow,
               state$,
+              mediaState$: scope.behavior(mediaConnectionStates(state$)),
+              connectionQuality$: constant(null),
               remoteParticipants$: scope.behavior(participants$),
               livekitRoom: fakeLivekitRoom(),
               start: vi.fn(async () => Promise.resolve()),
@@ -417,6 +422,7 @@ describe("createLivekitBackend", () => {
         serverName: "example.org",
         state: MediaConnectionState.Uninitialized,
         resolved: undefined,
+        quality: null,
       };
     }
 
@@ -616,6 +622,39 @@ describe("createLivekitBackend", () => {
       expect(remote?.connection.serverName).toBe("sample.com");
     });
 
+    it("still reports a connection that dropped as dropped once the connection map changes", async () => {
+      const b = await prepared();
+      b.mediaFor(testScope(), {
+        ...bob({ type: "livekit", url: "wss://sfu.sample.com" }, ["carl"]),
+        userId: "@carl:sample.com",
+      });
+      await flushPromises();
+      const remote = connections.find(
+        (c) => c.connection.role === "subscriber",
+      )!;
+      const remoteState = (): MediaConnectionState | Error | undefined =>
+        b.connections$.value.find(
+          (c) => c.transport === remote.connection.transport,
+        )?.state;
+      expect(remoteState()).toBe(MediaConnectionState.Connected);
+
+      remote.state$.next({
+        state: "authenticated",
+        livekitState: LivekitConnectionState.Disconnected,
+      });
+      expect(remoteState()).toBe(MediaConnectionState.Disconnected);
+
+      // A dropped room loses its participants, which changes the connection map
+      remote.participants$.next([
+        mockRemoteParticipant({
+          identity: "carl",
+          trackPublications: new Map(),
+        }),
+      ]);
+      await flushPromises();
+      expect(remoteState()).toBe(MediaConnectionState.Disconnected);
+    });
+
     it("connects to a remote publisher's transport on the SFU's homeserver", async () => {
       const b = await prepared();
       // Dave has no SFU of his own and publishes on sample.com's
@@ -656,6 +695,7 @@ describe("createLivekitBackend", () => {
         serverName: "example.org",
         state: MediaConnectionState.Connected,
         resolved: undefined,
+        quality: null,
       });
       expect(b.connections$.value).toHaveLength(1);
       expect(connection$.value).toBe(b.connections$.value[0]);

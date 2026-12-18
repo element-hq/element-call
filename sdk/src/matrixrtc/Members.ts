@@ -84,6 +84,7 @@ export function createRTCMember(
             state: MediaConnectionState.Uninitialized,
             // no resolved transport for uninitialised connection's
             resolved: undefined,
+            quality: null,
           };
           return uninitialisedConnection;
         }),
