@@ -288,14 +288,15 @@ API is in `component/index.tsx`, `component/api.ts` and `component/host.ts`.
   `use-sync-external-store`, which react-i18next and Base UI use, is one.
   Against a plain external, rolldown turns that call into a `__require`
   stand-in, and the bundle throws as soon as a browser imports it, even though
-  the build succeeds. So `vite-component.config.ts` makes `react` external
-  through rolldown's `esmExternalRequirePlugin`, which rewrites the call into
-  an import of the host's React. React must not also be in the top-level
-  `external` list, or the plugin skips it. `pnpm lint:externals` reads both
-  lists, and `check-component-bundle.mjs` fails the build if a stand-in is
-  left in the output. To see which module it requires, build with
-  `pnpm build:component:development`. Another React package reached through
-  CommonJS goes in the plugin's list.
+  the build succeeds. So `vite-component.config.ts` aliases each of its
+  modules by exact path to an ES module: `/shim` to React, which has
+  `useSyncExternalStore` itself, and `/shim/with-selector` to a port in
+  `component/useSyncExternalStoreWithSelector.ts`. `check-component-bundle.mjs`
+  fails the build if a stand-in is left in the output; to see which module it
+  requires, build with `pnpm build:component:development`. Rolldown's
+  `esmExternalRequirePlugin` is no way out: the import it writes reads a
+  `"module.exports"` export only Node provides, which webpack hosts such as
+  Element Web reject.
 - `pnpm dev:component` serves a test host on `https://localhost:3001`: two
   calls side by side in resizable boxes, with host messages logged at the
   bottom. It uses the development backend, `public/config.json` if present,
