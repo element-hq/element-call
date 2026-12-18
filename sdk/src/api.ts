@@ -226,7 +226,11 @@ export interface RTCParticipation {
   /** Every media connection the participation holds, whatever its state. */
   mediaConnections$: Behavior<BackendConnection[]>;
 
-  /** The SFUs' rating of our own connection; see `CombinedConnectionQuality`. */
+  /**
+   * The worst rating any SFU gives our own connection, over every transport
+   * we are connected to; "pending" before any has rated us and while any
+   * connection is down. See `CombinedConnectionQuality`.
+   */
   allConnectionsQuality$: Behavior<CombinedConnectionQuality>;
 
   /**

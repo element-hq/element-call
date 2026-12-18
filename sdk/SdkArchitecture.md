@@ -333,7 +333,11 @@ export interface MatrixRTCClient {
   /** Every media connection the participation holds, whatever its state. */
   mediaConnections$: Behavior<BackendConnection[]>;
 
-  /** The SFUs' rating of our own connection; see "Our connection quality". */
+  /**
+   * The worst rating any SFU gives our own connection, over every transport
+   * we are connected to; "pending" before any has rated us and while any
+   * connection is down. See "Our connection quality".
+   */
   allConnectionsQuality$: Behavior<CombinedConnectionQuality>;
 
   /**
