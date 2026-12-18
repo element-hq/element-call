@@ -63,12 +63,10 @@ export const MicButton: FC<MicButtonProps> = ({
   ...props
 }) => {
   const { t } = useTranslation();
-  const Icon = busy
-    ? SpinnerIcon
-    : enabled && !permissionDenied
-      ? MicOnSolidIcon
-      : MicOffSolidIcon;
-  const label = enabled
+  // A denied device is off, whatever its switch asked for
+  const on = enabled && !permissionDenied;
+  const Icon = busy ? SpinnerIcon : on ? MicOnSolidIcon : MicOffSolidIcon;
+  const label = on
     ? t("mute_microphone_button_label")
     : t("unmute_microphone_button_label");
 
@@ -83,9 +81,9 @@ export const MicButton: FC<MicButtonProps> = ({
         <CpdButton
           iconOnly
           Icon={Icon}
-          kind={enabled && !permissionDenied ? "secondary" : "primary"}
+          kind={on ? "secondary" : "primary"}
           role="switch"
-          aria-checked={enabled && !permissionDenied}
+          aria-checked={on}
           {...props}
           aria-busy={busy}
           {...(permissionDenied ? { "aria-disabled": true } : {})}
@@ -151,12 +149,14 @@ export const VideoButton: FC<VideoButtonProps> = ({
   ...props
 }) => {
   const { t } = useTranslation();
+  // A denied device is off, whatever its switch asked for
+  const on = enabled && !permissionDenied;
   const Icon = busy
     ? SpinnerIcon
-    : enabled && !permissionDenied
+    : on
       ? VideoCallSolidIcon
       : VideoCallOffSolidIcon;
-  const label = enabled
+  const label = on
     ? t("stop_video_button_label")
     : t("start_video_button_label");
 
@@ -164,9 +164,9 @@ export const VideoButton: FC<VideoButtonProps> = ({
     <CpdButton
       iconOnly
       Icon={Icon}
-      kind={enabled && !permissionDenied ? "secondary" : "primary"}
+      kind={on ? "secondary" : "primary"}
       role="switch"
-      aria-checked={enabled && !permissionDenied}
+      aria-checked={on}
       {...props}
       aria-busy={busy}
       {...(permissionDenied ? { "aria-disabled": true } : {})}
