@@ -7,7 +7,7 @@ Please see LICENSE in the repository root for full details.
 
 import { posix } from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineConfig, esmExternalRequirePlugin, mergeConfig } from "vite";
+import { defineConfig, mergeConfig } from "vite";
 
 import { vitePluginsConfig, withoutMatrixCrypto } from "./vite.config.ts";
 
@@ -24,6 +24,22 @@ export default defineConfig(({ mode }) => {
     // mergeConfig appends to the base's aliases, whatever form they are in
     resolve: mergeConfig(base.resolve ?? {}, {
       alias: [
+        // `use-sync-external-store` is CommonJS, and its `require("react")`
+        // can't be bundled against an external React: rolldown leaves a
+        // `require` stand-in that throws in the browser. React has
+        // `useSyncExternalStore` itself, and the selector variant on top of
+        // it is ported. Exact paths: matched as a prefix, the first would
+        // also catch the second.
+        { find: /^use-sync-external-store\/shim$/, replacement: "react" },
+        {
+          find: /^use-sync-external-store\/shim\/with-selector$/,
+          replacement: fileURLToPath(
+            new URL(
+              "./component/useSyncExternalStoreWithSelector.ts",
+              import.meta.url,
+            ),
+          ),
+        },
         // Only the bare name, not its subpaths: see component/guestJsSdk.ts
         {
           find: /^matrix-js-sdk$/,
@@ -107,27 +123,18 @@ export default defineConfig(({ mode }) => {
         //
         // Every subpath has to be named, while the pattern and callback forms of
         // this option are silently ignored by the bundler. `pnpm lint:externals`
-        // reads this list and the plugin's below, and fails if the source
-        // imports one of these packages by a path neither names.
+        // reads this list and fails if the source imports one of these packages
+        // by a path it does not name.
         external: [
+          "react",
           "react/jsx-runtime",
           // Emitted by the React Compiler for every compiled component; part of React, so it must be
-          // the host's copy too.
+          // the host's copy too (bundled, its CommonJS `require("react")` throws in the browser).
           "react/compiler-runtime",
           "react-dom",
           "react-dom/client",
           "@vector-im/compound-web",
           "@vector-im/compound-design-tokens/assets/web/icons",
-        ],
-        plugins: [
-          // React is external here rather than in the list above. Bundled
-          // CommonJS such as `use-sync-external-store`, which Base UI and
-          // react-i18next use, calls `require("react")`. Against an ordinary
-          // external, rolldown leaves a `require` stub that throws in the
-          // browser; this plugin turns the call into an import of the host's
-          // React. A module it lists must not also be in `external`, or the
-          // plugin skips it.
-          esmExternalRequirePlugin({ external: ["react"] }),
         ],
       },
     },

@@ -91,9 +91,9 @@ for (const file of await modules()) {
   if (code.includes(requireStub))
     problems.push(
       `${file}: bundled CommonJS calls \`require()\` for an external module, ` +
-        `which throws as soon as a browser imports this file. Name that ` +
-        `module in \`esmExternalRequirePlugin\` in vite-component.config.ts ` +
-        `instead of in \`external\`. \`pnpm build:component:development\` ` +
+        `which throws as soon as a browser imports this file. Alias the ` +
+        `CommonJS module to an ES module in vite-component.config.ts, as ` +
+        `\`use-sync-external-store\` is. \`pnpm build:component:development\` ` +
         `leaves the call readable, to see which module it is.`,
     );
 
