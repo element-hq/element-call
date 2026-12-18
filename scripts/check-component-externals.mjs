@@ -108,6 +108,18 @@ const mustBeExternal = (specifier, packages) =>
   !specifier.includes("?") &&
   packages.some((pkg) => specifier === pkg || specifier.startsWith(`${pkg}/`));
 
+/**
+ * The externals that rolldown's `esmExternalRequirePlugin` owns. It must be the
+ * only place they are declared (see vite-component.config.ts), so they are
+ * not in the `external` list. Its options are not public; were they to move,
+ * this finds none and the check fails on the imports they cover.
+ */
+const ownedByEsmExternalRequire = (plugins) =>
+  plugins
+    .flat(Infinity)
+    .filter((plugin) => plugin?.name === "builtin:esm-external-require")
+    .flatMap((plugin) => plugin._options?.external ?? []);
+
 /** @returns Whether the target's externals list covers its imports. */
 async function check({
   config,
@@ -124,7 +136,10 @@ async function check({
     console.error(`Could not load ${config}`);
     return false;
   }
-  const declared = new Set(loaded.config.build?.rollupOptions?.external ?? []);
+  const declared = new Set([
+    ...(loaded.config.build?.rollupOptions?.external ?? []),
+    ...ownedByEsmExternalRequire(loaded.config.plugins ?? []),
+  ]);
   if (declared.size === 0) {
     console.error(
       `${config} declares nothing external. Either the option moved, or the ` +

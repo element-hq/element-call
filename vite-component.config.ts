@@ -7,7 +7,7 @@ Please see LICENSE in the repository root for full details.
 
 import { posix } from "node:path";
 import { fileURLToPath } from "node:url";
-import { defineConfig, mergeConfig } from "vite";
+import { defineConfig, esmExternalRequirePlugin, mergeConfig } from "vite";
 
 import { vitePluginsConfig, withoutMatrixCrypto } from "./vite.config.ts";
 
@@ -20,15 +20,20 @@ export default defineConfig(({ mode }) => {
   const base = vitePluginsConfig({ mode, html: false });
   return {
     ...base,
-    plugins: [...(base.plugins ?? []), withoutMatrixCrypto()],
+    plugins: [
+      ...(base.plugins ?? []),
+      withoutMatrixCrypto(),
+      // React is external, but some dependencies reach it from CommonJS, by
+      // `require("react")`: `use-sync-external-store`, which react-i18next and
+      // Base UI use. Left as it is, that `require` throws in the browser; this
+      // plugin turns it into an import of the host's React. It must be the only
+      // place React is declared external, so React is not in the `external`
+      // list below (`pnpm lint:externals` reads both).
+      esmExternalRequirePlugin({ external: ["react"] }),
+    ],
     // mergeConfig appends to the base's aliases, whatever form they are in
     resolve: mergeConfig(base.resolve ?? {}, {
       alias: [
-        // react-i18next depends on the CommonJS `use-sync-external-store/shim`, whose
-        // `require("react")` cannot be bundled against an external React: rolldown leaves a
-        // `require` shim that throws in the browser. React 18+ provides `useSyncExternalStore`
-        // itself, so point the shim at React.
-        { find: "use-sync-external-store/shim", replacement: "react" },
         // Only the bare name, not its subpaths: see component/guestJsSdk.ts
         {
           find: /^matrix-js-sdk$/,
@@ -115,7 +120,6 @@ export default defineConfig(({ mode }) => {
         // reads this list and fails if the source imports one of these packages
         // by a path it does not name.
         external: [
-          "react",
           "react/jsx-runtime",
           // Emitted by the React Compiler for every compiled component; part of React, so it must be
           // the host's copy too (bundled, its CommonJS `require("react")` throws in the browser).
