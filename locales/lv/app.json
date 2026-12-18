@@ -10,7 +10,6 @@
     "invite": "Uzaicināt",
     "lower_hand": "Nolaist roku",
     "no": "Nē",
-    "pick_reaction": "Reaģēt",
     "raise_hand": "Pacelt roku",
     "register": "Reģistrēties",
     "remove": "Noņemt",
@@ -58,14 +57,6 @@
   "developer_mode": {
     "always_show_iphone_earpiece": "Rādīt iPhone austiņu opciju visās platformās",
     "crypto_version": "Crypto versija: {{version}}",
-    "custom_livekit_url": {
-      "current_url": "Iestatīts uz: ",
-      "from_config": "Šobrīd nav pārrakstīts. Tiek izmantots URL no well-known vai konfigurācijas.",
-      "label": "Pielāgots Livekit URL",
-      "reset": "Atiestatīt pārrakstīto",
-      "save": "Saglabāt",
-      "saving": "Saglabāju..."
-    },
     "debug_tile_layout_label": "Vietu izkārtojuma atkļūdošana",
     "device_id": "Ierīces ID: {{id}}",
     "duplicate_tiles_label": "Papildu vietu kopiju skaits vienam dalībniekam",
@@ -77,10 +68,6 @@
       "Comptibility": {
         "description": "Savietojams ar mājas serveriem, kas neatbalsta fiksētos notikumus (bet visi pārējie EC klienti ir v0.17.0 vai jaunāki)",
         "label": "Savietojamība: state notikumi & ulti SFU"
-      },
-      "Legacy": {
-        "description": "Savietojams ar vecākām EC versijām, kas neatbalsta multi SFU",
-        "label": "Mantojums: state events & vecākā SFU dalība"
       },
       "Matrix_2_0": {
         "description": "Savietojams tikai ar mājas serveriem, kas atbalsta fiksētos notikumus, un visiem EC klientiem v0.17.0 vai jaunāku versiju.",
@@ -108,8 +95,6 @@
     "insufficient_capacity": "Nepietiekama jauda",
     "insufficient_capacity_description": "Serveris ir sasniedzis maksimālo ietilpību, un jūs šobrīd nevarat pievienoties zvanam. Mēģiniet vēlreiz vēlāk vai sazinieties ar servera administratoru, ja problēma joprojām pastāv.",
     "matrix_rtc_transport_missing": "Serveris nav konfigurēts darbam ar{{brand}}. Lūdzu, sazinieties ar sava servera administratoru (Domēns: {{domain}}, Kļūdas kods: {{ errorCode }}).",
-    "membership_manager": "Dalības pārvaldnieka kļūda",
-    "membership_manager_description": "Dalības pārvaldnieks bija jāslēdz. To izraisīja daudzi secīgi, neveiksmīgi tīkla pieprasījumi.",
     "no_matrix_2_authorization_service": "Jūsu multivides servera (SFU) autorizācijas pakalpojums ir novecojis.",
     "open_elsewhere": "Atvērts citā cilnē",
     "open_elsewhere_description": "{{brand}} ir atvērts citā cilnē. Ja tas neizklausās pareizi, mēģiniet atkārtoti ielādēt lapu.",
@@ -128,7 +113,6 @@
   },
   "handset": {
     "overlay_back_button": "Atpakaļ uz skaļruņa režīmu",
-    "overlay_description": "Darbojas tikai lietotnes lietošanas laikā",
     "overlay_title": "Klausules režīms"
   },
   "hangup_button_label": "Beigt zvanu",

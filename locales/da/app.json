@@ -10,7 +10,6 @@
     "invite": "Invitér",
     "lower_hand": "Sænk hånd",
     "no": "Nej",
-    "pick_reaction": "Vælg reaktion",
     "raise_hand": "Ræk hånden op",
     "register": "Registrér",
     "remove": "Fjern",
@@ -65,6 +64,17 @@
     "hostname": "Værtsnavn: {{hostname}}",
     "livekit_server_info": "LiveKit Serverinfo",
     "livekit_sfu": "LiveKit SFU: {{url}}",
+    "matrixRTCMode": {
+      "Comptibility": {
+        "description": "Kompatibel med hjemmeservere, der ikke understøtter sticky events (men alle andre EC-klienter er v0.17.0 eller nyere)",
+        "label": "Kompatibilitet: statsbegivenheder og flere SFU’er"
+      },
+      "Matrix_2_0": {
+        "description": "Kun kompatibel med hjemmeservere, der understøtter sticky events, og alle EC-klienter v0.17.0 eller nyere",
+        "label": "Matrix 2.0: sticky events og flere SFU’er"
+      },
+      "title": "MatrixRTC-tilstand"
+    },
     "matrix_id": "Matrix ID: {{id}}",
     "mute_all_audio": "Slå al lyd fra (deltagere, reaktioner, deltagelseslyde)",
     "show_connection_stats": "Vis forbindelsesstatistik",
@@ -79,12 +89,18 @@
     "connection_lost_description": "Du blev afbrudt fra opkaldet.",
     "e2ee_unsupported": "Inkompatibel browser",
     "e2ee_unsupported_description": "Din webbrowser understøtter ikke krypterede opkald. Understøttede browsere inkluderer Chrome, Safari og Firefox 117+.",
+    "failed_to_start_livekit": "Det lykkedes ikke at oprette en Livekit-forbindelse",
     "generic": "Noget gik galt",
     "generic_description": "Indsendelse af fejlfindingslogfiler hjælper os med at spore problemet.",
     "insufficient_capacity": "Utilstrækkelig kapacitet",
     "insufficient_capacity_description": "Serveren har nået sin maksimale kapacitet, og du kan ikke deltage i opkaldet på dette tidspunkt. Prøv igen senere, eller kontakt din serveradministrator, hvis problemet fortsætter.",
+    "livekit_connection_error": "Kunne ikke oprette forbindelse til Livekit-serveren",
+    "livekit_connection_error_description": "Der opstod en fejl under oprettelse af forbindelse til LiveKit-serveren (<1>Årsag:</1> <2>{{ reason }}</2>).",
+    "matrix_rtc_transport_missing": "Serveren er ikke konfigureret til at arbejde med {{brand}}. Kontakt venligst din serveradministrator (domæne:{{domain}}, fejlkode: {{ errorCode }}).",
+    "no_matrix_2_authorization_service": "Autorisationstjenesten til din medieserver (SFU) er forældet.",
     "open_elsewhere": "Åbnet i en anden fane",
     "open_elsewhere_description": "{{brand}} er blevet åbnet i en anden fane. Hvis det ikke lyder rigtigt, kan du prøve at genindlæse siden.",
+    "peer_connection_timeout": "Forbindelsestimeout",
     "room_creation_restricted": "Kunne ikke oprette opkald",
     "room_creation_restricted_description": "Oprettelse af opkald er muligvis begrænset til autoriserede brugere. Prøv igen senere, eller kontakt din serveradministrator, hvis problemet fortsætter.",
     "unexpected_ec_error": "Der opstod en uventet fejl (<0>Fejlkode:</0> <1> {{ errorCode }}</1>). Kontakt venligst din serveradministrator."
@@ -100,7 +116,6 @@
   },
   "handset": {
     "overlay_back_button": "Tilbage til højttalertilstand",
-    "overlay_description": "Virker kun, når du bruger appen",
     "overlay_title": "Telefon-højtaler"
   },
   "hangup_button_label": "Afslut opkald",
@@ -157,7 +172,7 @@
   "register_heading": "Opret din konto",
   "return_home_button": "Vend tilbage til startskærmen",
   "room_auth_view_continue_button": "Fortsæt",
-  "room_auth_view_ssla_caption": "Ved at klikke på „Deltag i opkald nu“ accepterer du vores <2> Software og Services Licensaftale (SSLA) </2>",
+  "room_auth_view_ssla_caption": "Ved at vælge \"Fortsæt\" accepterer du vores <2>Software- og servicelicensaftale (SSLA)</2>",
   "screenshare_button_label": "Del din skærm",
   "settings": {
     "audio_tab": {
@@ -208,6 +223,7 @@
   "stop_video_button_label": "Stop video",
   "submitting": "Indsender...",
   "switch_camera": "Skift kamera",
+  "technical_details": "Tekniske detaljer",
   "unauthenticated_view_body": "Ikke registreret endnu? <2>Opret en konto </2>",
   "unauthenticated_view_login_button": "Log ind på din konto",
   "unauthenticated_view_ssla_caption": "Ved at klikke på \"Start\" accepterer du vores <2>Software og Services Licensaftale (SSLA)</2>",
@@ -215,11 +231,14 @@
   "version": "{{productName}} version: {{version}}",
   "video_tile": {
     "always_show": "Vis altid",
+    "call_ended": "Opkald afsluttet",
+    "calling": "Ringer…",
     "camera_starting": "Indlæser video",
     "collapse": "Fold sammen",
     "expand": "Udvid",
     "mute_for_me": "Slå lyden fra for mig",
     "muted_for_me": "Dæmpet for mig",
+    "screen_share_volume": "Lydstyrke ved skærmdeling",
     "volume": "Lydstyrke",
     "waiting_for_media": "Venter på medier..."
   }
