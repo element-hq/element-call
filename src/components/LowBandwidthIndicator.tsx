@@ -13,6 +13,7 @@ import { useTranslation } from "react-i18next";
 
 import { type ViewModel } from "../state/ViewModel";
 import { useBehavior } from "../useBehavior";
+import aboveFooterStyles from "./AboveFooter.module.css";
 import styles from "./LowBandwidthIndicator.module.css";
 
 export interface LowBandwidthIndicatorSnapshot {
@@ -30,6 +31,8 @@ interface Props {
   footerHeight: number | null;
   /** Where focus goes once Cancel has removed the indicator, and itself. */
   focusAfterCancel?: RefObject<HTMLElement | null>;
+  /** The Cancel button, for focus to land on once the mode is turned on elsewhere. */
+  cancelRef?: Ref<HTMLButtonElement>;
   className?: string;
   ref?: Ref<HTMLDivElement>;
 }
@@ -39,6 +42,7 @@ export function LowBandwidthIndicator({
   vm,
   footerHeight,
   focusAfterCancel,
+  cancelRef,
   className,
   ref,
 }: Props): ReactNode {
@@ -53,8 +57,7 @@ export function LowBandwidthIndicator({
       Icon={VideoCallOffIcon}
       ref={ref}
       className={classNames(
-        styles.indicator,
-        { [styles.inline]: inline },
+        inline ? styles.inline : aboveFooterStyles.aboveFooter,
         className,
       )}
       style={
@@ -67,6 +70,7 @@ export function LowBandwidthIndicator({
       <span>{t("low_bandwidth_mode.indicator")}</span>
       {cancel && (
         <button
+          ref={cancelRef}
           type="button"
           className={styles.cancel}
           onClick={(): void => {

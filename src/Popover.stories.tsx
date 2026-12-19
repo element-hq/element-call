@@ -28,13 +28,13 @@ export const Default: StoryObj = {
         open={open}
         onOpenChange={setOpen}
       >
-        <p>Turn off all videos to improve call performance.</p>
+        <p>Turn on Low bandwidth mode to improve call performance.</p>
         <Button
           size="md"
           Icon={VideoCallOffSolidIcon}
           style={{ width: "100%", marginBlockStart: 24 }}
         >
-          Turn off all videos
+          Low bandwidth mode
         </Button>
       </Popover>
     );

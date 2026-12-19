@@ -623,6 +623,45 @@ describe.each(modes)("CallViewModel (%s mode)", (mode) => {
     });
   });
 
+  test("a group call has more than two people, counting neither devices nor functional members", () => {
+    withTestScheduler(({ behavior, expectObservable }) => {
+      withCallViewModel(
+        {
+          roomMembers: [local, alice, bob],
+          functionalMembers: [bob.userId],
+          rtcMembers$: behavior("abc", {
+            a: [localRtcMember, aliceRtcMember],
+            // A second device of ours: still two people
+            b: [localRtcMember, localRtcMemberDevice2, aliceRtcMember],
+            // Bob is a bot
+            c: [localRtcMember, aliceRtcMember, bobRtcMember],
+          }),
+        },
+        (vm) => expectObservable(vm.groupCall$).toBe("n", yesNo),
+      );
+    });
+    withTestScheduler(({ behavior, expectObservable }) => {
+      withCallViewModel(
+        {
+          roomMembers: [local, alice, bob],
+          rtcMembers$: behavior("ab", {
+            a: [localRtcMember, aliceRtcMember],
+            b: [localRtcMember, aliceRtcMember, bobRtcMember],
+          }),
+        },
+        (vm) => expectObservable(vm.groupCall$).toBe("ny", yesNo),
+      );
+    });
+  });
+
+  test("our connection's rating is the participation's", () => {
+    withCallViewModel({}, (vm, _rtcSession, { rtcParticipation }) =>
+      expect(vm.allConnectionsQuality$).toBe(
+        rtcParticipation.allConnectionsQuality$,
+      ),
+    );
+  });
+
   test("landscape mobile layouts show screen shares and group call participants", () => {
     withTestScheduler(({ behavior, expectObservable }) => {
       // Starts as a one-on-one call, then Alice shares her screen, then Bob
