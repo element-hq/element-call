@@ -24,11 +24,22 @@ export default defineConfig(({ mode }) => {
     // mergeConfig appends to the base's aliases, whatever form they are in
     resolve: mergeConfig(base.resolve ?? {}, {
       alias: [
-        // react-i18next depends on the CommonJS `use-sync-external-store/shim`, whose
-        // `require("react")` cannot be bundled against an external React: rolldown leaves a
-        // `require` shim that throws in the browser. React 18+ provides `useSyncExternalStore`
-        // itself, so point the shim at React.
-        { find: "use-sync-external-store/shim", replacement: "react" },
+        // `use-sync-external-store` is CommonJS, and its `require("react")`
+        // can't be bundled against an external React: rolldown leaves a
+        // `require` stand-in that throws in the browser. React has
+        // `useSyncExternalStore` itself, and the selector variant on top of
+        // it is ported. Exact paths: matched as a prefix, the first would
+        // also catch the second.
+        { find: /^use-sync-external-store\/shim$/, replacement: "react" },
+        {
+          find: /^use-sync-external-store\/shim\/with-selector$/,
+          replacement: fileURLToPath(
+            new URL(
+              "./component/useSyncExternalStoreWithSelector.ts",
+              import.meta.url,
+            ),
+          ),
+        },
         // Only the bare name, not its subpaths: see component/guestJsSdk.ts
         {
           find: /^matrix-js-sdk$/,
