@@ -17,11 +17,14 @@ Compound floats into the host's body, tooltips and menus, is styled by the
 host's stylesheet), and index.css loads it for the page.
 
 Everything here is written against Element Call's own elements rather than the
-document: its root (`data-element-call-root`) and, in the component build, the
-container Compound floats its menus and tooltips into, outside the root
-(`data-element-call-portal`, see component/CallPortalRoot.tsx). The custom
-properties are declared on those rather than on `:root`, and the element
-defaults — the form controls and the typography below — take them as a prefix.
+document: its root (`data-element-call-css="root"`) and, in the component build,
+the container Compound floats its menus and tooltips into, outside the root
+(`data-element-call-css="portal"`, see component/CallPortalRoot.tsx; "portal" is
+only a label, nothing here selects it). The custom properties are declared on
+both, as `[data-element-call-css]`, rather than on `:root`, and the element
+defaults — the form controls and the typography below — take it as a prefix. Only what is about the call's box — the query
+container, the background, text size adjustment — names the root alone: the
+portal container is a carrier for styles, not a box the call is laid out in.
 The prefix is in `:where()`, so each rule weighs what it would
 unscoped. For the standalone page the root is the body, so this means what the
 unscoped rules did; for a component the host's document is left as it was.
@@ -42,13 +45,13 @@ that still changes anything in the browsers Element Call supports. The rest
 corrected old IE, Edge and Safari, or elements Element Call does not render. */
 @layer normalize {
   /* Prevent adjustments of font size after orientation changes in iOS. */
-  :where([data-element-call-root]) {
+  :where([data-element-call-css="root"]) {
     -webkit-text-size-adjust: 100%;
   }
 
   /* Browsers give form controls a small system font of their own, and
   Compound's page styles set the font on `input` only. */
-  :where([data-element-call-root], [data-element-call-portal])
+  :where([data-element-call-css])
     :is(button, input, optgroup, select, textarea) {
     font-family: inherit;
     font-size: 100%;
@@ -58,14 +61,13 @@ corrected old IE, Edge and Safari, or elements Element Call does not render. */
 
   /* With `monospace` alone, browsers shrink the text below the surrounding
   font size. */
-  :where([data-element-call-root], [data-element-call-portal])
-    :is(pre, code, kbd, samp) {
+  :where([data-element-call-css]) :is(pre, code, kbd, samp) {
     font-family: monospace, monospace;
     font-size: 1em;
   }
 }
 
-:where([data-element-call-root], [data-element-call-portal]) {
+:where([data-element-call-css]) {
   --font-scale: 1;
   --font-size-micro: calc(10px * var(--font-scale));
   --font-size-caption: calc(12px * var(--font-scale));
@@ -102,9 +104,8 @@ corrected old IE, Edge and Safari, or elements Element Call does not render. */
   --call-view-header-footer-layer: 2;
 }
 
-:where([data-element-call-root], [data-element-call-portal]),
-:where([data-element-call-root], [data-element-call-portal])
-  [class*="cpd-theme-"] {
+:where([data-element-call-css]),
+:where([data-element-call-css]) [class*="cpd-theme-"] {
   --video-tile-background: var(--cpd-color-bg-subtle-secondary);
 }
 
@@ -119,12 +120,12 @@ are a share of the nearest query container (`100cqw`). Container units cannot
 name their container, so they only mean this element where no other query
 container — a spotlight layout, a media tile — lies in between; check that
 before using one further down the tree. */
-[data-element-call-root] {
+[data-element-call-css="root"] {
   container: element-call / size;
 }
 
-:where([data-element-call-root], [data-element-call-portal]).cpd-theme-dark,
-:where([data-element-call-root], [data-element-call-portal]) .cpd-theme-dark {
+:where([data-element-call-css]).cpd-theme-dark,
+:where([data-element-call-css]) .cpd-theme-dark {
   --cpd-color-border-accent: var(--cpd-color-green-1100);
   --stopgap-color-on-solid-accent: var(--cpd-color-text-primary);
   --stopgap-background-85: rgba(16, 19, 23, 0.85);
@@ -133,7 +134,7 @@ before using one further down the tree. */
 /* The root's own pseudo-element can query the root, so this asks how tall the
 call is rather than the host's window. */
 @container element-call (min-height: 330px) {
-  [data-element-call-root][data-background="gradient"]::before {
+  [data-element-call-css="root"][data-background="gradient"]::before {
     content: "";
     position: fixed;
     /* Chromium abruptly fades our images to fully transparent at the edge of
@@ -146,7 +147,7 @@ call is rather than the host's window. */
     background-repeat: no-repeat;
   }
 
-  [data-element-call-root][data-background="gradient"][data-platform="desktop"]::before {
+  [data-element-call-css="root"][data-background="gradient"][data-platform="desktop"]::before {
     background-image: url("graphics/desktop-gradient.png");
     background-size: max(1440px, 100cqw) max(1440px, 100cqh);
     background-position: center;
@@ -157,59 +158,55 @@ call is rather than the host's window. */
 Compound Web is where these variables ultimately get consumed to set the page's
 font-family. Also on the container that menus and tooltips float into, which
 is outside the root in the component build. */
-:is(
-  [data-element-call-root],
-  [data-element-call-portal]
-)[data-platform="android"] {
+[data-element-call-css][data-platform="android"] {
   --cpd-font-family-sans: "Roboto", "Noto", "Inter", sans-serif;
 }
 
-:is([data-element-call-root], [data-element-call-portal])[data-platform="ios"] {
+[data-element-call-css][data-platform="ios"] {
   --cpd-font-family-sans:
     -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
 }
 
 @layer compound-legacy {
-  :where([data-element-call-root], [data-element-call-portal])
-    :is(h1, h2, h3, h4, h5, h6, p, a) {
+  :where([data-element-call-css]) :is(h1, h2, h3, h4, h5, h6, p, a) {
     margin-top: 0;
   }
 
   /* Headline Semi Bold */
-  :where([data-element-call-root], [data-element-call-portal]) h1 {
+  :where([data-element-call-css]) h1 {
     font-weight: 600;
     font-size: var(--font-size-headline);
   }
 
   /* Title */
-  :where([data-element-call-root], [data-element-call-portal]) h2 {
+  :where([data-element-call-css]) h2 {
     font-weight: 600;
     font-size: var(--font-size-title);
   }
 
   /* Subtitle */
-  :where([data-element-call-root], [data-element-call-portal]) h3 {
+  :where([data-element-call-css]) h3 {
     font-weight: 600;
     font-size: var(--font-size-subtitle);
   }
 
   /* Body Semi Bold */
-  :where([data-element-call-root], [data-element-call-portal]) h4 {
+  :where([data-element-call-css]) h4 {
     font-weight: 600;
     font-size: var(--font-size-body);
   }
 
-  :where([data-element-call-root], [data-element-call-portal]) :is(h1, h2, h3) {
+  :where([data-element-call-css]) :is(h1, h2, h3) {
     line-height: 1.2;
   }
 
   /* Body */
-  :where([data-element-call-root], [data-element-call-portal]) p {
+  :where([data-element-call-css]) p {
     font-size: var(--font-size-body);
     line-height: var(--font-size-title);
   }
 
-  :where([data-element-call-root], [data-element-call-portal]) hr {
+  :where([data-element-call-css]) hr {
     width: calc(100% - 24px);
     border: none;
     border-top: 1px solid var(--cpd-color-border-interactive-secondary);
@@ -223,19 +220,15 @@ is outside the root in the component build. */
     margin: 0 12px;
   }
 
-  :where([data-element-call-root], [data-element-call-portal]) summary {
+  :where([data-element-call-css]) summary {
     font-size: var(--font-size-body);
   }
 
-  :where([data-element-call-root], [data-element-call-portal])
-    details
-    > :not(summary) {
+  :where([data-element-call-css]) details > :not(summary) {
     margin-left: var(--font-size-body);
   }
 
-  :where([data-element-call-root], [data-element-call-portal])
-    details[open]
-    > summary {
+  :where([data-element-call-css]) details[open] > summary {
     margin-bottom: var(--font-size-body);
   }
 }

@@ -16,11 +16,11 @@ stylesheet must not touch the host, and the host's must not break Element Call.
     global class, such as a `cpd-theme-*` class, it names Element Call's
     elements too, since the host's page carries those classes as well.
   - `src/base.css` names Element Call's elements where a page would name the
-    document. The custom properties go on
-    `:where([data-element-call-root], [data-element-call-portal])` instead of
-    `:root`, the root's own defaults on `:where([data-element-call-root])`
-    instead of `html`, and every element default takes
-    `:where([data-element-call-root], [data-element-call-portal])` as a prefix.
+    document. The custom properties go on `:where([data-element-call-css])`,
+    which matches both the root and the portal container, instead of `:root`;
+    the root's own defaults on `:where([data-element-call-css="root"])`
+    instead of `html`; and every element default takes
+    `:where([data-element-call-css])` as a prefix.
 
   `:where()` adds no specificity, so each rule weighs what it would unscoped.
   `src/base.css.test.ts` checks the sources against all of this, and
@@ -28,13 +28,15 @@ stylesheet must not touch the host, and the host's must not break Element Call.
   in the built stylesheet can match outside Element Call, or match through a
   global class above it. Both use `component/build/cssConfinement.ts`.
 
-- **Runtime.** `useTheme` sets `data-element-call-root`, `data-platform` and the
-  `cpd-theme-*` class on the root element (`src/RootElementContext.ts`). The
-  theme and platform also go on the portal container.
+- **Runtime.** `useTheme` sets `data-element-call-css="root"`, `data-platform`
+  and the `cpd-theme-*` class on the root element (`src/RootElementContext.ts`).
+  The theme and platform also go on the portal container.
 - **Portal container.** `component/CallPortalRoot.tsx` creates
-  `div[data-element-call-portal]` in the host's `portalRoot`. Compound floats
+  `div[data-element-call-css]` in the host's `portalRoot`. Compound floats
   tooltips and menus into it, so they get Element Call's styles too. Modals
-  portal into the root itself.
+  portal into the root itself. It is not a box the call is laid out in, so
+  what is about that box — the query container, the background — names
+  `[data-element-call-css="root"]` alone.
 - **Containment.** `component/ElementCall.module.css` gives the root
   `isolation: isolate` and `contain: layout paint`, so `position: fixed` modals
   centre on the call, not the host window.
@@ -69,7 +71,8 @@ stylesheet must not touch the host, and the host's must not break Element Call.
 
 ## Rules for Element Call code
 
-- Style `[data-element-call-root]`, never `body` or `:root` directly; see
+- Style `[data-element-call-css]`, never `body` or `:root` directly, and
+  `[data-element-call-css="root"]` only for the call's box; see
   [code style](./agents/code-style.md#css).
 - Use container queries (`@container element-call`) and `cqw`/`cqh`, not
   `@media` or `vw`/`vh`.
