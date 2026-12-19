@@ -83,6 +83,7 @@ import {
 } from "../../utils/errors.ts";
 import { createToggle$ } from "../../utils/observable";
 import { type BackgroundEffectsState } from "../BackgroundEffects";
+import { isPermissionDenied } from "../DevicePermissions";
 import { createFloatingTile } from "../FloatingTile.ts";
 import { gridLikeLayout } from "../GridLikeLayout";
 import {
@@ -602,6 +603,7 @@ export function createCallViewModel$(
     muteStates.audio,
     microphone$,
     supply("microphone"),
+    mediaDevices.permissions.microphone,
     "microphone",
     logger,
   );
@@ -610,6 +612,7 @@ export function createCallViewModel$(
     muteStates.video,
     camera$,
     supply("camera"),
+    mediaDevices.permissions.camera,
     "camera",
     logger,
   );
@@ -1692,12 +1695,6 @@ export function createCallViewModel$(
     screenShareError$,
     dismissScreenShareError: (): void => screenShareError$.next(null),
   };
-}
-
-/** Whether an error, or the browser error the SDK wrapped, is the user saying no. */
-function isPermissionDenied(e: unknown): boolean {
-  const cause = e instanceof Error && e.cause !== undefined ? e.cause : e;
-  return cause instanceof DOMException && cause.name === "NotAllowedError";
 }
 
 /** The members a call can be with: those in the room and those invited. */
