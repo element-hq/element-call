@@ -294,14 +294,14 @@ export const SettingsIconButton: FC<SettingsIconButtonProps> = (props) => {
   );
 };
 
-interface SettingsButtonProps extends ComponentPropsWithoutRef<"button"> {
+interface OverflowButtonProps extends ComponentPropsWithoutRef<"button"> {
   size?: "md" | "lg";
 }
 
-export const SettingsButton: FC<SettingsButtonProps> = (props) => {
+export const OverflowButton: FC<OverflowButtonProps> = (props) => {
   const { t } = useTranslation();
   return (
-    <Tooltip label={t("common.settings")}>
+    <Tooltip label={t("common.more")}>
       <CpdButton
         iconOnly
         Icon={

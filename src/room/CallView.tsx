@@ -241,11 +241,12 @@ interface LoadedProps extends Omit<Props, "rtcSession" | "backend"> {
     | "uploadContent"
     | "doesServerSupportUnstableFeature"
     | "getCrypto"
+    | "isKeyBackupKeyStored"
     // `on`/`off`, to listen for `MatrixEventEvent.Decrypted` (reactions once
     // decrypted)
     | "on"
     | "off"
-  >;
+  > & { secretStorage: Pick<MatrixClient["secretStorage"], "hasKey"> };
   // Narrower than `Props.room`: the `slot` already follows
   // `RoomStateEvent.Events` for its status, `RoomStateEvent.Members` for its
   // own members, and the timeline its session reads the memberships from

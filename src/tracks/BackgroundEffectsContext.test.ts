@@ -9,7 +9,7 @@ import { render } from "@testing-library/react";
 import { act, createElement, type FC } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { backgroundEffect } from "../settings/settings";
+import { backgroundEffect } from "../settings";
 import {
   type BackgroundEffects,
   type BackgroundEffectsState,

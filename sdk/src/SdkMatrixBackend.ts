@@ -38,7 +38,9 @@ type SdkClientPart = Pick<
   | "baseUrl"
   // Homeserver connection: whether the client is syncing
   | "getSyncState"
->;
+  // Rageshakes
+  | "isKeyBackupKeyStored"
+> & { secretStorage: Pick<MatrixClient["secretStorage"], "hasKey"> };
 
 /** What the SDK needs of the room. */
 type SdkRoomPart = Pick<
@@ -108,6 +110,10 @@ export function createSdkMatrixBackend(
     _unstable_getStickyEvents: room._unstable_getStickyEvents.bind(room),
     clientEmitter: client,
     roomEmitter: room,
+    isKeyBackupKeyStored: client.isKeyBackupKeyStored.bind(client),
+    secretStorage: {
+      hasKey: client.secretStorage.hasKey.bind(client.secretStorage),
+    },
   };
 }
 

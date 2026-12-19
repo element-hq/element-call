@@ -230,7 +230,7 @@ export const VideoUnavailableInLowBandwidthMode: Story = {
     onSelect: fn(),
     unavailable: {
       description:
-        "You can't turn on your camera while Low bandwidth mode is on. To turn it off, select Cancel on the Low bandwidth mode banner, or use Video settings.",
+        "You can't turn on your camera while low bandwidth mode is on. To turn it off, select Cancel.",
     },
   },
   play: async ({ args, canvasElement }) => {

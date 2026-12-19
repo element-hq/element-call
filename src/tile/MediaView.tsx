@@ -32,7 +32,7 @@ import {
   showConnectionStats as showConnectionStatsSetting,
   showHandRaisedTimer,
   useSetting,
-} from "../settings/settings";
+} from "../settings";
 import { autoVideoFit } from "../utils/videoFit";
 import styles from "./MediaView.module.css";
 

@@ -17,7 +17,7 @@ import { logger } from "matrix-js-sdk/lib/logger";
 import { map, of, switchMap } from "rxjs";
 
 import { platform } from "../../Platform";
-import { alwaysShowSelf } from "../../settings/settings";
+import { alwaysShowSelf } from "../../settings";
 import { type MediaDevices } from "../MediaDevices";
 import {
   type BaseUserMediaInputs,

@@ -60,7 +60,6 @@ import {
   map,
   NEVER,
   type Observable,
-  of,
   type SchedulerLike,
 } from "rxjs";
 import { type RunHelpers, TestScheduler } from "rxjs/testing";
@@ -720,13 +719,14 @@ export class MockRTCSession extends TypedEventEmitter<
 }
 
 export const deviceStub = {
-  available$: of(new Map<never, never>()),
-  selected$: of(undefined),
+  available$: constant(new Map<never, never>()),
+  selected$: constant(undefined),
   select(): void {},
 };
 
 export function mockMediaDevices(data: Partial<MediaDevices>): MediaDevices {
   return {
+    requestDeviceNames: () => {},
     audioInput: deviceStub,
     audioOutput: deviceStub,
     videoInput: deviceStub,

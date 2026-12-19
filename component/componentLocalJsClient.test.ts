@@ -143,6 +143,8 @@ function mockHost(): MatrixClient & { token: string } {
     setAvatarUrl: vi.fn(),
     uploadContent: vi.fn(),
     doesServerSupportUnstableFeature: vi.fn(),
+    isKeyBackupKeyStored: vi.fn(() => true),
+    secretStorage: { hasKey: vi.fn(() => true) },
   };
   return host as unknown as MatrixClient & { token: string };
 }
