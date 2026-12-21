@@ -40,8 +40,7 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
-import useMeasure from "react-use-measure";
-import { filter, type Observable, skip } from "rxjs";
+import { filter, type Observable, skip, switchMap } from "rxjs";
 
 import {
   useAppBarHidden,
@@ -77,6 +76,7 @@ import { makeSpotlightLandscapeLayout } from "../grid/SpotlightLandscapeLayout";
 import { makeSpotlightPortraitLayout } from "../grid/SpotlightPortraitLayout";
 import { Header, LeftNav, RightNav, RoomHeaderInfo } from "../Header";
 import { useHostBridge } from "../HostBridge.ts";
+import { useHostWindow } from "../HostWindowContext";
 import { useMediaDevices } from "../MediaDevicesContext.ts";
 import overlayStyles from "../Overlay.module.css";
 import { platform } from "../Platform";
@@ -136,6 +136,7 @@ import { HeaderStyle, useUrlParams } from "../UrlParams";
 import { useAnnouncement } from "../useAnnouncement";
 import { useBehavior } from "../useBehavior.ts";
 import { useCallViewKeyboardShortcuts } from "../useCallViewKeyboardShortcuts";
+import { useMeasure } from "../useMeasure";
 import { useMergedRefs } from "../useMergedRefs";
 import { useValueBehavior } from "../useValueBehavior.ts";
 import { useWakeLock } from "../useWakeLock";
@@ -248,6 +249,9 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
   // The element we have to draw the call in: the page, or the container a host
   // gave us. Its size, not the window's, decides how the call is laid out.
   const rootElement = useRootElement();
+  // A behavior, not a dependency of the effect below: the call must outlive a
+  // move of its element to another window.
+  const hostWindow$ = useValueBehavior(useHostWindow());
   useEffect(() => {
     rootLogger.info("START CALL VIEW SCOPE");
     const scope = new ObservableScope();
@@ -284,7 +288,13 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
         mediaDevices,
         muteStates: props.muteStates,
         encryptionSystem: props.e2eeSystem,
-        viewSize$: scope.behavior(observeElementSize$(rootElement)),
+        viewSize$: scope.behavior(
+          hostWindow$.pipe(
+            switchMap((hostWindow) =>
+              observeElementSize$(rootElement, hostWindow),
+            ),
+          ),
+        ),
         handsRaisedSubject$: reactionsReader.raisedHands$,
         reactionsSubject$: reactionsReader.reactions$,
       },
@@ -325,6 +335,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
     props.media,
     props.stickyEventsSupported,
     rootElement,
+    hostWindow$,
   ]);
 
   useEffect(() => {

@@ -7,6 +7,8 @@ Please see LICENSE in the repository root for full details.
 
 import { Observable, distinctUntilChanged } from "rxjs";
 
+import { type HostWindow } from "../HostWindowContext";
+
 export interface ElementSize {
   width: number;
   height: number;
@@ -19,8 +21,14 @@ export interface ElementSize {
  * Measured with `clientWidth`/`clientHeight`, so borders, scrollbars and any
  * transforms a host might animate the element with are left out: this is the
  * space there is to draw in, not where the element happens to be painted.
+ *
+ * @param hostWindow - The window the element is drawn in (see `useHostWindow`).
+ * Subscribe again when the element moves to another window.
  */
-export function observeElementSize$(element: Element): Observable<ElementSize> {
+export function observeElementSize$(
+  element: Element,
+  hostWindow: HostWindow,
+): Observable<ElementSize> {
   return new Observable<ElementSize>((subscriber) => {
     const measure = (): void =>
       subscriber.next({
@@ -29,7 +37,7 @@ export function observeElementSize$(element: Element): Observable<ElementSize> {
       });
     // Synchronously, so that a Behavior built on this has an initial value
     measure();
-    const observer = new ResizeObserver(measure);
+    const observer = new hostWindow.ResizeObserver(measure);
     observer.observe(element);
     return (): void => observer.disconnect();
   }).pipe(

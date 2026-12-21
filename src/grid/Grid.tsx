@@ -33,10 +33,11 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import useMeasure from "react-use-measure";
 
+import { useHostWindow } from "../HostWindowContext";
 import { type DragCallback } from "../state/layout-types";
 import { useInitial } from "../useInitial";
+import { useMeasure } from "../useMeasure";
 import { useMergedRefs } from "../useMergedRefs";
 import { usePrefersReducedMotion } from "../usePrefersReducedMotion";
 import styles from "./Grid.module.css";
@@ -244,12 +245,16 @@ export function Grid<
   const [gridRoot, gridRef2] = useState<HTMLElement | null>(null);
   const gridRef = useMergedRefs<HTMLElement>(gridRef1, gridRef2);
 
+  const hostWindow = useHostWindow();
   const windowHeight = useSyncExternalStore(
-    useCallback((onChange) => {
-      window.addEventListener("resize", onChange);
-      return (): void => window.removeEventListener("resize", onChange);
-    }, []),
-    useCallback(() => window.innerHeight, []),
+    useCallback(
+      (onChange) => {
+        hostWindow.addEventListener("resize", onChange);
+        return (): void => hostWindow.removeEventListener("resize", onChange);
+      },
+      [hostWindow],
+    ),
+    useCallback(() => hostWindow.innerHeight, [hostWindow]),
   );
   const orientation = useSyncExternalStore(
     useCallback((onChange) => {
@@ -262,7 +267,7 @@ export function Grid<
           onChange,
         );
     }, []),
-    useCallback(() => window.innerHeight, []),
+    useCallback(() => hostWindow.innerHeight, [hostWindow]),
   );
 
   const [layoutRoot, setLayoutRoot] = useState<HTMLElement | null>(null);
