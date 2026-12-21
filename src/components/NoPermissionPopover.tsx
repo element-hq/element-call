@@ -14,7 +14,7 @@ import styles from "./NoPermissionPopover.module.css";
 
 export interface NoPermissionPopoverProps {
   /** The device the app may not use. */
-  device: "microphone" | "camera";
+  kind: "audio" | "video";
   /**
    * The device's button, which opens the popover. It must accept a ref and
    * spread its props onto the button.
@@ -37,7 +37,7 @@ const OFFSET_FROM_BUTTON = 28;
  * the user to where they can allow it.
  */
 export const NoPermissionPopover: FC<NoPermissionPopoverProps> = ({
-  device,
+  kind,
   trigger,
   open,
   onOpenChange,
@@ -53,7 +53,7 @@ export const NoPermissionPopover: FC<NoPermissionPopoverProps> = ({
       sideOffset={OFFSET_FROM_BUTTON}
     >
       <p>
-        {device === "camera"
+        {kind === "video"
           ? t("no_permission.camera_description")
           : t("no_permission.microphone_description")}
       </p>

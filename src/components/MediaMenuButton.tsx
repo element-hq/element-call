@@ -109,7 +109,7 @@ export const MediaMenuButton: FC<Props> = ({ vm, kind, size, buttonRef }) => {
     );
     return permissionDenied ? (
       <NoPermissionPopover
-        device={kind === "audio" ? "microphone" : "camera"}
+        kind={kind}
         trigger={plainButton}
         open={noPermissionOpen}
         onOpenChange={setNoPermissionOpen}
