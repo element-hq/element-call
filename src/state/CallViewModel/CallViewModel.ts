@@ -580,6 +580,7 @@ export function createCallViewModel$(
     showControls = true,
     hideScreensharing = false,
     sentCallNotification$ = of(null),
+    controlledAudioDevices = false,
   } = options;
 
   const {
@@ -696,7 +697,7 @@ export function createCallViewModel$(
   // The output device follows the selection onto the client the same way. A
   // host that routes audio itself picks the output outside the browser, so the
   // client is left alone
-  if (!options.controlledAudioDevices)
+  if (!controlledAudioDevices)
     mediaDevices.audioOutput.selected$
       .pipe(scope.bind())
       .subscribe((selected) => {
@@ -1365,6 +1366,7 @@ export function createCallViewModel$(
   const audioControlsModalVm$ = createAudioControlsModalViewModel$({
     scope,
     show$: showAudioControlsModal$,
+    controlledAudioDevices,
   });
 
   const showVideoControlsModal$ = new Subject<void>();

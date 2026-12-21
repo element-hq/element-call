@@ -12,7 +12,6 @@ import {
 } from "@element-hq/matrixrtc-sdk";
 import { map, merge, type Observable, Subject } from "rxjs";
 
-import { getUrlParams } from "../UrlParams";
 import { iosDeviceMenu$ } from "./MediaDevices";
 
 export type AudioControlsModalViewModel =
@@ -44,6 +43,12 @@ interface Props {
    */
   show$: Observable<void>;
   /**
+   * Whether the host routes the audio itself, outside the browser, so that
+   * the selected output device is never handed to the client. Defaults to
+   * false.
+   */
+  controlledAudioDevices: boolean;
+  /**
    * Option to override the iOS device menu flag for testing.
    * @default {@link iosDeviceMenu$}
    */
@@ -53,10 +58,9 @@ interface Props {
 export function createAudioControlsModalViewModel$({
   scope,
   show$,
+  controlledAudioDevices,
   iosDeviceMenu$: ios$ = iosDeviceMenu$,
 }: Props): Behavior<AudioControlsModalViewModel> {
-  const { controlledAudioDevices } = getUrlParams();
-
   return scope.behavior(
     ios$.pipe(
       mapScoped((ios, scope) => {

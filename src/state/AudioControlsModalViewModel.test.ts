@@ -36,6 +36,7 @@ test("audio controls modal shows and dismisses", () => {
     const vm = createAudioControlsModalViewModel$({
       scope,
       show$: hot(showMarbles),
+      controlledAudioDevices: false,
       iosDeviceMenu$: constant(false),
     }).value as AudioControlsModalViewModel & { type: "modal" };
 
@@ -53,6 +54,7 @@ test("audio controls modal delegates to the native picker on iOS", () => {
   const vm = createAudioControlsModalViewModel$({
     scope: testScope(),
     show$,
+    controlledAudioDevices: true,
     iosDeviceMenu$: constant(true),
   }).value;
   expect(vm).toEqual({ type: "native_picker" });

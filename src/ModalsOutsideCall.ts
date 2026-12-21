@@ -37,6 +37,7 @@ import {
   createVideoControlsModalViewModel,
   type VideoControlsModalViewModel,
 } from "./state/VideoControlsModalViewModel";
+import { useUrlParams } from "./UrlParams";
 
 export interface ModalsOutsideCall {
   rageshakeModal: { show: () => void; vm: RageshakeModalViewModel };
@@ -67,6 +68,7 @@ export interface ModalsOutsideCall {
 export function useModalsOutsideCall(
   client: ClientRageshakeParts & ProfileClientParts & DeveloperToolsClientParts,
 ): ModalsOutsideCall | undefined {
+  const { controlledAudioDevices } = useUrlParams();
   const hostBridge = useHostBridge();
   const [modals, setModals] = useState<ModalsOutsideCall | undefined>(
     undefined,
@@ -87,6 +89,7 @@ export function useModalsOutsideCall(
     const audioControlsModalVm$ = createAudioControlsModalViewModel$({
       scope,
       show$: showAudioControlsModal$,
+      controlledAudioDevices,
     });
 
     const showVideoControlsModal$ = new Subject<void>();
@@ -148,7 +151,7 @@ export function useModalsOutsideCall(
     });
 
     return () => scope.end();
-  }, [client, hostBridge]);
+  }, [client, hostBridge, controlledAudioDevices]);
 
   return modals;
 }
