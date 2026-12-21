@@ -1,10 +1,20 @@
 /*
+Copyright 2026 Element Creations Ltd.
 Copyright 2022-2024 New Vector Ltd.
 
 SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import {
+  UserProfileIcon,
+  UserProfileSolidIcon,
+  MicOnIcon,
+  VideoCallIcon,
+  PreferencesIcon,
+  CodeIcon,
+  ChatProblemIcon,
+} from "@vector-im/compound-design-tokens/assets/web/icons";
 import { Menu, MenuItem } from "@vector-im/compound-web";
 import { type FC, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -12,8 +22,6 @@ import { useTranslation } from "react-i18next";
 import { Avatar, Size } from "./Avatar";
 import LoginIcon from "./icons/Login.svg?react";
 import LogoutIcon from "./icons/Logout.svg?react";
-import SettingsIcon from "./icons/Settings.svg?react";
-import UserIcon from "./icons/User.svg?react";
 import styles from "./UserMenu.module.css";
 
 interface Props {
@@ -21,7 +29,14 @@ interface Props {
   userId: string;
   displayName: string;
   avatarUrl?: string;
-  onAction: (value: string) => void;
+  showRageshakeModal: () => void;
+  showAudioControlsModal: () => void;
+  showVideoControlsModal: () => void;
+  showProfileModal: (() => void) | null;
+  showPreferencesModal: () => void;
+  showDeveloperToolsModal: (() => void) | null;
+  logout: () => void;
+  login: () => void;
 }
 
 export const UserMenu: FC<Props> = ({
@@ -29,7 +44,14 @@ export const UserMenu: FC<Props> = ({
   userId,
   displayName,
   avatarUrl,
-  onAction,
+  showRageshakeModal,
+  showAudioControlsModal,
+  showVideoControlsModal,
+  showProfileModal,
+  showPreferencesModal,
+  showDeveloperToolsModal,
+  logout,
+  login,
 }) => {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -55,35 +77,57 @@ export const UserMenu: FC<Props> = ({
               src={avatarUrl}
             />
           ) : (
-            <UserIcon />
+            <UserProfileSolidIcon width={32} height={32} aria-hidden />
           )}
         </button>
       }
     >
+      {showProfileModal && (
+        <MenuItem
+          Icon={UserProfileIcon}
+          label={displayName}
+          onSelect={showProfileModal}
+        />
+      )}
       <MenuItem
-        Icon={UserIcon}
-        label={displayName}
-        data-testid="usermenu_user"
-        onSelect={() => onAction("user")}
+        Icon={ChatProblemIcon}
+        label={t("rageshake.title")}
+        onSelect={showRageshakeModal}
       />
       <MenuItem
-        Icon={SettingsIcon}
-        label={t("common.settings")}
-        onSelect={() => onAction("settings")}
+        Icon={MicOnIcon}
+        label={t("common.audio_controls")}
+        onSelect={showAudioControlsModal}
       />
+      <MenuItem
+        Icon={VideoCallIcon}
+        label={t("common.video_controls")}
+        onSelect={showVideoControlsModal}
+      />
+      <MenuItem
+        Icon={PreferencesIcon}
+        label={t("common.preferences")}
+        onSelect={showPreferencesModal}
+      />
+      {showDeveloperToolsModal && (
+        <MenuItem
+          Icon={CodeIcon}
+          label={t("developer_mode.title")}
+          onSelect={showDeveloperToolsModal}
+        />
+      )}
       {isPasswordlessUser ? (
         <MenuItem
           Icon={LoginIcon}
           label={t("action.sign_in")}
-          data-testid="usermenu_login"
-          onSelect={() => onAction("login")}
+          onSelect={login}
         />
       ) : (
         <MenuItem
           Icon={LogoutIcon}
           label={t("action.sign_out")}
-          data-testid="usermenu_logout"
-          onSelect={() => onAction("logout")}
+          kind="critical"
+          onSelect={logout}
         />
       )}
     </Menu>

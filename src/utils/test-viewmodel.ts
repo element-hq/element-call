@@ -25,8 +25,6 @@ import { createCallFooterViewModel } from "../components/CallFooterViewModel";
 import { type LowBandwidthIndicatorSnapshot } from "../components/LowBandwidthIndicator";
 import { createLowBandwidthIndicatorViewModel } from "../components/LowBandwidthIndicatorViewModel";
 import { type RaisedHandInfo, type ReactionInfo } from "../reactions";
-import { type DeveloperSettingsSnapshot } from "../settings/DeveloperSettingsTab";
-import { createDeveloperSettingsTabViewModel } from "../settings/DeveloperSettingsTabViewModel";
 import { type Behavior } from "../state/Behavior";
 import {
   createSentCallNotification$,
@@ -172,7 +170,6 @@ export function getBasicCallViewModelEnvironment(
 ): {
   vm: CallViewModel;
   footerVm: ViewModel<FooterSnapshot>;
-  developerSettingsVm: ViewModel<DeveloperSettingsSnapshot>;
   lowBandwidthIndicatorVm: ViewModel<LowBandwidthIndicatorSnapshot>;
   rtcMemberships$: BehaviorSubject<CallMembership[]>;
   rtcSession: MockRTCSession;
@@ -257,7 +254,6 @@ export function getBasicCallViewModelEnvironment(
   return {
     vm,
     footerVm,
-    developerSettingsVm: createDeveloperSettingsTabViewModel(testScope(), vm),
     lowBandwidthIndicatorVm: createLowBandwidthIndicatorViewModel(
       testScope(),
       vm,

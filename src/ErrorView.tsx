@@ -20,7 +20,7 @@ import { useTranslation } from "react-i18next";
 import styles from "./ErrorView.module.css";
 import { useHostBridge } from "./HostBridge.ts";
 import { useLeaveToHome } from "./LeaveToHomeContext";
-import { RageshakeButton } from "./settings/RageshakeButton";
+import { RageshakeButton } from "./RageshakeButton";
 import { useUrlParams } from "./UrlParams";
 
 interface Props {

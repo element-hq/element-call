@@ -56,7 +56,7 @@ export function chooseSpotlightSpeaker<M extends { local: boolean }>(
 }
 
 export interface SpotlightInputs {
-  ringing: RingingMediaViewModel | null;
+  ringing: RingingMediaViewModel | undefined;
   screenShares: ScreenShareViewModel[];
   speaker: UserMediaViewModel | undefined;
   /** Local user media suitable for showing in a PiP, if any. */
@@ -76,7 +76,7 @@ export function computeSpotlight({
   spotlight: MediaViewModel[];
   pip: UserMediaViewModel | undefined;
 } {
-  if (ringing !== null) return { spotlight: [ringing], pip: localPip };
+  if (ringing !== undefined) return { spotlight: [ringing], pip: localPip };
   if (screenShares.length > 0) return { spotlight: screenShares, pip: speaker };
   return {
     spotlight: speaker ? [speaker] : [],
@@ -96,7 +96,7 @@ export interface LayoutMediaInputs {
   layoutMode: LayoutMode;
   spotlightExpanded: boolean;
   /** Set when the call qualifies for a one-on-one layout. */
-  oneOnOne: OneOnOneMedia | null;
+  oneOnOne: OneOnOneMedia | undefined;
   localVideoEnabled: boolean;
   spotlight: MediaViewModel[];
   grid: UserMediaViewModel[];
@@ -121,20 +121,20 @@ export function computeLayoutMedia({
   switch (windowMode) {
     case "normal":
       if (layoutMode === "grid")
-        return oneOnOne === null
+        return oneOnOne === undefined
           ? gridLayoutMedia(spotlight, grid)
           : oneOnOneDesktopLayoutMedia(oneOnOne);
       return spotlightExpanded
         ? spotlightExpandedLayoutMedia(false, spotlight, pip)
         : spotlightLandscapeLayoutMedia(false, spotlight, grid);
     case "narrow":
-      if (oneOnOne !== null)
+      if (oneOnOne !== undefined)
         return oneOnOneMobileLayoutMedia(oneOnOne, localVideoEnabled);
       return grid.length > smallMobileCallThreshold || hasScreenShare(spotlight)
         ? spotlightPortraitLayoutMedia(spotlight, grid)
         : gridLayoutMedia(spotlight, grid);
     case "flat":
-      if (oneOnOne !== null)
+      if (oneOnOne !== undefined)
         return oneOnOneMobileLayoutMedia(oneOnOne, localVideoEnabled);
       // Yes, grid mode actually gets you a "spotlight" layout in this window
       // mode.

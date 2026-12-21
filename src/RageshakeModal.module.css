@@ -1,0 +1,43 @@
+/*
+Copyright 2026 Element Creations Ltd.
+
+SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+Please see LICENSE in the repository root for full details.
+*/
+
+.info {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: var(--cpd-space-3x);
+}
+
+.infoRow > p {
+  font: var(--cpd-font-body-md-regular);
+  margin-block-end: 0;
+
+  &:first-child {
+    font: var(--cpd-font-body-sm-regular);
+    color: var(--cpd-color-text-secondary);
+  }
+}
+
+.copy {
+  vertical-align: middle;
+}
+
+.downloadLogs {
+  align-self: start;
+  /* Negate the button's padding to make it look just like a link */
+  margin-inline: calc(-1 * var(--cpd-space-1x));
+}
+
+.separator {
+  margin-block: var(--cpd-space-6x);
+}
+
+.actionRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}

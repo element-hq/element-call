@@ -13,23 +13,27 @@ import {
 import { Button } from "@vector-im/compound-web";
 import classNames from "classnames";
 import { logger } from "matrix-js-sdk/lib/logger";
-import { type FC, useCallback, useState, type JSX, useEffect } from "react";
+import { type FC, useState, type JSX, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useAppBarPrimaryButtonIconKind } from "../AppBar";
+import { AudioControlsModal } from "../AudioControlsModal";
 import { InviteButton } from "../button/InviteButton";
 import { LeaveToHomeLink } from "../button/LeaveToHomeLink";
 import { CallFooter, type FooterSnapshot } from "../components/CallFooter";
 import { createLobbyFooterViewModel } from "../components/CallFooterViewModel";
+import { DeveloperToolsModal } from "../DeveloperToolsModal";
 import { E2eeType } from "../e2ee/e2eeType";
 import { Header, LeftNav, RightNav, RoomHeaderInfo } from "../Header";
 import { useLeaveToHome } from "../LeaveToHomeContext";
 import { useMediaDevices } from "../MediaDevicesContext";
-import {
-  SettingsModal,
-  type SettingsClientParts,
-  defaultSettingsTab,
-} from "../settings/SettingsModal";
+import { useModalsOutsideCall } from "../ModalsOutsideCall";
+import { PreferencesModal } from "../PreferencesModal";
+import { type ProfileClientParts } from "../profile/useProfile";
+import { ProfileModal } from "../ProfileModal";
+import { type ClientRageshakeParts } from "../rageshake/collect";
+import { RageshakeModal } from "../RageshakeModal";
+import { type DeveloperToolsClientParts } from "../state/DeveloperToolsModalViewModel";
 import {
   createLobbyMediaViewModel,
   type LobbyMediaViewModel,
@@ -41,6 +45,7 @@ import { useBackgroundEffectsState$ } from "../tracks/BackgroundEffectsContext";
 import { useBehavior } from "../useBehavior";
 import { useCallViewKeyboardShortcuts } from "../useCallViewKeyboardShortcuts";
 import { useRootSizeMatches } from "../useRootSize";
+import { VideoControlsModal } from "../VideoControlsModal";
 import { captureSettings } from "./InCallView";
 import inCallStyles from "./InCallView.module.css";
 import styles from "./LobbyView.module.css";
@@ -49,7 +54,7 @@ import { type MatrixInfo, VideoPreview } from "./VideoPreview";
 const noVideoTrack = constant<LocalVideoMediaTrack | null>(null);
 
 interface Props {
-  client: SettingsClientParts;
+  client: ClientRageshakeParts & ProfileClientParts & DeveloperToolsClientParts;
   matrixInfo: MatrixInfo;
   /** The media to open the devices on; the join takes it over. */
   media: LocalMedia;
@@ -90,22 +95,18 @@ export const LobbyView: FC<Props> = ({
   const toggleAudio = useBehavior(muteStates.audio.toggle$);
   const toggleVideo = useBehavior(muteStates.video.toggle$);
 
-  const [settingsModalOpen, setSettingsModalOpen] = useState(false);
-  const [settingsTab, setSettingsTab] = useState(defaultSettingsTab);
+  const modals = useModalsOutsideCall(client);
+  const audioControlsModalVm = useBehavior(
+    modals?.audioControlsModal.vm$ ?? constant(null),
+  );
+  const developerToolsModal = useBehavior(
+    modals?.developerToolsModal$ ?? constant(null),
+  );
 
   // This function incorrectly assumes that there is a camera and microphone, which is not always the case.
   // TODO: Make sure that this module is resilient when it comes to camera/microphone availability!
   // Next to the keyboard shortcuts, this is also responsible for catching escape key presses and forwarding the to mobile -> pip.
   useCallViewKeyboardShortcuts(toggleAudio, toggleVideo, null, null, null);
-
-  const openSettings = useCallback(
-    () => setSettingsModalOpen(true),
-    [setSettingsModalOpen],
-  );
-  const closeSettings = useCallback(
-    () => setSettingsModalOpen(false),
-    [setSettingsModalOpen],
-  );
 
   // Leaving the lobby means going back to wherever the user came from, if
   // there is such a place
@@ -159,6 +160,7 @@ export const LobbyView: FC<Props> = ({
   );
   useEffect(() => {
     if (mediaVm === null) return;
+    if (modals === undefined) return;
     const footerScope = new ObservableScope();
     setFooterVm(
       createLobbyFooterViewModel(
@@ -167,7 +169,11 @@ export const LobbyView: FC<Props> = ({
         devices,
         backgroundEffectsState$,
         mediaVm.videoTrack$,
-        openSettings,
+        modals.rageshakeModal.show,
+        modals.audioControlsModal.show,
+        modals.videoControlsModal.show,
+        modals.preferencesModal.show,
+        developerToolsModal?.show,
         hangup,
         // Logo and header are connected: only show the logo in SPA with header.
         !hideHeader,
@@ -183,7 +189,8 @@ export const LobbyView: FC<Props> = ({
     hideHeader,
     mediaVm,
     muteStates,
-    openSettings,
+    modals,
+    developerToolsModal,
   ]);
 
   // TODO: Unify this component with InCallView, so we can get slick joining
@@ -235,14 +242,19 @@ export const LobbyView: FC<Props> = ({
           </CallFooter>
         )}
       </div>
-      {client && (
-        <SettingsModal
-          client={client}
-          open={settingsModalOpen}
-          onDismiss={closeSettings}
-          tab={settingsTab}
-          onTabChange={setSettingsTab}
-        />
+      {modals && (
+        <>
+          <RageshakeModal vm={modals.rageshakeModal.vm} />
+          {audioControlsModalVm && (
+            <AudioControlsModal vm={audioControlsModalVm} />
+          )}
+          <VideoControlsModal vm={modals.videoControlsModal.vm} />
+          {modals.profileModal && <ProfileModal vm={modals.profileModal.vm} />}
+          <PreferencesModal vm={modals.preferencesModal.vm} />
+          {developerToolsModal && (
+            <DeveloperToolsModal vm={developerToolsModal.vm} />
+          )}
+        </>
       )}
     </>
   );

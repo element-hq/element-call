@@ -223,7 +223,7 @@ export const VideoMute: Story = {
 };
 
 const lowBandwidthDescription =
-  "You can't turn on your camera while Low bandwidth mode is on. To turn it off, select Cancel on the Low bandwidth mode banner, or use Video settings.";
+  "You can't turn on your camera while Low bandwidth mode is on. To turn it off, select Cancel.";
 
 /** Held off by Low bandwidth mode: the mute half says why, the menu still opens. */
 export const VideoUnavailableInLowBandwidthMode: Story = {

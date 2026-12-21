@@ -19,7 +19,7 @@ import {
   switchMap,
 } from "rxjs";
 
-import { backgroundEffect as backgroundEffectSetting } from "../settings/settings";
+import { backgroundEffect as backgroundEffectSetting } from "../settings";
 import { type BackgroundEffectsState } from "../state/BackgroundEffects";
 import { type Behavior, constant } from "../state/Behavior";
 import { type MediaDevices } from "../state/MediaDevices";

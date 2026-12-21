@@ -116,33 +116,19 @@ export async function expectSpotlightLayout(
   await target.getByRole("menu").press("Escape");
 }
 
-/** Opens the settings on their Video tab. */
-export async function openVideoSettings(
-  target: Page | FrameLocator,
-): Promise<void> {
-  await target
-    .getByRole("button", { name: "Settings" })
-    .filter({ visible: true })
-    .first()
-    .click();
-  await target.getByRole("tab", { name: "Video" }).click();
-}
-
 /** Turns Low bandwidth mode on or off from the call's Video settings. */
 export async function setLowBandwidthMode(
   target: Page | FrameLocator,
   on: boolean,
 ): Promise<void> {
-  await openVideoSettings(target);
+  await target.getByRole("button", { name: "More" }).click();
   // By its role: the indicator shows the same text
-  const toggle = target.getByRole("checkbox", { name: "Low bandwidth mode" });
+  const toggle = target.getByRole("menuitemcheckbox", {
+    name: "Low bandwidth mode",
+  });
   if (on) await toggle.check();
   else await toggle.uncheck();
-  // A touchscreen shows the settings as a drawer, which has no close button
-  const close = target.getByTestId("modal_close");
-  if (await close.isVisible()) await close.click();
-  else await toggle.press("Escape");
-  await expect(target.getByRole("tab", { name: "Video" })).toHaveCount(0);
+  await target.getByRole("menu").press("Escape");
 }
 
 /** The indicator's way out of Low bandwidth mode. */

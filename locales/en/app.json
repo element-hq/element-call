@@ -6,6 +6,7 @@
     "add_background_image": "Add image",
     "adjust_view": "Adjust view",
     "close": "Close",
+    "copy": "Copy",
     "copy_link": "Copy link",
     "edit": "Edit",
     "go": "Go",
@@ -44,13 +45,15 @@
   "call_name": "Name of call",
   "common": {
     "analytics": "Analytics",
-    "audio": "Audio",
+    "audio_controls": "Audio controls",
     "avatar": "Avatar",
     "back": "Back",
+    "copied": "Copied to clipboard",
     "display_name": "Display name",
     "encrypted": "Encrypted",
     "home": "Home",
     "loading": "Loading…",
+    "more": "More",
     "more_info": "More info",
     "next": "Next",
     "options": "Options",
@@ -63,7 +66,8 @@
     "settings": "Settings",
     "unencrypted": "Not encrypted",
     "username": "Username",
-    "video": "Video"
+    "video_controls": "Video controls",
+    "your_profile": "Your profile"
   },
   "developer_mode": {
     "always_show_iphone_earpiece": "Show iPhone earpiece option on all platforms",
@@ -98,6 +102,7 @@
     "mute_all_audio": "Mute all audio (participants, reactions, join sounds)",
     "show_connection_stats": "Show connection statistics",
     "throw_error_button": "Throw test error",
+    "title": "Developer tools",
     "url_params": "URL parameters"
   },
   "disconnected_banner": "Connectivity to the server has been lost.",
@@ -132,6 +137,13 @@
     "sticky_events_required": "Homeserver does not support Matrix 2.0 calls",
     "sticky_events_required_description": "This deployment is configured to use Matrix 2.0 call mode, but the homeserver does not advertise support for sticky events (MSC4354). Ask your server admin to upgrade, or switch the deployment to a compatible mode.",
     "unexpected_ec_error": "An unexpected error occurred (<0>Error Code:</0> <1>{{ errorCode }}</1>). Please contact your account provider."
+  },
+  "feedback": {
+    "general_feedback": "General feedback",
+    "report_issue": "If you’re experiencing problems, <2>report an issue</2> instead.",
+    "send": "Send feedback",
+    "sent": "Feedback sent",
+    "title": "Rate this call"
   },
   "group_call_loader": {
     "banned_body": "You have been banned from the room.",
@@ -174,12 +186,11 @@
   "login_subheading": "To continue to Element",
   "login_title": "Login",
   "low_bandwidth_mode": {
-    "camera_unavailable": "You can't turn on your camera while Low bandwidth mode is on. To turn it off, select Cancel on the Low bandwidth mode banner, or use Video settings.",
+    "camera_unavailable": "You can't turn on your camera while low bandwidth mode is on. To turn it off, select Cancel.",
     "indicator": "Low bandwidth mode",
     "indicator_cancel": "Cancel",
     "indicator_cancel_label": "Cancel Low bandwidth mode",
-    "screen_share_unavailable": "You can't share your screen while Low bandwidth mode is on. To turn it off, select Cancel on the Low bandwidth mode banner, or use Video settings.",
-    "switch_description": "Turn off cameras and lower screen-share quality to save data. Lasts until the call ends.",
+    "screen_share_unavailable": "You can't share your screen while low bandwidth mode is on. To turn it off, select Cancel.",
     "switch_label": "Low bandwidth mode",
     "turned_on": "Low bandwidth mode on"
   },
@@ -200,6 +211,17 @@
   "participant_count_one": "{{count, number}}",
   "participant_count_other": "{{count, number}}",
   "qr_code": "QR Code",
+  "rageshake": {
+    "description": "Description",
+    "description_description": "Please write a short description so that we can properly investigate the problem.",
+    "download_logs": "Download logs",
+    "downloading_logs": "Downloading logs…",
+    "hostname": "Hostname:",
+    "hostname_unknown": "Unknown",
+    "include_debug_logs": "Include debug logs",
+    "title": "Report an issue",
+    "version": "{{productName}} version:"
+  },
   "rageshake_button_error_caption": "Retry sending logs",
   "rageshake_request_modal": {
     "body": "Another user on this call is having an issue. In order to better diagnose these issues we'd like to collect a debug log.",
@@ -238,6 +260,7 @@
     "advanced_camera_label": "Advanced camera settings",
     "advanced_screen_share_description": "Configure resolution, framerate, bitrate, and codec for screen sharing",
     "advanced_screen_share_label": "Advanced screen share settings",
+    "allow_analytics": "Allow analytics",
     "audio_processing_description": "Changes apply on next call join.",
     "audio_processing_header": "Audio processing",
     "audio_tab": {
@@ -246,19 +269,17 @@
     },
     "auto_gain_control_label": "Automatic gain control",
     "background_blur_header": "Background",
-    "background_blur_label": "Blur the background of the video",
+    "background_blur_label": "Blur background of the video",
     "background_effects_header": "Background effects",
     "bitrate_label": "Bitrate",
     "blur_not_supported_by_browser": "(Background blur is not supported by this device.)",
     "camera_header": "Camera quality",
     "codec_label": "Codec",
-    "developer_tab_title": "Developer",
     "devices": {
       "activating": "Activating…",
       "camera": "Camera",
       "camera_numbered": "Camera {{n}}",
       "camera_source": "Camera Source",
-      "change_device_button": "Change audio device",
       "default": "Default",
       "default_named": "Default <2>({{name}})</2>",
       "default_named_plain": "Default ({{name}})",
@@ -271,25 +292,20 @@
       "speaker_numbered": "Speaker {{n}}"
     },
     "echo_cancellation_label": "Echo cancellation",
-    "feedback_tab_body": "If you are experiencing issues or simply would like to provide some feedback, please send us a short description below.",
     "feedback_tab_description_label": "Your feedback",
-    "feedback_tab_h4": "Submit feedback",
-    "feedback_tab_send_logs_label": "Include debug logs",
     "feedback_tab_thank_you": "Thanks, we received your feedback!",
-    "feedback_tab_title": "Feedback",
     "framerate_label": "Framerate",
     "noise_suppression_label": "Noise suppression",
     "opt_in_description": "<0></0><1></1>You may withdraw consent by unchecking this box. If you are currently in a call, this setting will take effect at the end of the call.",
     "preferences_tab": {
       "developer_mode_label": "Developer mode",
       "developer_mode_label_description": "Enable developer mode and show developer settings tab.",
-      "introduction": "Here you can configure extra options for an improved experience.",
-      "reactions_play_sound_description": "Play a sound effect when anyone sends a reaction into a call.",
+      "reactions_play_sound_description": "Play a sound effect when anyone sends a reaction.",
       "reactions_play_sound_label": "Play reaction sounds",
       "reactions_show_description": "Show an animation when anyone sends a reaction.",
       "reactions_show_label": "Show reactions",
       "show_hand_raised_timer_description": "Show a timer when a participant raises their hand.",
-      "show_hand_raised_timer_label": "Show hand raise duration"
+      "show_hand_raised_timer_label": "Show raised hand duration"
     },
     "resolution_label": "Resolution",
     "screen_share_header": "Screen sharing"

@@ -376,7 +376,7 @@ interface Props {
   ref?: Ref<HTMLDivElement>;
   vm: SpotlightTileViewModel;
   expanded: boolean;
-  onToggleExpanded: (() => void) | null;
+  onToggleExpanded: (() => void) | undefined;
   targetWidth: number;
   targetHeight: number;
   showIndicators: boolean;

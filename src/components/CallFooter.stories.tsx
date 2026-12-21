@@ -112,7 +112,7 @@ function CallFooterStoryWrapper({
   ...vmSnapshot
 }: Omit<FooterSnapshot, "layoutSwitchVm" | "audioMenuVm" | "cameraMenuVm"> & {
   children?: false | JSX.Element | JSX.Element[] | undefined;
-  layout: LayoutMode | null;
+  layout: LayoutMode | undefined;
   setLayout: (value: LayoutMode) => void;
   /** Whether the menus have devices to pick, or are plain mute buttons. */
   withDevices: boolean;
@@ -182,7 +182,10 @@ const meta = {
     },
     toggleScreenSharing: fnArgType,
     openPermissionSettings: fnArgType,
-    openSettings: fnArgType,
+    showFeedbackModal: fnArgType,
+    showRageshakeModal: fnArgType,
+    showPreferencesModal: fnArgType,
+    showDeveloperToolsModal: fnArgType,
     hangup: fnArgType,
   },
 } satisfies Meta<typeof CallFooterStoryWrapper>;
@@ -198,7 +201,12 @@ export const Default: Story = {
     withDevices: false,
     permissionDenied: false,
     openPermissionSettings: undefined,
-    openSettings: fn(),
+    showFeedbackModal: fn(),
+    showRageshakeModal: fn(),
+    showAudioControlsModal: undefined,
+    showVideoControlsModal: undefined,
+    showPreferencesModal: fn(),
+    showDeveloperToolsModal: fn(),
     toggleScreenSharing: fn(),
     hangup: fn(),
     buttonSize: "md",
@@ -212,6 +220,7 @@ export const Default: Story = {
     audioOutputSwitcher: undefined,
     reactionIdentifier: undefined,
     reactionData: undefined,
+    lowBandwidthMode: { enabled: false, setEnabled: fn() },
     debugTileLayout: false,
     tileStoreGeneration: undefined,
   },
@@ -304,7 +313,7 @@ export const Pip: Story = {
   ...Default,
   args: {
     ...Default.args,
-    layout: null,
+    layout: undefined,
     background: "transparent",
   },
   play: async ({ canvasElement }) => {
@@ -353,9 +362,13 @@ export const Lobby: Story = {
   args: {
     ...Default.args,
     showLogo: false,
-    openSettings: undefined,
-    layout: null,
+    showFeedbackModal: undefined,
+    showRageshakeModal: () => {},
+    showPreferencesModal: () => {},
+    showDeveloperToolsModal: undefined,
+    layout: undefined,
     toggleScreenSharing: undefined,
+    lowBandwidthMode: undefined,
   },
   parameters: {
     ...Default.parameters,
@@ -369,7 +382,7 @@ export const LobbyRecentButtonMobile: Story = {
     children: <Link>Back To Recents</Link>,
     showLogo: false,
     buttonSize: "lg",
-    layout: null,
+    layout: undefined,
     toggleScreenSharing: undefined,
   },
   globals: {
@@ -381,7 +394,7 @@ export const LobbyRecentButtonMobile: Story = {
 };
 
 const screenShareExplanation =
-  "You can't share your screen while Low bandwidth mode is on. To turn it off, select Cancel on the Low bandwidth mode banner, or use Video settings.";
+  "You can't share your screen while low bandwidth mode is on. To turn it off, select Cancel.";
 
 /** The camera and screen share both held, each saying why. */
 export const LowBandwidthMode: Story = {

@@ -55,8 +55,12 @@ function buildMinimalCallViewModel(layout: Layout): CallViewModel {
     tileStoreGeneration$: constant(0),
     showFooter$: constant(true),
     showModals$: constant(true),
-    settingsOpen$: constant(false),
-    setSettingsOpen$: constant(() => {}),
+    feedbackModal: { show: () => {} },
+    rageshakeModal: { show: () => {} },
+    audioControlsModal: { show: () => {} },
+    videoControlsModal: { show: () => {} },
+    preferencesModal: { show: () => {} },
+    developerToolsModal$: constant(null),
   } as unknown as CallViewModel;
 }
 
@@ -132,7 +136,7 @@ describe("createCallFooterViewModel", () => {
 });
 
 describe("createLobbyFooterViewModel", () => {
-  it("offers the device menus even on a phone, previewing the lobby's camera", () => {
+  it("offers device controls menu options instead of device menus on a phone", () => {
     platformMock.mockReturnValue("ios");
     const track = mockVideoTrack({});
     const vm = createLobbyFooterViewModel(
@@ -141,14 +145,17 @@ describe("createLobbyFooterViewModel", () => {
       devices,
       pipeline,
       constant(track),
-      /* openSettings */ undefined,
+      /* showRageshakeModal */ () => {},
+      /* showAudioControlsModal */ () => {},
+      /* showVideoControlsModal */ () => {},
+      /* showPreferencesModal */ () => {},
+      /* showDeveloperToolsModal */ undefined,
       /* hangup */ undefined,
       /* showLogo */ false,
     );
     const camera = vm.cameraMenuVm$.value;
-    expect(vm.audioMenuVm$.value.options$.value).not.toEqual([]);
-    expect(camera.options$.value).not.toEqual([]);
-    expect(camera.selectBackgroundEffect$.value).toBeDefined();
-    expect(camera.cameraTrack$.value).toBe(track);
+    expect(vm.audioMenuVm$.value.options$.value).toEqual([]);
+    expect(camera.options$.value).toEqual([]);
+    expect(camera.selectBackgroundEffect$.value).toBe(undefined);
   });
 });
