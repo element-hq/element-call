@@ -6,9 +6,14 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { render, screen } from "@testing-library/react";
-import { Tooltip, TooltipProvider } from "@vector-im/compound-web";
+import {
+  Menu,
+  MenuItem,
+  Tooltip,
+  TooltipProvider,
+} from "@vector-im/compound-web";
 import { type ReactNode } from "react";
-import { expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { CallPortalRoot } from "./CallPortalRoot";
 
@@ -105,3 +110,96 @@ test("waits for a root that is not available yet", () => {
   expect(labelPortal()?.parentElement).toBe(root);
   root.remove();
 });
+
+describe("with the root in another window", () => {
+  let frame: HTMLIFrameElement | undefined;
+
+  afterEach(() => {
+    frame?.remove();
+    frame = undefined;
+  });
+
+  test("closes the open menu on a press outside it", () => {
+    const other = otherWindow();
+    const onOpenChange = renderOpenMenu(other.document.body);
+    expect(other.document.querySelector('[role="menu"]')).not.toBeNull();
+
+    press(other, other.document.documentElement);
+
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  test("keeps the menu open for a press inside it", () => {
+    const other = otherWindow();
+    const onOpenChange = renderOpenMenu(other.document.body);
+
+    press(other, other.document.querySelector('[role="menu"]')!);
+
+    expect(onOpenChange).not.toHaveBeenCalled();
+  });
+
+  test("sends no key while no menu is open", () => {
+    const other = otherWindow();
+    const onKeyDown = vi.fn();
+    other.document.addEventListener("keydown", onKeyDown);
+    render(
+      <CallPortalRoot root={other.document.body}>
+        <LabelledButton />
+      </CallPortalRoot>,
+    );
+
+    press(other, other.document.documentElement);
+
+    expect(onKeyDown).not.toHaveBeenCalled();
+  });
+
+  test("stops listening once the root is back in this window", () => {
+    const other = otherWindow();
+    const onKeyDown = vi.fn();
+    other.document.addEventListener("keydown", onKeyDown);
+    const { rerender } = render(<OpenMenu root={other.document.body} />);
+
+    rerender(<OpenMenu root={undefined} />);
+    press(other, other.document.documentElement);
+
+    expect(onKeyDown).not.toHaveBeenCalled();
+  });
+
+  /** A second window, with a document of its own. */
+  function otherWindow(): Window & typeof globalThis {
+    frame = document.createElement("iframe");
+    document.body.appendChild(frame);
+    return frame.contentWindow as Window & typeof globalThis;
+  }
+
+  function renderOpenMenu(root: HTMLElement): ReturnType<typeof vi.fn> {
+    const onOpenChange = vi.fn();
+    render(<OpenMenu root={root} onOpenChange={onOpenChange} />);
+    return onOpenChange;
+  }
+
+  function press(view: Window & typeof globalThis, target: Element): void {
+    target.dispatchEvent(new view.MouseEvent("pointerdown", { bubbles: true }));
+  }
+});
+
+function OpenMenu({
+  root,
+  onOpenChange = (): void => {},
+}: {
+  root: HTMLElement | undefined;
+  onOpenChange?: (open: boolean) => void;
+}): ReactNode {
+  return (
+    <CallPortalRoot root={root}>
+      <Menu
+        title="Devices"
+        open
+        onOpenChange={onOpenChange}
+        trigger={<button>Open</button>}
+      >
+        <MenuItem label="Camera" onSelect={() => {}} Icon={() => null} />
+      </Menu>
+    </CallPortalRoot>
+  );
+}
