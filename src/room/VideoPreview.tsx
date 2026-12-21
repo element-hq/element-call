@@ -9,12 +9,12 @@ import { constant, type LocalVideoMediaTrack } from "@element-hq/matrixrtc-sdk";
 import classNames from "classnames";
 import { useEffect, useMemo, useRef, type FC, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
-import useMeasure from "react-use-measure";
 
 import { type EncryptionSystem } from "../e2ee/sharedKeyManagement";
 import videoPlaceholder from "../graphics/video-placeholder.gif";
 import { TileAvatar } from "../tile/TileAvatar";
 import { useBehavior } from "../useBehavior";
+import { useMeasure } from "../useMeasure";
 import styles from "./VideoPreview.module.css";
 
 const noFacingMode = constant(undefined);

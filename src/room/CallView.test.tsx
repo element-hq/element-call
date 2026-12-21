@@ -67,8 +67,8 @@ import { ActiveCall } from "./InCallView";
 vi.mock("../soundUtils");
 vi.mock("../useAudioContext");
 vi.mock("./InCallView");
-vi.mock("react-use-measure", () => ({
-  default: (): [() => void, object] => [(): void => {}, {}],
+vi.mock("../useMeasure", () => ({
+  useMeasure: (): [() => void, object] => [(): void => {}, {}],
 }));
 
 vi.hoisted(

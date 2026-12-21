@@ -62,6 +62,7 @@ import { Config } from "../src/config/Config";
 import { type ConfigOptions } from "../src/config/ConfigOptions";
 import { ErrorPage } from "../src/FullScreenView";
 import { HostBridgeProvider } from "../src/HostBridge";
+import { HostWindowProvider } from "../src/HostWindowContext";
 import { MediaDevicesContext } from "../src/MediaDevicesContext";
 import { CallView } from "../src/room/CallView";
 import { RootElementProvider, useRootElement } from "../src/RootElementContext";
@@ -169,6 +170,9 @@ export const ElementCall: FC<ElementCallProps> = ({
   // The container is what Element Call decorates and portals into, so nothing
   // inside can render until we have it.
   const [container, setContainer] = useState<HTMLDivElement | null>(null);
+  // The portal root is in the document the host shows the call in, which is
+  // another window's once the host has moved the call there.
+  const hostWindow = portalRoot?.ownerDocument.defaultView ?? window;
 
   // Element Call has no URL of its own to read any of this from, and the
   // host's URL is not Element Call's business, so the defaults come from the
@@ -235,39 +239,41 @@ export const ElementCall: FC<ElementCallProps> = ({
               // in ElementCall.module.css
               <div className={styles.content}>
                 <CallPortalRoot root={portalRoot}>
-                  <RootElementProvider value={container}>
-                    {/* Whatever goes wrong in here is shown in here. Left to
+                  <HostWindowProvider value={hostWindow}>
+                    <RootElementProvider value={container}>
+                      {/* Whatever goes wrong in here is shown in here. Left to
                     propagate, an error would unmount the host's own tree. */}
-                    <ErrorBoundary
-                      fallback={(error) => <ErrorPage error={error} />}
-                      // A broken call should not hold the host on screen
-                      onError={() => void hostBridge.setAlwaysOnScreen(false)}
-                    >
-                      <Decoration>
-                        <TooltipProvider>
-                          {/* The host's own client: what reads it through
+                      <ErrorBoundary
+                        fallback={(error) => <ErrorPage error={error} />}
+                        // A broken call should not hold the host on screen
+                        onError={() => void hostBridge.setAlwaysOnScreen(false)}
+                      >
+                        <Decoration>
+                          <TooltipProvider>
+                            {/* The host's own client: what reads it through
                           the context (avatars, the encryption system,
                           rageshakes, the disconnected banner) uses only its
                           stable methods. */}
-                          <ClientProvider client={client}>
-                            <MediaDevicesContext value={vm.mediaDevices}>
-                              <BackgroundEffectsProvider
-                                effects={vm.backgroundEffects}
-                              >
-                                <CallView
-                                  backend={backend}
-                                  isPasswordlessUser={false}
-                                  confineToRoom={params.confineToRoom}
-                                  preload={params.preload}
-                                  skipLobby={params.skipLobby}
-                                />
-                              </BackgroundEffectsProvider>
-                            </MediaDevicesContext>
-                          </ClientProvider>
-                        </TooltipProvider>
-                      </Decoration>
-                    </ErrorBoundary>
-                  </RootElementProvider>
+                            <ClientProvider client={client}>
+                              <MediaDevicesContext value={vm.mediaDevices}>
+                                <BackgroundEffectsProvider
+                                  effects={vm.backgroundEffects}
+                                >
+                                  <CallView
+                                    backend={backend}
+                                    isPasswordlessUser={false}
+                                    confineToRoom={params.confineToRoom}
+                                    preload={params.preload}
+                                    skipLobby={params.skipLobby}
+                                  />
+                                </BackgroundEffectsProvider>
+                              </MediaDevicesContext>
+                            </ClientProvider>
+                          </TooltipProvider>
+                        </Decoration>
+                      </ErrorBoundary>
+                    </RootElementProvider>
+                  </HostWindowProvider>
                 </CallPortalRoot>
               </div>
             )}

@@ -47,8 +47,8 @@ vi.mock("../useLocalMedia", () => ({
     }) as LocalMedia,
 }));
 
-vi.mock("react-use-measure", () => ({
-  default: (): [() => void, object] => [(): void => {}, {}],
+vi.mock("../useMeasure", () => ({
+  useMeasure: (): [() => void, object] => [(): void => {}, {}],
 }));
 
 vi.mock("../settings/SettingsModal", () => ({
