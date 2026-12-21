@@ -7,14 +7,13 @@ Please see LICENSE in the repository root for full details.
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type JSX, type ReactNode } from "react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { expectExplainsUnavailable } from "../button/expectExplainsUnavailable";
 import { MediaDevicesContext } from "../MediaDevicesContext";
 import { MediaDevices } from "../state/MediaDevices";
 import { globalScope } from "../state/ObservableScope";
 import { useStaticViewModel } from "../state/ViewModel";
-import { expectExplainsNoPermission } from "./expectExplainsNoPermission";
 import { MediaMenuButton } from "./MediaMenuButton";
 import { type MediaMenuSnapshot } from "./MediaMenuViewModel";
 
@@ -164,6 +163,41 @@ export const CameraUnavailableInLowBandwidthModeMobile: Story = {
 
 const cameraNoPermission =
   "You need to give the app permission to access the camera.";
+
+/**
+ * Checks that a device's switch the app may not use is off and inert, that
+ * the button over it opens the "No permission" popover instead of turning the
+ * device on, and that the popover's button takes the user to the settings.
+ *
+ * @param overlay - The button over the switch, which opens the popover.
+ */
+async function expectExplainsNoPermission(
+  overlay: HTMLElement,
+  description: string,
+  toggle: () => unknown,
+  openPermissionSettings: () => unknown,
+): Promise<void> {
+  const deviceSwitch = overlay.parentElement!.querySelector('[role="switch"]');
+  await expect(deviceSwitch).toHaveAttribute("inert");
+  await expect(deviceSwitch).toHaveAttribute("aria-checked", "false");
+  await expect(overlay).toHaveAccessibleDescription("No permission");
+
+  await userEvent.click(overlay);
+  const dialog = await within(document.body).findByRole("dialog", {
+    name: "No permission",
+  });
+  await expect(dialog).toHaveTextContent(description);
+  await userEvent.click(
+    within(dialog).getByRole("button", { name: "Update settings" }),
+  );
+  await expect(openPermissionSettings).toHaveBeenCalled();
+  await expect(toggle).not.toHaveBeenCalled();
+
+  await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+  await waitFor(async () =>
+    expect(within(document.body).queryByRole("dialog")).toBeNull(),
+  );
+}
 
 /** Badged, and saying why instead of turning on, with the menu still beside it. */
 export const CameraPermissionDenied: Story = {
