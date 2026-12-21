@@ -110,6 +110,7 @@ const PermissionDeniedBadge: FC<PermissionDeniedBadgeProps> = ({
         className={styles.permissionDeniedBadge}
         width={20}
         height={20}
+        // This information is also conveyed by the button's label
         aria-hidden
       />
     </span>
