@@ -194,10 +194,10 @@
   "mute_microphone_button_label": "Mute microphone",
   "participant_count_one": "{{count, number}}",
   "participant_count_other": "{{count, number}}",
-  "permissions": {
+  "no_permission": {
     "camera_description": "You need to give the app permission to access the camera.",
     "microphone_description": "You need to give the app permission to access the microphone.",
-    "no_permission_title": "No permission"
+    "title": "No permission"
   },
   "qr_code": "QR Code",
   "rageshake_button_error_caption": "Retry sending logs",
