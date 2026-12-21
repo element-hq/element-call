@@ -284,10 +284,10 @@ exports[`LiveKit ConnectionError variants > should display LiveKit 'internal' er
           <h1
             class="_typography_6v6n8_153 _font-heading-md-semibold_6v6n8_112"
           >
-            Failed to connect to Livekit server
+            Failed to connect to LiveKit server
           </h1>
           <p>
-            An error occurred while connecting to the Livekit server (
+            An error occurred while connecting to the LiveKit server (
             <b>
               Reason:
             </b>
@@ -440,10 +440,10 @@ exports[`LiveKit ConnectionError variants > should display LiveKit 'notAllowed' 
           <h1
             class="_typography_6v6n8_153 _font-heading-md-semibold_6v6n8_112"
           >
-            Failed to connect to Livekit server
+            Failed to connect to LiveKit server
           </h1>
           <p>
-            An error occurred while connecting to the Livekit server (
+            An error occurred while connecting to the LiveKit server (
             <b>
               Reason:
             </b>
@@ -596,10 +596,10 @@ exports[`LiveKit ConnectionError variants > should display LiveKit 'serverUnreac
           <h1
             class="_typography_6v6n8_153 _font-heading-md-semibold_6v6n8_112"
           >
-            Failed to connect to Livekit server
+            Failed to connect to LiveKit server
           </h1>
           <p>
-            An error occurred while connecting to the Livekit server (
+            An error occurred while connecting to the LiveKit server (
             <b>
               Reason:
             </b>
@@ -752,10 +752,10 @@ exports[`LiveKit ConnectionError variants > should display LiveKit 'serviceNotFo
           <h1
             class="_typography_6v6n8_153 _font-heading-md-semibold_6v6n8_112"
           >
-            Failed to connect to Livekit server
+            Failed to connect to LiveKit server
           </h1>
           <p>
-            An error occurred while connecting to the Livekit server (
+            An error occurred while connecting to the LiveKit server (
             <b>
               Reason:
             </b>
@@ -908,10 +908,10 @@ exports[`LiveKit ConnectionError variants > should display LiveKit 'timeout' err
           <h1
             class="_typography_6v6n8_153 _font-heading-md-semibold_6v6n8_112"
           >
-            Failed to connect to Livekit server
+            Failed to connect to LiveKit server
           </h1>
           <p>
-            An error occurred while connecting to the Livekit server (
+            An error occurred while connecting to the LiveKit server (
             <b>
               Reason:
             </b>

@@ -10,7 +10,6 @@
     "invite": "Uitnodigen",
     "lower_hand": "Hand laten zakken",
     "no": "Nee",
-    "pick_reaction": "Reactie kiezen",
     "raise_hand": "Hand opsteken",
     "register": "Registreren",
     "remove": "Verwijderen",
@@ -57,10 +56,6 @@
   },
   "developer_mode": {
     "always_show_iphone_earpiece": "iPhone-oortelefoonoptie op alle platformen weergeven",
-    "custom_livekit_url": {
-      "save": "Opslaan",
-      "saving": "Bezig met opslaan..."
-    },
     "matrixRTCMode": {
       "title": "MatrixRTC modus"
     },

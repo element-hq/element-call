@@ -53,6 +53,8 @@ const TARGETS = [
       "react-dom",
       "@vector-im/compound-web",
       "@vector-im/compound-design-tokens",
+      // If bundled, its CommonJS `require("react")` would throw in the browser
+      "@base-ui/react",
     ],
   },
   {

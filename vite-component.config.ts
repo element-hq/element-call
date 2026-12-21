@@ -24,11 +24,11 @@ export default defineConfig(({ mode }) => {
     // mergeConfig appends to the base's aliases, whatever form they are in
     resolve: mergeConfig(base.resolve ?? {}, {
       alias: [
-        // react-i18next depends on the CommonJS `use-sync-external-store/shim`, whose
-        // `require("react")` cannot be bundled against an external React: rolldown leaves a
-        // `require` shim that throws in the browser. React 18+ provides `useSyncExternalStore`
-        // itself, so point the shim at React.
-        { find: "use-sync-external-store/shim", replacement: "react" },
+        // react-i18next imports the CommonJS `use-sync-external-store/shim`,
+        // whose `require("react")` can't be bundled against an external React:
+        // rolldown leaves a `require` stand-in that throws in the browser.
+        // React has `useSyncExternalStore` itself.
+        { find: /^use-sync-external-store\/shim$/, replacement: "react" },
         // Only the bare name, not its subpaths: see component/guestJsSdk.ts
         {
           find: /^matrix-js-sdk$/,
@@ -124,6 +124,10 @@ export default defineConfig(({ mode }) => {
           "react-dom/client",
           "@vector-im/compound-web",
           "@vector-im/compound-design-tokens/assets/web/icons",
+          // Not one the host has: it is installed with the component (see
+          // component/package.json). Base UI reaches React through CommonJS,
+          // which the host's bundler can resolve and this build can't.
+          "@base-ui/react/popover",
         ],
       },
     },
