@@ -20,6 +20,7 @@
     "sign_in": "Sign in",
     "sign_out": "Sign out",
     "submit": "Submit",
+    "update_settings": "Update settings",
     "upload_file": "Upload file"
   },
   "analytics_notice": "By participating in this beta, you consent to the collection of anonymous data, which we use to improve the product. You can find more information about which data we track in our <2>Privacy Policy</2> and our <6>Cookie Policy</6>.",
@@ -191,6 +192,11 @@
   "microphone_off": "Microphone off",
   "microphone_on": "Microphone on",
   "mute_microphone_button_label": "Mute microphone",
+  "no_permission": {
+    "camera_description": "You need to give the app permission to access the camera.",
+    "microphone_description": "You need to give the app permission to access the microphone.",
+    "title": "No permission"
+  },
   "participant_count_one": "{{count, number}}",
   "participant_count_other": "{{count, number}}",
   "qr_code": "QR Code",

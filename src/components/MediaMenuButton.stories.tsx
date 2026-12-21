@@ -7,7 +7,7 @@ Please see LICENSE in the repository root for full details.
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type JSX, type ReactNode } from "react";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { expectExplainsUnavailable } from "../button/expectExplainsUnavailable";
 import { MediaDevicesContext } from "../MediaDevicesContext";
@@ -46,6 +46,7 @@ type Story = StoryObj<typeof meta>;
 
 const empty = {
   unavailableReason: undefined,
+  openPermissionSettings: undefined,
   outputOptions: [],
   selectedOutput: undefined,
   selectOutput: undefined,
@@ -156,6 +157,103 @@ export const CameraUnavailableInLowBandwidthModeMobile: Story = {
       lowBandwidthExplanation,
       args.toggle!,
       { touch: true },
+    );
+  },
+};
+
+const cameraNoPermission =
+  "You need to give the app permission to access the camera.";
+
+/**
+ * Checks that a device's switch the app may not use is off and inert, that
+ * the button over it opens the "No permission" popover instead of turning the
+ * device on, and that the popover's button takes the user to the settings.
+ *
+ * @param overlay - The button over the switch, which opens the popover.
+ */
+async function expectExplainsNoPermission(
+  overlay: HTMLElement,
+  description: string,
+  toggle: () => unknown,
+  openPermissionSettings: () => unknown,
+): Promise<void> {
+  const deviceSwitch = overlay.parentElement!.querySelector('[role="switch"]');
+  await expect(deviceSwitch).toHaveAttribute("inert");
+  await expect(deviceSwitch).toHaveAttribute("aria-checked", "false");
+  await expect(overlay).toHaveAccessibleDescription("No permission");
+
+  await userEvent.click(overlay);
+  const dialog = await within(document.body).findByRole("dialog", {
+    name: "No permission",
+  });
+  await expect(dialog).toHaveTextContent(description);
+  await userEvent.click(
+    within(dialog).getByRole("button", { name: "Update settings" }),
+  );
+  await expect(openPermissionSettings).toHaveBeenCalled();
+  await expect(toggle).not.toHaveBeenCalled();
+
+  await userEvent.click(within(dialog).getByRole("button", { name: "Close" }));
+  await waitFor(async () =>
+    expect(within(document.body).queryByRole("dialog")).toBeNull(),
+  );
+}
+
+/** Badged, and saying why instead of turning on, with the menu still beside it. */
+export const CameraPermissionDenied: Story = {
+  args: {
+    ...Camera.args,
+    enabled: false,
+    // Undefined in a call; set here to show the button never calls it
+    toggle: fn(),
+    unavailableReason: "permissionDenied",
+    openPermissionSettings: fn(),
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expectExplainsNoPermission(
+      canvas.getByRole("button", { name: "Start video" }),
+      cameraNoPermission,
+      args.toggle!,
+      args.openPermissionSettings!,
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Camera" }));
+    await expect(
+      await within(document.body).findByRole("menu"),
+    ).toBeInTheDocument();
+  },
+};
+
+export const MicrophonePermissionDenied: Story = {
+  args: {
+    ...Microphone.args,
+    enabled: false,
+    toggle: fn(),
+    unavailableReason: "permissionDenied",
+    openPermissionSettings: fn(),
+  },
+  play: async ({ args, canvasElement }) => {
+    await expectExplainsNoPermission(
+      within(canvasElement).getByRole("button", { name: "Unmute microphone" }),
+      "You need to give the app permission to access the microphone.",
+      args.toggle!,
+      args.openPermissionSettings!,
+    );
+  },
+};
+
+/** Badged, and saying why, as a plain button. */
+export const PlainCameraPermissionDenied: Story = {
+  args: {
+    ...CameraPermissionDenied.args,
+    options: [],
+  },
+  play: async ({ args, canvasElement }) => {
+    await expectExplainsNoPermission(
+      within(canvasElement).getByRole("button", { name: "Start video" }),
+      cameraNoPermission,
+      args.toggle!,
+      args.openPermissionSettings!,
     );
   },
 };

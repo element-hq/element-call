@@ -65,7 +65,7 @@ export interface MediaMuteAndSwitchButtonProps {
   onMuteClick?: () => void;
   /** The mute button itself. */
   muteButtonRef?: Ref<HTMLButtonElement>;
-  /** Why the mute button can't turn the device on, explained instead. Camera only. */
+  /** Why the mute button can't turn the device on, explained instead. */
   unavailable?: Unavailable;
   /** True while mute/unmute operation is syncing. */
   busy?: boolean;
@@ -283,19 +283,19 @@ export const MediaMuteAndSwitchButton: FC<MediaMuteAndSwitchButtonProps> = ({
     />
   );
   const MuteButton = audioMeter ? MicButton : VideoButton;
-  const button = (
+  const muteButton = (
     <MuteButton
       ref={muteButtonRef}
       size={size}
       enabled={enabled ?? false}
       busy={isBusy}
-      onClick={(e) => {
+      onClick={(e): void => {
         onMuteClick?.();
         e.preventDefault();
         e.stopPropagation();
       }}
       disabled={isBusy || onMuteClick === undefined}
-      unavailable={audioMeter ? undefined : unavailable}
+      unavailable={unavailable}
       data-testid={audioMeter ? "incall_mute" : "incall_videomute"}
     />
   );
@@ -423,7 +423,7 @@ export const MediaMuteAndSwitchButton: FC<MediaMuteAndSwitchButtonProps> = ({
       })}
     >
       {/* The mute button lives inside */}
-      {button}
+      {muteButton}
       {onAddBackgroundImage !== undefined && (
         <input
           ref={watchFileInput}

@@ -52,6 +52,11 @@ export interface PopoverProps {
    * @default center
    */
   align?: "start" | "center" | "end";
+  /**
+   * The distance between the trigger and the popover, in px.
+   * @default 8
+   */
+  sideOffset?: number;
 }
 
 /**
@@ -66,6 +71,7 @@ export const Popover: FC<PopoverProps> = ({
   className,
   side,
   align,
+  sideOffset = 8,
 }) => {
   const { t } = useTranslation();
   const rootElement = useRootElement();
@@ -73,7 +79,11 @@ export const Popover: FC<PopoverProps> = ({
     <BUIPopover.Root open={open} onOpenChange={onOpenChange}>
       <BUIPopover.Trigger render={trigger} />
       <BUIPopover.Portal container={rootElement}>
-        <BUIPopover.Positioner sideOffset={8} side={side} align={align}>
+        <BUIPopover.Positioner
+          sideOffset={sideOffset}
+          side={side}
+          align={align}
+        >
           <BUIPopover.Popup className={classNames(styles.popover, className)}>
             <div className={styles.title}>
               <BUIPopover.Title

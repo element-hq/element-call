@@ -222,22 +222,22 @@ export const VideoMute: Story = {
   },
 };
 
+const lowBandwidthDescription =
+  "You can't turn on your camera while Low bandwidth mode is on. To turn it off, select Cancel on the Low bandwidth mode banner, or use Video settings.";
+
 /** Held off by Low bandwidth mode: the mute half says why, the menu still opens. */
 export const VideoUnavailableInLowBandwidthMode: Story = {
   args: {
     ...VideoMute.args,
     onMuteClick: fn(),
     onSelect: fn(),
-    unavailable: {
-      description:
-        "You can't turn on your camera while Low bandwidth mode is on. To turn it off, select Cancel on the Low bandwidth mode banner, or use Video settings.",
-    },
+    unavailable: { reason: "described", description: lowBandwidthDescription },
   },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await expectExplainsUnavailable(
       canvas.getByTestId("incall_videomute"),
-      args.unavailable!.description,
+      lowBandwidthDescription,
       args.onMuteClick!,
     );
     await userEvent.click(canvas.getByRole("button", { name: "Camera" }));
