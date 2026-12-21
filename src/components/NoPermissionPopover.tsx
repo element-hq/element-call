@@ -50,7 +50,6 @@ export const NoPermissionPopover: FC<NoPermissionPopoverProps> = ({
       trigger={trigger}
       open={open}
       onOpenChange={onOpenChange}
-      side="top"
       sideOffset={OFFSET_FROM_BUTTON}
     >
       <p>
