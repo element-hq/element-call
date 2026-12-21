@@ -25,15 +25,14 @@
 - A sub view model built from the call's may take the whole `CallViewModel`.
   Type that parameter as `Pick<CallViewModel, "foo$" | "setFoo">` rather than
   spreading the fields over several parameters: the caller passes `vm`, a test
-  passes only what is read. See `createDeveloperSettingsTabViewModel`,
-  `createLowBandwidthIndicatorViewModel`.
+  passes only what is read. See `createLowBandwidthIndicatorViewModel`.
 - `foo$` is an observable. `Behavior<T>`, an observable with a current value, is
   the default for anything a view reads.
 
 ## The view model / view contract
 
 - Components take `vm: ViewModel<Snapshot>` and read state through `useBehavior`.
-  See `CallFooter`, `InCallView`, `LobbyView`, `SettingsModal`.
+  See `CallFooter`, `InCallView`, `LobbyView`.
 - A snapshot is `Actions & State`; every field becomes a `foo$` behavior, and none
   is optional.
 - An unavailable action is `undefined`, not a separate `canDoThing` flag — the
