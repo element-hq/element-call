@@ -229,6 +229,7 @@ export const VideoUnavailableInLowBandwidthMode: Story = {
     onMuteClick: fn(),
     onSelect: fn(),
     unavailable: {
+      reason: "described",
       description:
         "You can't turn on your camera while Low bandwidth mode is on. To turn it off, select Cancel on the Low bandwidth mode banner, or use Video settings.",
     },

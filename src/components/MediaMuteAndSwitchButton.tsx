@@ -37,7 +37,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { distinctUntilChanged, map } from "rxjs";
 
-import { MicButton, type Unavailable, VideoButton } from "../button";
+import { type DescribedUnavailable, MicButton, VideoButton } from "../button";
 import { useMediaDevices } from "../MediaDevicesContext";
 import { useRootElement } from "../RootElementContext";
 import {
@@ -66,8 +66,8 @@ export interface MediaMuteAndSwitchButtonProps {
   onMuteClick?: () => void;
   /** The mute button itself. */
   muteButtonRef?: Ref<HTMLButtonElement>;
-  /** Why the mute button can't turn the device on, explained instead. Camera only. */
-  unavailable?: Unavailable;
+  /** Why the mute button can't turn the device on, explained instead. */
+  unavailable?: DescribedUnavailable;
   /**
    * Set while the app may not use the device: the mute button is badged and
    * opens a popover saying so, instead of turning the device on.
@@ -308,8 +308,9 @@ export const MediaMuteAndSwitchButton: FC<MediaMuteAndSwitchButtonProps> = ({
             }
       }
       disabled={isBusy || onMuteClick === undefined}
-      unavailable={audioMeter ? undefined : unavailable}
-      permissionDenied={permissionDenied !== undefined}
+      unavailable={
+        permissionDenied ? { reason: "permissionDenied" } : unavailable
+      }
       data-testid={audioMeter ? "incall_mute" : "incall_videomute"}
     />
   );

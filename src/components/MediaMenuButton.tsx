@@ -8,7 +8,7 @@ Please see LICENSE in the repository root for full details.
 import { type FC, type Ref, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { MicButton, VideoButton } from "../button";
+import { type DescribedUnavailable, MicButton, VideoButton } from "../button";
 import { useBehavior } from "../useBehavior";
 import { type MediaMenuViewModel } from "./MediaMenuViewModel";
 import { MediaMuteAndSwitchButton } from "./MediaMuteAndSwitchButton";
@@ -78,9 +78,12 @@ export const MediaMenuButton: FC<Props> = ({ vm, kind, size, buttonRef }) => {
     }
   }, [refusal, t]);
 
-  const unavailable =
+  const unavailable: DescribedUnavailable | undefined =
     unavailableReason === "lowBandwidthMode"
-      ? { description: t("low_bandwidth_mode.camera_unavailable") }
+      ? {
+          reason: "described",
+          description: t("low_bandwidth_mode.camera_unavailable"),
+        }
       : undefined;
   const permissionDenied =
     unavailableReason === "permissionDenied"
@@ -98,8 +101,9 @@ export const MediaMenuButton: FC<Props> = ({ vm, kind, size, buttonRef }) => {
         // While denied, the popover's own handler opens it.
         onClick={permissionDenied ? undefined : toggle}
         disabled={busy || toggle === undefined}
-        unavailable={unavailable}
-        permissionDenied={permissionDenied !== undefined}
+        unavailable={
+          permissionDenied ? { reason: "permissionDenied" } : unavailable
+        }
         data-testid={testId}
       />
     );

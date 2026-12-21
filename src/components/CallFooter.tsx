@@ -155,7 +155,10 @@ export const CallFooter: FC<FooterProps> = ({
         onClick={toggleScreenSharing}
         unavailable={
           screenShareUnavailable
-            ? { description: t("low_bandwidth_mode.screen_share_unavailable") }
+            ? {
+                reason: "described",
+                description: t("low_bandwidth_mode.screen_share_unavailable"),
+              }
             : undefined
         }
         data-testid="incall_screenshare"
