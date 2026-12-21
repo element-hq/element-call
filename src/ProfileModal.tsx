@@ -8,7 +8,7 @@ Please see LICENSE in the repository root for full details.
 
 import { Form } from "@vector-im/compound-web";
 import { logger } from "matrix-js-sdk/lib/logger";
-import { type FC, useCallback, useRef, useId, useEffect } from "react";
+import { type FC, useCallback, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 
 import { AvatarInputField } from "./input/AvatarInputField";
@@ -41,7 +41,6 @@ export const ProfileModal: FC<ProfileModalProps> = ({ vm }) => {
 
 const ProfileForm: FC<ProfileModalProps> = ({ vm }) => {
   const { t } = useTranslation();
-  const avatarFieldId = useId();
   const { error, displayName, avatarUrl, saveProfile } = useProfile(vm.client);
 
   const formRef = useRef<HTMLFormElement | null>(null);
@@ -92,10 +91,10 @@ const ProfileForm: FC<ProfileModalProps> = ({ vm }) => {
 
   return (
     <Form.Root onChange={onFormChange} ref={formRef} className={styles.content}>
-      <Form.Field name="avatar" className={styles.avatarField}>
+      <div className={styles.avatarField}>
         {displayName && (
           <AvatarInputField
-            id={avatarFieldId}
+            name="avatar"
             label={t("common.avatar")}
             avatarUrl={avatarUrl}
             userId={vm.userId}
@@ -103,7 +102,7 @@ const ProfileForm: FC<ProfileModalProps> = ({ vm }) => {
             onRemoveAvatar={onRemoveAvatar}
           />
         )}
-      </Form.Field>
+      </div>
       <Form.Field name="userId">
         <Form.Label>{t("common.username")}</Form.Label>
         <Form.TextControl readOnly value={vm.userId} />
