@@ -93,7 +93,9 @@ for (const file of await modules()) {
       `${file}: bundled CommonJS calls \`require()\` for an external module, ` +
         `which throws as soon as a browser imports this file. Alias the ` +
         `CommonJS module to an ES module in vite-component.config.ts, as ` +
-        `\`use-sync-external-store\` is. \`pnpm build:component:development\` ` +
+        `\`use-sync-external-store/shim\` is, or make the package that ` +
+        `imports it external and a dependency in component/package.json, ` +
+        `as \`@base-ui/react\` is. \`pnpm build:component:development\` ` +
         `leaves the call readable, to see which module it is.`,
     );
 

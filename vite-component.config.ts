@@ -24,22 +24,11 @@ export default defineConfig(({ mode }) => {
     // mergeConfig appends to the base's aliases, whatever form they are in
     resolve: mergeConfig(base.resolve ?? {}, {
       alias: [
-        // `use-sync-external-store` is CommonJS, and its `require("react")`
-        // can't be bundled against an external React: rolldown leaves a
-        // `require` stand-in that throws in the browser. React has
-        // `useSyncExternalStore` itself, and the selector variant on top of
-        // it is ported. Exact paths: matched as a prefix, the first would
-        // also catch the second.
+        // react-i18next imports the CommonJS `use-sync-external-store/shim`,
+        // whose `require("react")` can't be bundled against an external React:
+        // rolldown leaves a `require` stand-in that throws in the browser.
+        // React has `useSyncExternalStore` itself.
         { find: /^use-sync-external-store\/shim$/, replacement: "react" },
-        {
-          find: /^use-sync-external-store\/shim\/with-selector$/,
-          replacement: fileURLToPath(
-            new URL(
-              "./component/useSyncExternalStoreWithSelector.ts",
-              import.meta.url,
-            ),
-          ),
-        },
         // Only the bare name, not its subpaths: see component/guestJsSdk.ts
         {
           find: /^matrix-js-sdk$/,
@@ -135,6 +124,10 @@ export default defineConfig(({ mode }) => {
           "react-dom/client",
           "@vector-im/compound-web",
           "@vector-im/compound-design-tokens/assets/web/icons",
+          // Not one the host has: it is installed with the component (see
+          // component/package.json). Base UI reaches React through CommonJS,
+          // which the host's bundler can resolve and this build can't.
+          "@base-ui/react/popover",
         ],
       },
     },
