@@ -144,6 +144,8 @@ export function createAudioMenuViewModel(
     ...createStaticViewModel({
       ...noBackgroundEffects,
       unavailableReason: undefined,
+      // TODO: A browser can't open its permission settings. A native host
+      // (Element X) could, through the widget API: a possible follow-up.
       openPermissionSettings: undefined,
     }),
     enabled$: audio.enabled$,
@@ -218,6 +220,7 @@ export function createCameraMenuViewModel(
       outputOptions: [],
       selectedOutput: undefined,
       selectOutput: undefined,
+      // TODO: As for the microphone, a native host could provide this.
       openPermissionSettings: undefined,
     }),
     enabled$: video.enabled$,
