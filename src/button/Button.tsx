@@ -50,8 +50,8 @@ interface MicButtonProps extends ComponentProps<"button"> {
   busy?: boolean;
   size?: "md" | "lg";
   /**
-   * Whether the app may not use the microphone. The button is then shown off,
-   * greyed out and badged, but can still be pressed to say why.
+   * Whether the app may not use the microphone, which is then off. The button
+   * is greyed out and badged, but can still be pressed to say why.
    */
   permissionDenied?: boolean;
 }
@@ -63,10 +63,8 @@ export const MicButton: FC<MicButtonProps> = ({
   ...props
 }) => {
   const { t } = useTranslation();
-  // A denied device is off, whatever its switch asked for
-  const on = enabled && !permissionDenied;
-  const Icon = busy ? SpinnerIcon : on ? MicOnSolidIcon : MicOffSolidIcon;
-  const label = on
+  const Icon = busy ? SpinnerIcon : enabled ? MicOnSolidIcon : MicOffSolidIcon;
+  const label = enabled
     ? t("mute_microphone_button_label")
     : t("unmute_microphone_button_label");
 
@@ -79,9 +77,9 @@ export const MicButton: FC<MicButtonProps> = ({
         <CpdButton
           iconOnly
           Icon={Icon}
-          kind={on ? "secondary" : "primary"}
+          kind={enabled ? "secondary" : "primary"}
           role="switch"
-          aria-checked={on}
+          aria-checked={enabled}
           {...props}
           aria-busy={busy}
           {...(permissionDenied ? { "aria-disabled": true } : {})}
@@ -133,7 +131,7 @@ interface VideoButtonProps extends ComponentProps<"button"> {
   size?: "md" | "lg";
   unavailable?: Unavailable;
   /**
-   * Whether the app may not use the camera. The button is then shown off,
+   * Whether the app may not use the camera, which is then off. The button is
    * greyed out and badged, but can still be pressed to say why.
    */
   permissionDenied?: boolean;
@@ -147,14 +145,12 @@ export const VideoButton: FC<VideoButtonProps> = ({
   ...props
 }) => {
   const { t } = useTranslation();
-  // A denied device is off, whatever its switch asked for
-  const on = enabled && !permissionDenied;
   const Icon = busy
     ? SpinnerIcon
-    : on
+    : enabled
       ? VideoCallSolidIcon
       : VideoCallOffSolidIcon;
-  const label = on
+  const label = enabled
     ? t("stop_video_button_label")
     : t("start_video_button_label");
 
@@ -162,9 +158,9 @@ export const VideoButton: FC<VideoButtonProps> = ({
     <CpdButton
       iconOnly
       Icon={Icon}
-      kind={on ? "secondary" : "primary"}
+      kind={enabled ? "secondary" : "primary"}
       role="switch"
-      aria-checked={on}
+      aria-checked={enabled}
       {...props}
       aria-busy={busy}
       {...(permissionDenied ? { "aria-disabled": true } : {})}

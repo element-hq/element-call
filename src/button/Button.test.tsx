@@ -60,17 +60,6 @@ describe("MicButton", () => {
     await user.click(button);
     expect(onClick).not.toHaveBeenCalled();
   });
-
-  test("reads as off while the permission is denied, even if switched on", () => {
-    render(
-      <TooltipProvider>
-        <MicButton enabled={true} permissionDenied={true} />
-      </TooltipProvider>,
-    );
-
-    const button = screen.getByRole("switch", { name: "Unmute microphone" });
-    expect(button).toHaveAttribute("aria-checked", "false");
-  });
 });
 
 describe("VideoButton", () => {
@@ -120,16 +109,5 @@ describe("VideoButton", () => {
 
     await user.click(button);
     expect(onClick).not.toHaveBeenCalled();
-  });
-
-  test("reads as off while the permission is denied, even if switched on", () => {
-    render(
-      <TooltipProvider>
-        <VideoButton enabled={true} permissionDenied={true} />
-      </TooltipProvider>,
-    );
-
-    const button = screen.getByRole("switch", { name: "Start video" });
-    expect(button).toHaveAttribute("aria-checked", "false");
   });
 });
