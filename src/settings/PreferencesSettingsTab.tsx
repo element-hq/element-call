@@ -20,6 +20,7 @@ import {
   showHandRaisedTimer as showHandRaisedTimerSetting,
   showReactions as showReactionsSetting,
   playReactionsSound as playReactionsSoundSetting,
+  poorConnectionHint as poorConnectionHintSetting,
   developerMode as developerModeSetting,
   useSetting,
 } from "./settings";
@@ -34,6 +35,10 @@ export const PreferencesSettingsTab: FC = () => {
 
   const [playReactionsSound, setPlayReactionSound] = useSetting(
     playReactionsSoundSetting,
+  );
+
+  const [poorConnectionHint, setPoorConnectionHint] = useSetting(
+    poorConnectionHintSetting,
   );
 
   const onChangeSetting = (
@@ -94,6 +99,18 @@ export const PreferencesSettingsTab: FC = () => {
           <HelpMessage>
             {t("settings.preferences_tab.reactions_play_sound_description")}
           </HelpMessage>
+        </InlineField>
+        <InlineField
+          name="poorConnectionHint"
+          control={
+            <CheckboxControl
+              checked={poorConnectionHint}
+              onChange={(e) => onChangeSetting(e, setPoorConnectionHint)}
+            />
+          }
+        >
+          <Label>{t("poor_connection.setting_label")}</Label>
+          <HelpMessage>{t("poor_connection.setting_description")}</HelpMessage>
         </InlineField>
         <InlineField
           name="developerSettingsTab"

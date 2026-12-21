@@ -18,6 +18,7 @@ import {
   type LocalVideoMediaTrack,
   type RTCParticipation,
   type ObservableScope,
+  type CombinedConnectionQuality,
   pauseWhen,
   type PublishRequest,
   type RemoteRTCMember,
@@ -493,6 +494,10 @@ export interface CallViewModel {
 
   /** Connected once, and currently not: to the homeserver, the session or the media transport. */
   reconnecting$: Behavior<boolean>;
+  /** How the SFUs rate our own connection, the worst of them; "pending" while any of our connections is down. */
+  allConnectionsQuality$: Behavior<CombinedConnectionQuality>;
+  /** More than two people are in the call, counting neither devices nor functional members. */
+  groupCall$: Behavior<boolean>;
 }
 
 /**
@@ -709,6 +714,18 @@ export function createCallViewModel$(
   );
   const reconnecting$ = scope.behavior(
     reconnectingReason$.pipe(map((reason) => reason !== null)),
+  );
+
+  const groupCall$ = scope.behavior(
+    combineLatest(
+      [members$, functionalMembers$],
+      (members, functional) =>
+        new Set(
+          members
+            .map((m) => m.userId)
+            .filter((userId) => !functional.has(userId)),
+        ).size > 2,
+    ),
   );
 
   const handsRaised$ = scope.behavior(
@@ -1689,6 +1706,8 @@ export function createCallViewModel$(
     earpieceMode$: earpieceMode$,
     audioOutputSwitcher$: audioOutputSwitcher$,
     reconnecting$,
+    allConnectionsQuality$: rtcParticipation.allConnectionsQuality$,
+    groupCall$,
     screenShareError$,
     dismissScreenShareError: (): void => screenShareError$.next(null),
   };

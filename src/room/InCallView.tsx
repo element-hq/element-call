@@ -47,6 +47,11 @@ import {
   type LowBandwidthIndicatorSnapshot,
 } from "../components/LowBandwidthIndicator.tsx";
 import { createLowBandwidthIndicatorViewModel } from "../components/LowBandwidthIndicatorViewModel.ts";
+import {
+  PoorConnectionHint,
+  type PoorConnectionHintSnapshot,
+} from "../components/PoorConnectionHint.tsx";
+import { createPoorConnectionHintViewModel } from "../components/PoorConnectionHintViewModel.ts";
 import { Config } from "../config/Config";
 import { E2eeType } from "../e2ee/e2eeType";
 import { type CallLayoutOutputs } from "../grid/CallLayout";
@@ -87,6 +92,7 @@ import {
   screenShareCodec,
   screenShareFramerate,
   screenShareResolution,
+  poorConnectionHint,
 } from "../settings/settings";
 import {
   SettingsModal,
@@ -143,7 +149,11 @@ declare module "react" {
 
 export interface ActiveCallProps extends Omit<
   InCallViewProps,
-  "vm" | "footerVm" | "developerSettingsVm" | "lowBandwidthIndicatorVm"
+  | "vm"
+  | "footerVm"
+  | "developerSettingsVm"
+  | "lowBandwidthIndicatorVm"
+  | "poorConnectionHintVm"
 > {
   client: Pick<
     MatrixClient,
@@ -218,6 +228,8 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
     useState<ViewModel<DeveloperSettingsSnapshot> | null>(null);
   const [lowBandwidthIndicatorVm, setLowBandwidthIndicatorVm] =
     useState<ViewModel<LowBandwidthIndicatorSnapshot> | null>(null);
+  const [poorConnectionHintVm, setPoorConnectionHintVm] =
+    useState<ViewModel<PoorConnectionHintSnapshot> | null>(null);
 
   const urlParams = useUrlParams();
   const hostBridge = useHostBridge();
@@ -326,6 +338,11 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
         platform,
       }),
     );
+    setPoorConnectionHintVm(
+      createPoorConnectionHintViewModel(scope, vm, poorConnectionHint.value$, {
+        showControls: urlParams.showControls,
+      }),
+    );
 
     return (): void => {
       scope.end();
@@ -346,6 +363,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
   if (footerVm === null) return null;
   if (developerSettingsVm === null) return null;
   if (lowBandwidthIndicatorVm === null) return null;
+  if (poorConnectionHintVm === null) return null;
 
   return (
     <ReactionsSenderProvider
@@ -359,6 +377,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
         footerVm={footerVm}
         developerSettingsVm={developerSettingsVm}
         lowBandwidthIndicatorVm={lowBandwidthIndicatorVm}
+        poorConnectionHintVm={poorConnectionHintVm}
       />
     </ReactionsSenderProvider>
   );
@@ -370,6 +389,7 @@ export interface InCallViewProps {
   footerVm: ViewModel<FooterSnapshot>;
   developerSettingsVm: ViewModel<DeveloperSettingsSnapshot>;
   lowBandwidthIndicatorVm: ViewModel<LowBandwidthIndicatorSnapshot>;
+  poorConnectionHintVm: ViewModel<PoorConnectionHintSnapshot>;
   matrixInfo: MatrixInfo;
   matrixRoom: Pick<MatrixRoom, "roomId">;
   muteStates: MuteStates;
@@ -382,6 +402,7 @@ export const InCallView: FC<InCallViewProps> = ({
   footerVm,
   developerSettingsVm,
   lowBandwidthIndicatorVm,
+  poorConnectionHintVm,
   matrixInfo,
   matrixRoom,
   muteStates,
@@ -507,6 +528,7 @@ export const InCallView: FC<InCallViewProps> = ({
   const [footerRef, footerBounds] = useMeasure();
   const [indicatorRef, indicatorBounds] = useMeasure();
   const cameraButtonRef = useRef<HTMLButtonElement>(null);
+  const lowBandwidthCancelRef = useRef<HTMLButtonElement>(null);
   const indicatorShown = useBehavior(lowBandwidthIndicatorVm.shown$);
   const indicatorInline = useBehavior(lowBandwidthIndicatorVm.inline$);
   // An inline indicator takes its row from the tile
@@ -834,6 +856,13 @@ export const InCallView: FC<InCallViewProps> = ({
         vm={lowBandwidthIndicatorVm}
         footerHeight={showFooter ? footerBounds.height : null}
         focusAfterCancel={cameraButtonRef}
+        cancelRef={lowBandwidthCancelRef}
+      />
+      <PoorConnectionHint
+        vm={poorConnectionHintVm}
+        footerHeight={showFooter ? footerBounds.height : null}
+        announce={announce}
+        focusAfterTurnOn={lowBandwidthCancelRef}
       />
       <CallFooter
         ref={footerRef}
