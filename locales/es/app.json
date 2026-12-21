@@ -10,7 +10,6 @@
     "invite": "Invitar",
     "lower_hand": "Bajar mano",
     "no": "No",
-    "pick_reaction": "Elige reacción",
     "raise_hand": "Levantar la mano",
     "register": "Registrarse",
     "remove": "Eliminar",
@@ -58,14 +57,6 @@
   "developer_mode": {
     "always_show_iphone_earpiece": "Mostrar la opción de auricular del iPhone en todas las plataformas",
     "crypto_version": "Versión criptográfica: {{version}}",
-    "custom_livekit_url": {
-      "current_url": "Actualmente configurado: ",
-      "from_config": "Actualmente, no hay ninguna sobrescritura configurada. Se utiliza la URL de well-known o config.",
-      "label": "URL personalizada de Livekit",
-      "reset": "Restablecer sobrescritura",
-      "save": "Guardar",
-      "saving": "Guardando..."
-    },
     "debug_tile_layout_label": "Depurar diseño de mosaicos",
     "device_id": "ID del dispositivo: {{id}}",
     "duplicate_tiles_label": "Número de copias adicionales de fichas por participante",
@@ -77,10 +68,6 @@
       "Comptibility": {
         "description": "Compatible con servidores privados que no admiten eventos persistentes (pero todos los demás clientes de EC son v0.17.0 o posteriores)",
         "label": "Compatibilidad: eventos de estado y SFU múltiple"
-      },
-      "Legacy": {
-        "description": "Compatible con versiones antiguas de EC que no admiten SFU múltiple.",
-        "label": "Legado: eventos estatales y membresía más antigua SFU"
       },
       "Matrix_2_0": {
         "description": "Compatible solo con servidores domésticos que admiten eventos persistentes y todos los clientes EC v0.17.0 o posterior",
@@ -108,8 +95,6 @@
     "insufficient_capacity": "Capacidad insuficiente",
     "insufficient_capacity_description": "El servidor ha alcanzado su capacidad máxima y no puedes unirte a la llamada en el momento. Inténtalo más tarde o contacta el administrador del servidor si el problema persiste.",
     "matrix_rtc_transport_missing": "El servidor no está configurado para trabajar con{{brand}} . Por favor, póngase en contacto con el administrador de su servidor (Dominio:{{domain}} Código de error:{{ errorCode }} ).",
-    "membership_manager": "Error del administrador de miembros",
-    "membership_manager_description": "El Administrador de Membresías tuvo que cerrarse debido a numerosas solicitudes de red fallidas consecutivas.",
     "no_matrix_2_authorization_service": "El servicio de autorización de su servidor multimedia (SFU) está desactualizado.",
     "open_elsewhere": "Abierto en otra pestaña",
     "open_elsewhere_description": "{{brand}}Se ha abierto en otra pestaña. Si no suena bien, intenta recargar la página.",
@@ -128,7 +113,6 @@
   },
   "handset": {
     "overlay_back_button": "Volver al modo altavoz",
-    "overlay_description": "Solo funciona mientras se utiliza la aplicación.",
     "overlay_title": "Modo teléfono"
   },
   "hangup_button_label": "Finalizar llamada",

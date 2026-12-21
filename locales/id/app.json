@@ -10,7 +10,6 @@
     "invite": "Undang",
     "lower_hand": "Turunkan tangan",
     "no": "Tidak",
-    "pick_reaction": "Pilih reaksi",
     "raise_hand": "Angkat tangan",
     "register": "Daftar",
     "remove": "Hapus",
@@ -100,7 +99,6 @@
   },
   "handset": {
     "overlay_back_button": "Kembali ke Mode Pembicara",
-    "overlay_description": "Hanya berfungsi saat menggunakan aplikasi",
     "overlay_title": "Mode Ponsel"
   },
   "hangup_button_label": "Akhiri panggilan",

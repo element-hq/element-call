@@ -10,7 +10,6 @@
     "invite": "邀请",
     "lower_hand": "放手",
     "no": "否",
-    "pick_reaction": "选择反应",
     "raise_hand": "举手",
     "register": "注册",
     "remove": "移除",
@@ -58,14 +57,6 @@
   "developer_mode": {
     "always_show_iphone_earpiece": "在所有平台上显示 iPhone 听筒选项",
     "crypto_version": "加密组件版本：{{version}}",
-    "custom_livekit_url": {
-      "current_url": "当前设置为： ",
-      "from_config": "当前未设置任何覆盖值。使用来自 well-known 或配置文件中的 URL。",
-      "label": "自定义 LiveKit URL",
-      "reset": "重置覆盖值",
-      "save": "保存",
-      "saving": "正在保存…"
-    },
     "debug_tile_layout_label": "调试图块布局",
     "device_id": "设备 ID：{{id}}",
     "duplicate_tiles_label": "每个参与者的图块副本数量",
@@ -77,10 +68,6 @@
       "Comptibility": {
         "description": "兼容不支持黏着事件的主服务器（但要求所有其它 EC 客户端均为 v0.17.0 或更高版本）",
         "label": "兼容性：状态事件 & 多重 SFU"
-      },
-      "Legacy": {
-        "description": "兼容不支持多重 SFU 的旧版本 EC",
-        "label": "旧版： 状态事件 & 传统人际 SFU"
       },
       "Matrix_2_0": {
         "description": "仅兼容支持黏着事件的主服务器及所有 EC v0.17.0 或更高版本的参与者客户端",
@@ -108,8 +95,6 @@
     "insufficient_capacity": "容量不足",
     "insufficient_capacity_description": "服务器已达到其最大容量，你目前无法加入通话。请稍后再试，或问题仍然存在时请联系服务器管理员。",
     "matrix_rtc_transport_missing": "服务器未配置为用于 {{brand}}。请联系服务器管理员（域名：{{domain}}，错误代码：{{ errorCode }} ）。",
-    "membership_manager": "人际管理器错误",
-    "membership_manager_description": "人际管理器已关闭。这是由于连续多次网络请求失败造成的。",
     "no_matrix_2_authorization_service": "媒体服务器（SFU）的授权服务已过期。",
     "open_elsewhere": "在另一标签页打开",
     "open_elsewhere_description": "{{brand}} 已在另一标签页中打开。如果这并非预期，请重载页面。",
@@ -128,7 +113,6 @@
   },
   "handset": {
     "overlay_back_button": "返回扬声器模式",
-    "overlay_description": "仅在使用 app 时有效",
     "overlay_title": "听筒模式"
   },
   "hangup_button_label": "通话结束",

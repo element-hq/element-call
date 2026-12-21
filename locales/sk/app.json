@@ -1,6 +1,6 @@
 {
   "a11y": {
-    "user_menu": "Používateľské menu"
+    "user_menu": "Ponuka používateľa"
   },
   "action": {
     "close": "Zatvoriť",
@@ -10,7 +10,6 @@
     "invite": "Pozvať",
     "lower_hand": "Dať dole ruku",
     "no": "Nie",
-    "pick_reaction": "Vybrať reakciu",
     "raise_hand": "Zdvihnúť ruku",
     "register": "Registrovať sa",
     "remove": "Odstrániť",
@@ -58,11 +57,7 @@
   "developer_mode": {
     "always_show_iphone_earpiece": "Zobraziť možnosť slúchadla iPhone na všetkých platformách",
     "crypto_version": "Krypto verzia: {{version}}",
-    "custom_livekit_url": {
-      "current_url": "Aktuálne nastavené na: ",
-      "from_config": "Momentálne nie je nastavené žiadne prepísanie. Používa sa URL adresa zo známeho zdroja alebo konfigurácie.",
-      "label": "Vlastná Livekit URL adresa",
-      "reset": "Obnoviť prepísanie",
+    "custom_transport": {
       "save": "Uložiť",
       "saving": "Ukladá sa…"
     },
@@ -77,10 +72,6 @@
       "Comptibility": {
         "description": "Kompatibilné s domovskými servermi, ktoré nepodporujú sticky udalosti (ale všetci ostatní EC klienti sú v0.17.0 alebo novší)",
         "label": "Kompatibilita: stavové udalosti a multi SFU"
-      },
-      "Legacy": {
-        "description": "Kompatibilné so staršími verziami EC, ktoré nepodporujú viacero SFU",
-        "label": "Staršie: stavové udalosti a najstaršie členstvo SFU"
       },
       "Matrix_2_0": {
         "description": "Kompatibilné iba s domovskými servermi podporujúcimi prilepené udalosti a všetkými EC klientmi v0.17.0 alebo novšími.",
@@ -108,8 +99,6 @@
     "insufficient_capacity": "Nedostatočná kapacita",
     "insufficient_capacity_description": "Server dosiahol svoju maximálnu kapacitu a momentálne sa nemôžete pripojiť k hovoru. Skúste to znova neskôr alebo kontaktujte správcu servera, ak problém pretrváva.",
     "matrix_rtc_transport_missing": "Server nie je nastavený na prácu s aplikáciou {{brand}}. Kontaktujte prosím správcu svojho servera (Doména: {{domain}}, Kód chyby: {{ errorCode }}).",
-    "membership_manager": "Chyba správcu členstva",
-    "membership_manager_description": "Správca členstva musel byť vypnutý. Príčinou je mnoho po sebe idúcich neúspešných sieťových požiadaviek.",
     "no_matrix_2_authorization_service": "Autorizačná služba pre váš mediálny server (SFU) je zastaraná.",
     "open_elsewhere": "Otvorené na inej karte",
     "open_elsewhere_description": "Aplikácia {{brand}} bola otvorená na inej karte. Ak sa vám to nezdá, skúste znovu načítať stránku.",
@@ -128,7 +117,6 @@
   },
   "handset": {
     "overlay_back_button": "Späť do režimu reproduktora",
-    "overlay_description": "Funguje iba pri používaní aplikácie",
     "overlay_title": "Režim slúchadla"
   },
   "hangup_button_label": "Ukončiť hovor",
@@ -196,10 +184,12 @@
     "background_blur_header": "Pozadie",
     "background_blur_label": "Rozmazať pozadie videa",
     "blur_not_supported_by_browser": "(Rozmazanie pozadia nie je podporované týmto zariadením.)",
+    "camera_header": "Kvalita kamery",
     "developer_tab_title": "Vývojár",
     "devices": {
       "camera": "Kamera",
       "camera_numbered": "Kamera {{n}}",
+      "camera_source": "Zdroj kamery",
       "change_device_button": "Zmeniť zvukové zariadenie",
       "default": "Predvolené",
       "default_named": "Predvolené <2>({{name}})</2>",
@@ -216,6 +206,7 @@
     "feedback_tab_send_logs_label": "Zahrnúť záznamy o ladení",
     "feedback_tab_thank_you": "Ďakujeme, dostali sme vašu spätnú väzbu!",
     "feedback_tab_title": "Spätná väzba",
+    "framerate_label": "Snímková frekvencia",
     "opt_in_description": "<0></0><1></1>Súhlas môžete odvolať zrušením označenia tohto políčka. Ak práve prebieha hovor, toto nastavenie nadobudne platnosť po skončení hovoru.",
     "preferences_tab": {
       "developer_mode_label": "Režim vývojára",
@@ -227,7 +218,8 @@
       "reactions_show_label": "Zobraziť reakcie",
       "show_hand_raised_timer_description": "Zobraziť časovač, keď účastník zdvihne ruku",
       "show_hand_raised_timer_label": "Zobraziť trvanie zdvihnutia ruky"
-    }
+    },
+    "resolution_label": "Rozlíšenie"
   },
   "star_rating_input_label_one": "{{count}} hviezdička",
   "star_rating_input_label_few": "{{count}} hviezdičky",
@@ -238,6 +230,7 @@
   "stop_video_button_label": "Zastaviť video",
   "submitting": "Odosielanie…",
   "switch_camera": "Prepnúť fotoaparát",
+  "technical_details": "Technické detaily",
   "unauthenticated_view_body": "Ešte nie ste zaregistrovaný? <2>Vytvorte si účet</2>",
   "unauthenticated_view_login_button": "Prihláste sa do svojho konta",
   "unauthenticated_view_ssla_caption": "Kliknutím na tlačidlo „Prejsť“ súhlasítes našou <2>Licenčnou zmluvou o softvéri a službách (SSLA)</2>",
@@ -245,6 +238,8 @@
   "version": "Verzia {{productName}}: {{version}}",
   "video_tile": {
     "always_show": "Vždy zobraziť",
+    "call_ended": "Hovor bol ukončený",
+    "calling": "Volanie…",
     "camera_starting": "Načítavanie videa...",
     "collapse": "Zbaliť",
     "expand": "Rozbaliť",

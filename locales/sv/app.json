@@ -10,7 +10,6 @@
     "invite": "Bjud in",
     "lower_hand": "Sänk handen",
     "no": "Nej",
-    "pick_reaction": "Välj reaktion",
     "raise_hand": "Räck upp handen",
     "register": "Registrera",
     "remove": "Ta bort",
@@ -58,14 +57,6 @@
   "developer_mode": {
     "always_show_iphone_earpiece": "Visa iPhone-hörsnäckealternativ på alla plattformar",
     "crypto_version": "Kryptoversion: {{version}}",
-    "custom_livekit_url": {
-      "current_url": "För närvarande inställd på: ",
-      "from_config": "För närvarande är ingen överskrivning inställd. URL från well-known eller konfig används.",
-      "label": "Anpassad Livekit-url",
-      "reset": "Återställ överskrivning",
-      "save": "Spara",
-      "saving": "Sparar…"
-    },
     "debug_tile_layout_label": "Felsök panelarrangemang",
     "device_id": "Enhets-ID: {{id}}",
     "duplicate_tiles_label": "Antal ytterligare panelkopior per deltagare",
@@ -77,10 +68,6 @@
       "Comptibility": {
         "description": "Kompatibel med hemservrar som inte stöder sticky events (men alla andra EC-klienter är v0.17.0 eller senare)",
         "label": "Kompatibilitet: tillståndshändelser och multi-SFU"
-      },
-      "Legacy": {
-        "description": "Kompatibel med äldre versioner av EC som inte stöder multi SFU",
-        "label": "Legacy: state events och oldest membership SFU"
       },
       "Matrix_2_0": {
         "description": "Endast kompatibel med hemservrar som stöder sticky events och alla EC-klienter v0.17.0 eller senare",
@@ -107,14 +94,19 @@
     "generic_description": "Att skicka felsökningsloggar hjälper oss att spåra problemet.",
     "insufficient_capacity": "Otillräcklig kapacitet",
     "insufficient_capacity_description": "Servern har nått sin maximala kapacitet och du kan inte gå med i samtalet just nu. Försök igen senare, eller kontakta serveradministratören om problemet kvarstår.",
+    "livekit_connection_error": "Misslyckades att ansluta till Livekit-servern",
+    "livekit_connection_error_description": "Ett fel uppstod vid anslutning till LiveKit-servern (<1>Orsak:</1> <2>{{ reason }}</2>).",
     "matrix_rtc_transport_missing": "Servern är inte konfigurerad för att fungera med {{brand}}. Vänligen kontakta din serveradministratör (Domän: {{domain}}, Felkod: {{ errorCode }}).",
-    "membership_manager": "Fel i medlemskapshanteraren",
-    "membership_manager_description": "Medlemskapshanteraren var tvungen att stängas av. Detta orsakas av många misslyckade nätverksförfrågningar i rad.",
     "no_matrix_2_authorization_service": "Auktoriseringstjänsten för din medieserver (SFU) är föråldrad.",
     "open_elsewhere": "Öppnades i en annan flik",
     "open_elsewhere_description": "{{brand}} har öppnats i en annan flik. Om det inte låter rätt, pröva att ladda om sidan.",
+    "peer_connection_timeout": "Anslutningens tidsgräns har överskridits",
+    "peer_connection_timeout_description": "Anslutningen till medieservern har nått tidsgränsen. Försök att byta till ett annat nätverk eller inaktivera ditt VPN. Om problemet kvarstår kan du läsa vår <0>felsökningsguide</0> eller kontakta din serveradministratör.",
     "room_creation_restricted": "Misslyckades att skapa samtal",
     "room_creation_restricted_description": "Samtalsskapande kan vara begränsat till endast behöriga användare. Försök igen senare eller kontakta serveradministratören om problemet kvarstår.",
+    "screen_share_failed": "Kunde inte starta skärmdelning",
+    "sticky_events_required": "Hemserver stöder inte Matrix 2.0-samtal",
+    "sticky_events_required_description": "Den här driftsättningen är konfigurerad för att använda Matrix 2.0-samtalsläge, men hemservern annonserar inte stöd för sticky events (MSC4354). Be din serveradministratör att uppgradera eller byta driftsättningen till ett kompatibelt läge.",
     "unexpected_ec_error": "Ett oväntat fel inträffade (<0>Felkod:</0> <1>{{ errorCode }}</1>). Kontakta din serveradministratör."
   },
   "group_call_loader": {
@@ -128,7 +120,6 @@
   },
   "handset": {
     "overlay_back_button": "Tillbaka till högtalarläge",
-    "overlay_description": "Fungerar bara när appen används",
     "overlay_title": "Telefonläge"
   },
   "hangup_button_label": "Avsluta samtal",
@@ -185,18 +176,29 @@
   "register_heading": "Skapa ditt konto",
   "return_home_button": "Återgå till startskärmen",
   "room_auth_view_continue_button": "Fortsätt",
-  "room_auth_view_ssla_caption": "Genom att klicka på ”Anslut till samtal nu” godkänner du vårt <2>licensavtal för programvara och tjänster</2>",
+  "room_auth_view_ssla_caption": "Genom att klicka på ”Fortsätt” godkänner du vårt <2>licensavtal för programvara och tjänster</2>",
   "screenshare_button_label": "Dela skärm",
   "settings": {
+    "advanced_camera_description": "Konfigurera upplösning, bildfrekvens, bithastighet och kodek för kameravideo. Ändringarna gäller vid nästa samtal.",
+    "advanced_camera_label": "Avancerade kamerainställningar",
+    "advanced_screen_share_description": "Ställ in upplösning, bildfrekvens, bithastighet och kodek för skärmdelning",
+    "advanced_screen_share_label": "Avancerade skärmdelningsinställningar",
+    "audio_processing_description": "Ändringarna gäller vid nästa samtalsanslutning.",
+    "audio_processing_header": "Ljudbehandling",
     "audio_tab": {
       "effect_volume_description": "Justera volymen vid vilken reaktioner och handuppräckningseffekter spelas",
       "effect_volume_label": "Ljudeffektsvolym"
     },
+    "auto_gain_control_label": "Automatisk förstärkningsreglering",
     "background_blur_header": "Bakgrund",
     "background_blur_label": "Gör bakgrunden i videon suddig",
+    "bitrate_label": "Bithastighet",
     "blur_not_supported_by_browser": "(Bakgrundssuddighet stöds inte av den här enheten.)",
+    "camera_header": "Kamerakvalitet",
+    "codec_label": "Kodek",
     "developer_tab_title": "Utvecklare",
     "devices": {
+      "activating": "Aktiverar…",
       "camera": "Kamera",
       "camera_numbered": "Kamera {{n}}",
       "change_device_button": "Byt ljudenhet",
@@ -209,12 +211,15 @@
       "speaker": "Högtalare",
       "speaker_numbered": "Högtalare {{n}}"
     },
+    "echo_cancellation_label": "Ekoreducering",
     "feedback_tab_body": "Om du har problem eller bara vill ge lite återkoppling, skicka oss en kort beskrivning nedan.",
     "feedback_tab_description_label": "Din återkoppling",
     "feedback_tab_h4": "Skicka återkoppling",
     "feedback_tab_send_logs_label": "Inkludera felsökningsloggar",
     "feedback_tab_thank_you": "Tack, vi har tagit emot din återkoppling!",
     "feedback_tab_title": "Återkoppling",
+    "framerate_label": "Bildfrekvens",
+    "noise_suppression_label": "Brusreducering",
     "opt_in_description": "<0></0><1></1>Du kan återkalla ditt samtycke genom att avmarkera den här rutan. Om du för närvarande är i ett samtal träder den här inställningen i kraft vid slutet av samtalet.",
     "preferences_tab": {
       "developer_mode_label": "Utvecklarläge",
@@ -226,7 +231,9 @@
       "reactions_show_label": "Visa reaktioner",
       "show_hand_raised_timer_description": "Visa en timer när en deltagare räcker upp handen",
       "show_hand_raised_timer_label": "Visa varaktighet för handuppräckning"
-    }
+    },
+    "resolution_label": "Upplösning",
+    "screen_share_header": "Skärmdelning"
   },
   "star_rating_input_label_one": "{{count}} stjärna",
   "star_rating_input_label_other": "{{count}} stjärnor",
@@ -236,6 +243,7 @@
   "stop_video_button_label": "Stoppa video",
   "submitting": "Skickar …",
   "switch_camera": "Byt kamera",
+  "technical_details": "Tekniska detaljer",
   "unauthenticated_view_body": "Inte registrerad än? <2>Skapa ett konto</2>",
   "unauthenticated_view_login_button": "Logga in på ditt konto",
   "unauthenticated_view_ssla_caption": "Genom att klicka på ”Kör” godkänner du vårt <2>licensavtal för programvara och tjänster</2>",
@@ -243,11 +251,14 @@
   "version": "Version: {{version}}",
   "video_tile": {
     "always_show": "Visa alltid",
+    "call_ended": "Samtal avslutat",
+    "calling": "Ringer…",
     "camera_starting": "Video laddar …",
     "collapse": "Kollapsa",
     "expand": "Expandera",
     "mute_for_me": "Tysta för mig",
     "muted_for_me": "Tystad för mig",
+    "screen_share_volume": "Skärmdelningsvolym",
     "volume": "Volym",
     "waiting_for_media": "Väntar på media …"
   }
