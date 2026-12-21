@@ -18,7 +18,7 @@ import { useInitial } from "../useInitial";
 import { useLatest } from "../useLatest";
 
 interface RingingAudioRendererProps {
-  vm: RingingMediaViewModel | null;
+  vm: RingingMediaViewModel | undefined;
   muted: boolean;
 }
 

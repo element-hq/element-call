@@ -39,7 +39,7 @@ test("no profile modal if host does not support profile changes", () => {
       client,
       hostBridge: { supportsProfileChanges: false },
     }),
-  ).toBe(null);
+  ).toBe(undefined);
 });
 
 test("profile modal shows and dismisses", () => {

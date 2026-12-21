@@ -35,8 +35,8 @@ export function createProfileModalViewModel({
   show$,
   client,
   hostBridge,
-}: Props): ProfileModalViewModel | null {
-  if (!hostBridge.supportsProfileChanges) return null;
+}: Props): ProfileModalViewModel | undefined {
+  if (!hostBridge.supportsProfileChanges) return undefined;
 
   const dismiss$ = new Subject<void>();
   return {

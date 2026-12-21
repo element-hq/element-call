@@ -93,12 +93,12 @@ export function createCallFooterViewModel(
 
     showFeedbackModal$: scope.behavior(
       showModals$.pipe(
-        map((show) => (show ? (callModel.feedbackModal?.show ?? null) : null)),
+        map((show) => (show ? callModel.feedbackModal?.show : undefined)),
       ),
     ),
     showRageshakeModal$: scope.behavior(
       showModals$.pipe(
-        map((show) => (show ? callModel.rageshakeModal.show : null)),
+        map((show) => (show ? callModel.rageshakeModal.show : undefined)),
       ),
     ),
     showAudioControlsModal$: scope.behavior(
@@ -107,7 +107,7 @@ export function createCallFooterViewModel(
         (show, disableDeviceSwitcher) =>
           show && disableDeviceSwitcher
             ? callModel.audioControlsModal.show
-            : null,
+            : undefined,
       ),
     ),
     showVideoControlsModal$: scope.behavior(
@@ -116,22 +116,20 @@ export function createCallFooterViewModel(
         (show, disableDeviceSwitcher) =>
           show && disableDeviceSwitcher
             ? callModel.videoControlsModal.show
-            : null,
+            : undefined,
       ),
     ),
     showPreferencesModal$: scope.behavior(
       showModals$.pipe(
-        map((show) => (show ? callModel.preferencesModal.show : null)),
+        map((show) => (show ? callModel.preferencesModal.show : undefined)),
       ),
     ),
     showDeveloperToolsModal$: scope.behavior(
       showModals$.pipe(
         switchMap((show) =>
           show
-            ? callModel.developerToolsModal$.pipe(
-                map((modal) => modal?.show ?? null),
-              )
-            : of(null),
+            ? callModel.developerToolsModal$.pipe(map((modal) => modal?.show))
+            : of(undefined),
         ),
       ),
     ),
@@ -141,14 +139,10 @@ export function createCallFooterViewModel(
     layoutSwitchVm$: callModel.layoutSwitchVm$,
 
     sharingScreen$: callModel.sharingScreen$,
-    toggleScreenSharing$: constant(callModel.toggleScreenSharing ?? undefined),
+    toggleScreenSharing$: constant(callModel.toggleScreenSharing),
     screenShareUnavailable$: callModel.lowBandwidth$,
 
-    audioOutputSwitcher$: scope.behavior(
-      callModel.audioOutputSwitcher$.pipe(
-        map((switcher) => switcher ?? undefined),
-      ),
-    ),
+    audioOutputSwitcher$: callModel.audioOutputSwitcher$,
 
     hangup$: constant(callModel.hangup),
 
@@ -172,7 +166,7 @@ export function createCallFooterViewModel(
                   setEnabled: callModel.setLowBandwidth,
                 })),
               )
-            : of(null),
+            : of(undefined),
         ),
       ),
     ),
@@ -207,7 +201,7 @@ export function createLobbyFooterViewModel(
   showAudioControlsModal: () => void,
   showVideoControlsModal: () => void,
   showPreferencesModal: () => void,
-  showDeveloperToolsModal: (() => void) | null,
+  showDeveloperToolsModal: (() => void) | undefined,
   hangup: (() => void) | undefined,
   showLogo: boolean,
 ): ViewModel<FooterSnapshot> {
@@ -223,14 +217,14 @@ export function createLobbyFooterViewModel(
     showModals: true,
     buttonSize: platform === "desktop" ? "md" : "lg",
     background: "solid",
-    showFeedbackModal: null,
+    showFeedbackModal: undefined,
     showRageshakeModal,
     showAudioControlsModal: disableDeviceSwitcher
       ? showAudioControlsModal
-      : null,
+      : undefined,
     showVideoControlsModal: disableDeviceSwitcher
       ? showVideoControlsModal
-      : null,
+      : undefined,
     showPreferencesModal,
     showDeveloperToolsModal,
     hangup,
@@ -238,12 +232,12 @@ export function createLobbyFooterViewModel(
     showFooter: true,
     toggleScreenSharing: undefined,
     screenShareUnavailable: false,
-    layoutSwitchVm: null,
+    layoutSwitchVm: undefined,
     sharingScreen: false,
     audioOutputSwitcher: undefined,
     reactionIdentifier: undefined,
     reactionData: undefined,
-    lowBandwidthMode: null,
+    lowBandwidthMode: undefined,
     tileStoreGeneration: undefined,
     audioMenuVm: createAudioMenuViewModel(
       scope,

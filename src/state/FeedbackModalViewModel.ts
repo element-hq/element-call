@@ -35,14 +35,16 @@ interface Props {
   roomId: string;
 }
 
-export function createFeedbackModalViewModel({ scope, show$, roomId }: Props): {
-  /**
-   * Emits whenever a rageshake modal should be shown.
-   */
-  showRageshakeModal$: Observable<void>;
-  vm: FeedbackModalViewModel;
-} | null {
-  if (!PosthogAnalytics.instance.isEnabled()) return null;
+export function createFeedbackModalViewModel({ scope, show$, roomId }: Props):
+  | {
+      /**
+       * Emits whenever a rageshake modal should be shown.
+       */
+      showRageshakeModal$: Observable<void>;
+      vm: FeedbackModalViewModel;
+    }
+  | undefined {
+  if (!PosthogAnalytics.instance.isEnabled()) return undefined;
 
   const dismiss$ = new Subject<void>();
   const reportIssue$ = new Subject<void>();

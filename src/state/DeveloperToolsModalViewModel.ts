@@ -102,11 +102,11 @@ export function createDeveloperToolsModalViewModel$({
   client,
   inCall,
   developerMode$ = developerMode.value$,
-}: Props): Behavior<DeveloperToolsModalViewModel | null> {
+}: Props): Behavior<DeveloperToolsModalViewModel | undefined> {
   return scope.behavior(
     developerMode$.pipe(
       mapScoped((developerMode, scope) => {
-        if (!developerMode) return null;
+        if (!developerMode) return undefined;
 
         const dismiss$ = new Subject<void>();
 

@@ -64,12 +64,12 @@ export interface LowBandwidthModeToggle {
 export type FooterSnapshot = FooterActions & FooterState;
 export interface FooterActions {
   toggleScreenSharing: (() => void) | undefined;
-  showFeedbackModal: (() => void) | null;
-  showRageshakeModal: (() => void) | null;
-  showAudioControlsModal: (() => void) | null;
-  showVideoControlsModal: (() => void) | null;
-  showPreferencesModal: (() => void) | null;
-  showDeveloperToolsModal: (() => void) | null;
+  showFeedbackModal: (() => void) | undefined;
+  showRageshakeModal: (() => void) | undefined;
+  showAudioControlsModal: (() => void) | undefined;
+  showVideoControlsModal: (() => void) | undefined;
+  showPreferencesModal: (() => void) | undefined;
+  showDeveloperToolsModal: (() => void) | undefined;
   /** Also controls if the hangup button is visible */
   hangup: (() => void) | undefined;
 }
@@ -92,7 +92,7 @@ export interface FooterState {
   showLogo: boolean;
 
   /** Also controls if the layout switch is visible */
-  layoutSwitchVm: LayoutSwitchViewModel | null;
+  layoutSwitchVm: LayoutSwitchViewModel | undefined;
 
   sharingScreen: boolean;
   /** Whether starting a screen share is unavailable, and explained instead. */
@@ -105,7 +105,7 @@ export interface FooterState {
   reactionData: ReactionData | undefined;
 
   /** Also controls if the low bandwidth toggle is visible */
-  lowBandwidthMode: LowBandwidthModeToggle | null;
+  lowBandwidthMode: LowBandwidthModeToggle | undefined;
 
   // debug stuff
   debugTileLayout: boolean;
@@ -209,7 +209,7 @@ export const CallFooter: FC<FooterProps> = ({
 
   // In this PR we just move the button to the bottom bar. We do not yet update its appearance
   const audioOutputButton = useMemo(() => {
-    if (audioOutputSwitcher === undefined) return null;
+    if (audioOutputSwitcher === undefined) return undefined;
     return (
       <LoudspeakerButton
         size={buttonSize}
@@ -221,7 +221,7 @@ export const CallFooter: FC<FooterProps> = ({
 
   if (audioOutputButton) buttons.push(audioOutputButton);
 
-  if (layoutSwitchVm !== null) {
+  if (layoutSwitchVm !== undefined) {
     buttons.push(
       <LayoutSwitch
         key="layout"
@@ -232,7 +232,7 @@ export const CallFooter: FC<FooterProps> = ({
     );
   }
 
-  if (showFeedbackModal !== null) {
+  if (showFeedbackModal !== undefined) {
     overflowItems.push(
       <MenuItem
         key="feedback"
@@ -242,7 +242,7 @@ export const CallFooter: FC<FooterProps> = ({
       />,
     );
   }
-  if (showRageshakeModal !== null) {
+  if (showRageshakeModal !== undefined) {
     overflowItems.push(
       <MenuItem
         key="rageshake"
@@ -252,7 +252,7 @@ export const CallFooter: FC<FooterProps> = ({
       />,
     );
   }
-  if (showAudioControlsModal !== null) {
+  if (showAudioControlsModal !== undefined) {
     overflowItems.push(
       <MenuItem
         key="audio"
@@ -262,7 +262,7 @@ export const CallFooter: FC<FooterProps> = ({
       />,
     );
   }
-  if (showVideoControlsModal !== null) {
+  if (showVideoControlsModal !== undefined) {
     overflowItems.push(
       <MenuItem
         key="video"
@@ -272,7 +272,7 @@ export const CallFooter: FC<FooterProps> = ({
       />,
     );
   }
-  if (lowBandwidthMode !== null) {
+  if (lowBandwidthMode !== undefined) {
     overflowItems.push(
       <ToggleMenuItem
         key="low_bandwidth"
@@ -286,7 +286,7 @@ export const CallFooter: FC<FooterProps> = ({
       />,
     );
   }
-  if (showPreferencesModal !== null) {
+  if (showPreferencesModal !== undefined) {
     overflowItems.push(
       <MenuItem
         key="preferences"
@@ -296,7 +296,7 @@ export const CallFooter: FC<FooterProps> = ({
       />,
     );
   }
-  if (showDeveloperToolsModal !== null) {
+  if (showDeveloperToolsModal !== undefined) {
     overflowItems.push(
       <MenuItem
         key="developer_tools"

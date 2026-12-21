@@ -45,12 +45,15 @@ export interface ModalsOutsideCall {
     vm$: Behavior<AudioControlsModalViewModel>;
   };
   videoControlsModal: { show: () => void; vm: VideoControlsModalViewModel };
-  profileModal: { show: () => void; vm: ProfileModalViewModel } | null;
+  profileModal: { show: () => void; vm: ProfileModalViewModel } | undefined;
   preferencesModal: { show: () => void; vm: PreferencesModalViewModel };
-  developerToolsModal$: Behavior<{
-    show: () => void;
-    vm: DeveloperToolsModalViewModel;
-  } | null>;
+  developerToolsModal$: Behavior<
+    | {
+        show: () => void;
+        vm: DeveloperToolsModalViewModel;
+      }
+    | undefined
+  >;
 }
 
 /**

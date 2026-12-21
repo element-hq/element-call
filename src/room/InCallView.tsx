@@ -580,7 +580,7 @@ export const InCallView: FC<InCallViewProps> = ({
   const screenShareToast = (
     <Toast
       onDismiss={onDismissScreenShareToast}
-      open={screenShareError !== null}
+      open={screenShareError !== undefined}
       autoDismiss={5000}
       modal={false}
     >
@@ -701,7 +701,7 @@ export const InCallView: FC<InCallViewProps> = ({
           data-maximised
           vm={layout.spotlight}
           expanded
-          onToggleExpanded={null}
+          onToggleExpanded={undefined}
           targetWidth={gridBounds.width}
           targetHeight={gridBounds.height}
           showIndicators={false}

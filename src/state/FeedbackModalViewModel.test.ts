@@ -33,7 +33,7 @@ test("no feedback modal if PostHog is disabled", () => {
       show$: NEVER,
       roomId: "!room:example.org",
     }),
-  ).toBe(null);
+  ).toBe(undefined);
 });
 
 test("feedback modal closes and opens rageshake modal when reporting an issue", () => {

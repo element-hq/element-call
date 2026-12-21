@@ -28,7 +28,7 @@ test("no developer tools modal if developer mode is disabled", () => {
       inCall: undefined,
       developerMode$: constant(false),
     }).value,
-  ).toBe(null);
+  ).toBe(undefined);
 });
 
 test("developer tools modal works outside a call", () => {

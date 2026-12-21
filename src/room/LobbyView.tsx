@@ -173,7 +173,7 @@ export const LobbyView: FC<Props> = ({
         modals.audioControlsModal.show,
         modals.videoControlsModal.show,
         modals.preferencesModal.show,
-        developerToolsModal?.show ?? null,
+        developerToolsModal?.show,
         hangup,
         // Logo and header are connected: only show the logo in SPA with header.
         !hideHeader,

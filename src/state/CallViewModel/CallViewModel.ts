@@ -251,8 +251,8 @@ export interface CallViewModelProps {
    * changed.
    */
   viewSize$: Behavior<{ width: number; height: number }>;
-  handsRaisedSubject$: Observable<Record<string, RaisedHandInfo>>;
-  reactionsSubject$: Observable<Record<string, ReactionInfo>>;
+  handsRaisedSubject$: Behavior<Record<string, RaisedHandInfo>>;
+  reactionsSubject$: Behavior<Record<string, ReactionInfo>>;
 }
 
 /**
@@ -356,7 +356,7 @@ export interface CallViewModel {
   /**
    * View model for info relating to ringing, timing out, calling back, etc.
    */
-  ringingVm$: Behavior<RingingMediaViewModel | null>;
+  ringingVm$: Behavior<RingingMediaViewModel | undefined>;
   /**
    * Which visual element the ringing status should be shown in.
    */
@@ -378,7 +378,7 @@ export interface CallViewModel {
   /**
    * Callback to toggle screen sharing. If null, screen sharing is not possible.
    */
-  toggleScreenSharing: (() => void) | null;
+  toggleScreenSharing: (() => void) | undefined;
   /**
    * Whether we are sharing our screen.
    */
@@ -386,7 +386,7 @@ export interface CallViewModel {
   /**
    * The last error from toggling screen sharing, until dismissed.
    */
-  screenShareError$: Behavior<Error | null>;
+  screenShareError$: Behavior<Error | undefined>;
   dismissScreenShareError: () => void;
 
   // UI interactions
@@ -486,8 +486,8 @@ export interface CallViewModel {
   showSpeakingIndicators$: Behavior<boolean>;
   showNameTags$: Behavior<boolean>;
   spotlightExpanded$: Behavior<boolean>;
-  toggleSpotlightExpanded$: Behavior<(() => void) | null>;
-  layoutSwitchVm$: Behavior<LayoutSwitchViewModel | null>;
+  toggleSpotlightExpanded$: Behavior<(() => void) | undefined>;
+  layoutSwitchVm$: Behavior<LayoutSwitchViewModel | undefined>;
 
   // header/footer visibility
   showHeader$: Behavior<boolean>;
@@ -503,19 +503,22 @@ export interface CallViewModel {
    */
   showModals$: Behavior<boolean>;
 
-  feedbackModal: { show: () => void; vm: FeedbackModalViewModel } | null;
+  feedbackModal: { show: () => void; vm: FeedbackModalViewModel } | undefined;
   rageshakeModal: { show: () => void; vm: RageshakeModalViewModel };
   audioControlsModal: {
     show: () => void;
     vm$: Behavior<AudioControlsModalViewModel>;
   };
   videoControlsModal: { show: () => void; vm: VideoControlsModalViewModel };
-  profileModal: { show: () => void; vm: ProfileModalViewModel } | null;
+  profileModal: { show: () => void; vm: ProfileModalViewModel } | undefined;
   preferencesModal: { show: () => void; vm: PreferencesModalViewModel };
-  developerToolsModal$: Behavior<{
-    show: () => void;
-    vm: DeveloperToolsModalViewModel;
-  } | null>;
+  developerToolsModal$: Behavior<
+    | {
+        show: () => void;
+        vm: DeveloperToolsModalViewModel;
+      }
+    | undefined
+  >;
 
   // audio routing
   /**
@@ -525,13 +528,16 @@ export interface CallViewModel {
   /**
    * Callback to toggle between the earpiece and the loudspeaker.
    *
-   * This will be `null` in case the target does not exist in the list
-   * of available audio outputs.
+   * This will be `undefined` in case the target does not exist in the list of
+   * available audio outputs.
    */
-  audioOutputSwitcher$: Behavior<{
-    targetOutput: "earpiece" | "speaker";
-    switch: () => void;
-  } | null>;
+  audioOutputSwitcher$: Behavior<
+    | {
+        targetOutput: "earpiece" | "speaker";
+        switch: () => void;
+      }
+    | undefined
+  >;
 
   /** Connected once, and currently not: to the homeserver, the session or the media transport. */
   reconnecting$: Behavior<boolean>;
@@ -595,7 +601,7 @@ export function createCallViewModel$(
     (LocalAudioMediaTrack | LocalVideoMediaTrack)[]
   >(
     rtcParticipation.localMember$.pipe(
-      switchMap((member) => member?.tracks$ ?? of(null)),
+      switchMap((member) => member?.tracks$ ?? of(undefined)),
       map((tracks) => tracks ?? []),
     ),
   );
@@ -814,18 +820,16 @@ export function createCallViewModel$(
             displayName$: member.displayName$,
             mxcAvatarUrl$: member.avatarUrl$,
             handRaised$: scope.behavior(
-              handsRaised$.pipe(map((v) => v[mediaId]?.time ?? null)),
+              handsRaised$.pipe(map((v) => v[mediaId]?.time)),
             ),
-            reaction$: scope.behavior(
-              reactions$.pipe(map((v) => v[mediaId] ?? undefined)),
-            ),
+            reaction$: scope.behavior(reactions$.pipe(map((v) => v[mediaId]))),
           });
         },
       ),
     ),
   );
 
-  const ringingMedia$ = scope.behavior<RingingMediaViewModel | null>(
+  const ringingMedia$ = scope.behavior<RingingMediaViewModel | undefined>(
     ringAttempts$.pipe(
       switchMap(({ intent, recipient, outcome$ }) =>
         outcome$.pipe(
@@ -854,10 +858,10 @@ export function createCallViewModel$(
               });
             },
           ),
-          map(([media]) => media ?? null),
+          map(([media]) => media),
         ),
       ),
-      startWith(null),
+      startWith(undefined),
     ),
   );
 
@@ -1054,48 +1058,49 @@ export function createCallViewModel$(
     hasRemoteScreenShares$,
   );
 
-  const oneOnOneLayoutMedia$: Behavior<OneOnOneMedia | null> = scope.behavior(
-    combineLatest([userMedia$, screenShares$]).pipe(
-      switchMap(([userMedia, screenShares]) => {
-        // One-on-one layout only supports 2 user media, no screen shares
-        if (userMedia.length <= 2 && screenShares.length === 0) {
-          const local = userMedia.find(
-            (vm): vm is WrappedUserMediaViewModel & LocalUserMediaViewModel =>
-              vm.type === "user" && vm.local,
-          );
-
-          if (local !== undefined) {
-            const remote = userMedia.find(
-              (
-                vm,
-              ): vm is WrappedUserMediaViewModel & RemoteUserMediaViewModel =>
-                vm.type === "user" && !vm.local,
+  const oneOnOneLayoutMedia$: Behavior<OneOnOneMedia | undefined> =
+    scope.behavior(
+      combineLatest([userMedia$, screenShares$]).pipe(
+        switchMap(([userMedia, screenShares]) => {
+          // One-on-one layout only supports 2 user media, no screen shares
+          if (userMedia.length <= 2 && screenShares.length === 0) {
+            const local = userMedia.find(
+              (vm): vm is WrappedUserMediaViewModel & LocalUserMediaViewModel =>
+                vm.type === "user" && vm.local,
             );
 
-            if (remote !== undefined) return of({ local, remote });
-
-            // If there's no other user media in the call (could still happen in
-            // this branch due to the duplicate tiles option), we could possibly
-            // show ringing media instead
-            if (userMedia.length === 1)
-              return ringingMedia$.pipe(
-                map(
-                  (ringingMedia) =>
-                    ringingMedia && { local, remote: ringingMedia },
-                ),
+            if (local !== undefined) {
+              const remote = userMedia.find(
+                (
+                  vm,
+                ): vm is WrappedUserMediaViewModel & RemoteUserMediaViewModel =>
+                  vm.type === "user" && !vm.local,
               );
-          }
-        }
 
-        return of(null);
-      }),
-    ),
-  );
+              if (remote !== undefined) return of({ local, remote });
+
+              // If there's no other user media in the call (could still happen in
+              // this branch due to the duplicate tiles option), we could possibly
+              // show ringing media instead
+              if (userMedia.length === 1)
+                return ringingMedia$.pipe(
+                  map(
+                    (ringingMedia) =>
+                      ringingMedia && { local, remote: ringingMedia },
+                  ),
+                );
+            }
+          }
+
+          return of(undefined);
+        }),
+      ),
+    );
 
   const localVideoEnabled$ = scope.behavior<boolean>(
     oneOnOneLayoutMedia$.pipe(
       switchMap((media) =>
-        media === null ? of(false) : media.local.videoEnabled$,
+        media === undefined ? of(false) : media.local.videoEnabled$,
       ),
     ),
   );
@@ -1222,7 +1227,7 @@ export function createCallViewModel$(
     ),
   );
 
-  const toggleSpotlightExpanded$ = scope.behavior<(() => void) | null>(
+  const toggleSpotlightExpanded$ = scope.behavior<(() => void) | undefined>(
     windowMode$.pipe(
       switchMap((mode) =>
         mode === "normal"
@@ -1237,7 +1242,7 @@ export function createCallViewModel$(
       ),
       distinctUntilChanged(),
       map((enabled) =>
-        enabled ? (): void => spotlightExpandedToggle$.next() : null,
+        enabled ? (): void => spotlightExpandedToggle$.next() : undefined,
       ),
     ),
   );
@@ -1254,7 +1259,7 @@ export function createCallViewModel$(
           return of(true);
         case "flat":
           return oneOnOneLayoutMedia$.pipe(
-            map((oneOnOne) => oneOnOne === null),
+            map((oneOnOne) => oneOnOne === undefined),
           );
         default:
           return of(false);
@@ -1543,13 +1548,16 @@ export function createCallViewModel$(
   /**
    * Callback to toggle between the earpiece and the loudspeaker.
    *
-   * This will be `null` in case the target does not exist in the list
+   * This will be `undefined` in case the target does not exist in the list
    * of available audio outputs.
    */
-  const audioOutputSwitcher$ = scope.behavior<{
-    targetOutput: "earpiece" | "speaker";
-    switch: () => void;
-  } | null>(
+  const audioOutputSwitcher$ = scope.behavior<
+    | {
+        targetOutput: "earpiece" | "speaker";
+        switch: () => void;
+      }
+    | undefined
+  >(
     combineLatest(
       [mediaDevices.audioOutput.available$, mediaDevices.audioOutput.selected$],
       (available, selected) => {
@@ -1561,7 +1569,7 @@ export function createCallViewModel$(
         const newSelection = [...available].find(
           ([, d]) => d.type === newSelectionType,
         );
-        if (newSelection === undefined) return null;
+        if (newSelection === undefined) return undefined;
 
         const [id] = newSelection;
         return {
@@ -1651,7 +1659,7 @@ export function createCallViewModel$(
     screenShare$.pipe(map((track) => track !== undefined)),
   );
 
-  const screenShareError$ = new BehaviorSubject<Error | null>(null);
+  const screenShareError$ = new BehaviorSubject<Error | undefined>(undefined);
   // Stopped when the mode comes on, and not restarted when it goes: a new
   // share needs the user to pick a screen again
   lowBandwidth$
@@ -1666,12 +1674,12 @@ export function createCallViewModel$(
     });
 
   /**
-   * Callback to toggle screen sharing. If null, screen sharing is not possible:
+   * Callback to toggle screen sharing. If undefined, screen sharing is not possible:
    * the platform cannot capture a screen, or the host hides the button.
    */
   const toggleScreenSharing =
     hideScreensharing || !("getDisplayMedia" in (navigator.mediaDevices ?? {}))
-      ? null
+      ? undefined
       : (): void => {
           const track = screenShare$.value;
           if (track === undefined && lowBandwidth$.value) return;
@@ -1710,14 +1718,15 @@ export function createCallViewModel$(
 
   // One reconnect is counted from the first link that dropped until all are
   // back, however many drop in between
-  let reconnectStart: { time: number; reason: CallReconnectingReason } | null =
-    null;
+  let reconnectStart:
+    | { time: number; reason: CallReconnectingReason }
+    | undefined = undefined;
   combineLatest([reconnectingReason$, rtcParticipation.state$])
     .pipe(scope.bind())
     .subscribe(([reason, state]) => {
       if (reason !== null) {
         reconnectStart ??= { time: Date.now(), reason };
-      } else if (state.kind === "connected" && reconnectStart !== null) {
+      } else if (state.kind === "connected" && reconnectStart !== undefined) {
         PosthogAnalytics.instance.eventCallReconnecting.track(
           matrixRoom.roomId,
           reconnectStart.reason,
@@ -1726,7 +1735,7 @@ export function createCallViewModel$(
         PosthogAnalytics.instance.eventCallEnded.cacheReconnecting(
           reconnectStart.reason,
         );
-        reconnectStart = null;
+        reconnectStart = undefined;
       }
     });
 
@@ -1771,7 +1780,9 @@ export function createCallViewModel$(
     spotlightExpanded$: spotlightExpanded$,
     toggleSpotlightExpanded$: toggleSpotlightExpanded$,
     layoutSwitchVm$: scope.behavior(
-      showLayoutSwitch$.pipe(map((show) => (show ? layoutSwitchVm : null))),
+      showLayoutSwitch$.pipe(
+        map((show) => (show ? layoutSwitchVm : undefined)),
+      ),
     ),
     layout$: layout$,
     tileStoreGeneration$: tileStoreGeneration$,
@@ -1815,7 +1826,7 @@ export function createCallViewModel$(
     audioOutputSwitcher$: audioOutputSwitcher$,
     reconnecting$,
     screenShareError$,
-    dismissScreenShareError: (): void => screenShareError$.next(null),
+    dismissScreenShareError: (): void => screenShareError$.next(undefined),
   };
 }
 

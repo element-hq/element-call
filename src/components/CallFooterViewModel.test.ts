@@ -149,7 +149,7 @@ describe("createLobbyFooterViewModel", () => {
       /* showAudioControlsModal */ () => {},
       /* showVideoControlsModal */ () => {},
       /* showPreferencesModal */ () => {},
-      /* showDeveloperToolsModal */ null,
+      /* showDeveloperToolsModal */ undefined,
       /* hangup */ undefined,
       /* showLogo */ false,
     );

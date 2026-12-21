@@ -103,7 +103,7 @@ function CallFooterStoryWrapper({
   ...vmSnapshot
 }: Omit<FooterSnapshot, "layoutSwitchVm" | "audioMenuVm" | "cameraMenuVm"> & {
   children?: false | JSX.Element | JSX.Element[] | undefined;
-  layout: LayoutMode | null;
+  layout: LayoutMode | undefined;
   setLayout: (value: LayoutMode) => void;
   /** Whether the menus have devices to pick, or are plain mute buttons. */
   withDevices: boolean;
@@ -179,8 +179,8 @@ export const Default: Story = {
     withDevices: false,
     showFeedbackModal: fn(),
     showRageshakeModal: fn(),
-    showAudioControlsModal: null,
-    showVideoControlsModal: null,
+    showAudioControlsModal: undefined,
+    showVideoControlsModal: undefined,
     showPreferencesModal: fn(),
     showDeveloperToolsModal: fn(),
     toggleScreenSharing: fn(),
@@ -289,7 +289,7 @@ export const Pip: Story = {
   ...Default,
   args: {
     ...Default.args,
-    layout: null,
+    layout: undefined,
     background: "transparent",
   },
   play: async ({ canvasElement }) => {
@@ -338,13 +338,13 @@ export const Lobby: Story = {
   args: {
     ...Default.args,
     showLogo: false,
-    showFeedbackModal: null,
+    showFeedbackModal: undefined,
     showRageshakeModal: () => {},
     showPreferencesModal: () => {},
-    showDeveloperToolsModal: null,
-    layout: null,
+    showDeveloperToolsModal: undefined,
+    layout: undefined,
     toggleScreenSharing: undefined,
-    lowBandwidthMode: null,
+    lowBandwidthMode: undefined,
   },
   parameters: {
     ...Default.parameters,
@@ -358,7 +358,7 @@ export const LobbyRecentButtonMobile: Story = {
     children: <Link>Back To Recents</Link>,
     showLogo: false,
     buttonSize: "lg",
-    layout: null,
+    layout: undefined,
     toggleScreenSharing: undefined,
   },
   globals: {
