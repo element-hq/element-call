@@ -53,7 +53,7 @@ export const DeviceSelection: FC<Props> = ({
     [device],
   );
 
-  // There is no need to show the menu if there is no choice that can be made.
+  // The selection UI would look broken if there are no options available.
   if (available.size === 0) return null;
 
   return (
