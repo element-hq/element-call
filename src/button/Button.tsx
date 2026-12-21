@@ -13,7 +13,6 @@ import {
   VideoCallSolidIcon,
   VideoCallOffSolidIcon,
   EndCallIcon,
-  ErrorSolidIcon,
   ShareScreenSolidIcon,
   OverflowHorizontalIcon,
   OverflowVerticalIcon,
@@ -40,6 +39,7 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 
+import ErrorSolidIcon from "../icons/ErrorSolid.svg?react";
 import { platform } from "../Platform";
 import { type LayoutMode } from "../state/LayoutSwitchViewModel";
 import { useAnnouncement } from "../useAnnouncement";
