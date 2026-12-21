@@ -35,7 +35,7 @@ function NoPermissionPopoverStoryWrapper(
 const meta = {
   component: NoPermissionPopoverStoryWrapper,
   argTypes: {
-    device: { control: "radio", options: ["microphone", "camera"] },
+    kind: { control: "radio", options: ["audio", "video"] },
     onUpdateSettings: {
       control: { type: "select" },
       options: ["MockedCallback", "undefined"],
@@ -49,7 +49,7 @@ type Story = StoryObj<typeof meta>;
 
 export const Camera: Story = {
   args: {
-    device: "camera",
+    kind: "video",
     onUpdateSettings: fn(),
   },
   play: async ({ args }) => {
@@ -75,7 +75,7 @@ export const Camera: Story = {
 
 export const Microphone: Story = {
   args: {
-    device: "microphone",
+    kind: "audio",
     onUpdateSettings: fn(),
   },
   play: async () => {
@@ -92,7 +92,7 @@ export const Microphone: Story = {
 /** Where there is no settings page to go to, there is no button. */
 export const WithoutUpdateSettings: Story = {
   args: {
-    device: "camera",
+    kind: "video",
     onUpdateSettings: undefined,
   },
   play: async () => {

@@ -178,7 +178,7 @@ export const CameraPermissionDenied: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await expectExplainsNoPermission(
-      canvas.getByRole("switch", { name: "Start video" }),
+      canvas.getByRole("button", { name: "Start video" }),
       cameraNoPermission,
       args.toggle!,
       args.openPermissionSettings!,
@@ -200,7 +200,7 @@ export const MicrophonePermissionDenied: Story = {
   },
   play: async ({ args, canvasElement }) => {
     await expectExplainsNoPermission(
-      within(canvasElement).getByRole("switch", { name: "Unmute microphone" }),
+      within(canvasElement).getByRole("button", { name: "Unmute microphone" }),
       "You need to give the app permission to access the microphone.",
       args.toggle!,
       args.openPermissionSettings!,
@@ -216,7 +216,7 @@ export const PlainCameraPermissionDenied: Story = {
   },
   play: async ({ args, canvasElement }) => {
     await expectExplainsNoPermission(
-      within(canvasElement).getByRole("switch", { name: "Start video" }),
+      within(canvasElement).getByRole("button", { name: "Start video" }),
       cameraNoPermission,
       args.toggle!,
       args.openPermissionSettings!,

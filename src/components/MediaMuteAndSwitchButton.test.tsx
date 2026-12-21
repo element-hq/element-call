@@ -162,20 +162,20 @@ describe("MediaMuteAndSwitchButton", () => {
     const user = userEvent.setup();
     const onMute = vi.fn();
     const onUpdateSettings = vi.fn();
-    const { getByRole } = renderComponent(
+    const { getByRole, getByTestId } = renderComponent(
       <MediaMuteAndSwitchButton
         onMuteClick={onMute}
         iconsAndLabels="video"
         enabled={false}
-        permissionDenied={{ onUpdateSettings }}
+        unavailable={{ reason: "permissionDenied", onUpdateSettings }}
       />,
     );
 
-    const videoButton = getByRole("switch", { name: "Start video" });
-    expect(videoButton).toHaveAttribute("aria-disabled", "true");
-    expect(videoButton).not.toBeDisabled();
+    expect(getByTestId("incall_videomute")).toHaveAttribute("inert");
+    const overlay = getByRole("button", { name: "Start video" });
+    expect(overlay).toHaveAccessibleDescription("No permission");
 
-    await user.click(videoButton);
+    await user.click(overlay);
     const dialog = await screen.findByRole("dialog", { name: "No permission" });
     expect(dialog).toHaveTextContent(
       "You need to give the app permission to access the camera.",

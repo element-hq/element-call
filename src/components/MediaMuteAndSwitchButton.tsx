@@ -37,7 +37,7 @@ import {
 import { useTranslation } from "react-i18next";
 import { distinctUntilChanged, map } from "rxjs";
 
-import { type DescribedUnavailable, MicButton, VideoButton } from "../button";
+import { MicButton, type Unavailable, VideoButton } from "../button";
 import { useMediaDevices } from "../MediaDevicesContext";
 import { useRootElement } from "../RootElementContext";
 import {
@@ -51,7 +51,6 @@ import {
 } from "./BackgroundEffectGrid";
 import styles from "./MediaMuteAndSwitchButton.module.css";
 import { LiveMicrophoneLevelMeter } from "./MicrophoneLevelMeter";
-import { NoPermissionPopover } from "./NoPermissionPopover";
 
 export interface MenuOptions {
   label: DeviceLabel | AudioOutputDeviceLabel;
@@ -67,12 +66,7 @@ export interface MediaMuteAndSwitchButtonProps {
   /** The mute button itself. */
   muteButtonRef?: Ref<HTMLButtonElement>;
   /** Why the mute button can't turn the device on, explained instead. */
-  unavailable?: DescribedUnavailable;
-  /**
-   * Set while the app may not use the device: the mute button is badged and
-   * opens a popover saying so, instead of turning the device on.
-   */
-  permissionDenied?: { onUpdateSettings: (() => void) | undefined };
+  unavailable?: Unavailable;
   /** True while mute/unmute operation is syncing. */
   busy?: boolean;
   iconsAndLabels: "video" | "audio";
@@ -138,7 +132,6 @@ export const MediaMuteAndSwitchButton: FC<MediaMuteAndSwitchButtonProps> = ({
   onMuteClick,
   muteButtonRef,
   unavailable,
-  permissionDenied,
   iconsAndLabels,
   options,
   selectedOption,
@@ -164,7 +157,6 @@ export const MediaMuteAndSwitchButton: FC<MediaMuteAndSwitchButtonProps> = ({
     id: string;
   } | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [noPermissionOpen, setNoPermissionOpen] = useState(false);
   // The file picker takes the focus, which the menu reads as a click
   // elsewhere; it is held open until the picker is done.
   const choosingFile = useRef(false);
@@ -297,33 +289,15 @@ export const MediaMuteAndSwitchButton: FC<MediaMuteAndSwitchButtonProps> = ({
       size={size}
       enabled={enabled ?? false}
       busy={isBusy}
-      // While denied, the popover's own handler opens it.
-      onClick={
-        permissionDenied
-          ? undefined
-          : (e): void => {
-              onMuteClick?.();
-              e.preventDefault();
-              e.stopPropagation();
-            }
-      }
+      onClick={(e): void => {
+        onMuteClick?.();
+        e.preventDefault();
+        e.stopPropagation();
+      }}
       disabled={isBusy || onMuteClick === undefined}
-      unavailable={
-        permissionDenied ? { reason: "permissionDenied" } : unavailable
-      }
+      unavailable={unavailable}
       data-testid={audioMeter ? "incall_mute" : "incall_videomute"}
     />
-  );
-  const button = permissionDenied ? (
-    <NoPermissionPopover
-      device={iconsAndLabels === "video" ? "camera" : "microphone"}
-      trigger={muteButton}
-      open={noPermissionOpen}
-      onOpenChange={setNoPermissionOpen}
-      onUpdateSettings={permissionDenied.onUpdateSettings}
-    />
-  ) : (
-    muteButton
   );
 
   const showEffects =
@@ -449,7 +423,7 @@ export const MediaMuteAndSwitchButton: FC<MediaMuteAndSwitchButtonProps> = ({
       })}
     >
       {/* The mute button lives inside */}
-      {button}
+      {muteButton}
       {onAddBackgroundImage !== undefined && (
         <input
           ref={watchFileInput}

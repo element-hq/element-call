@@ -444,9 +444,9 @@ export const NoPermission: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
-      canvas.getByRole("switch", { name: "Unmute microphone" }),
-    ).toHaveAttribute("aria-disabled", "true");
-    await userEvent.click(canvas.getByRole("switch", { name: "Start video" }));
+      canvas.getByRole("button", { name: "Unmute microphone" }),
+    ).toHaveAccessibleDescription("No permission");
+    await userEvent.click(canvas.getByRole("button", { name: "Start video" }));
     const dialog = await within(document.body).findByRole("dialog", {
       name: "No permission",
     });

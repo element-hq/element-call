@@ -16,8 +16,8 @@ export interface NoPermissionPopoverProps {
   /** The device the app may not use. */
   kind: "audio" | "video";
   /**
-   * The device's button, which opens the popover. It must accept a ref and
-   * spread its props onto the button.
+   * The button over the device's switch, which opens the popover. It must
+   * accept a ref and spread its props onto the button.
    */
   trigger: ReactElement;
   open: boolean;

@@ -8,21 +8,25 @@ Please see LICENSE in the repository root for full details.
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 /**
- * Checks, in a story, that a device's button the app may not use stays
- * reachable, opens the "No permission" popover instead of turning the device
- * on, and that the popover's button takes the user to the settings.
+ * Checks, in a story, that a device's switch the app may not use is off and
+ * inert, that the button over it opens the "No permission" popover instead of
+ * turning the device on, and that the popover's button takes the user to the
+ * settings.
+ *
+ * @param overlay - The button over the switch, which opens the popover.
  */
 export async function expectExplainsNoPermission(
-  button: HTMLElement,
+  overlay: HTMLElement,
   description: string,
   toggle: () => unknown,
   openPermissionSettings: () => unknown,
 ): Promise<void> {
-  await expect(button).toHaveAttribute("aria-disabled", "true");
-  await expect(button).not.toHaveAttribute("disabled");
-  await expect(button).toHaveAttribute("aria-checked", "false");
+  const deviceSwitch = overlay.parentElement!.querySelector('[role="switch"]');
+  await expect(deviceSwitch).toHaveAttribute("inert");
+  await expect(deviceSwitch).toHaveAttribute("aria-checked", "false");
+  await expect(overlay).toHaveAccessibleDescription("No permission");
 
-  await userEvent.click(button);
+  await userEvent.click(overlay);
   const dialog = await within(document.body).findByRole("dialog", {
     name: "No permission",
   });

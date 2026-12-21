@@ -5,14 +5,13 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type FC, type Ref, useMemo, useState } from "react";
+import { type FC, type Ref, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
-import { type DescribedUnavailable, MicButton, VideoButton } from "../button";
+import { MicButton, type Unavailable, VideoButton } from "../button";
 import { useBehavior } from "../useBehavior";
 import { type MediaMenuViewModel } from "./MediaMenuViewModel";
 import { MediaMuteAndSwitchButton } from "./MediaMuteAndSwitchButton";
-import { NoPermissionPopover } from "./NoPermissionPopover";
 import { SelfPreview } from "./SelfPreview";
 
 interface Props {
@@ -34,7 +33,6 @@ export const MediaMenuButton: FC<Props> = ({ vm, kind, size, buttonRef }) => {
   const toggle = useBehavior(vm.toggle$);
   const unavailableReason = useBehavior(vm.unavailableReason$);
   const openPermissionSettings = useBehavior(vm.openPermissionSettings$);
-  const [noPermissionOpen, setNoPermissionOpen] = useState(false);
   const options = useBehavior(vm.options$);
   const selected = useBehavior(vm.selected$);
   const select = useBehavior(vm.select$);
@@ -78,45 +76,32 @@ export const MediaMenuButton: FC<Props> = ({ vm, kind, size, buttonRef }) => {
     }
   }, [refusal, t]);
 
-  const unavailable: DescribedUnavailable | undefined =
+  const unavailable: Unavailable | undefined =
     unavailableReason === "lowBandwidthMode"
       ? {
           reason: "described",
           description: t("low_bandwidth_mode.camera_unavailable"),
         }
-      : undefined;
-  const permissionDenied =
-    unavailableReason === "permissionDenied"
-      ? { onUpdateSettings: openPermissionSettings }
-      : undefined;
+      : unavailableReason === "permissionDenied"
+        ? {
+            reason: "permissionDenied",
+            onUpdateSettings: openPermissionSettings,
+          }
+        : undefined;
 
   if (options.length === 0) {
     const PlainButton = kind === "audio" ? MicButton : VideoButton;
-    const plainButton = (
+    return (
       <PlainButton
         ref={buttonRef}
         size={size}
         enabled={enabled}
         busy={busy}
-        // While denied, the popover's own handler opens it.
-        onClick={permissionDenied ? undefined : toggle}
+        onClick={toggle}
         disabled={busy || toggle === undefined}
-        unavailable={
-          permissionDenied ? { reason: "permissionDenied" } : unavailable
-        }
+        unavailable={unavailable}
         data-testid={testId}
       />
-    );
-    return permissionDenied ? (
-      <NoPermissionPopover
-        kind={kind}
-        trigger={plainButton}
-        open={noPermissionOpen}
-        onOpenChange={setNoPermissionOpen}
-        onUpdateSettings={permissionDenied.onUpdateSettings}
-      />
-    ) : (
-      plainButton
     );
   }
 
@@ -127,7 +112,7 @@ export const MediaMenuButton: FC<Props> = ({ vm, kind, size, buttonRef }) => {
       enabled={enabled}
       busy={busy}
       onMuteClick={toggle}
-      permissionDenied={permissionDenied}
+      unavailable={unavailable}
       data-testid={testId}
       options={options}
       selectedOption={selected}
@@ -145,7 +130,6 @@ export const MediaMenuButton: FC<Props> = ({ vm, kind, size, buttonRef }) => {
       busy={busy}
       onMuteClick={toggle}
       unavailable={unavailable}
-      permissionDenied={permissionDenied}
       options={options}
       selectedOption={selected}
       onSelect={select}
