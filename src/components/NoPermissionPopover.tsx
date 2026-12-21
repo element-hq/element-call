@@ -46,7 +46,7 @@ export const NoPermissionPopover: FC<NoPermissionPopoverProps> = ({
   const { t } = useTranslation();
   return (
     <Popover
-      title={t("permissions.no_permission_title")}
+      title={t("no_permission.title")}
       trigger={trigger}
       open={open}
       onOpenChange={onOpenChange}
@@ -55,8 +55,8 @@ export const NoPermissionPopover: FC<NoPermissionPopoverProps> = ({
     >
       <p>
         {device === "camera"
-          ? t("permissions.camera_description")
-          : t("permissions.microphone_description")}
+          ? t("no_permission.camera_description")
+          : t("no_permission.microphone_description")}
       </p>
       {onUpdateSettings && (
         <Button

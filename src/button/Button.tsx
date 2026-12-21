@@ -74,9 +74,7 @@ export const MicButton: FC<MicButtonProps> = ({
     <PermissionDeniedBadge permissionDenied={permissionDenied}>
       <Tooltip
         label={label}
-        caption={
-          permissionDenied ? t("permissions.no_permission_title") : undefined
-        }
+        caption={permissionDenied ? t("no_permission.title") : undefined}
       >
         <CpdButton
           iconOnly
@@ -180,7 +178,7 @@ export const VideoButton: FC<VideoButtonProps> = ({
   return (
     <PermissionDeniedBadge permissionDenied={permissionDenied}>
       {permissionDenied ? (
-        <Tooltip label={label} caption={t("permissions.no_permission_title")}>
+        <Tooltip label={label} caption={t("no_permission.title")}>
           {button}
         </Tooltip>
       ) : (
