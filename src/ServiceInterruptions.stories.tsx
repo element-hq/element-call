@@ -25,7 +25,7 @@ export const Default: Story = {
         { name: "reactions" },
         { name: "encryption-keys" },
         { name: "screen-sharing" },
-        { name: "local-media" },
+        { name: "local-media", severity: "warn" },
         { name: "remote-media", count: 2 },
       ]),
     },

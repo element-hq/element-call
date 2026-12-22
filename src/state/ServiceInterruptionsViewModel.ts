@@ -11,7 +11,14 @@ export type Service =
   | { name: "encryption-keys" }
   | { name: "reactions" }
   | { name: "screen-sharing" }
-  | { name: "local-media" }
+  | {
+      name: "local-media";
+      /**
+       * The severity of the interruption; indicates how likely it is to
+       * actually disrupt the call in practice.
+       */
+      severity: "warn" | "critical";
+    }
   | {
       name: "remote-media";
       /**
