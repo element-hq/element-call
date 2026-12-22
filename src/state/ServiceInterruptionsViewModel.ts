@@ -16,15 +16,20 @@ import {
 import {
   audit,
   combineLatest,
+  endWith,
   filter,
   map,
   merge,
+  mergeMap,
   of,
+  pairwise,
+  scan,
   startWith,
   switchMap,
   timer,
 } from "rxjs";
 
+import { PosthogAnalytics } from "../analytics/PosthogAnalytics";
 import { type Behavior } from "./Behavior";
 
 export type Service =
@@ -63,6 +68,7 @@ const minimumShownDurationMs = 5000;
 
 interface Props {
   scope: ObservableScope;
+  roomId: string;
   participationState$: Behavior<ParticipationState>;
   localConnection$: Behavior<BackendConnection | undefined>;
   remoteMembers$: Behavior<Pick<RemoteRTCMember, "mediaConnection$">[]>;
@@ -70,6 +76,7 @@ interface Props {
 
 export function createServiceInterruptionsViewModel$({
   scope,
+  roomId,
   participationState$,
   localConnection$,
   remoteMembers$,
@@ -130,6 +137,43 @@ export function createServiceInterruptionsViewModel$({
       },
     ),
   );
+
+  if (PosthogAnalytics.instance.isEnabled()) {
+    const interruptionStartTimes$ = scope.behavior<Map<Service["name"], Date>>(
+      unavailableServices$.pipe(
+        scan((startTimes, unavailable) => {
+          const now = new Date();
+          return new Map(
+            unavailable.map(
+              ({ name }) => [name, startTimes.get(name) ?? now] as const,
+            ),
+          );
+        }, new Map()),
+      ),
+    );
+
+    // Whenever a service is no longer interrupted (or the call ends), report
+    // the duration of the interruption to PostHog
+    interruptionStartTimes$
+      .pipe(
+        scope.bind(),
+        endWith(new Map<Service["name"], Date>()),
+        pairwise(),
+        mergeMap(function* ([prev, next]) {
+          const now = Date.now();
+          for (const [service, startTime] of prev)
+            if (!next.has(service))
+              yield { service, duration: now - +startTime };
+        }),
+      )
+      .subscribe(({ service, duration }) =>
+        PosthogAnalytics.instance.eventServiceInterruption.track(
+          roomId,
+          service,
+          duration / 1000,
+        ),
+      );
+  }
 
   const setUnavailableServices$ = unavailableServices$.pipe(
     filter((unavailable) => unavailable.length > 0),
