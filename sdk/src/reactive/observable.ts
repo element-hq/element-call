@@ -133,21 +133,21 @@ export function generateItemsWithEpoch<
 /**
  * Segments a behavior into periods during which its value matches the filter
  * (outputting a behavior with a narrowed type) and periods during which it does
- * not match (outputting null).
+ * not match (outputting undefined).
  */
 export function filterBehavior<T, S extends T>(
   predicate: (value: T) => value is S,
-): OperatorFunction<T, Behavior<S> | null> {
+): OperatorFunction<T, Behavior<S> | undefined> {
   return (input$) =>
     input$.pipe(
-      scan<T, BehaviorSubject<S> | null>((acc$, input) => {
+      scan<T, BehaviorSubject<S> | undefined>((acc$, input) => {
         if (predicate(input)) {
           const output$ = acc$ ?? new BehaviorSubject(input);
           output$.next(input);
           return output$;
         }
-        return null;
-      }, null),
+        return undefined;
+      }, undefined),
       distinctUntilChanged(),
     );
 }
