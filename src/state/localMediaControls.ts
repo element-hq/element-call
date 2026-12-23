@@ -17,7 +17,7 @@ import { combineLatest } from "rxjs";
 
 import { type DevicePermission } from "./DevicePermissions";
 import { type MediaDevice } from "./MediaDevices";
-import { type Handler } from "./MuteStates";
+import { type MuteStates } from "./MuteStates";
 
 /** How a mute switch gets a track where there is none. */
 export interface TrackSupply {
@@ -35,12 +35,10 @@ export interface TrackSupply {
  */
 export function followMuteState(
   scope: ObservableScope,
-  muteState: {
-    setHandler: (handler: Handler) => void;
-    unsetHandler: () => void;
-    enabled$: Behavior<boolean>;
-    setEnabled$: Behavior<((enabled: boolean) => void) | null>;
-  },
+  muteState: Pick<
+    MuteStates["audio"],
+    "setHandler" | "unsetHandler" | "enabled$" | "setEnabled$"
+  >,
   track$: Behavior<LocalMediaTrack | undefined>,
   supply: TrackSupply,
   permission: Pick<DevicePermission, "denied$">,
