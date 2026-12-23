@@ -24,6 +24,8 @@ export interface NoPermissionPopoverProps {
   onOpenChange: (open: boolean) => void;
   /** Takes the user to where they can allow it. Undefined leaves the button out. */
   onUpdateSettings: (() => void) | undefined;
+  /** Asks for the device again. Undefined leaves the button out. */
+  onTryAgain: (() => void) | undefined;
 }
 
 /**
@@ -33,8 +35,8 @@ export interface NoPermissionPopoverProps {
 const OFFSET_FROM_BUTTON = 28;
 
 /**
- * Says the app may not use the microphone or the camera, and offers to take
- * the user to where they can allow it.
+ * Says the app may not use the microphone or the camera. Offers to take the
+ * user to where they can allow it, or to ask for the device again.
  */
 export const NoPermissionPopover: FC<NoPermissionPopoverProps> = ({
   kind,
@@ -42,6 +44,7 @@ export const NoPermissionPopover: FC<NoPermissionPopoverProps> = ({
   open,
   onOpenChange,
   onUpdateSettings,
+  onTryAgain,
 }) => {
   const { t } = useTranslation();
   return (
@@ -59,12 +62,22 @@ export const NoPermissionPopover: FC<NoPermissionPopoverProps> = ({
       </p>
       {onUpdateSettings && (
         <Button
-          className={styles.updateSettings}
+          className={styles.action}
           kind="secondary"
           size="md"
           onClick={onUpdateSettings}
         >
           {t("action.update_settings")}
+        </Button>
+      )}
+      {onTryAgain && (
+        <Button
+          className={styles.action}
+          kind="secondary"
+          size="md"
+          onClick={onTryAgain}
+        >
+          {t("action.try_again")}
         </Button>
       )}
     </Popover>

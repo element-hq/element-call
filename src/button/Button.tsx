@@ -60,6 +60,8 @@ export interface PermissionDenied {
   reason: "permissionDenied";
   /** Takes the user to where they can allow it. Undefined leaves the popover's button out. */
   onUpdateSettings: (() => void) | undefined;
+  /** Asks for the device again. Undefined leaves the popover's button out. */
+  onTryAgain: (() => void) | undefined;
 }
 
 /**
@@ -107,6 +109,7 @@ export const MicButton: FC<MicButtonProps> = ({
       kind="audio"
       label={label}
       onUpdateSettings={unavailable.onUpdateSettings}
+      onTryAgain={unavailable.onTryAgain}
     >
       {button}
     </PermissionDeniedOverlay>
@@ -160,6 +163,7 @@ export const VideoButton: FC<VideoButtonProps> = ({
       kind="video"
       label={label}
       onUpdateSettings={unavailable.onUpdateSettings}
+      onTryAgain={unavailable.onTryAgain}
     >
       {button}
     </PermissionDeniedOverlay>
@@ -204,6 +208,7 @@ interface PermissionDeniedOverlayProps {
   kind: "audio" | "video";
   label: string;
   onUpdateSettings: (() => void) | undefined;
+  onTryAgain: (() => void) | undefined;
   children: ReactElement<ComponentPropsWithoutRef<"button">>;
 }
 
@@ -216,6 +221,7 @@ const PermissionDeniedOverlay: FC<PermissionDeniedOverlayProps> = ({
   kind,
   label,
   onUpdateSettings,
+  onTryAgain,
   children,
 }) => {
   const [open, setOpen] = useState(false);
@@ -228,6 +234,7 @@ const PermissionDeniedOverlay: FC<PermissionDeniedOverlayProps> = ({
         open={open}
         onOpenChange={setOpen}
         onUpdateSettings={onUpdateSettings}
+        onTryAgain={onTryAgain}
       />
       <ErrorSolidIcon
         className={styles.permissionDeniedBadge}

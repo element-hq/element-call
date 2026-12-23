@@ -31,7 +31,8 @@ export interface TrackSupply {
  * allowed, so a denied permission flips the switch back. A source is muted
  * and unmuted while its track exists and published when it does not.
  *
- * @param permission - A device that becomes denied is switched off.
+ * @param permission - Told whether each publish opened the device. A device
+ *   that becomes denied is switched off.
  */
 export function followMuteState(
   scope: ObservableScope,
@@ -41,7 +42,10 @@ export function followMuteState(
   >,
   track$: Behavior<LocalMediaTrack | undefined>,
   supply: TrackSupply,
-  permission: Pick<DevicePermission, "denied$">,
+  permission: Pick<
+    DevicePermission,
+    "denied$" | "reportOpened" | "reportFailed"
+  >,
   source: "microphone" | "camera",
   logger: Logger,
 ): void {
@@ -59,9 +63,11 @@ export function followMuteState(
     if (!enabled) return false;
     try {
       await supply.publish();
+      permission.reportOpened();
       return true;
     } catch (e) {
       logger.error(`Failed to publish the ${source}`, e);
+      permission.reportFailed(e);
       desired = false;
       return false;
     }

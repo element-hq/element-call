@@ -730,6 +730,9 @@ export function mockDevicePermission(): DevicePermission {
   return {
     denied$: constant(false),
     known$: constant(true),
+    forgetRefusal$: constant(undefined),
+    reportOpened: vi.fn(),
+    reportFailed: vi.fn(),
   };
 }
 

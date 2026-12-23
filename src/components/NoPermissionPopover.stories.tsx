@@ -41,6 +41,11 @@ const meta = {
       options: ["MockedCallback", "undefined"],
       mapping: { MockedCallback: fn(), undefined: undefined },
     },
+    onTryAgain: {
+      control: { type: "select" },
+      options: ["MockedCallback", "undefined"],
+      mapping: { MockedCallback: fn(), undefined: undefined },
+    },
   },
 } satisfies Meta<typeof NoPermissionPopoverStoryWrapper>;
 
@@ -51,6 +56,7 @@ export const Camera: Story = {
   args: {
     kind: "video",
     onUpdateSettings: fn(),
+    onTryAgain: undefined,
   },
   play: async ({ args }) => {
     const dialog = await within(document.body).findByRole("dialog", {
@@ -77,6 +83,7 @@ export const Microphone: Story = {
   args: {
     kind: "audio",
     onUpdateSettings: fn(),
+    onTryAgain: undefined,
   },
   play: async () => {
     await expect(
@@ -94,6 +101,7 @@ export const WithoutUpdateSettings: Story = {
   args: {
     kind: "video",
     onUpdateSettings: undefined,
+    onTryAgain: undefined,
   },
   play: async () => {
     const dialog = await within(document.body).findByRole("dialog", {
@@ -102,5 +110,23 @@ export const WithoutUpdateSettings: Story = {
     await expect(
       within(dialog).queryByRole("button", { name: "Update settings" }),
     ).toBeNull();
+  },
+};
+
+/** Where the browser can't say whether the user has allowed it since. */
+export const TryAgain: Story = {
+  args: {
+    kind: "video",
+    onUpdateSettings: undefined,
+    onTryAgain: fn(),
+  },
+  play: async ({ args }) => {
+    const dialog = await within(document.body).findByRole("dialog", {
+      name: "No permission",
+    });
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Try again" }),
+    );
+    await expect(args.onTryAgain).toHaveBeenCalled();
   },
 };

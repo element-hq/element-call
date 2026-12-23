@@ -167,7 +167,11 @@ describe("MediaMuteAndSwitchButton", () => {
         onMuteClick={onMute}
         iconsAndLabels="video"
         enabled={false}
-        unavailable={{ reason: "permissionDenied", onUpdateSettings }}
+        unavailable={{
+          reason: "permissionDenied",
+          onUpdateSettings,
+          onTryAgain: undefined,
+        }}
       />,
     );
 

@@ -93,6 +93,7 @@ import {
   type DeveloperToolsClientParts,
   type DeveloperToolsModalViewModel,
 } from "../DeveloperToolsModalViewModel.ts";
+import { isPermissionDenied } from "../DevicePermissions";
 import {
   createFeedbackModalViewModel,
   type FeedbackModalViewModel,
@@ -1832,12 +1833,6 @@ export function createCallViewModel$(
     screenShareError$,
     dismissScreenShareError: (): void => screenShareError$.next(undefined),
   };
-}
-
-/** Whether an error, or the browser error the SDK wrapped, is the user saying no. */
-function isPermissionDenied(e: unknown): boolean {
-  const cause = e instanceof Error && e.cause !== undefined ? e.cause : e;
-  return cause instanceof DOMException && cause.name === "NotAllowedError";
 }
 
 /** The members a call can be with: those in the room and those invited. */

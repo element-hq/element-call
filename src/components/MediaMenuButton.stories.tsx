@@ -47,6 +47,7 @@ type Story = StoryObj<typeof meta>;
 const empty = {
   unavailableReason: undefined,
   openPermissionSettings: undefined,
+  askAgain: undefined,
   outputOptions: [],
   selectedOutput: undefined,
   selectOutput: undefined,
@@ -255,6 +256,28 @@ export const PlainCameraPermissionDenied: Story = {
       args.toggle!,
       args.openPermissionSettings!,
     );
+  },
+};
+
+/** Refused where the browser can't say whether it is allowed since: offers to ask again. */
+export const CameraPermissionDeniedTryAgain: Story = {
+  args: {
+    ...CameraPermissionDenied.args,
+    openPermissionSettings: undefined,
+    askAgain: fn(),
+  },
+  play: async ({ args, canvasElement }) => {
+    await userEvent.click(
+      within(canvasElement).getByRole("button", { name: "Start video" }),
+    );
+    const dialog = await within(document.body).findByRole("dialog", {
+      name: "No permission",
+    });
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Try again" }),
+    );
+    await expect(args.askAgain).toHaveBeenCalled();
+    await expect(args.toggle).not.toHaveBeenCalled();
   },
 };
 
