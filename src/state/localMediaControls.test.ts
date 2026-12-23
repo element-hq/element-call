@@ -9,9 +9,10 @@ import { logger } from "matrix-js-sdk/lib/logger";
 import { BehaviorSubject } from "rxjs";
 import { describe, expect, it, vi } from "vitest";
 
-import { testScope } from "../utils/test";
+import { mockDevicePermission, testScope } from "../utils/test";
 import { constant } from "./Behavior";
-import { followMuteState } from "./localMediaControls";
+import { followMuteState, type TrackSupply } from "./localMediaControls";
+import { type Handler } from "./MuteStates";
 
 describe("followMuteState", () => {
   it("switches the device off when it becomes denied", () => {
@@ -30,28 +31,63 @@ describe("followMuteState", () => {
     denied$.next(false);
     expect(setEnabled).not.toHaveBeenCalled();
   });
+
+  it("tells the permission the device opened", async () => {
+    const { turnOn, permission } = setup();
+
+    await expect(turnOn()).resolves.toBe(true);
+    expect(permission.reportOpened).toHaveBeenCalled();
+    expect(permission.reportFailed).not.toHaveBeenCalled();
+  });
+
+  it("flips the switch back and tells the permission why", async () => {
+    const refusal = new DOMException("Permission denied", "NotAllowedError");
+    const { turnOn, permission } = setup({
+      publish: async () => Promise.reject(refusal),
+    });
+
+    await expect(turnOn()).resolves.toBe(false);
+    expect(permission.reportFailed).toHaveBeenCalledWith(refusal);
+    expect(permission.reportOpened).not.toHaveBeenCalled();
+  });
 });
 
-/** Follows a switch that is on, for a device the app may use. */
-function setup(): {
+/**
+ * Follows a switch for a device the app may use, with no track yet: turning
+ * it on publishes.
+ */
+function setup(
+  supply: TrackSupply = { publish: async () => Promise.resolve() },
+): {
   denied$: BehaviorSubject<boolean>;
   setEnabled: ReturnType<typeof vi.fn<(enabled: boolean) => void>>;
+  turnOn: () => Promise<boolean>;
+  permission: ReturnType<typeof mockDevicePermission>;
 } {
+  let handler: Handler | undefined;
   const denied$ = new BehaviorSubject(false);
+  const permission = { ...mockDevicePermission(), denied$ };
   const setEnabled = vi.fn<(enabled: boolean) => void>();
   followMuteState(
     testScope(),
     {
-      setHandler: vi.fn(),
+      setHandler: (h): void => {
+        handler = h;
+      },
       unsetHandler: vi.fn(),
-      enabled$: constant(true),
+      enabled$: constant(false),
       setEnabled$: constant(setEnabled),
     },
     constant(undefined),
-    { publish: async () => Promise.resolve() },
-    { denied$ },
+    supply,
+    permission,
     "microphone",
     logger,
   );
-  return { denied$, setEnabled };
+  return {
+    denied$,
+    setEnabled,
+    turnOn: async () => handler!(true),
+    permission,
+  };
 }

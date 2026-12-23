@@ -33,6 +33,7 @@ export const MediaMenuButton: FC<Props> = ({ vm, kind, size, buttonRef }) => {
   const toggle = useBehavior(vm.toggle$);
   const unavailableReason = useBehavior(vm.unavailableReason$);
   const openPermissionSettings = useBehavior(vm.openPermissionSettings$);
+  const askAgain = useBehavior(vm.askAgain$);
   const options = useBehavior(vm.options$);
   const selected = useBehavior(vm.selected$);
   const select = useBehavior(vm.select$);
@@ -86,6 +87,7 @@ export const MediaMenuButton: FC<Props> = ({ vm, kind, size, buttonRef }) => {
         ? {
             reason: "permissionDenied",
             onUpdateSettings: openPermissionSettings,
+            onTryAgain: askAgain,
           }
         : undefined;
 

@@ -22,6 +22,7 @@ import {
 import { backgroundEffect as backgroundEffectSetting } from "../settings";
 import { type BackgroundEffectsState } from "../state/BackgroundEffects";
 import { type Behavior, constant } from "../state/Behavior";
+import { type DevicePermission } from "../state/DevicePermissions";
 import { type MediaDevices } from "../state/MediaDevices";
 import { type MuteStates } from "../state/MuteStates";
 import type { ObservableScope } from "../state/ObservableScope";
@@ -61,12 +62,17 @@ export interface MediaMenuSnapshot {
    * Why the device can't be turned on, told to the user:
    * - "lowBandwidthMode": the call holds the camera off. Camera only.
    * - "permissionDenied": the app may not use the device. Pressing the button
-   *   says so and offers `openPermissionSettings`.
+   *   says so and offers `openPermissionSettings` and `askAgain`.
    * - undefined: nothing holds it off.
    */
   unavailableReason: "lowBandwidthMode" | "permissionDenied" | undefined;
   /** Takes the user to where they can allow the device. Undefined where there is no such place. */
   openPermissionSettings: (() => void) | undefined;
+  /**
+   * Turns the device on, asking for it again. Undefined unless the device was
+   * refused and the browser can't say whether the user has allowed it since.
+   */
+  askAgain: (() => void) | undefined;
   options: MenuOptions[];
   selected: string | undefined;
   select: ((id: string) => void) | undefined;
@@ -154,6 +160,9 @@ export function createAudioMenuViewModel(
         map((denied) => (denied ? ("permissionDenied" as const) : undefined)),
       ),
     ),
+    askAgain$: scope.behavior(
+      askAgain$(mediaDevices.permissions.microphone, audio),
+    ),
     enabled$: audio.enabled$,
     busy$: audio.syncing$,
     toggle$: scope.behavior(audio.toggle$.pipe(map((t) => t ?? undefined))),
@@ -234,6 +243,9 @@ export function createCameraMenuViewModel(
     enabled$: video.enabled$,
     busy$: video.syncing$,
     toggle$: scope.behavior(video.toggle$.pipe(map((t) => t ?? undefined))),
+    askAgain$: scope.behavior(
+      askAgain$(mediaDevices.permissions.camera, video),
+    ),
     // Denied first: lifting low bandwidth mode would not turn the camera on
     unavailableReason$: scope.behavior(
       combineLatest([
@@ -344,6 +356,23 @@ export function createCameraMenuViewModel(
       ),
     ),
   };
+}
+
+/** Forgets the device's refusal and turns it on, which opens it again. */
+function askAgain$(
+  permission: DevicePermission,
+  muteState: Pick<MuteStates["audio"] | MuteStates["video"], "setEnabled$">,
+): Observable<(() => void) | undefined> {
+  return combineLatest([permission.forgetRefusal$, muteState.setEnabled$]).pipe(
+    map(([forgetRefusal, setEnabled]) =>
+      forgetRefusal && setEnabled
+        ? (): void => {
+            forgetRefusal();
+            setEnabled(true);
+          }
+        : undefined,
+    ),
+  );
 }
 
 function backgroundEffectChoices(

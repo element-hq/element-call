@@ -9,10 +9,12 @@ import { type LocalVideoMediaTrack } from "@element-hq/matrixrtc-sdk";
 import { BehaviorSubject, type Observable } from "rxjs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { nullHostBridge } from "../HostBridge";
 import { backgroundEffect as backgroundEffectSetting } from "../settings";
 import { type BackgroundEffectsState } from "../state/BackgroundEffects";
 import { type Behavior, constant } from "../state/Behavior";
 import type { DeviceLabel, MediaDevices } from "../state/MediaDevices";
+import { MuteStates } from "../state/MuteStates";
 import { shippedBackgrounds } from "../tracks/backgroundEffectCatalog";
 import type * as BackgroundImages from "../tracks/backgroundImages";
 import {
@@ -196,6 +198,54 @@ describe("createCameraMenuViewModel", () => {
       );
       expectObservable(menu.unavailableReason$).toBe("ud-l", reasons);
     });
+  });
+
+  it("asks for the camera again where its refusal can be forgotten", async () => {
+    const forgetRefusal = vi.fn();
+    const withCamera = mockMediaDevices({
+      ...devices,
+      videoInput: {
+        available$: constant(
+          new Map<string, DeviceLabel>([
+            ["cam1", { type: "number", number: 1 }],
+          ]),
+        ),
+        selected$: constant(undefined),
+        select: vi.fn(),
+      },
+      permissions: {
+        microphone: mockDevicePermission(),
+        camera: {
+          ...mockDevicePermission(),
+          denied$: constant(true),
+          forgetRefusal$: constant(forgetRefusal),
+        },
+      },
+    });
+    const muteStates = new MuteStates(
+      testScope(),
+      withCamera,
+      { audioEnabled: false, videoEnabled: false },
+      nullHostBridge,
+    );
+    const menu = createCameraMenuViewModel(
+      testScope(),
+      muteStates,
+      withCamera,
+      constant(false),
+      constant({ supported: true, processor: undefined }),
+      constant(null),
+      constant(false),
+    );
+
+    menu.askAgain$.value!();
+    await flushPromises();
+    expect(forgetRefusal).toHaveBeenCalled();
+    expect(muteStates.video.enabled$.value).toBe(true);
+  });
+
+  it("does not ask again where the browser says the camera is refused", () => {
+    expect(cameraMenu().askAgain$.value).toBeUndefined();
   });
 
   it("offers effects where they run, saying where they run slowly", () => {

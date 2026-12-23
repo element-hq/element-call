@@ -123,7 +123,7 @@ describe("LobbyMediaViewModel", () => {
     const denied$ = new BehaviorSubject(false);
     const known$ = new BehaviorSubject(false);
     const { media, muteStates } = setup(undefined, {
-      camera: { denied$, known$ },
+      camera: { ...mockDevicePermission(), denied$, known$ },
     });
     await flushPromises();
     expect(media.capture).not.toHaveBeenCalled();
@@ -136,6 +136,21 @@ describe("LobbyMediaViewModel", () => {
     ]);
     expect(muteStates.audio.enabled$.value).toBe(true);
     expect(muteStates.video.enabled$.value).toBe(false);
+  });
+
+  it("tells each device's permission whether it opened", async () => {
+    const opened = setup();
+    await flushPromises();
+    const { microphone, camera } = opened.mediaDevices.permissions;
+    expect(microphone.reportOpened).toHaveBeenCalled();
+    expect(camera.reportOpened).toHaveBeenCalled();
+
+    const refusal = new DOMException("Permission denied", "NotAllowedError");
+    const refused = setup(async () => Promise.reject(refusal));
+    await flushPromises();
+    const permissions = refused.mediaDevices.permissions;
+    expect(permissions.microphone.reportFailed).toHaveBeenCalledWith(refusal);
+    expect(permissions.camera.reportFailed).toHaveBeenCalledWith(refusal);
   });
 });
 

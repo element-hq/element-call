@@ -54,6 +54,7 @@ function menu(
         ? "lowBandwidthMode"
         : undefined,
     openPermissionSettings,
+    askAgain: undefined,
     options: withDevices
       ? [
           { id: "1", label: { type: "name", name: `${device} 1` } },

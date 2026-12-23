@@ -22,6 +22,7 @@ import {
   type CaptureSettings,
   publishRequest,
 } from "./CallViewModel/CallViewModel";
+import { type DevicePermission } from "./DevicePermissions";
 import { followDevice, followProcessor } from "./localMediaControls";
 import { type MediaDevices } from "./MediaDevices";
 import { type MuteStates } from "./MuteStates";
@@ -64,6 +65,8 @@ export function createLobbyMediaViewModel(
   // no prompt if everything is muted, shared prompt if both are requested.
   const opening = new Set<PublishRequest["source"]>();
   const { permissions } = mediaDevices;
+  const permission = (source: PublishRequest["source"]): DevicePermission =>
+    source === "microphone" ? permissions.microphone : permissions.camera;
   const switchOff = (source: PublishRequest["source"]): void =>
     (source === "microphone"
       ? muteStates.audio
@@ -123,10 +126,16 @@ export function createLobbyMediaViewModel(
           for (const { source } of open) opening.add(source);
           media
             .capture(open)
+            .then(() => {
+              for (const { source } of open) permission(source).reportOpened();
+            })
             .catch((e) => {
               logger.error("Failed to open the devices", e);
               // A device that cannot be opened leaves its switch off
-              for (const { source } of open) switchOff(source);
+              for (const { source } of open) {
+                permission(source).reportFailed(e);
+                switchOff(source);
+              }
             })
             .finally(() => {
               for (const { source } of open) opening.delete(source);
