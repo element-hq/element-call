@@ -83,7 +83,7 @@ test("generateItems", () => {
 
 test("filterBehavior", () => {
   withTestScheduler(({ behavior, expectObservable }) => {
-    // Filtering the input should segment it into 2 modes of non-null behavior.
+    // Filtering the input should segment it into 2 modes of defined behavior.
     const inputMarbles = "   abcxabx";
     const filteredMarbles = "a--xa-x";
 
@@ -93,19 +93,17 @@ test("filterBehavior", () => {
       c: "c",
       x: null,
     });
-    const filtered$: Observable<Behavior<string> | null> = input$.pipe(
+    const filtered$: Observable<Behavior<string> | undefined> = input$.pipe(
       filterBehavior((value) => typeof value === "string"),
     );
 
     expectObservable(filtered$).toBe(filteredMarbles, {
       a: expect.any(Object),
-      x: null,
+      x: undefined,
     });
     expectObservable(
-      filtered$.pipe(
-        switchMap((value$) => (value$ === null ? of(null) : value$)),
-      ),
-    ).toBe(inputMarbles, { a: "a", b: "b", c: "c", x: null });
+      filtered$.pipe(switchMap((value$) => value$ ?? of(undefined))),
+    ).toBe(inputMarbles, { a: "a", b: "b", c: "c", x: undefined });
   });
 });
 

@@ -8,6 +8,7 @@ Please see LICENSE in the repository root for full details.
 import {
   CloseIcon,
   InfoSolidIcon,
+  WarningIcon,
 } from "@vector-im/compound-design-tokens/assets/web/icons";
 import { Toast, VisualList, VisualListItem } from "@vector-im/compound-web";
 import { type TFunction } from "i18next";
@@ -48,16 +49,27 @@ export const ServiceInterruptions: FC<ServiceInterruptionsProps> = ({ vm }) => {
     >
       <p>{t("service_interruptions.description")}</p>
       <VisualList className={styles.services}>
-        {unavailable.map((service) => (
-          <VisualListItem
-            key={service.name}
-            className={styles.service}
-            destructive
-            Icon={CloseIcon}
-          >
-            {serviceLabel(t, service)}
-          </VisualListItem>
-        ))}
+        {unavailable.map((service) => {
+          let destructive = true;
+          let Icon = CloseIcon;
+          if ("severity" in service && service.severity === "warn") {
+            // Use a warning icon for lower-severity interruptions. Technically
+            // this distinction won't be visible in the accessibility tree, but
+            // oh well.
+            destructive = false;
+            Icon = WarningIcon;
+          }
+          return (
+            <VisualListItem
+              key={service.name}
+              className={styles.service}
+              destructive={destructive}
+              Icon={Icon}
+            >
+              {serviceLabel(t, service)}
+            </VisualListItem>
+          );
+        })}
       </VisualList>
     </Popover>
   );
