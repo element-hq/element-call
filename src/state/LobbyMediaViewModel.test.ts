@@ -101,6 +101,24 @@ describe("LobbyMediaViewModel", () => {
     expect(muteStates.video.enabled$.value).toBe(false);
   });
 
+  it("switches off and closes a camera that is denied while open", async () => {
+    const denied$ = new BehaviorSubject(false);
+    const { media, vm, muteStates } = setup(undefined, {
+      camera: { ...mockDevicePermission(), denied$ },
+    });
+    await flushPromises();
+    expect(vm.videoTrack$.value).not.toBeNull();
+
+    denied$.next(true);
+    await flushPromises();
+    expect(muteStates.video.enabled$.value).toBe(false);
+    // The switch going off is a debounced pass of its own
+    await flushPromises();
+    expect(media.release).toHaveBeenCalledWith("camera");
+    expect(vm.videoTrack$.value).toBeNull();
+    expect(muteStates.audio.enabled$.value).toBe(true);
+  });
+
   it("opens nothing until the browser has said what it blocks", async () => {
     const denied$ = new BehaviorSubject(false);
     const known$ = new BehaviorSubject(false);

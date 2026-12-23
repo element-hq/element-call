@@ -77,27 +77,33 @@ export function createLobbyMediaViewModel(
     backgroundEffectsState$,
     permissions.microphone.known$,
     permissions.camera.known$,
+    permissions.microphone.denied$,
+    permissions.camera.denied$,
   ])
     .pipe(debounceTime(0), scope.bind())
     .subscribe(
-      ([audio, video, microphone, camera, { wait }, micKnown, camKnown]) => {
+      ([
+        audio,
+        video,
+        microphone,
+        camera,
+        { wait },
+        micKnown,
+        camKnown,
+        micDenied,
+        camDenied,
+      ]) => {
         const open: PublishRequest[] = [];
-        // A denied device is not asked for: in a shared open its refusal would
-        // fail the other device too
-        if (
-          audio &&
-          microphone === undefined &&
-          permissions.microphone.denied$.value
-        )
-          switchOff("microphone");
+        // A denied device is switched off and not asked for: in a shared open
+        // its refusal would fail the other device too
+        if (audio && micDenied) switchOff("microphone");
         else if (
           audio &&
           microphone === undefined &&
           !opening.has("microphone")
         )
           open.push(publishRequest("microphone", mediaDevices, capture));
-        if (video && camera === undefined && permissions.camera.denied$.value)
-          switchOff("camera");
+        if (video && camDenied) switchOff("camera");
         else if (
           video &&
           camera === undefined &&
