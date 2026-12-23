@@ -29,6 +29,10 @@ import {
 import { switchWhen } from "../utils/observable";
 import { AndroidControlledAudioOutput } from "./AndroidControlledAudioOutput.ts";
 import { type Behavior, constant } from "./Behavior";
+import {
+  createDevicePermissions,
+  type DevicePermissions,
+} from "./DevicePermissions";
 import { IOSControlledAudioOutput } from "./IOSControlledAudioOutput.ts";
 import { type ObservableScope } from "./ObservableScope";
 
@@ -408,6 +412,10 @@ export class MediaDevices {
 
   public readonly videoInput: MediaDevice<DeviceLabel, SelectedDevice> =
     new VideoInput(this.usingNames$, this.scope);
+
+  public readonly permissions: DevicePermissions = createDevicePermissions(
+    this.scope,
+  );
 
   // Note: both parameters are read by the field initializers above, which is
   // safe because TypeScript assigns parameter properties before running them.

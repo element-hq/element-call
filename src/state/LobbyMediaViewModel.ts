@@ -63,6 +63,12 @@ export function createLobbyMediaViewModel(
   // prompts properly.
   // no prompt if everything is muted, shared prompt if both are requested.
   const opening = new Set<PublishRequest["source"]>();
+  const { permissions } = mediaDevices;
+  const switchOff = (source: PublishRequest["source"]): void =>
+    (source === "microphone"
+      ? muteStates.audio
+      : muteStates.video
+    ).setEnabled$.value?.(false);
   combineLatest([
     muteStates.audio.enabled$,
     muteStates.video.enabled$,
@@ -73,9 +79,19 @@ export function createLobbyMediaViewModel(
     .pipe(debounceTime(0), scope.bind())
     .subscribe(([audio, video, microphone, camera, { wait }]) => {
       const open: PublishRequest[] = [];
-      if (audio && microphone === undefined && !opening.has("microphone"))
-        open.push(publishRequest("microphone", mediaDevices, capture));
+      // A denied device is not asked for: in a shared open its refusal would
+      // fail the other device too
       if (
+        audio &&
+        microphone === undefined &&
+        permissions.microphone.denied$.value
+      )
+        switchOff("microphone");
+      else if (audio && microphone === undefined && !opening.has("microphone"))
+        open.push(publishRequest("microphone", mediaDevices, capture));
+      if (video && camera === undefined && permissions.camera.denied$.value)
+        switchOff("camera");
+      else if (
         video &&
         camera === undefined &&
         !opening.has("camera") &&
@@ -96,11 +112,7 @@ export function createLobbyMediaViewModel(
           .catch((e) => {
             logger.error("Failed to open the devices", e);
             // A device that cannot be opened leaves its switch off
-            for (const { source } of open)
-              (source === "microphone"
-                ? muteStates.audio
-                : muteStates.video
-              ).setEnabled$.value?.(false);
+            for (const { source } of open) switchOff(source);
           })
           .finally(() => {
             for (const { source } of open) opening.delete(source);

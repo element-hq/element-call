@@ -80,6 +80,7 @@ import {
 } from "../config/ConfigOptions";
 import { E2eeType } from "../e2ee/e2eeType";
 import { nullHostBridge } from "../HostBridge";
+import { type DevicePermission } from "../state/DevicePermissions";
 import {
   createLocalUserMedia,
   type LocalUserMediaViewModel,
@@ -724,12 +725,23 @@ export const deviceStub = {
   select(): void {},
 };
 
+/** A device the app may always use. */
+export function mockDevicePermission(): DevicePermission {
+  return {
+    denied$: constant(false),
+  };
+}
+
 export function mockMediaDevices(data: Partial<MediaDevices>): MediaDevices {
   return {
     requestDeviceNames: () => {},
     audioInput: deviceStub,
     audioOutput: deviceStub,
     videoInput: deviceStub,
+    permissions: {
+      microphone: mockDevicePermission(),
+      camera: mockDevicePermission(),
+    },
     ...data,
   } as MediaDevices;
 }
