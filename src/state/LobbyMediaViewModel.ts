@@ -75,56 +75,65 @@ export function createLobbyMediaViewModel(
     microphone$,
     camera$,
     backgroundEffectsState$,
+    permissions.microphone.known$,
+    permissions.camera.known$,
   ])
     .pipe(debounceTime(0), scope.bind())
-    .subscribe(([audio, video, microphone, camera, { wait }]) => {
-      const open: PublishRequest[] = [];
-      // A denied device is not asked for: in a shared open its refusal would
-      // fail the other device too
-      if (
-        audio &&
-        microphone === undefined &&
-        permissions.microphone.denied$.value
-      )
-        switchOff("microphone");
-      else if (audio && microphone === undefined && !opening.has("microphone"))
-        open.push(publishRequest("microphone", mediaDevices, capture));
-      if (video && camera === undefined && permissions.camera.denied$.value)
-        switchOff("camera");
-      else if (
-        video &&
-        camera === undefined &&
-        !opening.has("camera") &&
-        wait !== "preparing"
-      )
-        open.push(
-          publishRequest(
-            "camera",
-            mediaDevices,
-            capture,
-            videoProcessor$.value,
-          ),
-        );
-      if (open.length > 0) {
-        for (const { source } of open) opening.add(source);
-        media
-          .capture(open)
-          .catch((e) => {
-            logger.error("Failed to open the devices", e);
-            // A device that cannot be opened leaves its switch off
-            for (const { source } of open) switchOff(source);
-          })
-          .finally(() => {
-            for (const { source } of open) opening.delete(source);
+    .subscribe(
+      ([audio, video, microphone, camera, { wait }, micKnown, camKnown]) => {
+        const open: PublishRequest[] = [];
+        // A denied device is not asked for: in a shared open its refusal would
+        // fail the other device too
+        if (
+          audio &&
+          microphone === undefined &&
+          permissions.microphone.denied$.value
+        )
+          switchOff("microphone");
+        else if (
+          audio &&
+          microphone === undefined &&
+          !opening.has("microphone")
+        )
+          open.push(publishRequest("microphone", mediaDevices, capture));
+        if (video && camera === undefined && permissions.camera.denied$.value)
+          switchOff("camera");
+        else if (
+          video &&
+          camera === undefined &&
+          !opening.has("camera") &&
+          wait !== "preparing"
+        )
+          open.push(
+            publishRequest(
+              "camera",
+              mediaDevices,
+              capture,
+              videoProcessor$.value,
+            ),
+          );
+        // Nothing is opened before the browser has said what it blocks
+        if (open.length > 0 && micKnown && camKnown) {
+          for (const { source } of open) opening.add(source);
+          media
+            .capture(open)
+            .catch((e) => {
+              logger.error("Failed to open the devices", e);
+              // A device that cannot be opened leaves its switch off
+              for (const { source } of open) switchOff(source);
+            })
+            .finally(() => {
+              for (const { source } of open) opening.delete(source);
+            });
+        }
+        // The camera is closed rather than muted, so that its light goes off
+        if (!video && camera !== undefined) media.release("camera");
+        if (microphone !== undefined && microphone.muted$.value === audio)
+          microphone.setEnabled(audio).catch((e) => {
+            logger.error("Failed to mute the microphone", e);
           });
-      }
-      // The camera is closed rather than muted, so that its light goes off
-      if (!video && camera !== undefined) media.release("camera");
-      if (microphone !== undefined && microphone.muted$.value === audio)
-        microphone.setEnabled(audio).catch((e) => {
-          logger.error("Failed to mute the microphone", e);
-        });
-    });
+      },
+    );
 
   followDevice(
     scope,

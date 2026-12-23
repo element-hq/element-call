@@ -23,6 +23,8 @@ import { type ObservableScope } from "./ObservableScope";
 export interface DevicePermission {
   /** True while the browser says the app may not use the device. */
   denied$: Behavior<boolean>;
+  /** False until the browser has answered, or has shown that it can't. */
+  known$: Behavior<boolean>;
 }
 
 export interface DevicePermissions {
@@ -50,30 +52,32 @@ function createDevicePermission(
   scope: ObservableScope,
   name: "microphone" | "camera",
 ): DevicePermission {
+  const answer$ = scope.behavior(permissionAnswer$(name));
   return {
-    denied$: scope.behavior(
-      permissionState$(name).pipe(map((state) => state === "denied")),
-    ),
+    denied$: scope.behavior(answer$.pipe(map((answer) => answer === "denied"))),
+    known$: scope.behavior(answer$.pipe(map((answer) => answer !== undefined))),
   };
 }
 
-/** The browser's answer, or undefined while it is unknown or can't be had. */
-function permissionState$(
+type PermissionAnswer = PermissionState | "unanswerable";
+
+/** The browser's answer, or undefined while it is awaited. */
+function permissionAnswer$(
   name: PermissionName,
-): Observable<PermissionState | undefined> {
-  const answers$: Observable<PermissionState | undefined> = defer(async () =>
+): Observable<PermissionAnswer | undefined> {
+  const answers$: Observable<PermissionAnswer> = defer(async () =>
     navigator.permissions?.query({ name }),
   ).pipe(
     switchMap((status) =>
       status === undefined
-        ? of(undefined)
+        ? of("unanswerable" as const)
         : fromEvent(status, "change").pipe(
             startWith(undefined),
             map(() => status.state),
           ),
     ),
     // Some browsers can't be asked about these devices
-    catchError(() => of(undefined)),
+    catchError(() => of("unanswerable" as const)),
   );
-  return answers$.pipe(startWith<PermissionState | undefined>(undefined));
+  return answers$.pipe(startWith<PermissionAnswer | undefined>(undefined));
 }

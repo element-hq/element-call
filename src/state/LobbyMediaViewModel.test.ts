@@ -24,6 +24,7 @@ import {
   testScope,
 } from "../utils/test";
 import { type BackgroundEffectsState } from "./BackgroundEffects";
+import { type DevicePermission } from "./DevicePermissions";
 import { createLobbyMediaViewModel } from "./LobbyMediaViewModel";
 import { type MediaDevices } from "./MediaDevices";
 import { MuteStates } from "./MuteStates";
@@ -88,9 +89,30 @@ describe("LobbyMediaViewModel", () => {
   });
 
   it("leaves a denied camera out, so the microphone still opens", async () => {
-    const { media, muteStates } = setup(undefined, { cameraDenied: true });
+    const { media, muteStates } = setup(undefined, {
+      camera: { ...mockDevicePermission(), denied$: constant(true) },
+    });
     await flushPromises();
 
+    expect(media.capture).toHaveBeenCalledExactlyOnceWith([
+      expect.objectContaining({ source: "microphone" }),
+    ]);
+    expect(muteStates.audio.enabled$.value).toBe(true);
+    expect(muteStates.video.enabled$.value).toBe(false);
+  });
+
+  it("opens nothing until the browser has said what it blocks", async () => {
+    const denied$ = new BehaviorSubject(false);
+    const known$ = new BehaviorSubject(false);
+    const { media, muteStates } = setup(undefined, {
+      camera: { denied$, known$ },
+    });
+    await flushPromises();
+    expect(media.capture).not.toHaveBeenCalled();
+
+    denied$.next(true);
+    known$.next(true);
+    await flushPromises();
     expect(media.capture).toHaveBeenCalledExactlyOnceWith([
       expect.objectContaining({ source: "microphone" }),
     ]);
@@ -107,7 +129,7 @@ function setup(
   ) => Promise<(LocalAudioMediaTrack | LocalVideoMediaTrack)[]> = async (
     requests,
   ) => Promise.resolve(requests.map(fakeTrack)),
-  { cameraDenied = false }: { cameraDenied?: boolean } = {},
+  { camera = mockDevicePermission() }: { camera?: DevicePermission } = {},
 ): {
   media: LocalMedia;
   vm: ReturnType<typeof createLobbyMediaViewModel>;
@@ -142,7 +164,7 @@ function setup(
     videoInput: device("cam"),
     permissions: {
       microphone: mockDevicePermission(),
-      camera: { ...mockDevicePermission(), denied$: constant(cameraDenied) },
+      camera,
     },
   } as Partial<MediaDevices>);
   const muteStates = new MuteStates(

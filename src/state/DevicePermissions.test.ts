@@ -30,6 +30,21 @@ test("follows the browser's answer, as the user changes it", async () => {
   expect(cameraPermission.denied$.value).toBe(true);
 });
 
+test("is known only once the browser has answered", async () => {
+  stubPermissionsApi({
+    camera: stubPermission("denied"),
+    microphone: stubPermission("granted"),
+  });
+  const { microphone, camera } = createDevicePermissions(testScope());
+  expect(microphone.known$.value).toBe(false);
+  expect(camera.known$.value).toBe(false);
+  expect(camera.denied$.value).toBe(false);
+
+  await flushPromises();
+  expect(microphone.known$.value).toBe(true);
+  expect(camera.known$.value).toBe(true);
+});
+
 test("a device the user is still to be asked for is allowed", async () => {
   stubPermissionsApi({
     camera: stubPermission("prompt"),
@@ -49,6 +64,8 @@ test("a browser without the API allows the devices", async () => {
 
   expect(microphone.denied$.value).toBe(false);
   expect(camera.denied$.value).toBe(false);
+  expect(microphone.known$.value).toBe(true);
+  expect(camera.known$.value).toBe(true);
 });
 
 test("a browser that refuses the query allows the devices", async () => {
@@ -62,6 +79,7 @@ test("a browser that refuses the query allows the devices", async () => {
   await flushPromises();
 
   expect(microphone.denied$.value).toBe(false);
+  expect(microphone.known$.value).toBe(true);
 });
 
 interface StubbedPermission {

@@ -729,6 +729,7 @@ export const deviceStub = {
 export function mockDevicePermission(): DevicePermission {
   return {
     denied$: constant(false),
+    known$: constant(true),
   };
 }
 
