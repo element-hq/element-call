@@ -20,7 +20,7 @@ test("a blocked camera says so, in the lobby and the call, until it is allowed",
   // The microphone opens all the same
   await expect(
     page.getByRole("switch", { name: "Mute microphone" }),
-  ).not.toHaveAttribute("aria-disabled", "true");
+  ).toHaveAttribute("aria-checked", "true");
   await expectCameraExplainsNoPermission(page);
 
   await page.getByTestId("lobby_joinCall").click();
@@ -29,17 +29,16 @@ test("a blocked camera says so, in the lobby and the call, until it is allowed",
 
   // As the user allows it in the browser's settings
   await page.evaluate(() => window.allowCamera!());
-  const camera = page.getByRole("switch", { name: "Start video" });
-  await expect(camera).not.toHaveAttribute("aria-disabled", "true");
-  await camera.click();
+  await page.getByRole("switch", { name: "Start video" }).click();
   await expect(page.getByRole("switch", { name: "Stop video" })).toBeVisible();
 });
 
 async function expectCameraExplainsNoPermission(page: Page): Promise<void> {
-  const camera = page.getByRole("switch", { name: "Start video" });
-  await expect(camera).toHaveAttribute("aria-disabled", "true");
-  // Pressable all the same, to say why
-  await camera.click({ force: true });
+  // The switch is inert under a button that says why
+  await expect(page.getByRole("switch", { name: "Start video" })).toHaveCount(
+    0,
+  );
+  await page.getByRole("button", { name: "Start video" }).click();
   const dialog = page.getByRole("dialog", { name: "No permission" });
   await expect(dialog).toContainText(
     "You need to give the app permission to access the camera.",
