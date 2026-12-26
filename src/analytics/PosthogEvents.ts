@@ -9,6 +9,7 @@ import { type DisconnectReason } from "livekit-client";
 import { logger } from "matrix-js-sdk/lib/logger";
 import { type Statistics } from "matrix-js-sdk/lib/matrixrtc";
 
+import { type Service } from "../state/ServiceInterruptionsViewModel";
 import {
   type IPosthogEvent,
   PosthogAnalytics,
@@ -320,6 +321,32 @@ export class CallReconnectingTracker {
       callId,
       reason,
       reconnectDuration,
+    });
+  }
+}
+
+interface ServiceInterruption extends IPosthogEvent {
+  eventName: "ServiceInterruption";
+  // the callId posthog key is essentially a Matrix roomId
+  callId: string;
+  service: Service["name"];
+  /**
+   * The duration of the interruption in seconds.
+   */
+  duration: number;
+}
+
+export class ServiceInterruptionTracker {
+  public track(
+    callId: string,
+    service: Service["name"],
+    duration: number,
+  ): void {
+    PosthogAnalytics.instance.trackEvent<ServiceInterruption>({
+      eventName: "ServiceInterruption",
+      callId,
+      service,
+      duration,
     });
   }
 }
