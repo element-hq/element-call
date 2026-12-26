@@ -79,8 +79,8 @@ vi.mock("../tile/GridTile");
 vi.mock("../tile/SpotlightTile");
 vi.mock("../e2ee/sharedKeyManagement");
 vi.mock("../tracks/MemberAudioRenderer");
-vi.mock("react-use-measure", () => ({
-  default: (): [() => void, object] => [(): void => {}, {}],
+vi.mock("../useMeasure", () => ({
+  useMeasure: (): [() => void, object] => [(): void => {}, {}],
 }));
 
 const localRtcMember = mockRtcMembership("@carol:example.org", "CCCC");

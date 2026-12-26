@@ -7,6 +7,7 @@ Please see LICENSE in the repository root for full details.
 
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { type HostWindow } from "../HostWindowContext";
 import { observeElementSize$ } from "./elementSize";
 
 /**
@@ -61,7 +62,7 @@ describe("observeElementSize$", () => {
 
   it("emits the current size synchronously on subscription", () => {
     const next = vi.fn();
-    observeElementSize$(element).subscribe(next);
+    observeElementSize$(element, window).subscribe(next);
     expect(next).toHaveBeenCalledTimes(1);
     expect(next).toHaveBeenCalledWith({ width: 800, height: 600 });
     expect(MockResizeObserver.instances[0].observed).toEqual([element]);
@@ -69,7 +70,7 @@ describe("observeElementSize$", () => {
 
   it("emits again whenever the element is resized", () => {
     const next = vi.fn();
-    observeElementSize$(element).subscribe(next);
+    observeElementSize$(element, window).subscribe(next);
     const [observer] = MockResizeObserver.instances;
 
     size = { width: 300, height: 300 };
@@ -86,7 +87,7 @@ describe("observeElementSize$", () => {
 
   it("does not repeat a size that has not changed", () => {
     const next = vi.fn();
-    observeElementSize$(element).subscribe(next);
+    observeElementSize$(element, window).subscribe(next);
     // The initial report the observer makes on observe() carried the same size
     // as the synchronous measurement, and so did not count
     expect(next).toHaveBeenCalledTimes(1);
@@ -94,8 +95,22 @@ describe("observeElementSize$", () => {
     expect(next).toHaveBeenCalledTimes(1);
   });
 
+  it("observes from the window it is given", () => {
+    class OtherWindowResizeObserver extends MockResizeObserver {}
+    const otherWindow = {
+      ResizeObserver: OtherWindowResizeObserver,
+    } as unknown as HostWindow;
+
+    observeElementSize$(element, otherWindow).subscribe();
+
+    expect(MockResizeObserver.instances).toHaveLength(1);
+    expect(MockResizeObserver.instances[0]).toBeInstanceOf(
+      OtherWindowResizeObserver,
+    );
+  });
+
   it("stops observing when unsubscribed", () => {
-    const subscription = observeElementSize$(element).subscribe();
+    const subscription = observeElementSize$(element, window).subscribe();
     const [observer] = MockResizeObserver.instances;
     expect(observer.disconnected).toBe(false);
     subscription.unsubscribe();

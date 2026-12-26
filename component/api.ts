@@ -165,8 +165,9 @@ export interface ElementCallProps {
    *
    * A host that moves Element Call's DOM into another document, such as a
    * Document Picture-in-Picture window, passes that document's body here so
-   * that a menu opens in the window its button is in. Changes take effect at
-   * once. `null` means the root is not available yet, as from a callback ref
+   * that a menu opens in the window its button is in. It is also how Element
+   * Call learns which window it is drawn in, to follow that window's size: pass
+   * it once the DOM has moved. Changes take effect at once. `null` means the root is not available yet, as from a callback ref
    * that has not fired: menus and tooltips wait for it rather than falling
    * back to the body.
    */

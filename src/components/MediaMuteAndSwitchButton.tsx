@@ -38,6 +38,7 @@ import { useTranslation } from "react-i18next";
 import { distinctUntilChanged, map } from "rxjs";
 
 import { MicButton, type Unavailable, VideoButton } from "../button";
+import { useHostWindow } from "../HostWindowContext";
 import { useMediaDevices } from "../MediaDevicesContext";
 import { useRootElement } from "../RootElementContext";
 import {
@@ -224,12 +225,13 @@ export const MediaMuteAndSwitchButton: FC<MediaMuteAndSwitchButtonProps> = ({
 
   // Measured on the call area: CSS can't size the portalled menu against it.
   const rootElement = useRootElement();
+  const hostWindow = useHostWindow();
   const [listShare, setListShare] = useState<number>();
   const [previewBlock, setPreviewBlock] = useState(0);
   useEffect(() => {
     if (!menuOpen) return;
     // Followed, since a host can resize the call while the menu is open.
-    const subscription = observeElementSize$(rootElement)
+    const subscription = observeElementSize$(rootElement, hostWindow)
       .pipe(
         map(({ width, height }) => ({
           height: Math.round(height * LIST_SHARE_OF_CALL),
@@ -244,7 +246,7 @@ export const MediaMuteAndSwitchButton: FC<MediaMuteAndSwitchButtonProps> = ({
         setPreviewBlock(Math.round((width * 9) / 16) + PREVIEW_GAP);
       });
     return (): void => subscription.unsubscribe();
-  }, [menuOpen, rootElement]);
+  }, [menuOpen, rootElement, hostWindow]);
 
   // Paid for out of the list's share, so a preview makes the menu no taller.
   const hasPreview =
