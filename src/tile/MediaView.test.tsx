@@ -6,6 +6,7 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { TooltipProvider } from "@vector-im/compound-web";
 import { type ComponentProps } from "react";
 import { describe, expect, it, test } from "vitest";
@@ -110,10 +111,7 @@ describe("MediaView", () => {
       );
       const spinner = screen.getByRole("img", { name: "Reconnecting…" });
       expect(spinner).toBeVisible();
-      expect(spinner.parentElement).toHaveAttribute(
-        "data-covers-video",
-        "true",
-      );
+      expect(screen.getByTestId("reconnecting_cover")).toBeInTheDocument();
       expect(screen.queryByTestId("name_tag")).toBe(null);
       expect(await axe(container)).toHaveNoViolations();
     });
@@ -127,14 +125,47 @@ describe("MediaView", () => {
           video={undefined}
         />,
       );
-      const spinner = screen.getByRole("img", { name: "Reconnecting…" });
-      expect(spinner.parentElement).toHaveAttribute(
-        "data-covers-video",
-        "false",
-      );
+      expect(screen.getByRole("img", { name: "Reconnecting…" })).toBeVisible();
+      expect(screen.queryByTestId("reconnecting_cover")).toBe(null);
       expect(
         screen.getByRole("img", { name: "@alice:example.com" }),
       ).toHaveAttribute("data-style", "translucent");
+    });
+
+    test.each([
+      ["in the name tag", true],
+      ["over the media", false],
+    ])(
+      "explains the spinner %s in a tooltip on hover",
+      async (_where, showNameTags) => {
+        const user = userEvent.setup();
+        const { container } = render(
+          <TooltipProvider>
+            <MediaView
+              {...baseProps}
+              reconnecting
+              reconnectingTooltip="Bob lost their connection"
+              showNameTags={showNameTags}
+            />
+          </TooltipProvider>,
+        );
+        await user.hover(screen.getByRole("img", { name: "Reconnecting…" }));
+        expect(await screen.findByRole("tooltip")).toHaveTextContent(
+          "Bob lost their connection",
+        );
+        expect(await axe(container)).toHaveNoViolations();
+      },
+    );
+
+    test("has no tooltip unless given one", async () => {
+      const user = userEvent.setup();
+      render(
+        <TooltipProvider>
+          <MediaView {...baseProps} reconnecting />
+        </TooltipProvider>,
+      );
+      await user.hover(screen.getByRole("img", { name: "Reconnecting…" }));
+      expect(screen.queryByRole("tooltip")).toBe(null);
     });
 
     test("leaves the avatar as it is when the spinner is in the name tag", () => {

@@ -73,6 +73,11 @@ interface Props extends ComponentProps<typeof animated.div> {
    * - false: the tile shows its media as usual.
    */
   reconnecting?: boolean;
+  /**
+   * What the spinner says about itself when hovered or focused. Without it
+   * the spinner has no tooltip.
+   */
+  reconnectingTooltip?: string;
   audioStreamStats?: RTCInboundRtpStreamStats | RTCOutboundRtpStreamStats;
   videoStreamStats?: RTCInboundRtpStreamStats | RTCOutboundRtpStreamStats;
   rtcBackendIdentity?: string;
@@ -114,6 +119,7 @@ export const MediaView: FC<Props> = ({
   raisedHandOnClick,
   waitingForMedia,
   reconnecting = false,
+  reconnectingTooltip,
   audioStreamStats,
   videoStreamStats,
   rtcBackendIdentity,
@@ -159,14 +165,28 @@ export const MediaView: FC<Props> = ({
   const nameTagShown = showNameTags && targetWidth >= 100;
   const videoShown = video !== undefined && videoEnabled;
   const reconnectingOverMedia = reconnecting && !nameTagShown;
-  const reconnectingSpinner = (size: number): ReactNode => (
-    <InlineSpinner
-      size={size}
-      className={styles.reconnectingSpinner}
-      role="img"
-      aria-label={t("common.reconnecting")}
-    />
-  );
+  const reconnectingSpinner = (size: number): ReactNode => {
+    const spinner = (
+      <InlineSpinner
+        size={size}
+        className={styles.reconnectingSpinner}
+        role="img"
+        aria-label={t("common.reconnecting")}
+      />
+    );
+    return reconnectingTooltip === undefined ? (
+      spinner
+    ) : (
+      <Tooltip
+        description={reconnectingTooltip}
+        placement="bottom"
+        isTriggerInteractive={false}
+        nonInteractiveTriggerTabIndex={focusable ? undefined : -1}
+      >
+        {spinner}
+      </Tooltip>
+    );
+  };
 
   const warnings = unencryptedWarning && (
     <Tooltip
@@ -234,15 +254,21 @@ export const MediaView: FC<Props> = ({
             onResize={onResize}
           />
         )}
+        {reconnectingOverMedia && videoShown && (
+          <div
+            className={styles.reconnectingCover}
+            data-testid="reconnecting_cover"
+          />
+        )}
+      </div>
+      <div className={styles.fg}>
         {reconnectingOverMedia && (
-          <div className={styles.reconnecting} data-covers-video={videoShown}>
+          <div className={styles.reconnecting}>
             {reconnectingSpinner(
               videoShown ? 20 : Math.min(32, Math.max(20, avatarSize / 4)),
             )}
           </div>
         )}
-      </div>
-      <div className={styles.fg}>
         <div className={styles.reactions}>
           <RaisedHandIndicator
             raisedHandTime={raisedHandTime}

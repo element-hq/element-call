@@ -9,7 +9,7 @@ import { type VideoMediaTrack } from "@element-hq/matrixrtc-sdk";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MicOnSolidIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 import { type ComponentProps, type CSSProperties, type ReactNode } from "react";
-import { expect, within } from "storybook/test";
+import { expect, screen, userEvent, within } from "storybook/test";
 
 import { MediaView } from "./MediaView";
 
@@ -57,6 +57,7 @@ const meta = {
   },
   argTypes: {
     reconnecting: { control: "boolean" },
+    reconnectingTooltip: { control: "text" },
     showNameTags: { control: "boolean" },
     nameTagLeadingIcon: { control: false },
   },
@@ -91,6 +92,21 @@ export const Reconnecting: Story = {
     await expect(
       canvas.queryByRole("img", { name: "Microphone on" }),
     ).toBeNull();
+  },
+};
+
+export const ReconnectingWithTooltip: Story = {
+  args: {
+    reconnecting: true,
+    reconnectingTooltip: "Your connection was lost. Trying to reconnect.",
+  },
+  play: async ({ canvasElement, args }) => {
+    await userEvent.hover(
+      within(canvasElement).getByRole("img", { name: "Reconnecting…" }),
+    );
+    await expect(await screen.findByRole("tooltip")).toHaveTextContent(
+      args.reconnectingTooltip!,
+    );
   },
 };
 
