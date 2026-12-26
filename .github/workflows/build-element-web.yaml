@@ -26,7 +26,7 @@ env:
   # https://github.com/element-hq/element-web/pull/36129
   ELEMENT_WEB_BRANCH: develop
   # Renovate keeps this at the head of ELEMENT_WEB_BRANCH.
-  ELEMENT_WEB_SHA: "4825122f0b83e69806026d6ccdd9e27cc44fc8bc"
+  ELEMENT_WEB_SHA: "483f34012c0506e551b944bea85fb8b6656fe015"
 
 # A newer push to a PR cancels its running build. A label event that builds
 # nothing gets a group of its own: concurrency applies before the jobs' `if`,
