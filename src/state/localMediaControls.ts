@@ -15,8 +15,9 @@ import {
 import { type Logger } from "matrix-js-sdk/lib/logger";
 import { combineLatest } from "rxjs";
 
+import { type DevicePermission } from "./DevicePermissions";
 import { type MediaDevice } from "./MediaDevices";
-import { type Handler } from "./MuteStates";
+import { type MuteStates } from "./MuteStates";
 
 /** How a mute switch gets a track where there is none. */
 export interface TrackSupply {
@@ -29,16 +30,18 @@ export interface TrackSupply {
  * The mute switch drives the track, which reports back what the device
  * allowed, so a denied permission flips the switch back. A source is muted
  * and unmuted while its track exists and published when it does not.
+ *
+ * @param permission - A device that becomes denied is switched off.
  */
 export function followMuteState(
   scope: ObservableScope,
-  muteState: {
-    setHandler: (handler: Handler) => void;
-    unsetHandler: () => void;
-    enabled$: Behavior<boolean>;
-  },
+  muteState: Pick<
+    MuteStates["audio"],
+    "setHandler" | "unsetHandler" | "enabled$" | "setEnabled$"
+  >,
   track$: Behavior<LocalMediaTrack | undefined>,
   supply: TrackSupply,
+  permission: Pick<DevicePermission, "denied$">,
   source: "microphone" | "camera",
   logger: Logger,
 ): void {
@@ -64,6 +67,10 @@ export function followMuteState(
     }
   });
   scope.onEnd(() => muteState.unsetHandler());
+  // A device blocked while it is on no longer captures: its switch says so
+  permission.denied$.pipe(scope.bind()).subscribe((denied) => {
+    if (denied) muteState.setEnabled$.value?.(false);
+  });
   // A track that arrives after its switch was flipped off catches up with it
   track$.pipe(scope.bind()).subscribe((track) => {
     if (track !== undefined && !desired)

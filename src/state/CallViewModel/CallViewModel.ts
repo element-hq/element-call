@@ -651,6 +651,7 @@ export function createCallViewModel$(
     muteStates.audio,
     microphone$,
     supply("microphone"),
+    mediaDevices.permissions.microphone,
     "microphone",
     logger,
   );
@@ -659,6 +660,7 @@ export function createCallViewModel$(
     muteStates.video,
     camera$,
     supply("camera"),
+    mediaDevices.permissions.camera,
     "camera",
     logger,
   );
