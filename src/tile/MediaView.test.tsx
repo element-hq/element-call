@@ -84,6 +84,73 @@ describe("MediaView", () => {
     });
   });
 
+  describe("reconnecting", () => {
+    test("defaults to false", () => {
+      render(<MediaView {...baseProps} />);
+      expect(screen.queryByRole("img", { name: "Reconnecting…" })).toBe(null);
+    });
+
+    test("puts a spinner in the name tag in place of the leading icon", async () => {
+      const { container } = render(
+        <MediaView
+          {...baseProps}
+          reconnecting
+          nameTagLeadingIcon={<span data-testid="leading_icon" />}
+        />,
+      );
+      const spinner = screen.getByRole("img", { name: "Reconnecting…" });
+      expect(spinner.nextElementSibling).toBe(screen.getByTestId("name_tag"));
+      expect(screen.queryByTestId("leading_icon")).toBe(null);
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    test("shows the spinner in place of the video when the name tag is hidden", async () => {
+      const { container } = render(
+        <MediaView {...baseProps} reconnecting showNameTags={false} />,
+      );
+      const spinner = screen.getByRole("img", { name: "Reconnecting…" });
+      expect(spinner).toBeVisible();
+      expect(spinner.parentElement).toHaveAttribute(
+        "data-covers-video",
+        "true",
+      );
+      expect(screen.queryByTestId("name_tag")).toBe(null);
+      expect(await axe(container)).toHaveNoViolations();
+    });
+
+    test("shows the spinner over a dimmed avatar when the name tag is hidden", () => {
+      render(
+        <MediaView
+          {...baseProps}
+          reconnecting
+          showNameTags={false}
+          video={undefined}
+        />,
+      );
+      const spinner = screen.getByRole("img", { name: "Reconnecting…" });
+      expect(spinner.parentElement).toHaveAttribute(
+        "data-covers-video",
+        "false",
+      );
+      expect(
+        screen.getByRole("img", { name: "@alice:example.com" }),
+      ).toHaveAttribute("data-style", "translucent");
+    });
+
+    test("leaves the avatar as it is when the spinner is in the name tag", () => {
+      render(<MediaView {...baseProps} reconnecting video={undefined} />);
+      expect(
+        screen.getByRole("img", { name: "@alice:example.com" }),
+      ).toHaveAttribute("data-style", "solid");
+    });
+
+    test("shows the spinner alone when the tile is too narrow for a name tag", () => {
+      render(<MediaView {...baseProps} reconnecting targetWidth={88} />);
+      expect(screen.getByRole("img", { name: "Reconnecting…" })).toBeVisible();
+      expect(screen.queryByTestId("name_tag")).toBe(null);
+    });
+  });
+
   describe("unencryptedWarning", () => {
     test("is shown and accessible", async () => {
       const { container } = render(
