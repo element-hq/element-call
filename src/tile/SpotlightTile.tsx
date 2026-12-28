@@ -105,10 +105,8 @@ const SpotlightRemoteUserMediaItem: FC<SpotlightRemoteUserMediaItemProps> = ({
   vm,
   ...props
 }) => {
-  const waitingForMedia = useBehavior(vm.waitingForMedia$);
-  return (
-    <MediaView waitingForMedia={waitingForMedia} mirror={false} {...props} />
-  );
+  const reconnecting = useBehavior(vm.reconnecting$);
+  return <MediaView reconnecting={reconnecting} mirror={false} {...props} />;
 };
 
 interface SpotlightUserMediaItemProps extends SpotlightMemberMediaItemBaseProps {

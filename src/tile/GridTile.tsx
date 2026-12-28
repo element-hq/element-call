@@ -102,8 +102,7 @@ interface UserMediaTileProps extends TileProps {
   showSpeakingIndicators: boolean;
   mirror: boolean;
   playbackMuted: boolean;
-  waitingForMedia?: boolean;
-  reconnecting?: boolean;
+  reconnecting: boolean;
   primaryButton?: ReactNode;
   transport: Transport | undefined;
 }
@@ -118,7 +117,6 @@ const UserMediaTileInner: FC<UserMediaTileProps & { menu: ReactNode }> = ({
   vm,
   showSpeakingIndicators,
   playbackMuted,
-  waitingForMedia,
   primaryButton,
   menu,
   className,
@@ -215,7 +213,6 @@ const UserMediaTileInner: FC<UserMediaTileProps & { menu: ReactNode }> = ({
       raisedHandTime={handRaised ?? undefined}
       currentReaction={reaction ?? undefined}
       raisedHandOnClick={raisedHandOnClick}
-      waitingForMedia={waitingForMedia}
       transport={transport}
       setVideoAspectRatio={vm.setVideoAspectRatio}
       audioStreamStats={audioStreamStats}
@@ -357,7 +354,7 @@ const RemoteUserMediaTile: FC<RemoteUserMediaTileProps> = ({
   ...props
 }) => {
   const { t } = useTranslation();
-  const waitingForMedia = useBehavior(vm.waitingForMedia$);
+  const reconnecting = useBehavior(vm.reconnecting$);
   const playbackMuted = useBehavior(vm.playbackMuted$);
   const playbackVolume = useBehavior(vm.playbackVolume$);
   const transport = useBehavior(vm.transport$);
@@ -376,7 +373,7 @@ const RemoteUserMediaTile: FC<RemoteUserMediaTileProps> = ({
     <UserMediaTile
       ref={ref}
       vm={vm}
-      waitingForMedia={waitingForMedia}
+      reconnecting={reconnecting}
       playbackMuted={playbackMuted}
       mirror={false}
       menuStart={

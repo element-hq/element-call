@@ -25,6 +25,7 @@ import {
   mockLocalMedia,
   mockRemoteMedia,
   mockRemoteScreenShare,
+  type MockTracks,
 } from "../utils/test";
 import { SpotlightTile } from "./SpotlightTile";
 
@@ -204,6 +205,38 @@ test("SpotlightTile shows a spinner on the local media while reconnecting", () =
   expect(screen.getByRole("img", { name: "Reconnecting…" })).toBeVisible();
   expect(screen.queryByTestId("name_tag")).toBe(null);
   act(() => reconnecting$.next(false));
+  expect(screen.queryByRole("img", { name: "Reconnecting…" })).toBe(null);
+});
+
+test("SpotlightTile shows a spinner on remote media until it arrives", () => {
+  const tracks$ = new BehaviorSubject<MockTracks>(null);
+  const vm = mockRemoteMedia(
+    mockRtcMembership("@bob:example.org", "BBBB"),
+    { rawDisplayName: "Bob" },
+    tracks$,
+  );
+
+  render(
+    <SpotlightTile
+      vm={
+        new SpotlightTileViewModel(
+          constant([vm]),
+          constant(false),
+          constant("solid"),
+        )
+      }
+      targetWidth={328}
+      targetHeight={560}
+      expanded={false}
+      onToggleExpanded={undefined}
+      showIndicators
+      showNameTags={false}
+      showRingingStatus
+      focusable={true}
+    />,
+  );
+  expect(screen.getByRole("img", { name: "Reconnecting…" })).toBeVisible();
+  act(() => tracks$.next([]));
   expect(screen.queryByRole("img", { name: "Reconnecting…" })).toBe(null);
 });
 

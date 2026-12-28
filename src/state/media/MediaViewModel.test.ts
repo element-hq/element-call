@@ -5,13 +5,18 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { constant } from "@element-hq/matrixrtc-sdk";
+import {
+  type BackendConnection,
+  constant,
+  MediaConnectionState,
+} from "@element-hq/matrixrtc-sdk";
 import { waitFor } from "@testing-library/dom";
 import { BehaviorSubject } from "rxjs";
 import { expect, onTestFinished, test, vi } from "vitest";
 
 import { showConnectionStats } from "../../settings";
 import {
+  exampleTransport,
   mockAudioTrack,
   mockLocalMedia,
   mockMediaDevices,
@@ -195,23 +200,23 @@ test("no camera switch where the facing mode is unknown", () => {
   expect(vm.switchCamera$.value).toBeNull();
 });
 
-test("remote media is in waiting state while its media has not arrived", () => {
+test("remote media is reconnecting while its media has not arrived", () => {
   const vm = mockRemoteMedia(rtcMembership, {}, null);
-  expect(vm.waitingForMedia$.value).toBe(true);
+  expect(vm.reconnecting$.value).toBe(true);
 });
 
-test("remote media is not in waiting state once its media is there", () => {
+test("remote media is not reconnecting once its media is there", () => {
   const vm = mockRemoteMedia(rtcMembership, {}, []);
-  expect(vm.waitingForMedia$.value).toBe(false);
+  expect(vm.reconnecting$.value).toBe(false);
 });
 
-test("remote media stops waiting once its tracks arrive, however few", () => {
+test("remote media stops reconnecting once its tracks arrive, however few", () => {
   const tracks$ = new BehaviorSubject<MockTracks>(null);
   const vm = mockRemoteMedia(rtcMembership, {}, tracks$);
-  expect(vm.waitingForMedia$.value).toBe(true);
+  expect(vm.reconnecting$.value).toBe(true);
   expect(vm.encryptionStatus$.value).toBe(EncryptionStatus.Connecting);
   tracks$.next([]);
-  expect(vm.waitingForMedia$.value).toBe(false);
+  expect(vm.reconnecting$.value).toBe(false);
 });
 
 test("local media never reports an encryption problem", () => {
@@ -219,9 +224,39 @@ test("local media never reports an encryption problem", () => {
   expect(vm.encryptionStatus$.value).toBe(EncryptionStatus.Okay);
 });
 
-test("remote media is not in waiting state when user does not intend to publish anywhere", () => {
+test("remote media is not reconnecting when user does not intend to publish anywhere", () => {
   const vm = mockRemoteMedia(rtcMembership, {}, null, {});
-  expect(vm.waitingForMedia$.value).toBe(false);
+  expect(vm.reconnecting$.value).toBe(false);
+});
+
+test("remote media is reconnecting while the connection it arrives over is down", () => {
+  withTestScheduler(({ behavior, expectObservable }) => {
+    // The connection drops on frame 1, comes back, then fails on frame 4
+    const connectionInputMarbles = " cr-ce";
+    const expectedReconnectingMarbles = "ny-ny";
+    const connection = (
+      state: BackendConnection["state"],
+    ): BackendConnection => ({
+      transport: exampleTransport,
+      serverName: "example.org",
+      state,
+      resolved: undefined,
+      quality: null,
+    });
+
+    const vm = mockRemoteMedia(rtcMembership, {}, [], {
+      transport: exampleTransport,
+      mediaConnection$: behavior(connectionInputMarbles, {
+        c: connection(MediaConnectionState.Connected),
+        r: connection(MediaConnectionState.Reconnecting),
+        e: connection(new Error("unreachable")),
+      }),
+    });
+    expectObservable(vm.reconnecting$).toBe(expectedReconnectingMarbles, {
+      y: true,
+      n: false,
+    });
+  });
 });
 
 test("audio and video follow the tracks' mute state", () => {
