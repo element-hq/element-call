@@ -17,6 +17,7 @@ import {
   showHandRaisedTimer as showHandRaisedTimerSetting,
   showReactions as showReactionsSetting,
   playReactionsSound as playReactionsSoundSetting,
+  poorConnectionHint as poorConnectionHintSetting,
   developerMode as developerModeSetting,
   soundEffectVolume as soundEffectVolumeSetting,
   useSetting,
@@ -49,6 +50,9 @@ const PreferencesForm: FC = () => {
   const [showReactions, setShowReactions] = useSetting(showReactionsSetting);
   const [playReactionsSound, setPlayReactionSound] = useSetting(
     playReactionsSoundSetting,
+  );
+  const [poorConnectionHint, setPoorConnectionHint] = useSetting(
+    poorConnectionHintSetting,
   );
   const [developerMode, setDeveloperMode] = useSetting(developerModeSetting);
   const [soundVolume, setSoundVolume] = useSetting(soundEffectVolumeSetting);
@@ -139,6 +143,20 @@ const PreferencesForm: FC = () => {
         </Form.Label>
         <Form.HelpMessage>
           {t("settings.preferences_tab.reactions_play_sound_description")}
+        </Form.HelpMessage>
+      </Form.InlineField>
+      <Form.InlineField
+        name="poorConnectionHint"
+        control={
+          <Form.ToggleControl
+            checked={poorConnectionHint}
+            onChange={(e) => onChangeSetting(e, setPoorConnectionHint)}
+          />
+        }
+      >
+        <Form.Label>{t("poor_connection.setting_label")}</Form.Label>
+        <Form.HelpMessage>
+          {t("poor_connection.setting_description")}
         </Form.HelpMessage>
       </Form.InlineField>
       <Form.InlineField

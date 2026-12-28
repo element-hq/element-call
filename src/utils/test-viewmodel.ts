@@ -24,6 +24,8 @@ import { type FooterSnapshot } from "../components/CallFooter";
 import { createCallFooterViewModel } from "../components/CallFooterViewModel";
 import { type LowBandwidthIndicatorSnapshot } from "../components/LowBandwidthIndicator";
 import { createLowBandwidthIndicatorViewModel } from "../components/LowBandwidthIndicatorViewModel";
+import { type PoorConnectionHintSnapshot } from "../components/PoorConnectionHint";
+import { createPoorConnectionHintViewModel } from "../components/PoorConnectionHintViewModel";
 import { type RaisedHandInfo, type ReactionInfo } from "../reactions";
 import { type Behavior } from "../state/Behavior";
 import {
@@ -171,6 +173,7 @@ export function getBasicCallViewModelEnvironment(
   vm: CallViewModel;
   footerVm: ViewModel<FooterSnapshot>;
   lowBandwidthIndicatorVm: ViewModel<LowBandwidthIndicatorSnapshot>;
+  poorConnectionHintVm: ViewModel<PoorConnectionHintSnapshot>;
   rtcMemberships$: BehaviorSubject<CallMembership[]>;
   rtcSession: MockRTCSession;
   matrixRoom: Room;
@@ -258,6 +261,12 @@ export function getBasicCallViewModelEnvironment(
       testScope(),
       vm,
       { showControls: true, platform: "desktop" },
+    ),
+    poorConnectionHintVm: createPoorConnectionHintViewModel(
+      testScope(),
+      vm,
+      constant(true),
+      { showControls: true },
     ),
     rtcMemberships$,
     rtcSession,
