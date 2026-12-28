@@ -32,6 +32,26 @@ export function useLocalInterruptionTooltip(
 }
 
 /**
+ * The accessible name for the spinner on another user's tile: the state
+ * their media is in. Undefined while it flows.
+ */
+export function useRemoteInterruptionLabel(
+  interruption: RemoteMediaInterruption | null,
+): string | undefined {
+  const { t } = useTranslation();
+  switch (interruption?.kind) {
+    case undefined:
+      return undefined;
+    case "not-arrived":
+      return t("video_tile.remote_media_connecting_label");
+    case "reconnecting":
+      return t("common.reconnecting");
+    case "failed":
+      return t("video_tile.remote_media_failed_label");
+  }
+}
+
+/**
  * The tooltip for the spinner on another user's tile: why their media is not
  * flowing. Undefined while it is.
  */

@@ -72,6 +72,8 @@ interface Props extends ComponentProps<typeof animated.div> {
    * - false: the tile shows its media as usual.
    */
   interrupted?: boolean;
+  /** The spinner's accessible name; "Reconnecting…" when left out. */
+  interruptionLabel?: string;
   /**
    * What the spinner says about itself when hovered or focused. Without it
    * the spinner has no tooltip.
@@ -117,6 +119,7 @@ export const MediaView: FC<Props> = ({
   currentReaction,
   raisedHandOnClick,
   interrupted = false,
+  interruptionLabel,
   interruptionTooltip,
   audioStreamStats,
   videoStreamStats,
@@ -169,7 +172,7 @@ export const MediaView: FC<Props> = ({
         size={size}
         className={styles.interruptionSpinner}
         role="img"
-        aria-label={t("common.reconnecting")}
+        aria-label={interruptionLabel ?? t("common.reconnecting")}
         data-testid="interruption_spinner"
       />
     );

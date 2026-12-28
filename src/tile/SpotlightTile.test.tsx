@@ -239,7 +239,7 @@ test("SpotlightTile shows a spinner on remote media until it arrives", () => {
     />,
     { wrapper: TooltipProvider },
   );
-  expect(screen.getByRole("img", { name: "Reconnecting…" })).toBeVisible();
+  expect(screen.getByRole("img", { name: "Connecting…" })).toBeVisible();
   act(() => tracks$.next([]));
   expect(screen.queryByTestId("interruption_spinner")).toBe(null);
 });

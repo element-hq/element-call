@@ -169,7 +169,7 @@ test("GridTile shows a spinner on a remote tile until its media arrives", () => 
     </ReactionsSenderProvider>,
     { wrapper: TooltipProvider },
   );
-  expect(screen.getByRole("img", { name: "Reconnecting…" })).toBeVisible();
+  expect(screen.getByRole("img", { name: "Connecting…" })).toBeVisible();
   act(() => tracks$.next([]));
   expect(screen.queryByTestId("interruption_spinner")).toBe(null);
 });

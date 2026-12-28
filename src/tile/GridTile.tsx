@@ -54,6 +54,7 @@ import { MediaView } from "./MediaView";
 import { RingingStatus } from "./RingingStatus";
 import {
   useLocalInterruptionTooltip,
+  useRemoteInterruptionLabel,
   useRemoteInterruptionTooltip,
 } from "./useInterruptionText";
 
@@ -107,6 +108,7 @@ interface UserMediaTileProps extends TileProps {
   mirror: boolean;
   playbackMuted: boolean;
   interrupted: boolean;
+  interruptionLabel?: string;
   interruptionTooltip: string | undefined;
   primaryButton?: ReactNode;
   transport: Transport | undefined;
@@ -368,6 +370,7 @@ const RemoteUserMediaTile: FC<RemoteUserMediaTileProps> = ({
   const playbackVolume = useBehavior(vm.playbackVolume$);
   const transport = useBehavior(vm.transport$);
   const interruption = useBehavior(vm.interruption$);
+  const interruptionLabel = useRemoteInterruptionLabel(interruption);
   const interruptionTooltip = useRemoteInterruptionTooltip(interruption, {
     displayName: props.displayName,
     rtcBackendIdentity: vm.rtcBackendIdentity,
@@ -389,6 +392,7 @@ const RemoteUserMediaTile: FC<RemoteUserMediaTileProps> = ({
       ref={ref}
       vm={vm}
       interrupted={interruption !== null}
+      interruptionLabel={interruptionLabel}
       interruptionTooltip={interruptionTooltip}
       playbackMuted={playbackMuted}
       mirror={false}

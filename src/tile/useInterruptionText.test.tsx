@@ -13,6 +13,7 @@ import { developerMode, showConnectionStats } from "../settings";
 import { type RemoteMediaInterruption } from "../state/media/RemoteUserMediaViewModel";
 import {
   useLocalInterruptionTooltip,
+  useRemoteInterruptionLabel,
   useRemoteInterruptionTooltip,
 } from "./useInterruptionText";
 
@@ -74,6 +75,19 @@ describe("useRemoteInterruptionTooltip", () => {
     expect(remote({ kind: "reconnecting" })).toBe(
       `Reconnecting to Bob's media server… (bob-identity, ${transportUrl})`,
     );
+  });
+});
+
+describe("useRemoteInterruptionLabel", () => {
+  test.each<[RemoteMediaInterruption | null, string | undefined]>([
+    [null, undefined],
+    [{ kind: "not-arrived" }, "Connecting…"],
+    [{ kind: "reconnecting" }, "Reconnecting…"],
+    [{ kind: "failed", error: new Error("unreachable") }, "Connection failed"],
+  ])("names the state their media is in: %o", (interruption, label) => {
+    expect(
+      renderHook(() => useRemoteInterruptionLabel(interruption)).result.current,
+    ).toBe(label);
   });
 });
 

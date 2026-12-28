@@ -141,6 +141,20 @@ describe("MediaView", () => {
       },
     );
 
+    test("names the spinner as it is told to", () => {
+      render(
+        <MediaView
+          {...baseProps}
+          interrupted
+          interruptionLabel="Connection failed"
+        />,
+      );
+      expect(
+        screen.getByRole("img", { name: "Connection failed" }),
+      ).toBeVisible();
+      expect(screen.queryByRole("img", { name: "Reconnecting…" })).toBe(null);
+    });
+
     test("has no tooltip unless given one", async () => {
       const user = userEvent.setup();
       render(

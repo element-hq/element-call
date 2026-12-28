@@ -56,6 +56,7 @@ import { RingingStatus } from "./RingingStatus";
 import styles from "./SpotlightTile.module.css";
 import {
   useLocalInterruptionTooltip,
+  useRemoteInterruptionLabel,
   useRemoteInterruptionTooltip,
 } from "./useInterruptionText";
 
@@ -121,6 +122,7 @@ const SpotlightRemoteUserMediaItem: FC<SpotlightRemoteUserMediaItemProps> = ({
   ...props
 }) => {
   const interruption = useBehavior(vm.interruption$);
+  const interruptionLabel = useRemoteInterruptionLabel(interruption);
   const interruptionTooltip = useRemoteInterruptionTooltip(interruption, {
     displayName: props.displayName,
     rtcBackendIdentity: vm.rtcBackendIdentity,
@@ -129,6 +131,7 @@ const SpotlightRemoteUserMediaItem: FC<SpotlightRemoteUserMediaItemProps> = ({
   return (
     <MediaView
       interrupted={interruption !== null}
+      interruptionLabel={interruptionLabel}
       interruptionTooltip={interruptionTooltip}
       mirror={false}
       {...props}
