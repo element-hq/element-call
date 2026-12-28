@@ -87,9 +87,7 @@ widgetTest("Create and join a group call", async ({ addUser, browserName }) => {
       );
 
       // No one should be waiting for media
-      await expect(
-        frame.getByRole("img", { name: "Reconnecting…" }),
-      ).not.toBeVisible({
+      await expect(frame.getByTestId("interruption_spinner")).not.toBeVisible({
         // Use a bigger timeout here
         timeout: 10000,
       });

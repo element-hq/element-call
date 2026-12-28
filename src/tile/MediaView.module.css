@@ -166,18 +166,18 @@ unconditionally select the container so we can use cqmin units */
   block-size: 100% !important;
 }
 
-.reconnectingCover {
+.interruptionCover {
   position: absolute;
   inset: 0;
   background-color: var(--video-tile-background);
 }
 
-.reconnecting {
+.interruption {
   grid-area: 1 / 1 / -1 / -1;
   place-self: center;
 }
 
-.reconnectingSpinner {
+.interruptionSpinner {
   display: block;
   color: var(--cpd-color-icon-primary);
 }

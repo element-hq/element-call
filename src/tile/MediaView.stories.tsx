@@ -53,11 +53,11 @@ const meta = {
       />
     ),
     focusable: true,
-    reconnecting: false,
+    interrupted: false,
   },
   argTypes: {
-    reconnecting: { control: "boolean" },
-    reconnectingTooltip: { control: "text" },
+    interrupted: { control: "boolean" },
+    interruptionTooltip: { control: "text" },
     showNameTags: { control: "boolean" },
     nameTagLeadingIcon: { control: false },
   },
@@ -79,8 +79,8 @@ export const Connected: Story = {
   },
 };
 
-export const Reconnecting: Story = {
-  args: { reconnecting: true },
+export const Interrupted: Story = {
+  args: { interrupted: true },
   play: async ({ canvasElement }) => {
     const canvas = within(canvasElement);
     const spinner = canvas.getByRole("img", { name: "Reconnecting…" });
@@ -95,24 +95,24 @@ export const Reconnecting: Story = {
   },
 };
 
-export const ReconnectingWithTooltip: Story = {
+export const InterruptedWithTooltip: Story = {
   args: {
-    reconnecting: true,
-    reconnectingTooltip: "Your connection was lost. Trying to reconnect.",
+    interrupted: true,
+    interruptionTooltip: "Your connection was lost. Trying to reconnect.",
   },
   play: async ({ canvasElement, args }) => {
     await userEvent.hover(
       within(canvasElement).getByRole("img", { name: "Reconnecting…" }),
     );
     await expect(await screen.findByRole("tooltip")).toHaveTextContent(
-      args.reconnectingTooltip!,
+      args.interruptionTooltip!,
     );
   },
 };
 
-export const ReconnectingOverAvatar: Story = {
+export const InterruptedOverAvatar: Story = {
   args: {
-    reconnecting: true,
+    interrupted: true,
     showNameTags: false,
     targetWidth: 328,
     targetHeight: 560,
@@ -127,9 +127,9 @@ export const ReconnectingOverAvatar: Story = {
   },
 };
 
-export const ReconnectingInPlaceOfVideo: Story = {
+export const InterruptedInPlaceOfVideo: Story = {
   args: {
-    reconnecting: true,
+    interrupted: true,
     showNameTags: false,
     targetWidth: 88,
     targetHeight: 132,

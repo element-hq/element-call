@@ -102,7 +102,7 @@ interface UserMediaTileProps extends TileProps {
   showSpeakingIndicators: boolean;
   mirror: boolean;
   playbackMuted: boolean;
-  reconnecting: boolean;
+  interrupted: boolean;
   primaryButton?: ReactNode;
   transport: Transport | undefined;
 }
@@ -319,7 +319,7 @@ const LocalUserMediaTile: FC<LocalUserMediaTileProps> = ({
       vm={vm}
       playbackMuted={false}
       mirror={mirror}
-      reconnecting={reconnecting}
+      interrupted={reconnecting}
       primaryButton={
         switchCamera === null ? undefined : (
           <button
@@ -373,7 +373,7 @@ const RemoteUserMediaTile: FC<RemoteUserMediaTileProps> = ({
     <UserMediaTile
       ref={ref}
       vm={vm}
-      reconnecting={reconnecting}
+      interrupted={reconnecting}
       playbackMuted={playbackMuted}
       mirror={false}
       menuStart={

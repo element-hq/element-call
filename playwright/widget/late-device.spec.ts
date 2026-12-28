@@ -59,9 +59,9 @@ widgetTest(
       .locator('iframe[title="Element Call"]')
       .contentFrame();
     await TestHelpers.expectVisibleVideoCount(whistlerFrame, 2);
-    await expect(
-      whistlerFrame.getByRole("img", { name: "Reconnecting…" }),
-    ).toHaveCount(0);
+    await expect(whistlerFrame.getByTestId("interruption_spinner")).toHaveCount(
+      0,
+    );
   },
 );
 

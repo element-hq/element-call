@@ -92,7 +92,7 @@ const SpotlightLocalUserMediaItem: FC<SpotlightLocalUserMediaItemProps> = ({
 }) => {
   const mirror = useBehavior(vm.mirror$);
   const reconnecting = useBehavior(vm.reconnecting$);
-  return <MediaView mirror={mirror} reconnecting={reconnecting} {...props} />;
+  return <MediaView mirror={mirror} interrupted={reconnecting} {...props} />;
 };
 
 SpotlightLocalUserMediaItem.displayName = "SpotlightLocalUserMediaItem";
@@ -106,7 +106,7 @@ const SpotlightRemoteUserMediaItem: FC<SpotlightRemoteUserMediaItemProps> = ({
   ...props
 }) => {
   const reconnecting = useBehavior(vm.reconnecting$);
-  return <MediaView reconnecting={reconnecting} mirror={false} {...props} />;
+  return <MediaView interrupted={reconnecting} mirror={false} {...props} />;
 };
 
 interface SpotlightUserMediaItemProps extends SpotlightMemberMediaItemBaseProps {
