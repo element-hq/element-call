@@ -10,10 +10,18 @@ import {
   constant,
   MediaConnectionState,
 } from "@element-hq/matrixrtc-sdk";
-import { test, expect } from "vitest";
+import { Subject } from "rxjs";
+import { test, expect, vi, afterEach } from "vitest";
 
+import {
+  type IPosthogEvent,
+  PosthogAnalytics,
+} from "../analytics/PosthogAnalytics";
 import { exampleTransport, testScope, withTestScheduler } from "../utils/test";
-import { createServiceInterruptionsViewModel$ } from "./ServiceInterruptionsViewModel";
+import {
+  createServiceInterruptionsViewModel$,
+  type Service,
+} from "./ServiceInterruptionsViewModel";
 
 const connectionA: BackendConnection = {
   transport: exampleTransport,
@@ -31,10 +39,15 @@ const connectionB: BackendConnection = {
   quality: null,
 };
 
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
 test("no service interruptions while connections are still initialising", () => {
   expect(
     createServiceInterruptionsViewModel$({
       scope: testScope(),
+      roomId: "!room:example.org",
       participationState$: constant({ kind: "waitingForTransport" }),
       localConnection$: constant(undefined),
       remoteMembers$: constant([]),
@@ -46,6 +59,7 @@ test("no service interruptions when everything is connected", () => {
   expect(
     createServiceInterruptionsViewModel$({
       scope: testScope(),
+      roomId: "!room:example.org",
       participationState$: constant({ kind: "connected" }),
       localConnection$: constant(connectionA),
       remoteMembers$: constant([{ mediaConnection$: constant(connectionB) }]),
@@ -57,6 +71,7 @@ test("service interruptions when homeserver connection is down", () => {
   expect(
     createServiceInterruptionsViewModel$({
       scope: testScope(),
+      roomId: "!room:example.org",
       participationState$: constant({ kind: "reconnecting", reason: "sync" }),
       localConnection$: constant(connectionA),
       remoteMembers$: constant([{ mediaConnection$: constant(connectionB) }]),
@@ -72,6 +87,7 @@ test("service interruptions when local media connection is down", () => {
   expect(
     createServiceInterruptionsViewModel$({
       scope: testScope(),
+      roomId: "!room:example.org",
       participationState$: constant({ kind: "connected" }),
       localConnection$: constant({
         ...connectionA,
@@ -89,6 +105,7 @@ test("service interruptions when remote media connection is down", () => {
   expect(
     createServiceInterruptionsViewModel$({
       scope: testScope(),
+      roomId: "!room:example.org",
       participationState$: constant({ kind: "connected" }),
       localConnection$: constant(connectionA),
       remoteMembers$: constant([
@@ -107,6 +124,7 @@ test("service interruptions when everything is down at once", () => {
   expect(
     createServiceInterruptionsViewModel$({
       scope: testScope(),
+      roomId: "!room:example.org",
       participationState$: constant({ kind: "reconnecting", reason: "sync" }),
       localConnection$: constant({
         ...connectionA,
@@ -141,6 +159,7 @@ test("service interruptions always stay visible for at least a few seconds", () 
 
     const vm$ = createServiceInterruptionsViewModel$({
       scope,
+      roomId: "!room:example.org",
       participationState$: behavior(participationConnectedMarbles, {
         y: { kind: "connected" },
         n: { kind: "reconnecting", reason: "sync" },
@@ -162,6 +181,58 @@ test("service interruptions always stay visible for at least a few seconds", () 
     expectObservable(vm$).toBe(serviceInterruptionsShownMarbles, {
       y: expect.any(Object),
       n: undefined,
+    });
+  });
+});
+
+test("service interruptions are reported to PostHog", () => {
+  withTestScheduler(({ scope, behavior, schedule, expectObservable }) => {
+    // Local media reconnects
+    const localMediaConnectedMarbles = " n-y----";
+    // Remote media becomes disconnected until the end of the call
+    const remoteMediaConnectedMarbles = "yn-----";
+    const scopeEndMarbles = "            ------x";
+    // Should report local media interruptions as soon as it reconnects, and
+    // report remote media interruption at the end of the call
+    const analyticsEventsMarbles = "     --(sl)r";
+
+    schedule(scopeEndMarbles, { x: () => scope.end() });
+
+    const analyticsEvents$ = new Subject<IPosthogEvent>();
+    vi.spyOn(PosthogAnalytics.instance, "isEnabled").mockReturnValue(true);
+    vi.spyOn(PosthogAnalytics.instance, "trackEvent").mockImplementation(
+      (event) => analyticsEvents$.next(event),
+    );
+
+    createServiceInterruptionsViewModel$({
+      scope,
+      roomId: "!room:example.org",
+      participationState$: constant({ kind: "connected" }),
+      localConnection$: behavior(localMediaConnectedMarbles, {
+        y: connectionA,
+        n: { ...connectionA, state: MediaConnectionState.Reconnecting },
+      }),
+      remoteMembers$: constant([
+        {
+          mediaConnection$: behavior(remoteMediaConnectedMarbles, {
+            y: connectionB,
+            n: { ...connectionB, state: MediaConnectionState.Reconnecting },
+          }),
+        },
+      ]),
+    });
+
+    const interruption = (service: Service["name"]) => ({
+      eventName: "ServiceInterruption",
+      callId: "!room:example.org",
+      service,
+      duration: expect.any(Number),
+    });
+
+    expectObservable(analyticsEvents$).toBe(analyticsEventsMarbles, {
+      s: interruption("screen-sharing"),
+      l: interruption("local-media"),
+      r: interruption("remote-media"),
     });
   });
 });

@@ -28,6 +28,7 @@ import {
   CallDisconnectedEventTracker,
   CallConnectDurationTracker,
   CallReconnectingTracker,
+  ServiceInterruptionTracker,
 } from "./PosthogEvents";
 
 /* Posthog analytics tracking.
@@ -497,4 +498,5 @@ export class PosthogAnalytics {
   public eventCallDisconnected = new CallDisconnectedEventTracker();
   public eventCallConnectDuration = new CallConnectDurationTracker();
   public eventCallReconnecting = new CallReconnectingTracker();
+  public eventServiceInterruption = new ServiceInterruptionTracker();
 }
