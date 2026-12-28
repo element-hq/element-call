@@ -88,20 +88,20 @@ function renderHint(): {
 
   function CallViewBottom(): ReactNode {
     const [liveRegion, announce] = useAnnouncement();
-    const cancelRef = useRef<HTMLButtonElement>(null);
+    const focusRef = useRef<HTMLButtonElement>(null);
     return (
       <>
         {liveRegion}
         <LowBandwidthIndicator
           vm={indicatorVm}
           footerHeight={null}
-          cancelRef={cancelRef}
+          focusRef={focusRef}
         />
         <PoorConnectionHint
           vm={hintVm}
           footerHeight={null}
           announce={announce}
-          focusAfterTurnOn={cancelRef}
+          focusAfterTurnOn={focusRef}
         />
       </>
     );

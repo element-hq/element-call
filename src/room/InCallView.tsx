@@ -517,7 +517,7 @@ export const InCallView: FC<InCallViewProps> = ({
   const [footerRef, footerBounds] = useMeasure();
   const [indicatorRef, indicatorBounds] = useMeasure();
   const cameraButtonRef = useRef<HTMLButtonElement>(null);
-  const lowBandwidthCancelRef = useRef<HTMLButtonElement>(null);
+  const lowBandwidthFocusRef = useRef<HTMLButtonElement>(null);
   const indicatorShown = useBehavior(lowBandwidthIndicatorVm.shown$);
   const indicatorInline = useBehavior(lowBandwidthIndicatorVm.inline$);
   // An inline indicator takes its row from the tile
@@ -889,13 +889,13 @@ export const InCallView: FC<InCallViewProps> = ({
         vm={lowBandwidthIndicatorVm}
         footerHeight={showFooter ? footerBounds.height : null}
         focusAfterCancel={cameraButtonRef}
-        cancelRef={lowBandwidthCancelRef}
+        focusRef={lowBandwidthFocusRef}
       />
       <PoorConnectionHint
         vm={poorConnectionHintVm}
         footerHeight={showFooter ? footerBounds.height : null}
         announce={announce}
-        focusAfterTurnOn={lowBandwidthCancelRef}
+        focusAfterTurnOn={lowBandwidthFocusRef}
       />
       <CallFooter
         ref={footerRef}
