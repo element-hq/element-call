@@ -8,12 +8,12 @@ Please see LICENSE in the repository root for full details.
 import { EventEmitter } from "events";
 import {
   ConnectionState,
-  LocalParticipant,
+  type LocalParticipant,
   type LocalTrack,
   type LocalTrackPublication,
   LocalVideoTrack,
   ParticipantEvent,
-  type Room as LivekitRoom,
+  Room as LivekitRoom,
   Track,
   type TrackPublishOptions,
 } from "livekit-client";
@@ -588,7 +588,8 @@ function fakeLocalTrack(
 }
 
 /**
- * A real LocalParticipant on a fake engine: the track creation, publication
+ * The LocalParticipant of a real Room that never connects, since only a Room
+ * gives it the camera and screen share methods. The track creation, publication
  * and unpublication are replaced so that no device or signalling is touched,
  * while the enable/disable logic and the pending publications stay LiveKit's.
  */
@@ -597,30 +598,7 @@ function fakeLocalParticipant(
   replaceTrack: (source: Track.Source) => Promise<void> = async () =>
     Promise.resolve(),
 ): LocalParticipant {
-  const engine = {
-    client: { sendUpdateLocalMetadata: vi.fn() },
-    on: vi.fn().mockReturnThis(),
-    sendDataPacket: vi.fn(),
-  };
-  const participant = new LocalParticipant(
-    "local-sid",
-    "local-identity",
-    // @ts-expect-error - an engine that answers nothing is enough here
-    engine,
-    {
-      adaptiveStream: true,
-      dynacast: false,
-      audioCaptureDefaults: {},
-      videoCaptureDefaults: {},
-      stopLocalTrackOnUnpublish: true,
-      reconnectPolicy: "always",
-      disconnectOnPageLeave: true,
-    },
-    new Map(),
-    {},
-    {},
-    {},
-  );
+  const participant = new LivekitRoom().localParticipant;
   let nextSid = 0;
 
   vi.spyOn(participant, "createTracks").mockImplementation(async (opts) => {
