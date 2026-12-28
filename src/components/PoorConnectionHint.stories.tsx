@@ -55,6 +55,7 @@ const meta = {
   component: PoorConnectionHintStoryWrapper,
   args: {
     shown: true,
+    announcements: 1,
     panelOpen: false,
     setPanelOpen: fn(),
     turnOnLowBandwidth: fn(),
@@ -143,7 +144,7 @@ export const Narrow: Story = {
 };
 
 export const Hidden: Story = {
-  args: { shown: false },
+  args: { shown: false, announcements: 0 },
   play: async ({ args, canvasElement }) => {
     await expect(
       within(canvasElement).queryByTestId("poor-connection-hint"),

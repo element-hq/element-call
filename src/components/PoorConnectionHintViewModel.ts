@@ -10,6 +10,7 @@ import {
   BehaviorSubject,
   combineLatest,
   concat,
+  distinctUntilChanged,
   filter,
   first,
   map,
@@ -17,6 +18,7 @@ import {
   type Observable,
   of,
   repeat,
+  scan,
   switchMap,
   take,
   timer,
@@ -63,13 +65,18 @@ export function createPoorConnectionHintViewModel(
     [enabled$, vm.lowBandwidth$, vm.groupCall$],
     (enabled, lowBandwidth, groupCall) =>
       showControls && enabled && !lowBandwidth && groupCall,
-  );
-  const up$ = scope.behavior(
+  ).pipe(distinctUntilChanged());
+  const state$ = scope.behavior(
     allowed$.pipe(
       switchMap((allowed) =>
-        allowed ? hintUps$(vm.allConnectionsQuality$, panelOpen$) : of(false),
+        allowed
+          ? hintStates$(vm.allConnectionsQuality$, panelOpen$)
+          : of<HintState>("down"),
       ),
     ),
+  );
+  const up$ = state$.pipe(
+    map((state) => state === "up" || state === "resumed"),
   );
   const shown$ = scope.behavior(
     combineLatest(
@@ -90,6 +97,13 @@ export function createPoorConnectionHintViewModel(
 
   return {
     shown$,
+    announcements$: scope.behavior(
+      state$.pipe(
+        filter((state) => state === "up"),
+        scan((count) => count + 1, 0),
+      ),
+      0,
+    ),
     panelOpen$: scope.behavior(panelOpen$),
     setPanelOpen$: constant((open: boolean): void => panelOpen$.next(open)),
     turnOnLowBandwidth$: constant((): void => {
@@ -100,36 +114,58 @@ export function createPoorConnectionHintViewModel(
 }
 
 /**
- * Whether the hint is up, for as long as it is allowed at all: up on the
- * first Poor or Lost; down on "pending" at once, or on a better rating once
- * it has been up for the minimum time with its panel closed. Then again.
+ * Where the hint stands: `up` when the connection turns poor, and `resumed`
+ * when it is still poor once a connection is back from a drop; `paused` while
+ * a connection is down; `down` otherwise.
  */
-function hintUps$(
+type HintState = "down" | "up" | "paused" | "resumed";
+
+/**
+ * The hint's states, for as long as it is allowed at all: up on the first Poor
+ * or Lost; paused on "pending" at once, and down on a better rating once it
+ * has been up for the minimum time with its panel closed. Then again.
+ */
+function hintStates$(
   quality$: Behavior<CombinedConnectionQuality>,
   panelOpen$: Behavior<boolean>,
-): Observable<boolean> {
+): Observable<HintState> {
+  const upUntilBetter$ = (state: "up" | "resumed"): Observable<HintState> =>
+    concat(
+      of(state),
+      merge(
+        quality$.pipe(
+          filter((quality) => quality === "pending"),
+          map(() => "paused" as const),
+        ),
+        timer(POOR_CONNECTION_HINT_MIN_MS).pipe(
+          switchMap(() =>
+            combineLatest([quality$, panelOpen$]).pipe(
+              filter(([quality, open]) => !open && !isPoor(quality)),
+            ),
+          ),
+          map(() => "down" as const),
+        ),
+      ).pipe(
+        take(1),
+        switchMap((end) => (end === "down" ? of(end) : paused$)),
+      ),
+    );
+  // A drop does not end the poor connection: the rating after it says
+  const paused$: Observable<HintState> = concat(
+    of("paused" as const),
+    quality$.pipe(
+      first((quality) => quality !== "pending"),
+      switchMap((quality) =>
+        isPoor(quality) ? upUntilBetter$("resumed") : of("down" as const),
+      ),
+    ),
+  );
+
   return concat(
-    of(false),
+    of<HintState>("down"),
     quality$.pipe(
       first(isPoor),
-      switchMap(() =>
-        concat(
-          of(true),
-          merge(
-            quality$.pipe(filter((quality) => quality === "pending")),
-            timer(POOR_CONNECTION_HINT_MIN_MS).pipe(
-              switchMap(() =>
-                combineLatest([quality$, panelOpen$]).pipe(
-                  filter(([quality, open]) => !open && !isPoor(quality)),
-                ),
-              ),
-            ),
-          ).pipe(
-            take(1),
-            map(() => false),
-          ),
-        ),
-      ),
+      switchMap(() => upUntilBetter$("up")),
       repeat(),
     ),
   );

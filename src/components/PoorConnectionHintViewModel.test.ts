@@ -79,6 +79,37 @@ describe("PoorConnectionHintViewModel", () => {
     });
   });
 
+  test("announces each time the connection turns poor", () => {
+    withTestScheduler(({ behavior, expectObservable }) => {
+      const vm = createVm({
+        allConnectionsQuality$: behavior("gp 10s g-l", qualities),
+      });
+      expectObservable(vm.announcements$).toBe("ab 10s --c", counts);
+    });
+  });
+
+  test("does not announce the pill again after a reconnect that finds it still poor", () => {
+    withTestScheduler(({ behavior, expectObservable }) => {
+      const vm = createVm({
+        allConnectionsQuality$: behavior("p-w-p-w-g-p", qualities),
+      });
+      expectObservable(vm.shown$).toBe("y-n-y-n---y", yesNo);
+      // After a reconnect that finds it better, poor again is news
+      expectObservable(vm.announcements$).toBe("b---------c", counts);
+    });
+  });
+
+  test("does not announce the pill again when a layout gives it back", () => {
+    withTestScheduler(({ behavior, expectObservable }) => {
+      const vm = createVm({
+        allConnectionsQuality$: behavior("p", qualities),
+        layout$: behavior("g-i-g", layouts),
+      });
+      expectObservable(vm.shown$).toBe("y-n-y", yesNo);
+      expectObservable(vm.announcements$).toBe("b", counts);
+    });
+  });
+
   test("comes back any number of times", () => {
     withTestScheduler(({ behavior, expectObservable }) => {
       const vm = createVm({
@@ -193,6 +224,7 @@ const qualities: Record<string, CombinedConnectionQuality> = {
   l: "lost",
 };
 const yesNo = { y: true, n: false };
+const counts = { a: 0, b: 1, c: 2 };
 const layouts: Record<string, Layout> = {
   g: { type: "grid" } as Layout,
   i: { type: "pip" } as Layout,

@@ -23,6 +23,12 @@ import styles from "./PoorConnectionHint.module.css";
 export interface PoorConnectionHintSnapshot {
   /** The pill is on screen. */
   shown: boolean;
+  /**
+   * How many times the pill has come up for a connection turning poor. A
+   * screen reader reads it out on each; the pill's coming back after a
+   * reconnect or a layout that hid it does not count.
+   */
+  announcements: number;
   /** Its panel is open. */
   panelOpen: boolean;
   setPanelOpen: (open: boolean) => void;
@@ -52,14 +58,15 @@ export function PoorConnectionHint({
 }: Props): ReactNode {
   const { t } = useTranslation();
   const shown = useBehavior(vm.shown$);
+  const announcements = useBehavior(vm.announcements$);
   const panelOpen = useBehavior(vm.panelOpen$);
   const setPanelOpen = useBehavior(vm.setPanelOpen$);
   const turnOnLowBandwidth = useBehavior(vm.turnOnLowBandwidth$);
 
   // A live region on the pill itself would not be read: it is added with it
   useEffect(() => {
-    if (shown) announce(t("poor_connection.announcement"));
-  }, [shown, announce, t]);
+    if (announcements > 0) announce(t("poor_connection.announcement"));
+  }, [announcements, announce, t]);
 
   if (!shown) return null;
 
