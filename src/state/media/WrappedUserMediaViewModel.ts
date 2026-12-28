@@ -89,13 +89,19 @@ export function createWrappedUserMedia(
   {
     member,
     mediaDevices,
+    reconnecting$,
     pretendToBeDisconnected$,
     videoPaused$,
     ...inputs
   }: WrappedUserMediaInputs,
 ): WrappedUserMediaViewModel {
   const userMedia = member.local
-    ? createLocalUserMedia(scope, { member, mediaDevices, ...inputs })
+    ? createLocalUserMedia(scope, {
+        member,
+        mediaDevices,
+        reconnecting$,
+        ...inputs,
+      })
     : createRemoteUserMedia(scope, {
         member,
         pretendToBeDisconnected$,

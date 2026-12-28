@@ -103,6 +103,7 @@ interface UserMediaTileProps extends TileProps {
   mirror: boolean;
   playbackMuted: boolean;
   waitingForMedia?: boolean;
+  reconnecting?: boolean;
   primaryButton?: ReactNode;
   transport: Transport | undefined;
 }
@@ -281,6 +282,7 @@ const LocalUserMediaTile: FC<LocalUserMediaTileProps> = ({
   const alwaysShow = useBehavior(vm.alwaysShow$);
   const switchCamera = useBehavior(vm.switchCamera$);
   const transport = useBehavior(vm.transport$);
+  const reconnecting = useBehavior(vm.reconnecting$);
 
   const latestAlwaysShow = useLatest(alwaysShow);
   const onSelectAlwaysShow = useCallback(
@@ -320,6 +322,7 @@ const LocalUserMediaTile: FC<LocalUserMediaTileProps> = ({
       vm={vm}
       playbackMuted={false}
       mirror={mirror}
+      reconnecting={reconnecting}
       primaryButton={
         switchCamera === null ? undefined : (
           <button

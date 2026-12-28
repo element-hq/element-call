@@ -170,6 +170,43 @@ test("Screen share volume UI is hidden when screen share has no audio", async ()
   ).not.toBeInTheDocument();
 });
 
+test("SpotlightTile shows a spinner on the local media while reconnecting", () => {
+  const reconnecting$ = new BehaviorSubject(false);
+  const vm = mockLocalMedia(
+    mockRtcMembership("@alice:example.org", "AAAA"),
+    { rawDisplayName: "Alice" },
+    [],
+    mockMediaDevices({}),
+    reconnecting$,
+  );
+
+  render(
+    <SpotlightTile
+      vm={
+        new SpotlightTileViewModel(
+          constant([vm]),
+          constant(false),
+          constant("solid"),
+        )
+      }
+      targetWidth={88}
+      targetHeight={132}
+      expanded={false}
+      onToggleExpanded={undefined}
+      showIndicators
+      showNameTags={false}
+      showRingingStatus
+      focusable={true}
+    />,
+  );
+  expect(screen.queryByRole("img", { name: "Reconnecting…" })).toBe(null);
+  act(() => reconnecting$.next(true));
+  expect(screen.getByRole("img", { name: "Reconnecting…" })).toBeVisible();
+  expect(screen.queryByTestId("name_tag")).toBe(null);
+  act(() => reconnecting$.next(false));
+  expect(screen.queryByRole("img", { name: "Reconnecting…" })).toBe(null);
+});
+
 test("SpotlightTile displays ringing media", async () => {
   const pickupState$ = new BehaviorSubject<
     RingingMediaViewModel["pickupState$"]["value"]
