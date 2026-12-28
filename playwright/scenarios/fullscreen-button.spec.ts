@@ -7,14 +7,13 @@ Please see LICENSE in the repository root for full details.
 
 import { expect, test } from "@playwright/test";
 
-import { SpaHelpers } from "./spa-helpers.ts";
+import { AN_EMPTY_CALL, ScenarioHelpers } from "./scenario-helpers.ts";
 
 test("The full screen button can be clicked while the footer overlays the video", async ({
   page,
 }) => {
-  await page.goto("/");
-  await SpaHelpers.createCall(page, "John Doe", "ShortWindow", true);
-  await SpaHelpers.expectVideoTilesCount(page, 1);
+  await ScenarioHelpers.open(page, AN_EMPTY_CALL);
+  await ScenarioHelpers.expectVideoTilesCount(page, 1);
 
   const fullScreenButton = page.getByRole("button", { name: "maximise" });
   const footer = page.getByTestId("footer-container");
@@ -22,6 +21,7 @@ test("The full screen button can be clicked while the footer overlays the video"
   // Short enough for the footer to be drawn over the video
   await page.setViewportSize({ width: 1000, height: 500 });
   await expect(fullScreenButton).toBeVisible();
+
   await page.getByTestId("videoTile").first().hover();
   await expect(footer).toHaveCSS("opacity", "1");
 

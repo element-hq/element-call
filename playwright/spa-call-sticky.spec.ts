@@ -19,7 +19,6 @@ async function setupTwoUserSpaCall(
   browser: Browser,
   page: Page,
   browserName: string,
-  opts: { disableGuestLeaveDelegation?: boolean } = {},
 ): Promise<{ guestPage: Page }> {
   test.skip(
     browserName === "firefox",
@@ -50,9 +49,6 @@ async function setupTwoUserSpaCall(
   const guestPage = await guestInviteeContext.newPage();
 
   await guestPage.goto("/");
-
-  if (opts.disableGuestLeaveDelegation)
-    await SpaHelpers.disableLeaveDelegation(guestPage);
 
   let pevaraHasSentStickyEvent = false;
 
@@ -94,42 +90,7 @@ test("One to One call using matrix rtc 2.0 aka sticky events", async ({
   await SpaHelpers.expectVideoTilesCount(guestPage, 2);
 });
 
-// This issue occurs when a member leave but does not clean up their sticky event.
-// If they rejoin they will use a new stickye key (stickyKey = member.id = UUID())
-// We end up with two memberships with the same user and device id. This previously
-// was a impossible case since that would be the same state event. Now its possible.
-// We need to ALWAYS key by userId, deviceId and member.id. This test checks that.
-test("One to One rejoin after improper leave does not crash EC", async ({
-  browser,
-  page,
-  browserName,
-}) => {
-  // With delegation, the backend sends the guest's delayed leave event within
-  // moments of the improper leave, so the stale membership this test needs
-  // would be cleaned up before the rejoin. Keep the guest's leave
-  // client-managed so the stale membership lingers.
-  const { guestPage } = await setupTwoUserSpaCall(browser, page, browserName, {
-    disableGuestLeaveDelegation: true,
-  });
-
-  await SpaHelpers.expectVideoTilesCount(page, 2);
-  await SpaHelpers.expectVideoTilesCount(guestPage, 2);
-
-  await guestPage.reload();
-  await expect(guestPage.getByTestId("lobby_joinCall")).toBeVisible();
-
-  // Check if rejoining with the same browser context (device) breaks EC.
-  // This has happened on versions that do not consider the member.id as part of the key for a media tile.
-  await guestPage.getByTestId("lobby_joinCall").click();
-
-  // We cannot use the `expectVideoTilesCount` helper here since one of them is expected to show waiting for media
-  await expect(page.getByTestId("videoTile")).toHaveCount(3, {
-    timeout: 10000,
-  });
-  await expect(guestPage.getByTestId("videoTile")).toHaveCount(2, {
-    timeout: 10000,
-  });
-});
+// A rejoin after an improper leave is in scenarios/sticky-rejoin.spec.ts
 
 function isStickySend(url: string): boolean {
   return !!new URL(url).searchParams.get(

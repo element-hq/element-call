@@ -114,27 +114,6 @@ async function setRtcModeFromSettings(
   await page.getByTestId("modal_close").click();
 }
 
-/**
- * Makes the delayed-leave delegation support probe fail so that the client
- * manages its delayed leave event itself instead of delegating it to the
- * backend.
- *
- * Must be installed before the page joins a call.
- */
-async function disableLeaveDelegation(page: Page): Promise<void> {
-  // Only the JWT service flow probes for delegation
-  // (<livekit_service_url>/delegate_delayed_leave). Through the homeserver
-  // the client takes it for granted and schedules the long, delegated leave
-  // before it ever asks.
-  await advertiseTransport(page, legacyTransport);
-  await page.route("**/delegate_delayed_leave", async (route) =>
-    route.fulfill({
-      status: 404,
-      headers: { "Access-Control-Allow-Origin": "*" },
-    }),
-  );
-}
-
 export interface Transport {
   type: "livekit" | "m.livekit";
   url?: string;
@@ -185,7 +164,6 @@ export const SpaHelpers = {
   createCall,
   getCallInviteLink,
   joinCallFromInviteLink,
-  disableLeaveDelegation,
   advertiseTransport,
   expectVideoTilesCount,
 };
