@@ -62,7 +62,9 @@ modePairs.forEach(([rtcMode1, rtcMode2]) => {
         });
 
         // No one should be waiting for media
-        await expect(frame.getByText("Waiting for media…")).not.toBeVisible({
+        await expect(
+          frame.getByRole("img", { name: "Reconnecting…" }),
+        ).not.toBeVisible({
           timeout: 10000,
         });
 

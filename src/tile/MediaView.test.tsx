@@ -69,22 +69,6 @@ describe("MediaView", () => {
     });
   });
 
-  describe("waitingForMedia", () => {
-    test("defaults to false", () => {
-      render(<MediaView {...baseProps} />);
-      expect(screen.queryAllByText("Waiting for media…").length).toBe(0);
-    });
-    test("shows and is accessible", async () => {
-      const { container } = render(
-        <TooltipProvider>
-          <MediaView {...baseProps} waitingForMedia={true} />
-        </TooltipProvider>,
-      );
-      expect(await axe(container)).toHaveNoViolations();
-      expect(screen.getByText("Waiting for media…")).toBeVisible();
-    });
-  });
-
   describe("reconnecting", () => {
     test("defaults to false", () => {
       render(<MediaView {...baseProps} />);
