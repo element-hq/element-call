@@ -13,7 +13,7 @@ import {
   trackBySource$,
 } from "@element-hq/matrixrtc-sdk";
 import { logger } from "matrix-js-sdk/lib/logger";
-import { combineLatest, map, of, switchMap } from "rxjs";
+import { combineLatest, distinctUntilChanged, map, of, switchMap } from "rxjs";
 
 import { mediaInterrupted } from "../ServiceInterruptionsViewModel";
 import { createVolumeControls, type VolumeControls } from "../VolumeControls";
@@ -27,12 +27,17 @@ import {
 export interface RemoteUserMediaViewModel
   extends BaseUserMediaViewModel, VolumeControls {
   local: false;
-  /**
-   * Whether this user's media is on its way rather than flowing: it has not
-   * arrived yet, or the connection it arrives over is down.
-   */
-  reconnecting$: Behavior<boolean>;
+  /** Why this user's media is not flowing; null while it is. */
+  interruption$: Behavior<RemoteMediaInterruption | null>;
 }
+
+export type RemoteMediaInterruption =
+  /** Nothing has arrived from them yet. */
+  | { kind: "not-arrived" }
+  /** The connection their media arrives over is being restored. */
+  | { kind: "reconnecting" }
+  /** That connection has failed. */
+  | { kind: "failed"; error: Error };
 
 export interface RemoteUserMediaInputs extends Omit<
   BaseUserMediaInputs,
@@ -50,23 +55,37 @@ export function createRemoteUserMedia(
 ): RemoteUserMediaViewModel {
   const baseUserMedia = createBaseUserMedia(scope, inputs);
 
-  const reconnecting$ = scope.behavior(
+  const interruption$ = scope.behavior(
     combineLatest(
       [
         inputs.transport$,
         inputs.member.tracks$,
         inputs.member.mediaConnection$,
       ],
-      (transport, tracks, connection) =>
+      (transport, tracks, connection): RemoteMediaInterruption | null => {
+        if (connection?.state instanceof Error)
+          return { kind: "failed", error: connection.state };
+        if (mediaInterrupted(connection)) return { kind: "reconnecting" };
         // Without a transport the user is not attempting to publish anywhere
         // and so we shouldn't expect media. (They might be a subscribe-only
         // bot for example.)
-        (transport !== undefined && tracks === null) ||
-        mediaInterrupted(connection),
+        if (transport !== undefined && tracks === null)
+          return { kind: "not-arrived" };
+        return null;
+      },
+    ).pipe(
+      distinctUntilChanged(
+        (a, b) =>
+          a?.kind === b?.kind &&
+          (a !== null && "error" in a ? a.error : undefined) ===
+            (b !== null && "error" in b ? b.error : undefined),
+      ),
     ),
   );
-  reconnecting$.pipe(scope.bind()).subscribe((reconnecting) => {
-    logger.info(`[RemoteUserMedia ${inputs.id}] reconnecting=${reconnecting}`);
+  interruption$.pipe(scope.bind()).subscribe((interruption) => {
+    logger.info(
+      `[RemoteUserMedia ${inputs.id}] interruption=${interruption?.kind ?? "none"}`,
+    );
   });
 
   return {
@@ -94,6 +113,6 @@ export function createRemoteUserMedia(
         ),
       ),
     ),
-    reconnecting$,
+    interruption$,
   };
 }

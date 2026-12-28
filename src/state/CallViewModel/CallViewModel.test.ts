@@ -358,12 +358,12 @@ describe.each(modes)("CallViewModel (%s mode)", (mode) => {
               switchMap((l) => (l.type === "grid" ? l.grid[0].media$ : NEVER)),
               switchMap((media) =>
                 media.type === "user" && media.local
-                  ? media.reconnecting$
+                  ? media.reconnectingReason$
                   : NEVER,
               ),
               distinctUntilChanged(),
             ),
-          ).toBe(expectedReconnectingMarbles, yesNo);
+          ).toBe(expectedReconnectingMarbles, { n: null, y: "livekit" });
         },
       );
     });

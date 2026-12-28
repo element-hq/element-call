@@ -16,6 +16,7 @@ import {
 import { logger } from "matrix-js-sdk/lib/logger";
 import { map, of, switchMap } from "rxjs";
 
+import { type CallReconnectingReason } from "../../analytics/PosthogEvents";
 import { platform } from "../../Platform";
 import { alwaysShowSelf } from "../../settings";
 import { type MediaDevices } from "../MediaDevices";
@@ -38,8 +39,11 @@ export interface LocalUserMediaViewModel extends BaseUserMediaViewModel {
   alwaysShow$: Behavior<boolean>;
   setAlwaysShow: (value: boolean) => void;
   switchCamera$: Behavior<(() => void) | null>;
-  /** Whether our own connection to the call is down and being restored. */
-  reconnecting$: Behavior<boolean>;
+  /**
+   * Which of our own connections to the call is down and being restored;
+   * null while none is.
+   */
+  reconnectingReason$: Behavior<CallReconnectingReason | null>;
 }
 
 export interface LocalUserMediaInputs extends Omit<
@@ -48,12 +52,12 @@ export interface LocalUserMediaInputs extends Omit<
 > {
   member: Pick<LocalRTCMember, "local" | "tracks$" | "encryptionError$">;
   mediaDevices: MediaDevices;
-  reconnecting$: Behavior<boolean>;
+  reconnectingReason$: Behavior<CallReconnectingReason | null>;
 }
 
 export function createLocalUserMedia(
   scope: ObservableScope,
-  { mediaDevices, reconnecting$, ...inputs }: LocalUserMediaInputs,
+  { mediaDevices, reconnectingReason$, ...inputs }: LocalUserMediaInputs,
 ): LocalUserMediaViewModel {
   const baseUserMedia = createBaseUserMedia(scope, inputs);
   // Our own camera track, which carries the controls a remote one lacks
@@ -98,6 +102,6 @@ export function createLocalUserMedia(
             ),
           ),
     ),
-    reconnecting$,
+    reconnectingReason$,
   };
 }

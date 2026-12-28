@@ -279,7 +279,7 @@ const LocalUserMediaTile: FC<LocalUserMediaTileProps> = ({
   const alwaysShow = useBehavior(vm.alwaysShow$);
   const switchCamera = useBehavior(vm.switchCamera$);
   const transport = useBehavior(vm.transport$);
-  const reconnecting = useBehavior(vm.reconnecting$);
+  const reconnectingReason = useBehavior(vm.reconnectingReason$);
 
   const latestAlwaysShow = useLatest(alwaysShow);
   const onSelectAlwaysShow = useCallback(
@@ -319,7 +319,7 @@ const LocalUserMediaTile: FC<LocalUserMediaTileProps> = ({
       vm={vm}
       playbackMuted={false}
       mirror={mirror}
-      interrupted={reconnecting}
+      interrupted={reconnectingReason !== null}
       primaryButton={
         switchCamera === null ? undefined : (
           <button
@@ -354,10 +354,10 @@ const RemoteUserMediaTile: FC<RemoteUserMediaTileProps> = ({
   ...props
 }) => {
   const { t } = useTranslation();
-  const reconnecting = useBehavior(vm.reconnecting$);
   const playbackMuted = useBehavior(vm.playbackMuted$);
   const playbackVolume = useBehavior(vm.playbackVolume$);
   const transport = useBehavior(vm.transport$);
+  const interruption = useBehavior(vm.interruption$);
 
   const onSelectMute = useCallback(
     (e: Event) => {
@@ -373,7 +373,7 @@ const RemoteUserMediaTile: FC<RemoteUserMediaTileProps> = ({
     <UserMediaTile
       ref={ref}
       vm={vm}
-      interrupted={reconnecting}
+      interrupted={interruption !== null}
       playbackMuted={playbackMuted}
       mirror={false}
       menuStart={
