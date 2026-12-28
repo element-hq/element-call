@@ -56,6 +56,7 @@ import {
 import { I18nextProvider } from "react-i18next";
 
 import EN from "../locales/en/app.json";
+import { PosthogAnalytics } from "../src/analytics/PosthogAnalytics";
 import { createCallMatrixBackend } from "../src/CallMatrixBackend";
 import { ClientProvider } from "../src/ClientContext";
 import { Config } from "../src/config/Config";
@@ -110,6 +111,17 @@ export async function initializeElementCall(
   await Promise.all(polyfills);
 
   Config.initWith(config);
+  PosthogAnalytics.configure({
+    apiKey: config.posthog?.api_key,
+    apiHost: config.posthog?.api_host,
+    // The host's client, wrapped, rather than a widget API
+    matrixBackend: "jssdk",
+    // The user, their account and this page's storage are all the host's
+    hostOwnsIdentity: true,
+    // Not consent itself: that is the `analyticsId` prop
+    consent: "host",
+    persistence: "memory",
+  });
   await i18n
     .use(translationsBackend)
     .use(new LanguageDetector())
@@ -156,8 +168,16 @@ export const ElementCall: FC<ElementCallProps> = ({
   theme,
   language,
   portalRoot,
+  analyticsId,
 }): ReactNode => {
   const hostBridge = useComponentHostBridge(suppliedHostBridge, ref, theme);
+
+  // The ID is the user's consent; without one nothing is reported. Not
+  // withdrawn on unmount: analytics are shared by every Element Call on the
+  // page, and nothing is reported while no call is shown.
+  useEffect(() => {
+    PosthogAnalytics.instance.setHostAnalyticsId(analyticsId ?? null);
+  }, [analyticsId]);
 
   useEffect(() => {
     if (language !== undefined)

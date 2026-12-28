@@ -255,8 +255,9 @@ the build (`allowBuilds` in its `pnpm-workspace.yaml`).
 4. Render the component with `client`, `room` (from that client) and an
    `intent`; optionally
    pass `config`, `hostBridge`, `language` and `theme` (both can change
-   mid-call). Control it through the `ref` handle (`join`, `hangUp`,
-   `setDeviceMute`).
+   mid-call). For analytics, put `posthog` in the config of step 3 and pass
+   `analyticsId` for a user who has agreed to them. Control it through the
+   `ref` handle (`join`, `hangUp`, `setDeviceMute`).
 
 Load the component lazily. Types, enums and `configurationForIntent` are
 available without it from `@element-hq/element-call-component/api`. The full

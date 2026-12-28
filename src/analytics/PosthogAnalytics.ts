@@ -145,18 +145,40 @@ export interface AnalyticsConfig {
   /** The PostHog project key. Without one, analytics stay switched off. */
   apiKey?: string;
   apiHost?: string;
-  /**
-   * How Element Call reaches Matrix. When `embedded`, the host owns the user's
-   * identity: it supplies the analytics ID, and Element Call must not store one
-   * in the user's account data.
-   */
+  /** How Element Call reaches Matrix, reported with every event. */
   matrixBackend: "embedded" | "jssdk";
-  /** The analytics ID the host has assigned to this user, when embedded. */
+  /**
+   * Whether the host owns the user's analytics identity: it supplies the
+   * analytics ID, and Element Call must not store one in the user's account
+   * data.
+   */
+  hostOwnsIdentity: boolean;
+  /**
+   * The analytics ID the host has assigned to this user, when it owns their
+   * identity and knows the ID before Element Call starts.
+   */
   hostAnalyticsId?: string | null;
+  /**
+   * Where consent is read from, not consent itself: Element Call's opt-in
+   * setting, or the analytics ID the host passes down (an ID is consent, none
+   * is not; see {@link PosthogAnalytics.setHostAnalyticsId}).
+   */
+  consent: "setting" | "host";
+  /**
+   * Where PostHog keeps its state. `memory` is for a page that belongs to a
+   * host: its storage may hold the state of the host's own PostHog, under the
+   * same project key, which Element Call would otherwise overwrite and reset.
+   */
+  persistence: "storage" | "memory";
 }
 
 /** Analytics are off until someone asks for them. */
-const analyticsDisabled: AnalyticsConfig = { matrixBackend: "jssdk" };
+const analyticsDisabled: AnalyticsConfig = {
+  matrixBackend: "jssdk",
+  hostOwnsIdentity: false,
+  consent: "setting",
+  persistence: "storage",
+};
 
 export class PosthogAnalytics {
   /* Wrapper for Posthog analytics.
@@ -184,6 +206,7 @@ export class PosthogAnalytics {
   private platformSuperProperties = {};
   private registrationType: RegistrationType = RegistrationType.Guest;
   private optInListener: Subscription | null = null;
+  private hostAnalyticsId: string | null;
 
   private static analyticsConfig: AnalyticsConfig = analyticsDisabled;
 
@@ -226,6 +249,7 @@ export class PosthogAnalytics {
     private readonly config: AnalyticsConfig,
   ) {
     const { apiKey, apiHost } = config;
+    this.hostAnalyticsId = config.hostAnalyticsId ?? null;
 
     if (apiKey && apiHost) {
       const beforeSend = (event: CaptureResult | null): CaptureResult | null =>
@@ -240,6 +264,7 @@ export class PosthogAnalytics {
         before_send: beforeSend,
         respect_dnt: true,
         advanced_disable_decide: true,
+        ...(config.persistence === "memory" ? { persistence: "memory" } : {}),
       });
       this.enabled = true;
     } else if (import.meta.env.MODE !== "test") {
@@ -283,6 +308,34 @@ export class PosthogAnalytics {
     return this.enabled;
   }
 
+  /** Whether the opt-in setting is what decides if this user is reported on. */
+  public consentIsUsers(): boolean {
+    return this.config.consent === "setting";
+  }
+
+  /**
+   * The host's analytics ID for the user, which is also their consent: with an
+   * ID they are reported on under it, with `null` nothing is. Only where
+   * consent is read from the host.
+   */
+  public setHostAnalyticsId(id: string | null): void {
+    if (id === this.hostAnalyticsId) return;
+    if (this.config.consent !== "host") {
+      logger.warn(
+        "Ignoring an analytics ID from the host: consent is the user's setting here",
+      );
+      return;
+    }
+    this.hostAnalyticsId = id;
+    // Through Disabled even when one ID replaces another, so that nothing of
+    // the previous user carries over to the next.
+    this.setAnonymity(Anonymity.Disabled);
+    if (id !== null) this.setAnonymity(Anonymity.Pseudonymous);
+    this.maybeIdentifyUser().catch(() =>
+      logger.log("Could not identify user under the host's analytics ID"),
+    );
+  }
+
   private setAnonymity(anonymity: Anonymity): void {
     // Update this.anonymity.
     // To update the anonymity typically you want to call updateAnonymityFromSettings
@@ -314,7 +367,7 @@ export class PosthogAnalytics {
       // different devices to send the same ID.
       let analyticsID = await this.getAnalyticsId();
       try {
-        if (!analyticsID && this.config.matrixBackend !== "embedded") {
+        if (!analyticsID && !this.config.hostOwnsIdentity) {
           // only mint an analytics ID when we are the ones storing it.
 
           // Couldn't retrieve an analytics ID from user settings, so create one and set it on the server.
@@ -332,6 +385,9 @@ export class PosthogAnalytics {
           "Unable to identify user for tracking" + (e as Error)?.toString(),
         );
       }
+      // The host may have withdrawn or replaced the ID while this was pending
+      if (this.config.hostOwnsIdentity && analyticsID !== this.hostAnalyticsId)
+        return;
       if (analyticsID) {
         this.posthog.identify(analyticsID);
       } else {
@@ -344,8 +400,8 @@ export class PosthogAnalytics {
 
   private async getAnalyticsId(): Promise<string | null> {
     const client: MatrixClient = window.matrixclient;
-    if (this.config.matrixBackend === "embedded") {
-      return this.config.hostAnalyticsId ?? null;
+    if (this.config.hostOwnsIdentity) {
+      return this.hostAnalyticsId;
     } else {
       const accountData = await client.getAccountDataFromServer(
         PosthogAnalytics.ANALYTICS_EVENT_TYPE,
@@ -355,7 +411,7 @@ export class PosthogAnalytics {
   }
 
   private async setAccountAnalyticsId(analyticsID: string): Promise<void> {
-    if (this.config.matrixBackend !== "embedded") {
+    if (!this.config.hostOwnsIdentity) {
       const client = window.matrixclient;
 
       // the analytics ID only needs to be set in the standalone version.
@@ -466,6 +522,7 @@ export class PosthogAnalytics {
     //  * When the user changes their preferences on this device
     // Note that for new accounts, pseudonymousAnalyticsOptIn won't be set, so updateAnonymityFromSettings
     // won't be called (i.e. this.anonymity will be left as the default, until the setting changes)
+    if (this.config.consent !== "setting") return;
     this.optInListener ??= optInAnalytics.value$.subscribe((optIn) => {
       this.setAnonymity(optIn ? Anonymity.Pseudonymous : Anonymity.Disabled);
       this.maybeIdentifyUser().catch(() =>

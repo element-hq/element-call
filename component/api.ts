@@ -171,4 +171,13 @@ export interface ElementCallProps {
    * back to the body.
    */
   portalRoot?: HTMLElement | null;
+  /**
+   * The ID the host's analytics know this user by. Passing it is the user's
+   * consent to analytics: pass it only for a user who has agreed. Without it
+   * nothing is reported, and removing it mid-call stops reporting at once.
+   *
+   * Reports go to the `posthog` project given to `initializeElementCall`.
+   * Shared by every Element Call on the page: the most recently set ID wins.
+   */
+  analyticsId?: string;
 }

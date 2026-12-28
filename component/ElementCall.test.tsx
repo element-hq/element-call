@@ -7,10 +7,12 @@ Please see LICENSE in the repository root for full details.
 
 import { render, screen } from "@testing-library/react";
 import { type MatrixClient, type Room } from "matrix-js-sdk";
+import posthog from "posthog-js";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
+import { Anonymity, PosthogAnalytics } from "../src/analytics/PosthogAnalytics";
 import { mockEmitter, mockMatrixRoom } from "../src/utils/test";
-import { ElementCall } from "./index";
+import { ElementCall, initializeElementCall } from "./index";
 
 // The call itself is out of scope: what matters is what it is handed
 const callView = vi.hoisted(() => vi.fn());
@@ -59,6 +61,30 @@ test("calls in the room, leaving the session to the call", async () => {
   expect(props).not.toHaveProperty("rtcSession");
 });
 
+test("reports on the user only while the host supplies an analytics ID", async () => {
+  PosthogAnalytics.resetInstance();
+  await initializeElementCall({
+    posthog: {
+      api_key: "api_key",
+      api_host: "https://api.example.com.localhost",
+    },
+  });
+  const identify = vi.spyOn(posthog, "identify");
+  const client = mockClient();
+
+  const { rerender } = render(<ElementCall client={client} room={room} />);
+  await screen.findByText("call");
+  expect(PosthogAnalytics.instance.isEnabled()).toBe(true);
+  expect(PosthogAnalytics.instance.getAnonymity()).toBe(Anonymity.Disabled);
+
+  rerender(<ElementCall client={client} room={room} analyticsId="from-host" />);
+  await vi.waitFor(() => expect(identify).toHaveBeenCalledWith("from-host"));
+  expect(PosthogAnalytics.instance.getAnonymity()).toBe(Anonymity.Pseudonymous);
+
+  rerender(<ElementCall client={client} room={room} />);
+  expect(PosthogAnalytics.instance.getAnonymity()).toBe(Anonymity.Disabled);
+});
+
 // No `matrixRTC`: the host's session manager is not ours to use
 function mockClient(): MatrixClient {
   return {
@@ -71,6 +97,7 @@ function mockClient(): MatrixClient {
     getSyncState: () => null,
     getUser: () => null,
     getCrypto: () => undefined,
+    isGuest: () => false,
     isKeyBackupKeyStored: () => true,
     secretStorage: { hasKey: () => true },
     sendEvent: vi.fn(),

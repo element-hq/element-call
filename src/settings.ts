@@ -90,7 +90,10 @@ export const useOptInAnalytics = (): [
   ((value: boolean | null) => void) | null,
 ] => {
   const setting = useSetting(optInAnalytics);
-  return PosthogAnalytics.instance.isEnabled() ? setting : [false, null];
+  const analytics = PosthogAnalytics.instance;
+  return analytics.isEnabled() && analytics.consentIsUsers()
+    ? setting
+    : [false, null];
 };
 
 export const developerMode = new Setting("developer-settings-tab", false);
