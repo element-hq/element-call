@@ -53,11 +53,14 @@ import {
 } from "./internal/backend";
 import { type ScenarioLog } from "./internal/log";
 import { playScript, type Scenario } from "./internal/scenario";
+import { exposeTestHandle } from "./internal/testHandle";
 import styles from "./ScenarioRunner.module.css";
 
 interface Props {
   scenario: Scenario;
   callView: CallViewEntry;
+  /** How the call view is started, over the scenario's own `params`. */
+  params?: Scenario["params"];
   /** Back to the list of scenarios. */
   onClose: () => void;
 }
@@ -75,17 +78,28 @@ interface Session {
 export const ScenarioRunner: FC<Props> = ({
   scenario,
   callView,
+  params: paramsOverride,
   onClose,
 }): ReactNode => {
+  const params = useMemo(
+    () => ({ ...scenario.params, ...paramsOverride }),
+    [scenario, paramsOverride],
+  );
   const [session, setSession] = useState<Session | null>(null);
   useEffect(() => {
     const backend = createScenarioBackend();
     const controller = new AbortController();
     scenario.setup?.(backend);
     setSession({ backend, signal: controller.signal });
+    const hideTestHandle = exposeTestHandle(
+      scenario,
+      backend,
+      controller.signal,
+    );
     if (scenario.run)
       playScript(scenario.name, scenario.run, backend, controller.signal);
     return (): void => {
+      hideTestHandle();
       controller.abort();
       backend.dispose();
       setSession(null);
@@ -145,7 +159,7 @@ export const ScenarioRunner: FC<Props> = ({
           {session && (
             <CallHost
               backend={session.backend}
-              params={scenario.params}
+              params={params}
               CallView={callView.CallView}
             />
           )}

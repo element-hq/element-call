@@ -45,6 +45,12 @@ export interface JoinCallOptions {
   /** Publish a camera. Default true. */
   video?: boolean;
   mode?: MembershipMode;
+  /**
+   * The id of a sticky membership, in place of the one made from the device.
+   * A second join under another id leaves the first membership in the room:
+   * a client that came back without having left.
+   */
+  memberId?: string;
   /** The SFU the member publishes on; the homeserver's own where left out. */
   transport?: Transport;
 }
@@ -161,7 +167,7 @@ export function createScenarioBackend({
     },
     renameRoom: (name) => matrix.setRoomName(name),
 
-    sendRTCMembership(who, { mode = "legacy", transport } = {}) {
+    sendRTCMembership(who, { mode = "legacy", transport, memberId } = {}) {
       known.set(identityOf(who), who);
       const sfu = transport ?? matrix.snapshot().transports[0];
       const event =
@@ -169,7 +175,7 @@ export function createScenarioBackend({
           ? matrix.sendStickyEvent(
               who.userId,
               EventType.RTCMembershipStable,
-              stickyMembershipContent(who, sfu),
+              stickyMembershipContent(who, sfu, memberId),
               STICKY_MEMBERSHIP_MS,
             )
           : matrix.sendStateEvent(
