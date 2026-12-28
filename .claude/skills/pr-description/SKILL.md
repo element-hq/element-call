@@ -20,6 +20,9 @@ Add a list of specific storybook links for the modified and added stories.
 The links are of the format: https://prXXXX-storybook--element-call.netlify.app/?path=/story/folder-story-file-name--story
 (concrete example: https://pr4653-storybook--element-call.netlify.app/?path=/story/tile-mediaview--connected)
 
+ - XXXX is the PR number
+ - the `path` is the kebab-cased story path under src/ plus the story export name
+
 ## Changes
 List all concrete behavior changes
 
