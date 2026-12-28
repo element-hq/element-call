@@ -97,7 +97,8 @@ export default defineConfig({
     },
     {
       name: "chromium",
-      testIgnore: ["**/mobile/**", "**/widget/**"],
+      // scenarios/ has a config of its own: playwright-scenarios.config.ts
+      testIgnore: ["**/mobile/**", "**/widget/**", "**/scenarios/**"],
       use: desktopChrome,
     },
     {
@@ -120,7 +121,11 @@ export default defineConfig({
     {
       name: "firefox",
       dependencies: ["build-embedded"],
-      testIgnore: ["**/mobile/**", "**/widget/widget-rtc-sdk.spec.ts"],
+      testIgnore: [
+        "**/mobile/**",
+        "**/widget/widget-rtc-sdk.spec.ts",
+        "**/scenarios/**",
+      ],
       use: {
         ...devices["Desktop Firefox"],
         ...commonDeviceOptions,
