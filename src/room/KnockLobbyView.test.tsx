@@ -51,11 +51,6 @@ vi.mock("react-use-measure", () => ({
   default: (): [() => void, object] => [(): void => {}, {}],
 }));
 
-vi.mock("../settings/SettingsModal", () => ({
-  SettingsModal: (): null => null,
-  defaultSettingsTab: "general",
-}));
-
 const client = {
   getUserId: () => "@user:example.org",
   getDeviceId: () => "DEVICE",

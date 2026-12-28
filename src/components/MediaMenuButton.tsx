@@ -8,7 +8,7 @@ Please see LICENSE in the repository root for full details.
 import { type FC, type Ref, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
-import { MicButton, VideoButton } from "../button";
+import { MicButton, type Unavailable, VideoButton } from "../button";
 import { useBehavior } from "../useBehavior";
 import { type MediaMenuViewModel } from "./MediaMenuViewModel";
 import { MediaMuteAndSwitchButton } from "./MediaMuteAndSwitchButton";
@@ -32,6 +32,7 @@ export const MediaMenuButton: FC<Props> = ({ vm, kind, size, buttonRef }) => {
   const busy = useBehavior(vm.busy$);
   const toggle = useBehavior(vm.toggle$);
   const unavailableReason = useBehavior(vm.unavailableReason$);
+  const openPermissionSettings = useBehavior(vm.openPermissionSettings$);
   const options = useBehavior(vm.options$);
   const selected = useBehavior(vm.selected$);
   const select = useBehavior(vm.select$);
@@ -75,10 +76,18 @@ export const MediaMenuButton: FC<Props> = ({ vm, kind, size, buttonRef }) => {
     }
   }, [refusal, t]);
 
-  const unavailable =
+  const unavailable: Unavailable | undefined =
     unavailableReason === "lowBandwidthMode"
-      ? { description: t("low_bandwidth_mode.camera_unavailable") }
-      : undefined;
+      ? {
+          reason: "described",
+          description: t("low_bandwidth_mode.camera_unavailable"),
+        }
+      : unavailableReason === "permissionDenied"
+        ? {
+            reason: "permissionDenied",
+            onUpdateSettings: openPermissionSettings,
+          }
+        : undefined;
 
   if (options.length === 0) {
     const PlainButton = kind === "audio" ? MicButton : VideoButton;
@@ -103,6 +112,7 @@ export const MediaMenuButton: FC<Props> = ({ vm, kind, size, buttonRef }) => {
       enabled={enabled}
       busy={busy}
       onMuteClick={toggle}
+      unavailable={unavailable}
       data-testid={testId}
       options={options}
       selectedOption={selected}

@@ -9,7 +9,7 @@ import { test, vi } from "vitest";
 import { expect } from "vitest";
 
 import { setAudioEnabled$ } from "../controls";
-import { muteAllAudio as muteAllAudioSetting } from "../settings/settings";
+import { muteAllAudio as muteAllAudioSetting } from "../settings";
 import { muteAllAudio$ } from "./MuteAllAudioModel";
 
 test("muteAllAudio$", () => {

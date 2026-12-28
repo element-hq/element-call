@@ -22,7 +22,7 @@ import type { IWidgetApiRequest } from "matrix-widget-api";
 import { Config } from "./config/Config";
 import { LazyEventEmitter } from "./LazyEventEmitter";
 import { ElementCallReactionEventType } from "./reactions";
-import { seedSettingsFromConfig } from "./settings/settings";
+import { seedSettingsFromConfig } from "./settings";
 import { getUrlParams } from "./UrlParams";
 
 // Subset of the actions in element-web

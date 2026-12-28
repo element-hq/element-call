@@ -18,7 +18,7 @@ import {
 } from "vitest";
 
 import { analyticsConfigFromEnvironment } from "../initializer";
-import { optInAnalytics } from "../settings/settings";
+import { optInAnalytics } from "../settings";
 import { mockConfig } from "../utils/test";
 import {
   Anonymity,

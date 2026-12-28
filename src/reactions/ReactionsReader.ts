@@ -63,12 +63,14 @@ export class ReactionsReader {
   /**
    * The latest set of raised hands.
    */
-  public readonly raisedHands$ = this.raisedHandsSubject$.asObservable();
+  public readonly raisedHands$: Behavior<Record<string, RaisedHandInfo>> =
+    this.raisedHandsSubject$;
 
   /**
    * The latest set of reactions.
    */
-  public readonly reactions$ = this.reactionsSubject$.asObservable();
+  public readonly reactions$: Behavior<Record<string, ReactionInfo>> =
+    this.reactionsSubject$;
 
   private memberships: MembershipEvent[] = [];
 

@@ -10,7 +10,7 @@ import { act } from "react";
 import { expect, test, afterEach } from "vitest";
 
 import { ReactionSet } from "../reactions";
-import { showReactions } from "../settings/settings";
+import { showReactions } from "../settings";
 import {
   local,
   alice,

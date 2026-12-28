@@ -8,7 +8,7 @@ Please see LICENSE in the repository root for full details.
 import { logger } from "matrix-js-sdk/lib/logger";
 import { BehaviorSubject } from "rxjs";
 
-import { debugTileLayout } from "../settings/settings";
+import { debugTileLayout } from "../settings";
 import { fillGaps } from "../utils/iter";
 import { type MediaViewModel } from "./media/MediaViewModel";
 import { type RingingMediaViewModel } from "./media/RingingMediaViewModel";

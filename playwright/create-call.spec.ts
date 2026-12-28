@@ -24,7 +24,7 @@ test("Start a new call then leave and show the feedback screen", async ({
   // Check the button toolbar
   // await expect(page.getByRole('switch', { name: 'Mute microphone' })).toBeVisible();
   // await expect(page.getByRole('switch', { name: 'Stop video' })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Settings" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "More" })).toBeVisible();
   await expect(page.getByRole("button", { name: "End call" })).toBeVisible();
 
   // Join the call

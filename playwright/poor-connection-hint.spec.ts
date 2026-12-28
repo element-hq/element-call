@@ -100,7 +100,7 @@ test.describe("Poor connection hint", () => {
   test("stays off after a reload once turned off", async ({ page }) => {
     await page.goto("/");
     await SpaHelpers.createCall(page, "Alice", "Poor connection setting", true);
-    const hintSetting = page.getByRole("checkbox", {
+    const hintSetting = page.getByRole("switch", {
       name: "Poor connection hint",
     });
 
@@ -116,10 +116,6 @@ test.describe("Poor connection hint", () => {
 });
 
 async function openPreferences(page: Page): Promise<void> {
-  await page
-    .getByRole("button", { name: "Settings" })
-    .filter({ visible: true })
-    .first()
-    .click();
-  await page.getByRole("tab", { name: "Preferences" }).click();
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Preferences" }).click();
 }

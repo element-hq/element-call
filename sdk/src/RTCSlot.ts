@@ -5,7 +5,6 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type MatrixClient } from "matrix-js-sdk";
 import { EventType } from "matrix-js-sdk/lib/@types/event";
 import { logger as rootLogger } from "matrix-js-sdk/lib/logger";
 import {
@@ -201,20 +200,23 @@ export function createRTCSlot(
   };
 }
 
+type SessionClientParts = ConstructorParameters<typeof JsMatrixRTCSession>[0];
+type ReducedSessionClientParts = Omit<
+  SessionClientParts,
+  // The session's type asks for these methods, but never calls them.
+  "cancelPendingEvent" | "_unstable_updateDelayedEvent" | "decryptEventIfNeeded"
+>;
+
 function createJsSdkSession(
   scope: ObservableScope,
-  client: Pick<
-    MatrixClient,
-    keyof Parameters<typeof createSdkMatrixBackend>[0]
-  >,
+  client: Parameters<typeof createSdkMatrixBackend>[0],
   room: ConstructorParameters<typeof JsMatrixRTCSession>[1],
   slotDescription: SlotDescription,
 ): JsMatrixRTCSession {
   const session = new JsMatrixRTCSession(
-    // The session's type also asks for `cancelPendingEvent`,
-    // `_unstable_updateDelayedEvent` and `decryptEventIfNeeded`, which it
-    // never calls
-    client as ConstructorParameters<typeof JsMatrixRTCSession>[0],
+    // Cast the client to pretend that it includes the extra methods removed
+    // from ReducedSessionClientParts, while also making sure the cast is valid
+    client satisfies ReducedSessionClientParts as ReducedSessionClientParts as SessionClientParts,
     room,
     slotDescription,
   );

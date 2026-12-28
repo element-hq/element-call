@@ -8,7 +8,7 @@ Please see LICENSE in the repository root for full details.
 import { type ReactNode, useEffect, useState } from "react";
 
 import { GenericReaction, ReactionSet } from "../reactions";
-import { playReactionsSound, useSetting } from "../settings/settings";
+import { playReactionsSound, useSetting } from "../settings";
 import { prefetchSounds } from "../soundUtils";
 import { type CallViewModel } from "../state/CallViewModel/CallViewModel";
 import { useAudioContext } from "../useAudioContext";

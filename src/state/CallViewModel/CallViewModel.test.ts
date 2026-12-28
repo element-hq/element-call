@@ -714,7 +714,7 @@ describe.each(modes)("CallViewModel (%s mode)", (mode) => {
             },
           );
           expectObservable(
-            vm.layoutSwitchVm$.pipe(map((vm) => vm !== null)),
+            vm.layoutSwitchVm$.pipe(map((vm) => vm !== undefined)),
           ).toBe(expectedLayoutSwitchMarbles, yesNo);
         },
       );
@@ -1646,7 +1646,7 @@ describe.each(modes)("CallViewModel (%s mode)", (mode) => {
           });
 
           expectObservable(vm.ringingVm$).toBe("(ab)", {
-            a: null,
+            a: undefined,
             b: expect.objectContaining({
               type: "ringing",
               userId: alice.userId,
@@ -1692,7 +1692,7 @@ describe.each(modes)("CallViewModel (%s mode)", (mode) => {
 
           // Should ring until Alice joins
           expectObservable(vm.ringingVm$).toBe("(ab) 17ms a", {
-            a: null,
+            a: undefined,
             b: expect.objectContaining({
               type: "ringing",
               userId: alice.userId,
@@ -1745,7 +1745,7 @@ describe.each(modes)("CallViewModel (%s mode)", (mode) => {
 
           // Alice, not the bot, is the recipient, and her pickup stops the ring
           expectObservable(vm.ringingVm$).toBe("(ab) 17ms a", {
-            a: null,
+            a: undefined,
             b: expect.objectContaining({
               type: "ringing",
               userId: alice.userId,

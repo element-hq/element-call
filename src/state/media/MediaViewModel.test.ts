@@ -10,7 +10,7 @@ import { waitFor } from "@testing-library/dom";
 import { BehaviorSubject } from "rxjs";
 import { expect, onTestFinished, test, vi } from "vitest";
 
-import { showConnectionStats } from "../../settings/settings";
+import { showConnectionStats } from "../../settings";
 import {
   mockAudioTrack,
   mockLocalMedia,

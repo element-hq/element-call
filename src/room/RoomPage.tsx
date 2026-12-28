@@ -27,7 +27,7 @@ import { ErrorView } from "../ErrorView";
 import { ErrorPage, FullScreenView, LoadingPage } from "../FullScreenView";
 import { HomePage } from "../home/HomePage";
 import { useProfile } from "../profile/useProfile";
-import { useOptInAnalytics } from "../settings/settings";
+import { useOptInAnalytics } from "../settings";
 import { useRoomIdentifier, useUrlParams } from "../UrlParams";
 import { usePageTitle } from "../usePageTitle";
 import { CallView } from "./CallView";

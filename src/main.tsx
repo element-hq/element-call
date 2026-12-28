@@ -18,7 +18,7 @@ import { createRoot } from "react-dom/client";
 
 import { App } from "./App";
 import { Initializer } from "./initializer";
-import { init as initRageshake } from "./settings/rageshake";
+import { init as initRageshake } from "./rageshake/store";
 import { AppViewModel } from "./state/AppViewModel";
 import { globalScope } from "./state/ObservableScope";
 import { getUrlParams } from "./UrlParams";

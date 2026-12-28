@@ -378,7 +378,7 @@ describe("LiveKit ConnectionError variants", () => {
       );
 
       // Check title
-      await screen.findByText("Failed to connect to Livekit server");
+      await screen.findByText("Failed to connect to LiveKit server");
 
       // Check that reason is displayed in the description
       expect(screen.getByText(/Reason:/i)).toBeInTheDocument();

@@ -18,7 +18,7 @@ const rageshake = vi.hoisted(() => ({
   error: undefined as Error | undefined,
   available: true,
 }));
-vi.mock("../settings/submit-rageshake", () => ({
+vi.mock("../rageshake/submit", () => ({
   useSubmitRageshake: (): typeof rageshake => rageshake,
 }));
 

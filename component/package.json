@@ -40,6 +40,9 @@
   "scripts": {
     "prepare": "cd .. && pnpm install --frozen-lockfile && pnpm build:component"
   },
+  "dependencies": {
+    "@base-ui/react": "^1.9.0"
+  },
   "peerDependencies": {
     "@vector-im/compound-design-tokens": "^11.0.0",
     "@vector-im/compound-web": "^10.9.0",

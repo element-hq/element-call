@@ -140,7 +140,6 @@ function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
   const {
     vm,
     footerVm,
-    developerSettingsVm,
     lowBandwidthIndicatorVm,
     poorConnectionHintVm,
     matrixRoom,
@@ -154,11 +153,9 @@ function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
 
   const inCallView = (
     <InCallView
-      client={client}
       muteStates={muteState}
       vm={vm}
       footerVm={footerVm}
-      developerSettingsVm={developerSettingsVm}
       lowBandwidthIndicatorVm={lowBandwidthIndicatorVm}
       poorConnectionHintVm={poorConnectionHintVm}
       matrixInfo={matrixInfo}
@@ -201,7 +198,7 @@ describe("InCallView", () => {
       await user.keyboard("v");
 
       const explanation =
-        "You can't turn on your camera while Low bandwidth mode is on. To turn it off, select Cancel on the Low bandwidth mode banner, or use Video settings.";
+        "You can't turn on your camera while low bandwidth mode is on. To turn it off, select Cancel.";
       const regions = [
         ...container.querySelectorAll('[aria-live="polite"]'),
       ].map((region) => region.textContent);

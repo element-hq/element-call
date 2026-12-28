@@ -22,7 +22,7 @@ import { Config } from "../config/Config";
 import { E2eeType } from "../e2ee/e2eeType";
 import { Header, HeaderLogo, LeftNav } from "../Header";
 import { ErrorMessage } from "../input/ErrorMessage";
-import { useOptInAnalytics } from "../settings/settings";
+import { useOptInAnalytics } from "../settings";
 import { useUrlParams } from "../UrlParams";
 import {
   createRoom,

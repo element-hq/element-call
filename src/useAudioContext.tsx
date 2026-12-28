@@ -13,7 +13,7 @@ import { useEarpieceAudioConfig, useMediaDevices } from "./MediaDevicesContext";
 import {
   soundEffectVolume as soundEffectVolumeSetting,
   useSetting,
-} from "./settings/settings";
+} from "./settings";
 import { type PrefetchedSounds } from "./soundUtils";
 import { useUrlParams } from "./UrlParams";
 import { useBehavior } from "./useBehavior";

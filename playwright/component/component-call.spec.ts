@@ -70,9 +70,10 @@ test("keeps its modals inside the container it was given", async ({ page }) => {
 
   // Both of these are positioned `fixed`, and were centred on the window
   // rather than the container until it was made a containing block. The
-  // settings dialog spilled over the host's interface; the reaction picker sat
+  // preferences dialog spilled over the host's interface; the reaction picker sat
   // at 82vh, which put it below the container entirely and so out of sight.
-  await pane.getByTestId("settings-bottom").click();
+  await pane.getByTestId("incall_overflow").click();
+  await page.getByRole("menuitem", { name: "Preferences" }).click();
   await expectWithin(pane.getByRole("dialog"), container);
   await pane.getByTestId("modal_close").click();
 
@@ -153,11 +154,11 @@ test("styles its tooltips as its own, outside the container", async ({
     timeout: 60_000,
   });
 
-  const button = pane.getByTestId("settings-bottom");
+  const button = pane.getByTestId("incall_overflow");
   await button.hover();
   const labelId = await button.getAttribute("aria-labelledby");
   const label = page.locator(`[id="${labelId}"]`);
-  await expect(label).toHaveText("Settings");
+  await expect(label).toHaveText("More");
 
   // The harness passes no portal root, so the tooltip floats out of the call's
   // root into a container of Element Call's own in the page's body. Each of the

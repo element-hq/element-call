@@ -5,28 +5,27 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { constant } from "@element-hq/matrixrtc-sdk";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { TooltipProvider } from "@vector-im/compound-web";
 import { type MatrixClient } from "matrix-js-sdk";
-import { type FC, type ReactNode } from "react";
+import { type FC } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ClientContextProvider } from "../ClientContext";
 import { E2eeType } from "../e2ee/e2eeType";
-import type * as SettingsModal from "../settings/SettingsModal";
+import { MediaDevicesContext } from "../MediaDevicesContext";
+import { BackgroundEffectsProvider } from "../tracks/BackgroundEffectsContext";
 import type * as Matrix from "../utils/matrix";
+import { mockMediaDevices } from "../utils/test";
 import { RegisteredView } from "./RegisteredView";
 
 const createRoom = vi.hoisted(() => vi.fn());
 vi.mock("../utils/matrix", async (importOriginal) => ({
   ...(await importOriginal<typeof Matrix>()),
   createRoom,
-}));
-vi.mock("../settings/SettingsModal", async (importOriginal) => ({
-  ...(await importOriginal<typeof SettingsModal>()),
-  SettingsModal: ({ open, tab }: { open: boolean; tab: string }): ReactNode =>
-    open ? <div role="dialog" aria-label={`Settings: ${tab}`} /> : null,
 }));
 vi.mock("./useGroupCallRooms", () => ({ useGroupCallRooms: (): [] => [] }));
 
@@ -121,29 +120,24 @@ describe("RegisteredView", () => {
     expect(screen.getByText("/")).toBeVisible();
   });
 
-  it("opens the profile settings from the user menu", async () => {
-    const user = userEvent.setup();
-    renderView();
+  it.each([
+    ["profile", "user", "Your profile"],
+    ["rageshake", "Report an issue", "Report an issue"],
+    ["audio controls", "Audio controls", "Audio controls"],
+    ["video controls", "Video controls", "Video controls"],
+    ["preferences", "Preferences", "Preferences"],
+  ])(
+    "opens the %s modal from the user menu",
+    async (_name, menuLabel, dialogTitle) => {
+      const user = userEvent.setup();
+      renderView();
 
-    await user.click(screen.getByRole("button", { name: "Profile" }));
-    await user.click(screen.getByRole("menuitem", { name: "user" }));
+      await user.click(screen.getByRole("button", { name: "Profile" }));
+      await user.click(screen.getByRole("menuitem", { name: menuLabel }));
 
-    expect(
-      screen.getByRole("dialog", { name: "Settings: profile" }),
-    ).toBeVisible();
-  });
-
-  it("opens the audio settings from the user menu", async () => {
-    const user = userEvent.setup();
-    renderView();
-
-    await user.click(screen.getByRole("button", { name: "Profile" }));
-    await user.click(screen.getByRole("menuitem", { name: "Settings" }));
-
-    expect(
-      screen.getByRole("dialog", { name: "Settings: audio" }),
-    ).toBeVisible();
-  });
+      expect(screen.getByRole("dialog", { name: dialogTitle })).toBeVisible();
+    },
+  );
 
   it("signs out from the user menu", async () => {
     const user = userEvent.setup();
@@ -169,25 +163,35 @@ describe("RegisteredView", () => {
 
 function renderView({ isPasswordlessUser = false } = {}): void {
   render(
-    <MemoryRouter>
-      <ClientContextProvider
-        value={{
-          state: "valid",
-          authenticated: {
-            client,
-            isPasswordlessUser,
-            changePassword: vi.fn(),
-            logout,
-          },
-          disconnected: false,
-          supportedFeatures: { reactions: true },
-          setClient: vi.fn(),
-        }}
-      >
-        <RegisteredView client={client} />
-      </ClientContextProvider>
-      <CurrentPath />
-    </MemoryRouter>,
+    <TooltipProvider>
+      <MediaDevicesContext value={mockMediaDevices({})}>
+        <BackgroundEffectsProvider
+          effects={{
+            state$: constant({ supported: true, processor: undefined }),
+          }}
+        >
+          <MemoryRouter>
+            <ClientContextProvider
+              value={{
+                state: "valid",
+                authenticated: {
+                  client,
+                  isPasswordlessUser,
+                  changePassword: vi.fn(),
+                  logout,
+                },
+                disconnected: false,
+                supportedFeatures: { reactions: true },
+                setClient: vi.fn(),
+              }}
+            >
+              <RegisteredView client={client} />
+            </ClientContextProvider>
+            <CurrentPath />
+          </MemoryRouter>
+        </BackgroundEffectsProvider>
+      </MediaDevicesContext>
+    </TooltipProvider>,
   );
 }
 

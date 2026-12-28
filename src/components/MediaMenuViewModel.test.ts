@@ -9,7 +9,7 @@ import { type LocalVideoMediaTrack } from "@element-hq/matrixrtc-sdk";
 import { BehaviorSubject, type Observable } from "rxjs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { backgroundEffect as backgroundEffectSetting } from "../settings/settings";
+import { backgroundEffect as backgroundEffectSetting } from "../settings";
 import { type BackgroundEffectsState } from "../state/BackgroundEffects";
 import { type Behavior, constant } from "../state/Behavior";
 import type { DeviceLabel } from "../state/MediaDevices";

@@ -38,15 +38,22 @@ const mediaDevices = new MediaDevices(globalScope, {
 function menu(
   kind: "audio" | "video",
   withDevices: boolean,
-  lowBandwidthMode = false,
+  lowBandwidthMode: boolean,
+  permissionDenied: boolean,
+  openPermissionSettings: (() => void) | undefined,
 ): MediaMenuSnapshot {
   const device = kind === "audio" ? "Microphone" : "Camera";
   const heldOff = kind === "video" && lowBandwidthMode;
   return {
-    enabled: !heldOff,
+    enabled: !heldOff && !permissionDenied,
     busy: false,
     toggle: fn(),
-    unavailableReason: heldOff ? "lowBandwidthMode" : undefined,
+    unavailableReason: permissionDenied
+      ? "permissionDenied"
+      : heldOff
+        ? "lowBandwidthMode"
+        : undefined,
+    openPermissionSettings,
     options: withDevices
       ? [
           { id: "1", label: { type: "name", name: `${device} 1` } },
@@ -100,17 +107,31 @@ function CallFooterStoryWrapper({
   layout,
   setLayout,
   withDevices,
+  permissionDenied,
+  openPermissionSettings,
   ...vmSnapshot
 }: Omit<FooterSnapshot, "layoutSwitchVm" | "audioMenuVm" | "cameraMenuVm"> & {
   children?: false | JSX.Element | JSX.Element[] | undefined;
-  layout: LayoutMode | null;
+  layout: LayoutMode | undefined;
   setLayout: (value: LayoutMode) => void;
   /** Whether the menus have devices to pick, or are plain mute buttons. */
   withDevices: boolean;
+  /** Whether the app may not use the microphone and the camera. */
+  permissionDenied: boolean;
+  /** The menus' way to where the user can allow them. */
+  openPermissionSettings: (() => void) | undefined;
 }): ReactNode {
-  const audioMenuVm = useStaticViewModel(menu("audio", withDevices));
+  const audioMenuVm = useStaticViewModel(
+    menu("audio", withDevices, false, permissionDenied, openPermissionSettings),
+  );
   const cameraMenuVm = useStaticViewModel(
-    menu("video", withDevices, vmSnapshot.screenShareUnavailable),
+    menu(
+      "video",
+      withDevices,
+      vmSnapshot.screenShareUnavailable,
+      permissionDenied,
+      openPermissionSettings,
+    ),
   );
   const vm = useStaticViewModel({
     ...vmSnapshot,
@@ -160,7 +181,11 @@ const meta = {
       },
     },
     toggleScreenSharing: fnArgType,
-    openSettings: fnArgType,
+    openPermissionSettings: fnArgType,
+    showFeedbackModal: fnArgType,
+    showRageshakeModal: fnArgType,
+    showPreferencesModal: fnArgType,
+    showDeveloperToolsModal: fnArgType,
     hangup: fnArgType,
   },
 } satisfies Meta<typeof CallFooterStoryWrapper>;
@@ -174,7 +199,14 @@ export const Default: Story = {
     layout: "grid",
     setLayout: fn(),
     withDevices: false,
-    openSettings: fn(),
+    permissionDenied: false,
+    openPermissionSettings: undefined,
+    showFeedbackModal: fn(),
+    showRageshakeModal: fn(),
+    showAudioControlsModal: undefined,
+    showVideoControlsModal: undefined,
+    showPreferencesModal: fn(),
+    showDeveloperToolsModal: fn(),
     toggleScreenSharing: fn(),
     hangup: fn(),
     buttonSize: "md",
@@ -188,6 +220,7 @@ export const Default: Story = {
     audioOutputSwitcher: undefined,
     reactionIdentifier: undefined,
     reactionData: undefined,
+    lowBandwidthMode: { enabled: false, setEnabled: fn() },
     debugTileLayout: false,
     tileStoreGeneration: undefined,
   },
@@ -280,7 +313,7 @@ export const Pip: Story = {
   ...Default,
   args: {
     ...Default.args,
-    layout: null,
+    layout: undefined,
     background: "transparent",
   },
   play: async ({ canvasElement }) => {
@@ -329,9 +362,13 @@ export const Lobby: Story = {
   args: {
     ...Default.args,
     showLogo: false,
-    openSettings: undefined,
-    layout: null,
+    showFeedbackModal: undefined,
+    showRageshakeModal: () => {},
+    showPreferencesModal: () => {},
+    showDeveloperToolsModal: undefined,
+    layout: undefined,
     toggleScreenSharing: undefined,
+    lowBandwidthMode: undefined,
   },
   parameters: {
     ...Default.parameters,
@@ -345,7 +382,7 @@ export const LobbyRecentButtonMobile: Story = {
     children: <Link>Back To Recents</Link>,
     showLogo: false,
     buttonSize: "lg",
-    layout: null,
+    layout: undefined,
     toggleScreenSharing: undefined,
   },
   globals: {
@@ -357,7 +394,7 @@ export const LobbyRecentButtonMobile: Story = {
 };
 
 const screenShareExplanation =
-  "You can't share your screen while Low bandwidth mode is on. To turn it off, select Cancel on the Low bandwidth mode banner, or use Video settings.";
+  "You can't share your screen while low bandwidth mode is on. To turn it off, select Cancel.";
 
 /** The camera and screen share both held, each saying why. */
 export const LowBandwidthMode: Story = {
@@ -405,5 +442,44 @@ export const LowBandwidthModeWithoutScreenSharing: Story = {
     await expect(
       within(canvasElement).queryByRole("switch", { name: "Share screen" }),
     ).toBeNull();
+  },
+};
+
+/** Neither device allowed: both buttons badged, each saying why when pressed. */
+export const NoPermission: Story = {
+  ...Default,
+  args: {
+    ...Default.args,
+    withDevices: true,
+    permissionDenied: true,
+    openPermissionSettings: fn(),
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expect(
+      canvas.getByRole("button", { name: "Unmute microphone" }),
+    ).toHaveAccessibleDescription("No permission");
+    await userEvent.click(canvas.getByRole("button", { name: "Start video" }));
+    const dialog = await within(document.body).findByRole("dialog", {
+      name: "No permission",
+    });
+    await expect(dialog).toHaveTextContent(
+      "You need to give the app permission to access the camera.",
+    );
+    await userEvent.click(
+      within(dialog).getByRole("button", { name: "Update settings" }),
+    );
+    await expect(args.openPermissionSettings).toHaveBeenCalled();
+  },
+};
+
+export const NoPermissionMobile: Story = {
+  ...NoPermission,
+  args: {
+    ...NoPermission.args,
+    buttonSize: "lg",
+  },
+  globals: {
+    viewport: { value: "mobile2", isRotated: false },
   },
 };

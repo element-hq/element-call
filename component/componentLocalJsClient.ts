@@ -40,7 +40,8 @@ export type HostClientPart = Pick<
   | "setAvatarUrl"
   | "uploadContent"
   | "doesServerSupportUnstableFeature"
->;
+  | "isKeyBackupKeyStored"
+> & { secretStorage: Pick<MatrixClient["secretStorage"], "hasKey"> };
 
 /**
  * The client for Element Call in Component mode.
@@ -80,6 +81,10 @@ export function createComponentLocalJsClient(
     getUser: host.getUser.bind(host),
     // Own never inits crypto, and a second one on the device would corrupt it
     getCrypto: host.getCrypto.bind(host),
+    isKeyBackupKeyStored: host.isKeyBackupKeyStored.bind(host),
+    secretStorage: {
+      hasKey: host.secretStorage.hasKey.bind(host.secretStorage),
+    },
     // Every one of the host's methods that can fail rejects with our error
     // classes, which ours can recognise (see hostErrors.ts)
 

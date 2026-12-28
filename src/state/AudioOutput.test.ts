@@ -8,7 +8,7 @@ Please see LICENSE in the repository root for full details.
 import * as ComponentsCore from "@livekit/components-core";
 import { afterEach, beforeEach, describe, vi, it } from "vitest";
 
-import { audioOutput as audioOutputSetting } from "../settings/settings";
+import { audioOutput as audioOutputSetting } from "../settings";
 import { withTestScheduler } from "../utils/test";
 import { AudioOutput } from "./MediaDevices";
 import { ObservableScope } from "./ObservableScope";

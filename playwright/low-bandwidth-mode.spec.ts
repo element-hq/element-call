@@ -14,7 +14,6 @@ import {
   expectNoInboundVideo,
   expectSpotlightLayout,
   inboundVideoWidths,
-  openVideoSettings,
   recordPeerConnections,
   setLowBandwidthMode,
 } from "./utils/low-bandwidth-mode.ts";
@@ -26,17 +25,14 @@ test.describe("Low bandwidth mode", () => {
   );
   test.slow();
 
-  test("has no switch in the lobby's settings", async ({ page }) => {
+  test("has no switch in the lobby's overflow menu", async ({ page }) => {
     await page.goto("/");
     await SpaHelpers.createCall(page, "Alice", "Low bandwidth");
 
-    await openVideoSettings(page);
-
+    await page.getByRole("button", { name: "More" }).click();
+    await expect(page.getByRole("menu")).toBeVisible();
     await expect(
-      page.getByText("Blur the background of the video", { exact: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("checkbox", { name: "Low bandwidth mode" }),
+      page.getByRole("menuitemcheckbox", { name: "Low bandwidth mode" }),
     ).toHaveCount(0);
   });
 

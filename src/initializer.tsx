@@ -33,8 +33,8 @@ import {
   PosthogAnalytics,
 } from "./analytics/PosthogAnalytics.ts";
 import { Config } from "./config/Config";
-import { seedSettingsFromConfig } from "./settings/settings";
-import { enableExtendedLivekitLogs } from "./settings/settings.ts";
+import { seedSettingsFromConfig } from "./settings";
+import { enableExtendedLivekitLogs } from "./settings.ts";
 import { getUrlParams } from "./UrlParams";
 import { isFailure } from "./utils/fetch";
 import { i18n, languageOfLocalePath } from "./utils/i18n.ts";

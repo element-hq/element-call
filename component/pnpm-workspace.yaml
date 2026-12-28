@@ -9,6 +9,6 @@
 # Consequence for development: pnpm commands run from within this directory see
 # this project, not the repository; run them from the repository root.
 
-# Nothing to install here: the peers in package.json are the host's, and the
-# build runs against the repository's own node_modules (see `prepare`).
+# The peers in package.json are the host's, and the build runs against the
+# repository's own node_modules (see `prepare`).
 autoInstallPeers: false

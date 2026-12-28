@@ -26,7 +26,9 @@ type CallClientPart = Pick<
   // Developer settings
   | "doesServerSupportUnstableFeature"
   | "getCrypto"
->;
+  // Rageshakes
+  | "isKeyBackupKeyStored"
+> & { secretStorage: Pick<MatrixClient["secretStorage"], "hasKey"> };
 
 /** What a call needs of the room beyond the SDK's part. */
 type CallRoomPart = Pick<
@@ -64,6 +66,10 @@ export function createCallMatrixBackend(
     doesServerSupportUnstableFeature:
       client.doesServerSupportUnstableFeature.bind(client),
     getCrypto: client.getCrypto.bind(client),
+    isKeyBackupKeyStored: client.isKeyBackupKeyStored.bind(client),
+    secretStorage: {
+      hasKey: client.secretStorage.hasKey.bind(client.secretStorage),
+    },
     // Read through: the room is renamed while we show it
     get name() {
       return room.name;

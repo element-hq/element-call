@@ -187,10 +187,9 @@ export type SuppliedClient = Pick<
   | "getUser"
   | "credentials"
   | "deviceId"
-  | "secretStorage"
   | "isKeyBackupKeyStored"
   | "sendEvent"
->;
+> & { secretStorage: Pick<MatrixClient["secretStorage"], "hasKey"> };
 
 /**
  * Restores or creates a session of Element Call's own, kept where the given
