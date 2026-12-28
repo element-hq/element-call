@@ -5,15 +5,15 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
 import type * as MatrixJsSdk from "matrix-js-sdk";
 import { createClient, type MatrixClient } from "matrix-js-sdk";
 import { type FC, type PropsWithChildren } from "react";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import { useRegistrationTerms } from "./useRegistrationTerms";
-import { computeUrlParams, UrlParamsProvider } from "../UrlParams";
 import { Config } from "../config/Config";
+import { computeUrlParams, UrlParamsProvider } from "../UrlParams";
+import { useRegistrationTerms } from "./useRegistrationTerms";
 
 vi.mock("matrix-js-sdk", async (importOriginal) => ({
   ...(await importOriginal<typeof MatrixJsSdk>()),

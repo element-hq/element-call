@@ -5,52 +5,71 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type FC, type JSX, type Ref, useMemo } from "react";
+import {
+  ChatProblemIcon,
+  CodeIcon,
+  EditIcon,
+  MicOnIcon,
+  PreferencesIcon,
+  VideoCallIcon,
+  VideoCallOffIcon,
+} from "@vector-im/compound-design-tokens/assets/web/icons";
+import { Menu, MenuItem, ToggleMenuItem } from "@vector-im/compound-web";
 import classNames from "classnames";
+import { type FC, type JSX, type Ref, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
 
-import LogoMark from "../icons/LogoMark.svg?react";
-import LogoType from "../icons/LogoType.svg?react";
 import {
   EndCallButton,
   ShareScreenButton,
-  SettingsButton,
+  OverflowButton,
   ReactionToggleButton,
   LoudspeakerButton,
-  SettingsIconButton,
   type ReactionData,
 } from "../button";
-import styles from "./CallFooter.module.css";
+import LogoMark from "../icons/LogoMark.svg?react";
+import LogoType from "../icons/LogoType.svg?react";
+import { LayoutSwitch } from "../room/LayoutSwitch";
 import { type Behavior } from "../state/Behavior";
+import { type LayoutSwitchViewModel } from "../state/LayoutSwitchViewModel";
 import { type ViewModel } from "../state/ViewModel";
 import { useBehavior } from "../useBehavior";
-import { type LayoutSwitchViewModel } from "../state/LayoutSwitchViewModel";
-import { LayoutSwitch } from "../room/LayoutSwitch";
-import { type MediaMenuViewModel } from "./MediaMenuViewModel";
+import styles from "./CallFooter.module.css";
 import { MediaMenuButton } from "./MediaMenuButton";
+import { type MediaMenuViewModel } from "./MediaMenuViewModel";
 
 export interface AudioOutputSwitcher {
   targetOutput: string;
   switch: () => void;
 }
 
+export interface LowBandwidthModeToggle {
+  enabled: boolean;
+  setEnabled: (enabled: boolean) => void;
+}
+
 /**
  * The Snapshot combines all fields required to populate the view.
  *
  * It is a combination of Actions and State.
- * All Actions and State will be wrappen in behaviors.
- * This has the advantage, that actions can mutate.
- * (example: a device gets disconnected, the swicht action is not possible anymore, the actions becomes undefined)
- * With it being reactive we can use the existance of the action to update the rendering without
+ * All Actions and State will be wrapped in behaviors.
+ * This has the advantage that actions can mutate.
+ * (example: a device gets disconnected, the switch action is not possible anymore, the action becomes undefined)
+ * With it being reactive we can use the existence of the action to update the rendering without
  * requiring additional state.
  *
- * Comment: It might not make sense to seperate the two interfaces. Hence the seperation
+ * Comment: It might not make sense to separate the two interfaces. Hence the separation
  * just happens on the syntax level with the `type = ... & ...` notation.
  */
 export type FooterSnapshot = FooterActions & FooterState;
 export interface FooterActions {
   toggleScreenSharing: (() => void) | undefined;
-  /** Also controls if the settings button is visible */
-  openSettings: (() => void) | undefined;
+  showFeedbackModal: (() => void) | undefined;
+  showRageshakeModal: (() => void) | undefined;
+  showAudioControlsModal: (() => void) | undefined;
+  showVideoControlsModal: (() => void) | undefined;
+  showPreferencesModal: (() => void) | undefined;
+  showDeveloperToolsModal: (() => void) | undefined;
   /** Also controls if the hangup button is visible */
   hangup: (() => void) | undefined;
 }
@@ -69,18 +88,24 @@ export interface FooterState {
   showModals: boolean;
 
   buttonSize: "md" | "lg";
+  background: "transparent" | "solid";
   showLogo: boolean;
 
   /** Also controls if the layout switch is visible */
-  layoutSwitchVm: LayoutSwitchViewModel | null;
+  layoutSwitchVm: LayoutSwitchViewModel | undefined;
 
   sharingScreen: boolean;
+  /** Whether starting a screen share is unavailable, and explained instead. */
+  screenShareUnavailable: boolean;
 
   /** Also controls if the audio output button is visible */
   audioOutputSwitcher: AudioOutputSwitcher | undefined;
 
   reactionIdentifier: string | undefined;
   reactionData: ReactionData | undefined;
+
+  /** Also controls if the low bandwidth toggle is visible */
+  lowBandwidthMode: LowBandwidthModeToggle | undefined;
 
   // debug stuff
   debugTileLayout: boolean;
@@ -90,6 +115,8 @@ export interface FooterState {
 export interface FooterProps {
   className?: string;
   ref?: Ref<HTMLDivElement>;
+  /** The camera's mute button, for focus to be moved to it. */
+  cameraButtonRef?: Ref<HTMLButtonElement>;
   children?: JSX.Element | JSX.Element[] | false;
   vm: ViewModel<FooterSnapshot>;
 }
@@ -97,9 +124,13 @@ export interface FooterProps {
 export const CallFooter: FC<FooterProps> = ({
   className,
   ref,
+  cameraButtonRef,
   children,
   vm,
 }) => {
+  const { t } = useTranslation();
+  const [overflowOpen, setOverflowOpen] = useState(false);
+
   const asOverlay = useBehavior(vm.asOverlay$);
   const showFooter = useBehavior(vm.showFooter$);
   const hideControls = useBehavior(vm.hideControls$);
@@ -107,32 +138,27 @@ export const CallFooter: FC<FooterProps> = ({
   const layoutSwitchVm = useBehavior(vm.layoutSwitchVm$);
   const audioMenuVm = useBehavior(vm.audioMenuVm$);
   const cameraMenuVm = useBehavior(vm.cameraMenuVm$);
-  const openSettings = useBehavior(vm.openSettings$);
+  const showFeedbackModal = useBehavior(vm.showFeedbackModal$);
+  const showRageshakeModal = useBehavior(vm.showRageshakeModal$);
+  const showAudioControlsModal = useBehavior(vm.showAudioControlsModal$);
+  const showVideoControlsModal = useBehavior(vm.showVideoControlsModal$);
+  const showPreferencesModal = useBehavior(vm.showPreferencesModal$);
+  const showDeveloperToolsModal = useBehavior(vm.showDeveloperToolsModal$);
   const sharingScreen = useBehavior(vm.sharingScreen$);
   const toggleScreenSharing = useBehavior(vm.toggleScreenSharing$);
+  const screenShareUnavailable = useBehavior(vm.screenShareUnavailable$);
   const reactionIdentifier = useBehavior(vm.reactionIdentifier$);
   const reactionData = useBehavior(vm.reactionData$);
+  const lowBandwidthMode = useBehavior(vm.lowBandwidthMode$);
   const audioOutputSwitcher = useBehavior(vm.audioOutputSwitcher$);
   const hangup = useBehavior(vm.hangup$);
   const debugTileLayout = useBehavior(vm.debugTileLayout$);
   const buttonSize = useBehavior(vm.buttonSize$);
+  const background = useBehavior(vm.background$);
   const showLogo = useBehavior(vm.showLogo$);
 
   const buttons: JSX.Element[] = [];
-
-  if (openSettings !== undefined) {
-    // Add the settings button to the center group so it's visible on small
-    // screens. On larger screens the SettingsIconButton with
-    // showForScreenWidth="wide" in the settingsLogoContainer is used instead.
-    buttons.push(
-      <SettingsButton
-        key="settings"
-        showForScreenWidth="narrow"
-        onClick={openSettings}
-        data-testid="settings-bottom-center"
-      />,
-    );
-  }
+  const overflowItems: JSX.Element[] = [];
 
   buttons.push(
     <MediaMenuButton
@@ -146,6 +172,7 @@ export const CallFooter: FC<FooterProps> = ({
       kind="video"
       vm={cameraMenuVm}
       size={buttonSize}
+      buttonRef={cameraButtonRef}
     />,
   );
 
@@ -157,6 +184,14 @@ export const CallFooter: FC<FooterProps> = ({
         className={styles.shareScreen}
         enabled={sharingScreen ?? false}
         onClick={toggleScreenSharing}
+        unavailable={
+          screenShareUnavailable
+            ? {
+                reason: "described",
+                description: t("low_bandwidth_mode.screen_share_unavailable"),
+              }
+            : undefined
+        }
         data-testid="incall_screenshare"
       />,
     );
@@ -177,7 +212,7 @@ export const CallFooter: FC<FooterProps> = ({
 
   // In this PR we just move the button to the bottom bar. We do not yet update its appearance
   const audioOutputButton = useMemo(() => {
-    if (audioOutputSwitcher === undefined) return null;
+    if (audioOutputSwitcher === undefined) return undefined;
     return (
       <LoudspeakerButton
         size={buttonSize}
@@ -188,6 +223,108 @@ export const CallFooter: FC<FooterProps> = ({
   }, [audioOutputSwitcher, buttonSize]);
 
   if (audioOutputButton) buttons.push(audioOutputButton);
+
+  if (layoutSwitchVm !== undefined) {
+    buttons.push(
+      <LayoutSwitch
+        key="layout"
+        vm={layoutSwitchVm}
+        className={styles.layout}
+        size={buttonSize}
+      />,
+    );
+  }
+
+  if (showFeedbackModal !== undefined) {
+    overflowItems.push(
+      <MenuItem
+        key="feedback"
+        Icon={EditIcon}
+        label={t("feedback.send")}
+        onSelect={showFeedbackModal}
+      />,
+    );
+  }
+  if (showRageshakeModal !== undefined) {
+    overflowItems.push(
+      <MenuItem
+        key="rageshake"
+        Icon={ChatProblemIcon}
+        label={t("rageshake.title")}
+        onSelect={showRageshakeModal}
+      />,
+    );
+  }
+  if (showAudioControlsModal !== undefined) {
+    overflowItems.push(
+      <MenuItem
+        key="audio"
+        Icon={MicOnIcon}
+        label={t("common.audio_controls")}
+        onSelect={showAudioControlsModal}
+      />,
+    );
+  }
+  if (showVideoControlsModal !== undefined) {
+    overflowItems.push(
+      <MenuItem
+        key="video"
+        Icon={VideoCallIcon}
+        label={t("common.video_controls")}
+        onSelect={showVideoControlsModal}
+      />,
+    );
+  }
+  if (lowBandwidthMode !== undefined) {
+    overflowItems.push(
+      <ToggleMenuItem
+        key="low_bandwidth"
+        Icon={VideoCallOffIcon}
+        label={t("low_bandwidth_mode.switch_label")}
+        checked={lowBandwidthMode.enabled}
+        onSelect={(e) => {
+          e.preventDefault();
+          lowBandwidthMode.setEnabled(!lowBandwidthMode.enabled);
+        }}
+      />,
+    );
+  }
+  if (showPreferencesModal !== undefined) {
+    overflowItems.push(
+      <MenuItem
+        key="preferences"
+        Icon={PreferencesIcon}
+        label={t("common.preferences")}
+        onSelect={showPreferencesModal}
+      />,
+    );
+  }
+  if (showDeveloperToolsModal !== undefined) {
+    overflowItems.push(
+      <MenuItem
+        key="developer_tools"
+        Icon={CodeIcon}
+        label={t("developer_mode.title")}
+        onSelect={showDeveloperToolsModal}
+      />,
+    );
+  }
+
+  if (overflowItems.length > 0) {
+    buttons.push(
+      <Menu
+        key="overflow"
+        title={t("common.more")}
+        open={overflowOpen}
+        onOpenChange={setOverflowOpen}
+        trigger={
+          <OverflowButton size={buttonSize} data-testid="incall_overflow" />
+        }
+      >
+        {overflowItems}
+      </Menu>,
+    );
+  }
 
   if (hangup)
     buttons.push(
@@ -226,22 +363,18 @@ export const CallFooter: FC<FooterProps> = ({
         [styles.hidden]: !showFooter,
       })}
     >
-      <div className={styles.settingsLogoContainer}>
-        {openSettings !== undefined && (
-          <SettingsIconButton
-            key="settings"
-            kind="secondary"
-            showForScreenWidth="wide"
-            onClick={openSettings}
-            data-testid="settings-bottom-left"
-          />
-        )}
+      <div className={styles.logoContainer}>
         {children}
         {(showLogo || debugTileLayout) && logoDebugContainer}
       </div>
-      {!hideControls && <div className={styles.buttons}>{buttons}</div>}
-      {!hideControls && layoutSwitchVm && (
-        <LayoutSwitch vm={layoutSwitchVm} className={styles.layout} />
+      {!hideControls && (
+        <div
+          className={styles.buttons}
+          data-size={buttonSize}
+          data-background={background}
+        >
+          {buttons}
+        </div>
       )}
     </div>
   );

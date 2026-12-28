@@ -5,19 +5,19 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { expect, onTestFinished, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { BrowserRouter } from "react-router-dom";
 import { type MatrixClient } from "matrix-js-sdk";
+import { BrowserRouter } from "react-router-dom";
 import { BehaviorSubject } from "rxjs";
+import { expect, onTestFinished, test, vi } from "vitest";
 
-import { HomePage } from "./HomePage";
 import { ClientContextProvider } from "../ClientContext";
 import { constant } from "../state/Behavior";
 import {
   type ClientManager,
   type ClientSessionState,
 } from "../state/ClientSession";
+import { HomePage } from "./HomePage";
 
 vi.mock("./RegisteredView", () => ({
   RegisteredView: ({ client }: { client: MatrixClient }) => (

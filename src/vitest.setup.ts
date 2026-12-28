@@ -7,12 +7,12 @@ Please see LICENSE in the repository root for full details.
 
 import "@formatjs/intl-durationformat/polyfill.js";
 import "@formatjs/intl-segmenter/polyfill";
+import { cleanup } from "@testing-library/react";
+import { logger } from "matrix-js-sdk/lib/logger";
 import posthog from "posthog-js";
 import { initReactI18next } from "react-i18next";
-import { afterEach } from "vitest";
-import { cleanup } from "@testing-library/react";
 import "vitest-axe/extend-expect";
-import { logger } from "matrix-js-sdk/lib/logger";
+import { afterEach } from "vitest";
 import "@testing-library/jest-dom/vitest";
 
 import EN from "../locales/en/app.json";
@@ -53,6 +53,13 @@ window.matchMedia = global.matchMedia = (): MediaQueryList =>
     removeEventListener: () => {},
   }) as Partial<MediaQueryList> as MediaQueryList;
 
+// Disable animations. jsdom computes `animation-name` from our stylesheets but
+// never runs an animation, so anything that waits for `animationend` before
+// unmounting (Radix dialogs, for one) would stay mounted forever.
+const noAnimations = document.createElement("style");
+noAnimations.textContent = "* { animation: none !important; }";
+document.head.appendChild(noAnimations);
+
 // jsdom does no layout and has no ResizeObserver. The call view observes the
 // size of its root element; this one reports nothing, so that element stays at
 // whatever size jsdom says it is unless a test says otherwise.
@@ -75,53 +82,3 @@ for (const [property, value] of [
     get: () => value,
     configurable: true,
   });
-
-const storage: Record<string, string> = {};
-const localStoragePolyfill = {
-  getItem(key: string) {
-    return Object.prototype.hasOwnProperty.call(storage, key)
-      ? storage[key]
-      : null;
-  },
-  setItem(key: string, value: string) {
-    storage[key] = String(value);
-  },
-  removeItem(key: string) {
-    delete storage[key];
-  },
-  clear() {
-    for (const key in storage) {
-      delete storage[key];
-    }
-  },
-  key(index: number) {
-    const keys = Object.keys(storage);
-    return keys[index] ?? null;
-  },
-  get length() {
-    return Object.keys(storage).length;
-  },
-} as unknown as Storage;
-
-if (
-  typeof globalThis.localStorage === "undefined" ||
-  typeof globalThis.localStorage.clear !== "function"
-) {
-  Object.defineProperty(globalThis, "localStorage", {
-    value: localStoragePolyfill,
-    writable: true,
-    configurable: true,
-  });
-}
-
-if (
-  typeof window !== "undefined" &&
-  (typeof window.localStorage === "undefined" ||
-    typeof window.localStorage.clear !== "function")
-) {
-  Object.defineProperty(window, "localStorage", {
-    value: localStoragePolyfill,
-    writable: true,
-    configurable: true,
-  });
-}

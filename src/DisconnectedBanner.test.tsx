@@ -5,9 +5,9 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { expect, test } from "vitest";
 import { act, render } from "@testing-library/react";
 import { BehaviorSubject } from "rxjs";
+import { expect, test } from "vitest";
 
 import { DisconnectedBanner } from "./DisconnectedBanner";
 import { DisconnectedProvider } from "./DisconnectedContext";

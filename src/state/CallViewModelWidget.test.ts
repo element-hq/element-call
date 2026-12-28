@@ -5,19 +5,19 @@ Copyright 2025 Element Creations Ltd.
 Please see LICENSE in the repository root for full details.
 */
 
-import { it, vi, expect } from "vitest";
 import { Subject } from "rxjs";
+import { it, vi, expect } from "vitest";
 
-import { withCallViewModel } from "./CallViewModel/CallViewModelTestUtils.ts";
-import { type CallViewModel } from "./CallViewModel/CallViewModel.ts";
-import { constant } from "./Behavior.ts";
-import { aliceParticipant, localRtcMember } from "../utils/test-fixtures.ts";
+import { MatrixRTCMode } from "../config/ConfigOptions.ts";
 import {
   type HostBridge,
   type HostRequest,
   nullHostBridge,
 } from "../HostBridge.ts";
-import { MatrixRTCMode } from "../config/ConfigOptions.ts";
+import { aliceParticipant, localRtcMember } from "../utils/test-fixtures.ts";
+import { constant } from "./Behavior.ts";
+import { type CallViewModel } from "./CallViewModel/CallViewModel.ts";
+import { withCallViewModel } from "./CallViewModel/CallViewModelTestUtils.ts";
 
 it.each([[MatrixRTCMode.Compatibility], [MatrixRTCMode.Matrix_2_0]])(
   "expect leave when the host asks us to hang up (%s mode)",

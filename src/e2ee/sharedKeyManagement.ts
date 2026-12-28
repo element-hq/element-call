@@ -5,16 +5,16 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { useEffect, useMemo } from "react";
+import { E2eeType, type EncryptionSystem } from "@element-hq/matrixrtc-sdk";
 import { type Room } from "matrix-js-sdk";
 import { logger } from "matrix-js-sdk/lib/logger";
+import { useEffect, useMemo } from "react";
 
+import { getUrlParams, useUrlParams } from "../UrlParams";
 import {
   setLocalStorageItemReactive,
   useLocalStorage,
 } from "../useLocalStorage";
-import { getUrlParams, useUrlParams } from "../UrlParams";
-import { E2eeType, type EncryptionSystem } from "@element-hq/matrixrtc-sdk";
 
 /**
  * This setter will update the state for all `useRoomSharedKey` hooks

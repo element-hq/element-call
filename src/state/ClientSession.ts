@@ -35,11 +35,10 @@ export type SuppliedClient = Pick<
   | "getUserId"
   | "getUser"
   | "credentials"
-  | "deviceId"
-  | "secretStorage"
+  | "getDeviceId"
   | "isKeyBackupKeyStored"
   | "sendEvent"
->;
+> & { secretStorage: Pick<MatrixClient["secretStorage"], "hasKey"> };
 
 /**
  * A session of Element Call's own, as the standalone app stores it.

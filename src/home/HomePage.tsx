@@ -5,15 +5,15 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { useTranslation } from "react-i18next";
 import { type FC } from "react";
+import { useTranslation } from "react-i18next";
 
 import { useClientSessionState, useLoggedInSpaClient } from "../ClientContext";
 import { ErrorPage, LoadingPage } from "../FullScreenView";
-import { UnauthenticatedView } from "./UnauthenticatedView";
-import { RegisteredView } from "./RegisteredView";
 import { type ClientManager } from "../state/ClientSession";
 import { usePageTitle } from "../usePageTitle";
+import { RegisteredView } from "./RegisteredView";
+import { UnauthenticatedView } from "./UnauthenticatedView";
 
 interface Props {
   clientManager: ClientManager;

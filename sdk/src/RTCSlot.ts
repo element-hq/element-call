@@ -5,7 +5,6 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type MatrixClient } from "matrix-js-sdk";
 import { EventType } from "matrix-js-sdk/lib/@types/event";
 import { logger as rootLogger } from "matrix-js-sdk/lib/logger";
 import {
@@ -23,13 +22,9 @@ import {
   fromEvent,
   map,
   type Observable,
-  of,
   startWith,
-  switchMap,
 } from "rxjs";
 
-import { ObservableScope } from "./reactive/ObservableScope";
-import { generateItems } from "./reactive/observable";
 import {
   type ParticipationSlot,
   type RTCMember,
@@ -39,10 +34,6 @@ import {
   type RTCSlotOptions,
 } from "./api";
 import { MatrixRTCError } from "./errors";
-import {
-  createRTCParticipation,
-  type ParticipationInternals,
-} from "./RTCParticipation";
 import { createMemberships$ } from "./matrixrtc/JsRtcSessionBehaviors";
 import {
   createMatrixMemberMetadata$,
@@ -53,7 +44,9 @@ import {
   type MemberContext,
   membershipKeys,
 } from "./matrixrtc/Members";
-import { createTransportRegistry } from "./matrixrtc/Transports";
+import { generateItems } from "./reactive/observable";
+import { ObservableScope } from "./reactive/ObservableScope";
+import { createRTCParticipation } from "./RTCParticipation";
 import {
   type createSdkMatrixBackend,
   type SdkMatrixBackend,
@@ -114,25 +107,18 @@ export function createRTCSlot(
     );
   const memberships$ = createMemberships$(scope, jsSdkSession);
 
-  const active$ = new BehaviorSubject<ParticipationInternals | null>(null);
+  const active$ = new BehaviorSubject<RTCParticipation | null>(null);
   const participationScopes = new Set<ObservableScope>();
   scope.onEnd(() => {
     for (const participationScope of participationScopes)
       participationScope.end();
   });
-  const transports = createTransportRegistry(
-    scope,
-    scope.behavior(
-      active$.pipe(switchMap((active) => active?.connections$ ?? of([]))),
-    ),
-  );
   const context: MemberContext = {
     metadata: createMatrixMemberMetadata$(
       scope,
       scope.behavior(memberships$.pipe(map(({ value }) => value))),
       createRoomMembers$(scope, room),
     ),
-    transports,
     own: { userId, deviceId },
   };
 
@@ -177,13 +163,12 @@ export function createRTCSlot(
       );
     const participationScope = new ObservableScope();
     participationScopes.add(participationScope);
-    const internals = createRTCParticipation(
+    const participation = createRTCParticipation(
       participationScope,
       {
         client,
         slot: participationSlot,
         jsSdkSession,
-        transports,
         slotOptions: options,
         logger,
       },
@@ -191,17 +176,15 @@ export function createRTCSlot(
     );
     participationScope.onEnd(() => {
       participationScopes.delete(participationScope);
-      if (active$.value === internals) active$.next(null);
+      if (active$.value === participation) active$.next(null);
     });
-    active$.next(internals);
-    return internals.participation;
+    active$.next(participation);
+    return participation;
   };
 
   const slot = {
     join,
-    participation$: scope.behavior(
-      active$.pipe(map((active) => active?.participation ?? null)),
-    ),
+    participation$: scope.behavior(active$),
     ...participationSlot,
   };
 
@@ -217,20 +200,23 @@ export function createRTCSlot(
   };
 }
 
+type SessionClientParts = ConstructorParameters<typeof JsMatrixRTCSession>[0];
+type ReducedSessionClientParts = Omit<
+  SessionClientParts,
+  // The session's type asks for these methods, but never calls them.
+  "cancelPendingEvent" | "_unstable_updateDelayedEvent" | "decryptEventIfNeeded"
+>;
+
 function createJsSdkSession(
   scope: ObservableScope,
-  client: Pick<
-    MatrixClient,
-    keyof Parameters<typeof createSdkMatrixBackend>[0]
-  >,
+  client: Parameters<typeof createSdkMatrixBackend>[0],
   room: ConstructorParameters<typeof JsMatrixRTCSession>[1],
   slotDescription: SlotDescription,
 ): JsMatrixRTCSession {
   const session = new JsMatrixRTCSession(
-    // The session's type also asks for `cancelPendingEvent`,
-    // `_unstable_updateDelayedEvent` and `decryptEventIfNeeded`, which it
-    // never calls
-    client as ConstructorParameters<typeof JsMatrixRTCSession>[0],
+    // Cast the client to pretend that it includes the extra methods removed
+    // from ReducedSessionClientParts, while also making sure the cast is valid
+    client satisfies ReducedSessionClientParts as ReducedSessionClientParts as SessionClientParts,
     room,
     slotDescription,
   );

@@ -6,7 +6,19 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import type * as MatrixRTCSdk from "@element-hq/matrixrtc-sdk";
 import {
+  constant,
+  MatrixRTCMode,
+  type RTCSlot,
+} from "@element-hq/matrixrtc-sdk";
+import { act, render, type RenderResult, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { TooltipProvider } from "@vector-im/compound-web";
+import { BrowserRouter } from "react-router-dom";
+import { BehaviorSubject, NEVER } from "rxjs";
+import {
+  afterEach,
   beforeEach,
   describe,
   expect,
@@ -14,14 +26,26 @@ import {
   type MockedFunction,
   vi,
 } from "vitest";
-import { act, render, type RenderResult } from "@testing-library/react";
-import { BehaviorSubject, NEVER } from "rxjs";
-import { BrowserRouter } from "react-router-dom";
-import { TooltipProvider } from "@vector-im/compound-web";
-import userEvent from "@testing-library/user-event";
 
-import { ActiveCall, InCallView } from "./InCallView";
+import { AppBar } from "../AppBar";
+import { E2eeType } from "../e2ee/e2eeType";
+import { useRoomEncryptionSystem } from "../e2ee/sharedKeyManagement";
+import { MediaDevicesContext } from "../MediaDevicesContext";
+import { ReactionsSenderProvider } from "../reactions/useReactionsSender";
+import { RootElementProvider } from "../RootElementContext";
 import {
+  type CallViewModel,
+  type CallViewModelOptions,
+} from "../state/CallViewModel/CallViewModel";
+import { type MediaDevices as ECMediaDevices } from "../state/MediaDevices";
+import {
+  BackgroundEffectsProvider,
+  createAppBackgroundEffects$,
+} from "../tracks/BackgroundEffectsContext";
+import { MemberAudioRenderer } from "../tracks/MemberAudioRenderer";
+import { getUrlParams } from "../UrlParams";
+import {
+  mockConfig,
   mockMediaDevices,
   mockMuteStates,
   mockRtcMembership,
@@ -29,31 +53,14 @@ import {
   mockRTCMember,
   testScope,
 } from "../utils/test";
-import { E2eeType } from "../e2ee/e2eeType";
+import { alice, local, aliceRtcMember } from "../utils/test-fixtures";
 import {
   getBasicCallViewModelEnvironment,
   getBasicRTCSession,
 } from "../utils/test-viewmodel";
-import {
-  type CallViewModel,
-  type CallViewModelOptions,
-} from "../state/CallViewModel/CallViewModel";
-import { alice, local, aliceRtcMember } from "../utils/test-fixtures";
-import { ReactionsSenderProvider } from "../reactions/useReactionsSender";
-import { useRoomEncryptionSystem } from "../e2ee/sharedKeyManagement";
-import { MemberAudioRenderer } from "../tracks/MemberAudioRenderer";
-import type * as MatrixRTCSdk from "@element-hq/matrixrtc-sdk";
-import { constant, type RTCSlot } from "@element-hq/matrixrtc-sdk";
-import { MediaDevicesContext } from "../MediaDevicesContext";
-import { type MediaDevices as ECMediaDevices } from "../state/MediaDevices";
-import { AppBar } from "../AppBar";
-import { type MatrixInfo } from "./VideoPreview";
-import {
-  BackgroundEffectsProvider,
-  createAppBackgroundEffects$,
-} from "../tracks/BackgroundEffectsContext";
 import { initializeWidget } from "../widget";
-import { RootElementProvider } from "../RootElementContext";
+import { ActiveCall, InCallView, rtcParticipationOptions } from "./InCallView";
+import { type MatrixInfo } from "./VideoPreview";
 
 initializeWidget();
 vi.hoisted(
@@ -130,21 +137,27 @@ function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
 } {
   const mediaDevices = args.mediaDevices ?? mockMediaDevices({});
   const muteState = mockMuteStates();
-  const { vm, footerVm, developerSettingsVm, matrixRoom, client } =
-    getBasicCallViewModelEnvironment(
-      [local, alice],
-      undefined,
-      mediaDevices,
-      args.callViewModelOptions,
-    );
+  const {
+    vm,
+    footerVm,
+    lowBandwidthIndicatorVm,
+    poorConnectionHintVm,
+    matrixRoom,
+    client,
+  } = getBasicCallViewModelEnvironment(
+    [local, alice],
+    undefined,
+    mediaDevices,
+    args.callViewModelOptions,
+  );
 
   const inCallView = (
     <InCallView
-      client={client}
       muteStates={muteState}
       vm={vm}
       footerVm={footerVm}
-      developerSettingsVm={developerSettingsVm}
+      lowBandwidthIndicatorVm={lowBandwidthIndicatorVm}
+      poorConnectionHintVm={poorConnectionHintVm}
       matrixInfo={matrixInfo}
       matrixRoom={matrixRoom}
       onShareClick={null}
@@ -173,6 +186,45 @@ describe("InCallView", () => {
     it("renders", () => {
       const { container } = createInCallView();
       expect(container).toMatchSnapshot();
+    });
+  });
+
+  describe("the camera shortcut in low bandwidth mode", () => {
+    it("says why the camera stays off, as the camera button does", async () => {
+      const user = userEvent.setup();
+      const { container, vm } = createInCallView();
+      act(() => vm.setLowBandwidth(true));
+
+      await user.keyboard("v");
+
+      const explanation =
+        "You can't turn on your camera while low bandwidth mode is on. To turn it off, select Cancel.";
+      const regions = [
+        ...container.querySelectorAll('[aria-live="polite"]'),
+      ].map((region) => region.textContent);
+      expect(regions).toContain(explanation);
+      // Said by the call, not by a tooltip that focus is not on
+      expect(document.querySelector('[role="tooltip"]')).toBeNull();
+    });
+  });
+
+  describe("the Low bandwidth mode indicator", () => {
+    it("shows while the mode is on, and Cancel turns the mode off", async () => {
+      const user = userEvent.setup();
+      const { container, vm } = createInCallView();
+      const cancel = (): HTMLElement | null =>
+        screen.queryByRole("button", { name: "Cancel Low bandwidth mode" });
+      expect(cancel()).toBeNull();
+
+      act(() => vm.setLowBandwidth(true));
+      const regions = [
+        ...container.querySelectorAll('[aria-live="polite"]'),
+      ].map((region) => region.textContent);
+      expect(regions).toContain("Low bandwidth mode on");
+
+      await user.click(cancel()!);
+      expect(vm.lowBandwidth$.value).toBe(false);
+      expect(cancel()).toBeNull();
     });
   });
 
@@ -246,6 +298,7 @@ function renderActiveCall(slot: RTCSlot): RenderResult {
               onShareClick={null}
               e2eeSystem={{ kind: E2eeType.NONE }}
               media={fakeLocalMedia()}
+              stickyEventsSupported
               onLeft={(): void => {}}
             />
           </TooltipProvider>
@@ -254,6 +307,32 @@ function renderActiveCall(slot: RTCSlot): RenderResult {
     </BrowserRouter>,
   );
 }
+
+describe("rtcParticipationOptions", () => {
+  const urlParams = getUrlParams("", "");
+  afterEach(() => vi.restoreAllMocks());
+
+  it("joins in Matrix 2.0 mode when the homeserver supports sticky events", () => {
+    mockConfig({ matrix_rtc_mode: MatrixRTCMode.Matrix_2_0 });
+    expect(rtcParticipationOptions(urlParams, true).matrixRTCMode).toBe(
+      MatrixRTCMode.Matrix_2_0,
+    );
+  });
+
+  it("falls back to compatibility mode when the homeserver lacks sticky events", () => {
+    mockConfig({ matrix_rtc_mode: MatrixRTCMode.Matrix_2_0 });
+    expect(rtcParticipationOptions(urlParams, false).matrixRTCMode).toBe(
+      MatrixRTCMode.Compatibility,
+    );
+  });
+
+  it("keeps compatibility mode when the homeserver lacks sticky events", () => {
+    mockConfig({ matrix_rtc_mode: MatrixRTCMode.Compatibility });
+    expect(rtcParticipationOptions(urlParams, false).matrixRTCMode).toBe(
+      MatrixRTCMode.Compatibility,
+    );
+  });
+});
 
 describe("ActiveCall", () => {
   it("creates the view models and renders the call", async () => {
@@ -315,6 +394,7 @@ describe("ActiveCall", () => {
                     onShareClick={null}
                     e2eeSystem={{ kind: E2eeType.NONE }}
                     media={fakeLocalMedia()}
+                    stickyEventsSupported
                     onLeft={(): void => {}}
                   />
                 </TooltipProvider>

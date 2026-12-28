@@ -10,15 +10,15 @@ Please see LICENSE in the repository root for full details.
 // createClient, or the typescript transpiler gets confused about
 // dependency references.
 import "matrix-js-sdk/lib/browser-index";
-
-import { StrictMode } from "react";
-import { createRoot } from "react-dom/client";
-import "./index.css";
 import { logger } from "matrix-js-sdk/lib/logger";
+import { StrictMode } from "react";
+
+import "./index.css";
+import { createRoot } from "react-dom/client";
 
 import { App } from "./App";
-import { init as initRageshake } from "./settings/rageshake";
 import { Initializer, loadStandaloneClientSession } from "./initializer";
+import { init as initRageshake } from "./rageshake/store";
 import { AppViewModel } from "./state/AppViewModel";
 import {
   pendingHostClientSession,

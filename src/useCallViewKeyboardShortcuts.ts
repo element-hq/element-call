@@ -5,16 +5,16 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { useCallback, useMemo, useRef } from "react";
 import { logger } from "matrix-js-sdk/lib/logger";
+import { useCallback, useMemo, useRef } from "react";
 
-import { useEventTarget } from "./useEvents";
-import { useRootElement } from "./RootElementContext";
 import {
   type ReactionOption,
   ReactionSet,
   ReactionsRowSize,
 } from "./reactions";
+import { useRootElement } from "./RootElementContext";
+import { useEventTarget } from "./useEvents";
 
 /**
  * Whether what has focus is something a key press belongs to, rather than

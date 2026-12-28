@@ -5,23 +5,23 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import fetchMock from "fetch-mock";
 import {
   ConnectionState as LivekitConnectionState,
   type Room as LivekitRoom,
   type RemoteParticipant,
 } from "livekit-client";
-import fetchMock from "fetch-mock";
 import { logger } from "matrix-js-sdk/lib/logger";
 import { type UnstableLivekitTransport } from "matrix-js-sdk/lib/matrixrtc";
 import { BehaviorSubject, NEVER } from "rxjs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { type BackendConnection, type RTCMember } from "../../api";
+import { defaultSessionTimings } from "../../config";
 import { E2eeType } from "../../encryption";
 import { MatrixRTCError, NoMatrix2AuthorizationService } from "../../errors";
 import { constant } from "../../reactive/Behavior";
 import { ObservableScope } from "../../reactive/ObservableScope";
-import { type RTCMember } from "../../api";
-import { defaultSessionTimings } from "../../config";
 import {
   flushPromises,
   mockEmitter,
@@ -33,7 +33,10 @@ import * as auth from "./auth";
 import { type TransportLocator } from "./auth";
 import { type Connection, type ConnectionState } from "./Connection";
 import * as connectionFactory from "./ConnectionFactory";
-import { toMediaConnectionState } from "./connectionState";
+import {
+  mediaConnectionStates,
+  toMediaConnectionState,
+} from "./connectionState";
 import {
   createLivekitBackend,
   createTransportRegistry,
@@ -169,6 +172,10 @@ describe("createLivekitBackend", () => {
     state$: BehaviorSubject<ConnectionState>;
   }[];
   let onCsApiMissing: () => void;
+  /** What the backend built the factory with. */
+  let factoryArgs: ConstructorParameters<
+    typeof connectionFactory.LivekitConnectionFactory
+  >;
   const connected: ConnectionState = {
     state: "authenticated",
     livekitState: LivekitConnectionState.Connected,
@@ -177,8 +184,14 @@ describe("createLivekitBackend", () => {
   /** Stands in for the factory: connections whose state and participants the test drives. */
   function stubFactory(initialState: ConnectionState): void {
     vi.spyOn(connectionFactory, "LivekitConnectionFactory").mockImplementation(
-      function (this: unknown, _client, onMissing) {
-        onCsApiMissing = onMissing;
+      function (
+        this: unknown,
+        ...args: ConstructorParameters<
+          typeof connectionFactory.LivekitConnectionFactory
+        >
+      ) {
+        factoryArgs = args;
+        onCsApiMissing = args[1];
         return {
           createConnection: (
             scope: ObservableScope,
@@ -195,6 +208,8 @@ describe("createLivekitBackend", () => {
               serverName,
               flow,
               state$,
+              mediaState$: scope.behavior(mediaConnectionStates(state$)),
+              connectionQuality$: constant(null),
               remoteParticipants$: scope.behavior(participants$),
               livekitRoom: fakeLivekitRoom(),
               start: vi.fn(async () => Promise.resolve()),
@@ -262,6 +277,17 @@ describe("createLivekitBackend", () => {
       expect(connections[0].connection.serverName).toBe("example.org");
     },
   );
+
+  it("hands every connection the factory makes the receive video choice, true until set", () => {
+    const b = backend();
+    const receiveVideo$ = factoryArgs[6];
+    expect(receiveVideo$.value).toBe(true);
+
+    b.setReceiveVideo(false);
+    expect(receiveVideo$.value).toBe(false);
+    b.setReceiveVideo(true);
+    expect(receiveVideo$.value).toBe(true);
+  });
 
   it("prepares a remote SFU's transport on its homeserver, where delegation is not possible", async () => {
     // A token through the homeserver means delegation, unless the SFU is
@@ -387,6 +413,19 @@ describe("createLivekitBackend", () => {
     const legacyId = "@bob:example.org:DEV000";
     const hashedId = "2qkXfWz1S7jQmU0bJ6yN8aVtR3pLcDgHe9oZxKwMiA4";
 
+    /** A member's connection as the slot hands it out before the backend holds one. */
+    function uninitialized(
+      transport: UnstableLivekitTransport,
+    ): BackendConnection {
+      return {
+        transport,
+        serverName: "example.org",
+        state: MediaConnectionState.Uninitialized,
+        resolved: undefined,
+        quality: null,
+      };
+    }
+
     function bob(
       transport: UnstableLivekitTransport,
       backendIdentities: string[],
@@ -399,12 +438,7 @@ describe("createLivekitBackend", () => {
         deviceId: "DEV000",
         memberId: legacyId,
         matrixEventId$: constant("$bob"),
-        transport$: constant({
-          type: "livekit",
-          id: JSON.stringify(transport),
-          raw: transport,
-          resolved$: constant(undefined),
-        }),
+        mediaConnection$: constant(uninitialized(transport)),
         applicationData$: constant({}),
         displayName$: constant("Bob"),
         avatarUrl$: constant(undefined),
@@ -427,7 +461,7 @@ describe("createLivekitBackend", () => {
       "matches a member with two candidate identities publishing under the %s one",
       async (_name, identity) => {
         const b = await prepared();
-        const media = b.mediaFor(
+        const { media } = b.mediaFor(
           testScope(),
           bob(bothTransport, [hashedId, legacyId]),
         );
@@ -449,7 +483,7 @@ describe("createLivekitBackend", () => {
       fetchMock.post(`${exampleServiceUrl}/delegate_delayed_leave`, 404);
       const b = backend();
       await b.prepareLocalTransport(exampleTransport);
-      const media = b.mediaFor(
+      const { media } = b.mediaFor(
         testScope(),
         bob(bothTransport, [hashedId, legacyId]),
       );
@@ -471,7 +505,7 @@ describe("createLivekitBackend", () => {
 
     it("does not match a member with two candidate identities to anyone else", async () => {
       const b = await prepared();
-      const media = b.mediaFor(
+      const { media } = b.mediaFor(
         testScope(),
         bob(bothTransport, [hashedId, legacyId]),
       );
@@ -487,7 +521,10 @@ describe("createLivekitBackend", () => {
 
     it("has no media for a member on another transport until it shows up there", async () => {
       const b = await prepared();
-      const media = b.mediaFor(testScope(), bob(otherTransport, [legacyId]));
+      const { media } = b.mediaFor(
+        testScope(),
+        bob(otherTransport, [legacyId]),
+      );
       await flushPromises();
       const remote = connections.find(
         (c) => c.connection.role === "subscriber",
@@ -516,12 +553,12 @@ describe("createLivekitBackend", () => {
 
     it("follows a member to a new transport, and drops the old connection with it", async () => {
       const b = await prepared();
-      const transport$ = new BehaviorSubject(
-        bob(bothTransport, [legacyId]).transport$.value,
+      const mediaConnection$ = new BehaviorSubject(
+        uninitialized(bothTransport),
       );
-      const media = b.mediaFor(testScope(), {
+      const { media } = b.mediaFor(testScope(), {
         ...bob(bothTransport, [legacyId]),
-        transport$,
+        mediaConnection$,
       });
       connections[0].participants$.next([
         mockRemoteParticipant({
@@ -532,7 +569,7 @@ describe("createLivekitBackend", () => {
       await flushPromises();
       expect(media.tracks$.value).toEqual([]);
 
-      transport$.next(bob(otherTransport, [legacyId]).transport$.value);
+      mediaConnection$.next(uninitialized(otherTransport));
       await flushPromises();
 
       expect(media.tracks$.value).toBeNull();
@@ -546,7 +583,7 @@ describe("createLivekitBackend", () => {
         expect.arrayContaining([bothTransport, otherTransport]),
       );
 
-      transport$.next(bob(bothTransport, [legacyId]).transport$.value);
+      mediaConnection$.next(uninitialized(bothTransport));
       await flushPromises();
       expect(media.tracks$.value).toEqual([]);
       expect(b.connections$.value.map(({ transport }) => transport)).toEqual([
@@ -556,9 +593,9 @@ describe("createLivekitBackend", () => {
 
     it("has no media for a member without a transport, and opens no connection", async () => {
       const b = await prepared();
-      const media = b.mediaFor(testScope(), {
+      const { media } = b.mediaFor(testScope(), {
         ...bob(bothTransport, [legacyId]),
-        transport$: constant(undefined),
+        mediaConnection$: constant(undefined),
       });
       await flushPromises();
 
@@ -585,6 +622,39 @@ describe("createLivekitBackend", () => {
       expect(remote?.connection.serverName).toBe("sample.com");
     });
 
+    it("still reports a connection that dropped as dropped once the connection map changes", async () => {
+      const b = await prepared();
+      b.mediaFor(testScope(), {
+        ...bob({ type: "livekit", url: "wss://sfu.sample.com" }, ["carl"]),
+        userId: "@carl:sample.com",
+      });
+      await flushPromises();
+      const remote = connections.find(
+        (c) => c.connection.role === "subscriber",
+      )!;
+      const remoteState = (): MediaConnectionState | Error | undefined =>
+        b.connections$.value.find(
+          (c) => c.transport === remote.connection.transport,
+        )?.state;
+      expect(remoteState()).toBe(MediaConnectionState.Connected);
+
+      remote.state$.next({
+        state: "authenticated",
+        livekitState: LivekitConnectionState.Disconnected,
+      });
+      expect(remoteState()).toBe(MediaConnectionState.Disconnected);
+
+      // A dropped room loses its participants, which changes the connection map
+      remote.participants$.next([
+        mockRemoteParticipant({
+          identity: "carl",
+          trackPublications: new Map(),
+        }),
+      ]);
+      await flushPromises();
+      expect(remoteState()).toBe(MediaConnectionState.Disconnected);
+    });
+
     it("connects to a remote publisher's transport on the SFU's homeserver", async () => {
       const b = await prepared();
       // Dave has no SFU of his own and publishes on sample.com's
@@ -604,6 +674,39 @@ describe("createLivekitBackend", () => {
       );
       expect(remote?.connection.transport).toEqual(remoteTransport);
       expect(remote?.connection.serverName).toBe("sample.com");
+    });
+
+    it("hands back the connection that carries the member, the very entry of connections$", async () => {
+      fetchMock.post(`${exampleServiceUrl}/delegate_delayed_leave`, 404);
+      const b = backend();
+      // Memberships carry a `livekit_alias` the prepared transport lacks
+      const asPublished = {
+        livekit_alias: "!room:example.org",
+        ...exampleTransport,
+      } as unknown as UnstableLivekitTransport;
+      const member = bob(asPublished, [legacyId]);
+      const { connection$ } = b.mediaFor(testScope(), member);
+      expect(connection$.value).toBeUndefined();
+      expect(b.local.mediaConnection$.value).toBeUndefined();
+
+      await b.prepareLocalTransport(exampleTransport);
+      expect(connection$.value).toEqual({
+        transport: exampleTransport,
+        serverName: "example.org",
+        state: MediaConnectionState.Connected,
+        resolved: undefined,
+        quality: null,
+      });
+      expect(b.connections$.value).toHaveLength(1);
+      expect(connection$.value).toBe(b.connections$.value[0]);
+      expect(b.local.mediaConnection$.value).toBe(b.connections$.value[0]);
+
+      connections[0].state$.next({
+        state: "authenticated",
+        livekitState: LivekitConnectionState.Reconnecting,
+      });
+      expect(connection$.value?.state).toBe(MediaConnectionState.Reconnecting);
+      expect(connection$.value).toBe(b.connections$.value[0]);
     });
   });
 });

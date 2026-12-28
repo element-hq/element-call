@@ -67,6 +67,7 @@ describe("joinJsSdkSession", () => {
       delayedLeaveEventRestartLocalTimeoutMs: 5_000,
       networkErrorRetryMs: 1_000,
       makeKeyDelay: 500,
+      useKeyDelay: 5_000,
       membershipEventExpiryMs: 60_000,
       keyRotationParticipantLimit: 20,
       unstableSendStickyEvents: false,

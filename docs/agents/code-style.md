@@ -43,7 +43,13 @@ side effect.
 - **Suites.** Test cases first, helpers below. Older suites invert this; follow the
   rule in new ones, don't reorder old ones.
 - **Names.** What a thing means, not what it is made of: `naturalLayout$`, not
-  `computedLayout$`.
+  `computedLayout$`. A method that starts something running for its scope's
+  lifetime says so: `startReceivePolicyObserver()`, not `applyReceivePolicy()`.
+- **A change re-checks what it touches.** When a change alters what a name holds
+  or what a doc describes, read it again as if new; if it no longer fits,
+  rename or rewrite it. Never graft a clause onto the old sentence, nor keep a
+  name that has become false: a `VIDEO_OFF` that still holds screen shares is
+  `CAMERAS_UNSUBSCRIBED`.
 
 ## Comments
 
@@ -66,11 +72,37 @@ simplification.
 Before keeping one: would it still be true after a CSS change or a refactor of
 its caller? If not, cut it.
 
+## Doc comments
+
+A doc comment says what the caller gets, not how. Write it as _On Writing Well_
+(William Zinsser) asks: short, plain sentences, one fact each.
+
+- A boolean or an enum lists what each value does:
+
+  ```ts
+  /**
+   * Which remote video this connection receives, read at connect and followed
+   * for its lifetime:
+   * - true: every remote video, in full.
+   * - false: no remote camera; screen shares at their lowest layer.
+   * Audio is always received.
+   */
+  ```
+
+- The subject comes first and stays the subject. Don't split a phrase around a
+  clause: "subscribed or not, and every screen share at the quality, that
+  `receiveVideo$` asks for".
+- A reason the code cannot give follows the rules for comments above, in a
+  sentence of its own after the what.
+
 ## TypeScript, React and RxJS idiom win on a clash
 
 - Hooks stay unconditional at the top of a component.
 - `useCallback` / `useMemo` dependency arrays sometimes force inlining.
 - An RxJS pipeline stays one expression. Name the behavior, not each operator.
+- Listen to an emitter with `fromEvent` piped through `scope.bind()`, not paired
+  `on` / `off` calls with an `onEnd` cleanup. Several triggers for one reaction
+  are one `merge`. Existing `on` / `off` pairs are not a pattern to extend.
 - A long factory is fine when it reads as a list of named behaviors.
   `CallViewModel.ts` is long because the domain is.
 - Marble test tables are dense on purpose.
@@ -92,10 +124,19 @@ its caller? If not, cut it.
 - Compound components and `--cpd-*` tokens in CSS modules. A hardcoded colour or px
   spacing is a design question, not a licence to inline a hex.
 - Size against the root, not the window: `@container element-call (…)` and
-  `cqw` / `cqh`, never `@media (width)` or `vw` / `vh`. Media queries stay correct
-  only in standalone-only views — home, login.
-- Style `[data-element-call-root]`, never `body` or `:root`; the component build
-  makes those stand for the root (`component/build/scopeStylesToRoot.ts`).
+  `cqw` / `cqh`, never `@media (width)` / `(height)` or `vw` / `vh`. That holds
+  for the root itself too: its own `::before` can query it (see the gradient in
+  `src/base.css`). Media queries stay correct only in standalone-only views —
+  home, login.
+- Style `[data-element-call-root]`, never `body` or `:root`. Nothing rewrites
+  selectors at build time, so a rule without a module class reaches the host's
+  page: in `src/base.css` it takes
+  `:where([data-element-call-root], [data-element-call-portal])` as a prefix.
+  Two checks catch one that does not: `src/base.css.test.ts` reads the source,
+  and `pnpm build:component` (run on every PR) fails if a selector in the built
+  stylesheet can match outside Element Call — say a bare `h2`, a sibling of the
+  root, or `.cpd-theme-dark h3` — or match through a global class above it, like
+  `.cpd-theme-dark ._buttons_…` (`scripts/check-component-bundle.mjs`).
 
 ## Strings and a11y
 

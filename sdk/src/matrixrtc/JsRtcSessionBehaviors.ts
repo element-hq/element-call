@@ -12,12 +12,12 @@ import {
 } from "matrix-js-sdk/lib/matrixrtc";
 import { fromEvent } from "rxjs";
 
+import { type Behavior } from "../reactive/Behavior";
 import {
   Epoch,
   trackEpoch,
   type ObservableScope,
 } from "../reactive/ObservableScope";
-import { type Behavior } from "../reactive/Behavior";
 
 export const createMemberships$ = (
   scope: ObservableScope,

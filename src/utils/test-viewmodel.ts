@@ -5,10 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type CallMembership } from "matrix-js-sdk/lib/matrixrtc";
-import { BehaviorSubject } from "rxjs";
-import { vitest } from "vitest";
-import { type RelationsContainer } from "matrix-js-sdk/lib/models/relations-container";
+import { E2eeType, type RTCMember } from "@element-hq/matrixrtc-sdk";
+import { constant } from "@element-hq/matrixrtc-sdk";
 import EventEmitter from "events";
 import {
   type RoomMember,
@@ -16,14 +14,32 @@ import {
   type Room,
   SyncState,
 } from "matrix-js-sdk";
+import { type CallMembership } from "matrix-js-sdk/lib/matrixrtc";
+import { type RelationsContainer } from "matrix-js-sdk/lib/models/relations-container";
+import { BehaviorSubject } from "rxjs";
+import { map } from "rxjs";
+import { vitest } from "vitest";
 
-import { E2eeType, type RTCMember } from "@element-hq/matrixrtc-sdk";
+import { type FooterSnapshot } from "../components/CallFooter";
+import { createCallFooterViewModel } from "../components/CallFooterViewModel";
+import { type LowBandwidthIndicatorSnapshot } from "../components/LowBandwidthIndicator";
+import { createLowBandwidthIndicatorViewModel } from "../components/LowBandwidthIndicatorViewModel";
+import { type PoorConnectionHintSnapshot } from "../components/PoorConnectionHint";
+import { createPoorConnectionHintViewModel } from "../components/PoorConnectionHintViewModel";
+import { type RaisedHandInfo, type ReactionInfo } from "../reactions";
 import { type Behavior } from "../state/Behavior";
+import {
+  createSentCallNotification$,
+  observeSentCallNotification$,
+} from "../state/CallViewModel/CallNotificationLifecycle";
 import {
   type CallViewModel,
   createCallViewModel$,
   type CallViewModelOptions,
 } from "../state/CallViewModel/CallViewModel";
+import { type MediaDevices } from "../state/MediaDevices";
+import { type ViewModel } from "../state/ViewModel";
+import { HeaderStyle } from "../UrlParams";
 import {
   mockConfig,
   mockMatrixRoom,
@@ -34,21 +50,7 @@ import {
   mockRTCMember,
   testScope,
 } from "./test";
-import { type MediaDevices } from "../state/MediaDevices";
 import { aliceRtcMember, localRtcMember } from "./test-fixtures";
-import { type RaisedHandInfo, type ReactionInfo } from "../reactions";
-import { constant } from "@element-hq/matrixrtc-sdk";
-import { map } from "rxjs";
-import { createCallFooterViewModel } from "../components/CallFooterViewModel";
-import {
-  createSentCallNotification$,
-  observeSentCallNotification$,
-} from "../state/CallViewModel/CallNotificationLifecycle";
-import { HeaderStyle } from "../UrlParams";
-import { type FooterSnapshot } from "../components/CallFooter";
-import { type ViewModel } from "../state/ViewModel";
-import { createDeveloperSettingsTabViewModel } from "../settings/DeveloperSettingsTabViewModel";
-import { type DeveloperSettingsSnapshot } from "../settings/DeveloperSettingsTab";
 
 mockConfig({ livekit: { livekit_service_url: "https://example.com" } });
 
@@ -170,7 +172,8 @@ export function getBasicCallViewModelEnvironment(
 ): {
   vm: CallViewModel;
   footerVm: ViewModel<FooterSnapshot>;
-  developerSettingsVm: ViewModel<DeveloperSettingsSnapshot>;
+  lowBandwidthIndicatorVm: ViewModel<LowBandwidthIndicatorSnapshot>;
+  poorConnectionHintVm: ViewModel<PoorConnectionHintSnapshot>;
   rtcMemberships$: BehaviorSubject<CallMembership[]>;
   rtcSession: MockRTCSession;
   matrixRoom: Room;
@@ -254,7 +257,17 @@ export function getBasicCallViewModelEnvironment(
   return {
     vm,
     footerVm,
-    developerSettingsVm: createDeveloperSettingsTabViewModel(testScope(), vm),
+    lowBandwidthIndicatorVm: createLowBandwidthIndicatorViewModel(
+      testScope(),
+      vm,
+      { showControls: true, platform: "desktop" },
+    ),
+    poorConnectionHintVm: createPoorConnectionHintViewModel(
+      testScope(),
+      vm,
+      constant(true),
+      { showControls: true },
+    ),
     rtcMemberships$,
     rtcSession,
     matrixRoom,

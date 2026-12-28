@@ -7,18 +7,18 @@ Please see LICENSE in the repository root for full details.
 */
 
 import {
+  type BackendConnection,
   type Behavior,
   constant,
   E2eeType,
   type LocalRTCMember,
-  type ParticipationState,
   type RTCParticipation,
   type MatrixRTCMode,
+  MediaConnectionState,
   type ObservableScope,
   type RemoteRTCMember,
 } from "@element-hq/matrixrtc-sdk";
-import { SyncState } from "matrix-js-sdk/lib/sync";
-import { BehaviorSubject, map, of, switchMap } from "rxjs";
+import EventEmitter from "events";
 import {
   ClientEvent,
   KnownMembership,
@@ -27,19 +27,11 @@ import {
   type MatrixClient,
   UNSTABLE_ELEMENT_FUNCTIONAL_USERS,
 } from "matrix-js-sdk";
-import EventEmitter from "events";
-
 import type { CallMembership } from "matrix-js-sdk/lib/matrixrtc";
+import { SyncState } from "matrix-js-sdk/lib/sync";
+import { BehaviorSubject, map, of, switchMap } from "rxjs";
+
 import { type RaisedHandInfo, type ReactionInfo } from "../../reactions";
-import {
-  type CallViewModel,
-  createCallViewModel$,
-  type CallViewModelOptions,
-} from "./CallViewModel";
-import {
-  createSentCallNotification$,
-  observeSentCallNotification$,
-} from "./CallNotificationLifecycle";
 import {
   mockConfig,
   mockLiveTimeline,
@@ -66,6 +58,15 @@ import {
   localRtcMember,
 } from "../../utils/test-fixtures";
 import { type MediaDevices } from "../MediaDevices";
+import {
+  createSentCallNotification$,
+  observeSentCallNotification$,
+} from "./CallNotificationLifecycle";
+import {
+  type CallViewModel,
+  createCallViewModel$,
+  type CallViewModelOptions,
+} from "./CallViewModel";
 
 mockConfig({
   livekit: { livekit_service_url: "http://my-default-service-url.com" },
@@ -245,6 +246,24 @@ export function withCallViewModel(mode: MatrixRTCMode) {
         ),
       ),
     );
+    // The participation's state says nothing about the media: a drop shows on
+    // the local member's connection alone
+    const localConnection$ = scope.behavior(
+      connected$.pipe(
+        map((connected): BackendConnection => ({
+          transport: {
+            type: "livekit",
+            livekit_service_url: "http://my-default-service-url.com",
+          },
+          serverName: "example.org",
+          state: connected
+            ? MediaConnectionState.Connected
+            : MediaConnectionState.Reconnecting,
+          resolved: undefined,
+          quality: null,
+        })),
+      ),
+    );
     const localMember$ = scope.behavior<LocalRTCMember | null>(
       rtcMembers$.pipe(
         map((memberships) =>
@@ -256,7 +275,7 @@ export function withCallViewModel(mode: MatrixRTCMode) {
             ? mockRTCMember(true, {
                 membership: localRtcMember,
                 roomMember: carol,
-                transportUrl: "http://my-default-service-url.com",
+                mediaConnection$: localConnection$,
                 tracks$: tracksOf(scope, localParticipant),
               })
             : null,
@@ -266,15 +285,6 @@ export function withCallViewModel(mode: MatrixRTCMode) {
     const rtcParticipation = mockRTCParticipation(scope, {
       localMember$,
       remoteMembers$,
-      state$: scope.behavior(
-        connected$.pipe(
-          map((connected): ParticipationState =>
-            connected
-              ? { kind: "connected" }
-              : { kind: "reconnecting", reason: "media" },
-          ),
-        ),
-      ),
     });
     const muteStates = mockMuteStates();
     const raisedHands$ = new BehaviorSubject<Record<string, RaisedHandInfo>>(

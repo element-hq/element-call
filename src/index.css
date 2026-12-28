@@ -10,8 +10,10 @@ Element Call is shown live in base.css; these are about owning the document,
 and are not loaded when a host embeds Element Call as a component.
 
 That includes Compound: the page brings the design tokens, the component styles
-and their fonts, where a host embedding the component supplies its own. The
-`compound` layers are ordered by base.css. */
+and their fonts, where a host embedding the component supplies its own, along
+with the order of its layers. */
+
+@layer normalize, compound-legacy, compound;
 
 @import url("./base.css");
 
@@ -44,6 +46,13 @@ container out of the host's layout — so the selector says so. */
 body.no-scroll-body {
   position: fixed;
   width: 100%;
+}
+
+/* index.html starts the body with this class, so that nothing is painted until
+useTheme has decided the theme and removed it. Only the page starts out hidden
+like this; a host's container is shown whenever the host shows it. */
+body.no-theme {
+  opacity: 0;
 }
 
 html,

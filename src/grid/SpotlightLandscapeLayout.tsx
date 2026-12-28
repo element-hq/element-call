@@ -5,16 +5,16 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type FC, type ReactNode } from "react";
 import classNames from "classnames";
+import { type FC, type ReactNode } from "react";
 
-import { type CallLayout } from "./CallLayout";
-import { type SpotlightLandscapeLayout as SpotlightLandscapeLayoutModel } from "../state/layout-types.ts";
-import styles from "./SpotlightLandscapeLayout.module.css";
-import { useUpdateLayout, useVisibleTiles } from "./Grid";
-import { type MediaViewModel } from "../state/media/MediaViewModel.ts";
 import { type Behavior } from "../state/Behavior.ts";
+import { type SpotlightLandscapeLayout as SpotlightLandscapeLayoutModel } from "../state/layout-types.ts";
+import { type MediaViewModel } from "../state/media/MediaViewModel.ts";
 import { useBehavior } from "../useBehavior.ts";
+import { type CallLayout } from "./CallLayout";
+import { useUpdateLayout, useVisibleTiles } from "./Grid";
+import styles from "./SpotlightLandscapeLayout.module.css";
 
 /**
  * An implementation of the "spotlight landscape" layout, in which the spotlight

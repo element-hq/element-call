@@ -156,7 +156,9 @@ jobs:
 
   publish_android:
     needs: [build_element_call, versioning]
-    if: always()
+    # Release candidates are not published to Maven Central: the organisation's Central account
+    # has a monthly release quota, and Element X Android (the only consumer) ships final releases.
+    if: always() && needs.versioning.outputs.TAG != 'rc'
     name: Publish Android AAR
     runs-on: ubuntu-24.04
     outputs:
@@ -187,8 +189,6 @@ jobs:
         # Anything that is not a final release will be tagged as a snapshot
         run: |
           if [[ "${NEEDS_VERSIONING_OUTPUTS_TAG}" == "latest" ]]; then
-            echo "ARTIFACT_VERSION=${NEEDS_VERSIONING_OUTPUTS_UNPREFIXED_VERSION}" >> "$GITHUB_ENV"
-          elif [[ "${NEEDS_VERSIONING_OUTPUTS_TAG}" == "rc" ]]; then
             echo "ARTIFACT_VERSION=${NEEDS_VERSIONING_OUTPUTS_UNPREFIXED_VERSION}" >> "$GITHUB_ENV"
           else
             echo "ARTIFACT_VERSION=${NEEDS_VERSIONING_OUTPUTS_UNPREFIXED_VERSION}-SNAPSHOT" >> "$GITHUB_ENV"
@@ -338,11 +338,7 @@ jobs:
 
             ### Android AAR
 
-            ```
-            dependencies {
-              implementation 'io.element.android:element-call-embedded:${{ needs.publish_android.outputs.ARTIFACT_VERSION }}'
-            }
-            ```
+            ${{ needs.publish_android.outputs.ARTIFACT_VERSION && format('`implementation ''io.element.android:element-call-embedded:{0}''`', needs.publish_android.outputs.ARTIFACT_VERSION) || 'Not published: release candidates do not go to Maven Central.' }}
 
             ### SwiftPM
 

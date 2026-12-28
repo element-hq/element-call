@@ -5,6 +5,9 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { Avatar as CompoundAvatar } from "@vector-im/compound-web";
+import { type MatrixClient } from "matrix-js-sdk";
+import { logger } from "matrix-js-sdk/lib/logger";
 import {
   useMemo,
   type FC,
@@ -12,8 +15,6 @@ import {
   useState,
   useEffect,
 } from "react";
-import { Avatar as CompoundAvatar } from "@vector-im/compound-web";
-import { type MatrixClient } from "matrix-js-sdk";
 
 import { useClient } from "./ClientContext";
 import { useHostBridge } from "./HostBridge";
@@ -38,6 +39,9 @@ export interface Props {
   id: string;
   name: string;
   className?: string;
+  /**
+   * A blob: or mxc:// URL for the avatar image.
+   */
   src?: string;
   size?: Size | number;
   style?: CSSProperties;
@@ -95,6 +99,11 @@ export const Avatar: FC<Props> = ({
       return;
     }
 
+    if (src.startsWith("blob:")) {
+      setAvatarUrl(src);
+      return;
+    }
+
     let blob: Promise<Blob>;
 
     if (hostBridge.downloadMedia) {
@@ -117,6 +126,7 @@ export const Avatar: FC<Props> = ({
         setAvatarUrl(objectUrl);
       })
       .catch((ex) => {
+        logger.warn("Failed to get avatar", ex);
         if (stale) {
           return;
         }

@@ -88,7 +88,7 @@ describe("computeSpotlight", () => {
   it("spotlights screen shares with the speaker in the PiP", () => {
     expect(
       computeSpotlight({
-        ringing: null,
+        ringing: undefined,
         screenShares: [screenShare],
         speaker: alice,
         localPip: local,
@@ -99,7 +99,7 @@ describe("computeSpotlight", () => {
   it("otherwise spotlights the speaker and hides a redundant PiP", () => {
     expect(
       computeSpotlight({
-        ringing: null,
+        ringing: undefined,
         screenShares: [],
         speaker: alice,
         localPip: local,
@@ -107,7 +107,7 @@ describe("computeSpotlight", () => {
     ).toEqual({ spotlight: [alice], pip: local });
     expect(
       computeSpotlight({
-        ringing: null,
+        ringing: undefined,
         screenShares: [],
         speaker: local,
         localPip: local,
@@ -121,7 +121,7 @@ describe("computeLayoutMedia", () => {
     windowMode: "normal",
     layoutMode: "grid",
     spotlightExpanded: false,
-    oneOnOne: null,
+    oneOnOne: undefined,
     localVideoEnabled: true,
     spotlight: [alice],
     grid: [local, alice, bob],

@@ -7,9 +7,9 @@ Please see LICENSE in the repository root for full details.
 
 import { type ComponentType } from "react";
 
-import { type LayoutProps } from "./Grid";
-import { type TileViewModel } from "../state/TileViewModel";
 import { type Behavior } from "../state/Behavior";
+import { type TileViewModel } from "../state/TileViewModel";
+import { type LayoutProps } from "./Grid";
 
 export interface Bounds {
   width: number;

@@ -5,9 +5,9 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type FC } from "react";
-import { BigIcon, Button, Heading, Text } from "@vector-im/compound-web";
 import { VoiceCallIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
+import { BigIcon, Button, Heading } from "@vector-im/compound-web";
+import { type FC } from "react";
 import { useTranslation } from "react-i18next";
 
 import styles from "./EarpieceOverlay.module.css";
@@ -27,7 +27,6 @@ export const EarpieceOverlay: FC<Props> = ({ show, onBackToVideoPressed }) => {
       <Heading as="h2" weight="semibold" size="md">
         {t("handset.overlay_title")}
       </Heading>
-      <Text>{t("handset.overlay_description")}</Text>
       <Button
         kind="primary"
         size="md"

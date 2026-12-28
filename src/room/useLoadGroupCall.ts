@@ -6,13 +6,10 @@ Please see LICENSE in the repository root for full details.
 */
 
 import {
-  useState,
-  useEffect,
-  useRef,
-  useCallback,
-  type ComponentType,
-  type SVGAttributes,
-} from "react";
+  AdminIcon,
+  CloseIcon,
+  EndCallIcon,
+} from "@vector-im/compound-design-tokens/assets/web/icons";
 import {
   JoinRule,
   EventType,
@@ -27,12 +24,15 @@ import {
 } from "matrix-js-sdk";
 import { logger } from "matrix-js-sdk/lib/logger";
 import { type MatrixRTCSession } from "matrix-js-sdk/lib/matrixrtc";
-import { useTranslation } from "react-i18next";
 import {
-  AdminIcon,
-  CloseIcon,
-  EndCallIcon,
-} from "@vector-im/compound-design-tokens/assets/web/icons";
+  useState,
+  useEffect,
+  useRef,
+  useCallback,
+  type ComponentType,
+  type SVGAttributes,
+} from "react";
+import { useTranslation } from "react-i18next";
 
 import { useUrlParams } from "../UrlParams";
 

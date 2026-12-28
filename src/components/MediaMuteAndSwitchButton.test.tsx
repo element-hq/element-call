@@ -5,8 +5,6 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
-import { axe } from "vitest-axe";
 import {
   act,
   fireEvent,
@@ -16,17 +14,19 @@ import {
   type RenderResult,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { Profiler, type JSX, useState, type ReactNode } from "react";
 import { TooltipProvider } from "@vector-im/compound-web";
+import { Profiler, type JSX, useState, type ReactNode } from "react";
+import { afterEach, describe, expect, onTestFinished, test, vi } from "vitest";
+import { axe } from "vitest-axe";
 
+import { MediaDevicesContext } from "../MediaDevicesContext";
+import { type MediaDevices } from "../state/MediaDevices";
+import { restoreAudioCapture, stubAudioCapture } from "../utils/test";
+import { type BackgroundEffectGridItem } from "./BackgroundEffectGrid";
 import {
   MediaMuteAndSwitchButton,
   type MenuOptions,
 } from "./MediaMuteAndSwitchButton";
-import { type BackgroundEffectGridItem } from "./BackgroundEffectGrid";
-import { MediaDevicesContext } from "../MediaDevicesContext";
-import { type MediaDevices } from "../state/MediaDevices";
-import { restoreAudioCapture, stubAudioCapture } from "../utils/test";
 
 const effects: BackgroundEffectGridItem[] = [
   { id: "none", kind: "none" },
@@ -155,6 +155,35 @@ describe("MediaMuteAndSwitchButton", () => {
     expect(videoButton).toHaveAttribute("aria-busy", "true");
 
     await user.click(videoButton);
+    expect(onMute).not.toHaveBeenCalled();
+  });
+
+  test("says there is no permission instead of turning the device on", async () => {
+    const user = userEvent.setup();
+    const onMute = vi.fn();
+    const onUpdateSettings = vi.fn();
+    const { getByRole, getByTestId } = renderComponent(
+      <MediaMuteAndSwitchButton
+        onMuteClick={onMute}
+        iconsAndLabels="video"
+        enabled={false}
+        unavailable={{ reason: "permissionDenied", onUpdateSettings }}
+      />,
+    );
+
+    expect(getByTestId("incall_videomute")).toHaveAttribute("inert");
+    const overlay = getByRole("button", { name: "Start video" });
+    expect(overlay).toHaveAccessibleDescription("No permission");
+
+    await user.click(overlay);
+    const dialog = await screen.findByRole("dialog", { name: "No permission" });
+    expect(dialog).toHaveTextContent(
+      "You need to give the app permission to access the camera.",
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: "Update settings" }),
+    );
+    expect(onUpdateSettings).toHaveBeenCalled();
     expect(onMute).not.toHaveBeenCalled();
   });
 
@@ -291,7 +320,7 @@ describe("MediaMuteAndSwitchButton", () => {
     // After clicking, plannedSelection="mic2" but selectedOption is still "mic1",
     // so mic2 should be in an activating state
     screen.getByRole("menuitemradio", {
-      name: "Microphone 2 Activating…",
+      name: /^Microphone 2\s*Activating…$/,
       checked: false,
     });
 

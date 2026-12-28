@@ -5,13 +5,12 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
-import { act, render, type RenderResult } from "@testing-library/react";
 import { type Behavior, type RemoteRTCMember } from "@element-hq/matrixrtc-sdk";
+import { act, render, type RenderResult } from "@testing-library/react";
 import { BehaviorSubject } from "rxjs";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { MediaDevicesContext } from "../MediaDevicesContext";
-import { MemberAudioRenderer } from "./MemberAudioRenderer";
 import {
   mockAudioTrack,
   mockMediaDevices,
@@ -20,6 +19,7 @@ import {
   type MockTracks,
   mockVideoTrack,
 } from "../utils/test";
+import { MemberAudioRenderer } from "./MemberAudioRenderer";
 
 /** The renderer creates one for the earpiece graph; jsdom has none. */
 class FakeAudioContext {

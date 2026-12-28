@@ -9,11 +9,11 @@ import { ClientEvent } from "matrix-js-sdk";
 import { type ISyncStateData, type SyncState } from "matrix-js-sdk/lib/sync";
 import { fromEvent, of, startWith, switchMap } from "rxjs";
 
+import { createAppBackgroundEffects$ } from "../tracks/BackgroundEffectsContext";
 import { type Behavior } from "./Behavior";
 import { type ClientManager, type ClientSession } from "./ClientSession";
 import { type AudioOutputOptions, MediaDevices } from "./MediaDevices";
 import { type ObservableScope } from "./ObservableScope";
-import { createAppBackgroundEffects$ } from "../tracks/BackgroundEffectsContext";
 
 /**
  * The top-level state holder for the application.

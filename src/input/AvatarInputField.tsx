@@ -6,6 +6,13 @@ Please see LICENSE in the repository root for full details.
 */
 
 import {
+  DeleteIcon,
+  EditIcon,
+  ShareIcon,
+} from "@vector-im/compound-design-tokens/assets/web/icons";
+import { Button, Menu, MenuItem } from "@vector-im/compound-web";
+import classNames from "classnames";
+import {
   type AllHTMLAttributes,
   useEffect,
   useCallback,
@@ -14,20 +21,12 @@ import {
   useRef,
   type FC,
 } from "react";
-import classNames from "classnames";
 import { useTranslation } from "react-i18next";
-import { Button, Menu, MenuItem } from "@vector-im/compound-web";
-import {
-  DeleteIcon,
-  EditIcon,
-  ShareIcon,
-} from "@vector-im/compound-design-tokens/assets/web/icons";
 
 import { Avatar, Size } from "../Avatar";
 import styles from "./AvatarInputField.module.css";
 
 interface Props extends AllHTMLAttributes<HTMLInputElement> {
-  id: string;
   label: string;
   avatarUrl: string | undefined;
   userId: string;
@@ -35,8 +34,10 @@ interface Props extends AllHTMLAttributes<HTMLInputElement> {
   onRemoveAvatar: () => void;
 }
 
+/**
+ * An input field for setting an avatar.
+ */
 export const AvatarInputField: FC<Props> = ({
-  id,
   label,
   className,
   avatarUrl,
@@ -92,7 +93,6 @@ export const AvatarInputField: FC<Props> = ({
         src={removed ? undefined : objUrl || avatarUrl}
       />
       <input
-        id={id}
         accept="image/*"
         ref={fileInputRef}
         type="file"

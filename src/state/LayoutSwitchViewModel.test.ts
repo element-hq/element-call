@@ -7,8 +7,8 @@ Please see LICENSE in the repository root for full details.
 
 import { describe, test } from "vitest";
 
-import { createLayoutSwitchViewModel } from "./LayoutSwitchViewModel";
 import { testScope, withTestScheduler } from "../utils/test";
+import { createLayoutSwitchViewModel } from "./LayoutSwitchViewModel";
 
 function testLayoutSwitch({
   windowMode = "n",

@@ -5,17 +5,17 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { expect, type MockedFunction, test, vi } from "vitest";
 import { act, render } from "@testing-library/react";
-import { BehaviorSubject } from "rxjs";
 import { RTC_CALL_INTENT_AUDIO } from "matrix-js-sdk/lib/matrixrtc";
+import { BehaviorSubject } from "rxjs";
+import { expect, type MockedFunction, test, vi } from "vitest";
 
-import { useAudioContext } from "../useAudioContext";
-import { createRingingMedia } from "../state/media/RingingMediaViewModel";
-import { alice, aliceId } from "../utils/test-fixtures";
-import { constant } from "../state/Behavior";
-import { RingingAudioRenderer } from "./RingingAudioRenderer";
 import { prefetchSounds } from "../soundUtils";
+import { constant } from "../state/Behavior";
+import { createRingingMedia } from "../state/media/RingingMediaViewModel";
+import { useAudioContext } from "../useAudioContext";
+import { alice, aliceId } from "../utils/test-fixtures";
+import { RingingAudioRenderer } from "./RingingAudioRenderer";
 
 vi.mock("../useAudioContext");
 vi.mock("../soundUtils");

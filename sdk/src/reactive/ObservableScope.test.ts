@@ -5,18 +5,18 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { BehaviorSubject, combineLatest, Subject } from "rxjs";
 import { logger } from "matrix-js-sdk/lib/logger";
 import { sleep } from "matrix-js-sdk/lib/utils";
+import { BehaviorSubject, combineLatest, Subject } from "rxjs";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { testScope, withTestScheduler } from "../utils/test";
 import {
   Epoch,
   mapEpoch,
   ObservableScope,
   trackEpoch,
 } from "./ObservableScope";
-import { testScope, withTestScheduler } from "../utils/test";
 
 describe("Epoch", () => {
   it("should map the value correctly", () => {
@@ -119,9 +119,7 @@ describe("Reconcile", () => {
     const behavior$ = new BehaviorSubject<number>(0);
 
     const setup = vi.fn().mockImplementation(async () => await sleep(100));
-    const cleanup = vi
-      .fn()
-      .mockImplementation(async (n: number) => await sleep(100));
+    const cleanup = vi.fn().mockImplementation(async () => await sleep(100));
     scope.reconcile(behavior$, async (value) => {
       await setup();
       return async (): Promise<void> => {
@@ -152,14 +150,12 @@ describe("Reconcile", () => {
     const scope = testScope();
     const behavior$ = new BehaviorSubject<number>(0);
 
-    const setup = vi
-      .fn()
-      .mockImplementation(async (n: number) => await sleep(100));
+    const setup = vi.fn().mockImplementation(async () => await sleep(100));
 
     const cleanupLock = Promise.withResolvers();
     const cleanup = vi
       .fn()
-      .mockImplementation(async (n: number) => await cleanupLock.promise);
+      .mockImplementation(async () => await cleanupLock.promise);
 
     scope.reconcile(behavior$, async (value) => {
       await setup(value);
@@ -218,14 +214,12 @@ describe("Reconcile", () => {
     const scope = testScope();
     const behavior$ = new BehaviorSubject<number>(0);
 
-    const setup = vi
-      .fn()
-      .mockImplementation(async (n: number) => await sleep(3000));
+    const setup = vi.fn().mockImplementation(async () => await sleep(3000));
 
     const cleanupLock = Promise.withResolvers();
     const cleanup = vi
       .fn()
-      .mockImplementation(async (n: number) => await cleanupLock.promise);
+      .mockImplementation(async () => await cleanupLock.promise);
 
     scope.reconcile(behavior$, async (value) => {
       await setup(value);

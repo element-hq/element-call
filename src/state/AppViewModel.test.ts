@@ -6,14 +6,14 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { EventEmitter } from "events";
-import { expect, test, vi } from "vitest";
-import { BehaviorSubject } from "rxjs";
 import { ClientEvent, type MatrixClient } from "matrix-js-sdk";
 import { SyncState } from "matrix-js-sdk/lib/sync";
+import { BehaviorSubject } from "rxjs";
+import { expect, test, vi } from "vitest";
 
+import { testScope } from "../utils/test";
 import { AppViewModel } from "./AppViewModel";
 import { type ClientSessionState } from "./ClientSession";
-import { testScope } from "../utils/test";
 
 // The devices are beside the point here, and jsdom has none to enumerate
 vi.mock("./MediaDevices", () => ({ MediaDevices: class {} }));

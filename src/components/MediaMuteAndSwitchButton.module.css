@@ -16,12 +16,24 @@ Please see LICENSE in the repository root for full details.
 .containerOpen {
   background-color: var(--cpd-color-bg-action-primary-pressed);
 }
-.chevronIconOpen > svg {
-  color: var(--cpd-color-icon-on-solid-primary);
-}
 .menuButton {
-  width: 40px;
   background-color: transparent !important;
+
+  &[data-size="md"] {
+    width: var(--cpd-space-8x);
+  }
+  &[data-size="lg"] {
+    width: var(--cpd-space-10x);
+  }
+
+  > svg {
+    color: var(--cpd-color-icon-secondary);
+    /* Nudge the icon toward the toggle button to perceptually center it */
+    margin-inline-start: calc(-1 * var(--cpd-space-1x));
+  }
+}
+.menuButton.chevronIconOpen > svg {
+  color: var(--cpd-color-icon-on-solid-primary);
 }
 .itemIcon {
   color: var(--cpd-color-text-secondary);

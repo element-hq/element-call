@@ -34,14 +34,18 @@
     "./style.css": "./dist/element-call.css"
   },
   "sideEffects": [
-    "*.css"
+    "*.css",
+    "./guestJsSdk.ts"
   ],
   "scripts": {
     "prepare": "cd .. && pnpm install --frozen-lockfile && pnpm build:component"
   },
+  "dependencies": {
+    "@base-ui/react": "^1.9.0"
+  },
   "peerDependencies": {
     "@vector-im/compound-design-tokens": "^11.0.0",
-    "@vector-im/compound-web": "^10.3.1",
+    "@vector-im/compound-web": "^10.9.0",
     "react": "^19",
     "react-dom": "^19"
   }

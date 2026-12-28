@@ -6,32 +6,32 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type FC, useEffect, useMemo, type ReactNode, useRef } from "react";
+import { UnknownSolidIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 import { type MatrixClient, type MatrixError } from "matrix-js-sdk";
 import { logger } from "matrix-js-sdk/lib/logger";
+import { type FC, useEffect, useMemo, type ReactNode, useRef } from "react";
 import { Trans, useTranslation } from "react-i18next";
-import { UnknownSolidIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 
+import { Link } from "../button/Link";
+import { createCallMatrixBackend } from "../CallMatrixBackend";
 import {
   useClient,
   useClientSessionState,
   useLoggedInSpaClient,
 } from "../ClientContext";
-import { ErrorPage, FullScreenView, LoadingPage } from "../FullScreenView";
-import { RoomAuthView } from "./RoomAuthView";
-import { CallView } from "./CallView";
-import { useRoomIdentifier, useUrlParams } from "../UrlParams";
-import { HomePage } from "../home/HomePage";
-import { CallTerminatedMessage, useLoadGroupCall } from "./useLoadGroupCall";
-import { KnockLobbyView } from "./KnockLobbyView";
-import { useProfile } from "../profile/useProfile";
-import { useOptInAnalytics } from "../settings/settings";
-import { Link } from "../button/Link";
 import { ErrorView } from "../ErrorView";
-import { usePageTitle } from "../usePageTitle";
-import { useRoomName } from "./useRoomName";
+import { ErrorPage, FullScreenView, LoadingPage } from "../FullScreenView";
+import { HomePage } from "../home/HomePage";
+import { useProfile } from "../profile/useProfile";
+import { useOptInAnalytics } from "../settings";
 import { type ClientManager } from "../state/ClientSession";
-import { createCallMatrixBackend } from "../CallMatrixBackend";
+import { useRoomIdentifier, useUrlParams } from "../UrlParams";
+import { usePageTitle } from "../usePageTitle";
+import { CallView } from "./CallView";
+import { KnockLobbyView } from "./KnockLobbyView";
+import { RoomAuthView } from "./RoomAuthView";
+import { CallTerminatedMessage, useLoadGroupCall } from "./useLoadGroupCall";
+import { useRoomName } from "./useRoomName";
 
 interface Props {
   /** Null in a widget, whose session is not ours to manage. */

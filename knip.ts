@@ -29,15 +29,8 @@ export default {
     // This is a shell built-in.
     "printf",
   ],
-  ignoreFiles: [
-    "scripts/.pnpmfile.cjs",
-    // Deliberately added prior to any component or business logic
-    // implementation
-    "src/state/ServiceInterruptionsViewModel.ts",
-  ],
+  ignoreFiles: ["scripts/.pnpmfile.cjs"],
   ignoreDependencies: [
-    // Used in CSS
-    "normalize.css",
     // Used for its global type declarations
     "@types/grecaptcha",
     "@types/sdp-transform",

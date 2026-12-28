@@ -6,14 +6,14 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { pickBy } from "lodash-es";
+import { logger } from "matrix-js-sdk/lib/logger";
 import { createContext, use, useMemo } from "react";
 import { useLocation } from "react-router-dom";
-import { logger } from "matrix-js-sdk/lib/logger";
-import { pickBy } from "lodash-es";
 
 import { Config } from "./config/Config";
-import { type EncryptionSystem } from "./e2ee/sharedKeyManagement";
 import { E2eeType } from "./e2ee/e2eeType";
+import { type EncryptionSystem } from "./e2ee/sharedKeyManagement";
 import {
   BackgroundStyle,
   configurationForIntent,

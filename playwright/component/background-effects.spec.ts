@@ -7,8 +7,8 @@ Please see LICENSE in the repository root for full details.
 
 import { expect, type Locator, type Page, test } from "@playwright/test";
 
-import { createUserAndRoom, resizeContainer, startHarness } from "./harness.ts";
 import { averageColour, cameraColour, expectWearing } from "../utils/colour.ts";
+import { createUserAndRoom, resizeContainer, startHarness } from "./harness.ts";
 
 // Background effects need WebGL2, and headless Firefox on a CI runner has none,
 // so it rightly offers none of them.

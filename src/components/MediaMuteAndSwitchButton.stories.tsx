@@ -5,20 +5,21 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { fn, userEvent, waitFor, within, expect } from "storybook/test";
-import { useEffect, useState, type FC, type JSX, type ReactNode } from "react";
-
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { MediaMuteAndSwitchButton } from "./MediaMuteAndSwitchButton";
-import styles from "./MediaMuteAndSwitchButton.module.css";
-import { type BackgroundEffectGridItem } from "./BackgroundEffectGrid";
-import { SelfPreview } from "./SelfPreview";
-import { shippedBackgrounds } from "../tracks/backgroundEffectCatalog";
-import meterStyles from "./MicrophoneLevelMeter.module.css";
+import { useEffect, useState, type FC, type JSX, type ReactNode } from "react";
+import { fn, userEvent, waitFor, within, expect } from "storybook/test";
+
+import { expectExplainsUnavailable } from "../button/expectExplainsUnavailable";
 import { MediaDevicesContext } from "../MediaDevicesContext";
 import { RootElementProvider } from "../RootElementContext";
 import { MediaDevices } from "../state/MediaDevices";
 import { globalScope } from "../state/ObservableScope";
+import { shippedBackgrounds } from "../tracks/backgroundEffectCatalog";
+import { type BackgroundEffectGridItem } from "./BackgroundEffectGrid";
+import { MediaMuteAndSwitchButton } from "./MediaMuteAndSwitchButton";
+import styles from "./MediaMuteAndSwitchButton.module.css";
+import meterStyles from "./MicrophoneLevelMeter.module.css";
+import { SelfPreview } from "./SelfPreview";
 
 const mediaDevices = new MediaDevices(globalScope, {
   controlledAudioDevices: false,
@@ -221,6 +222,31 @@ export const VideoMute: Story = {
   },
 };
 
+const lowBandwidthDescription =
+  "You can't turn on your camera while Low bandwidth mode is on. To turn it off, select Cancel.";
+
+/** Held off by Low bandwidth mode: the mute half says why, the menu still opens. */
+export const VideoUnavailableInLowBandwidthMode: Story = {
+  args: {
+    ...VideoMute.args,
+    onMuteClick: fn(),
+    onSelect: fn(),
+    unavailable: { reason: "described", description: lowBandwidthDescription },
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expectExplainsUnavailable(
+      canvas.getByTestId("incall_videomute"),
+      lowBandwidthDescription,
+      args.onMuteClick!,
+    );
+    await userEvent.click(canvas.getByRole("button", { name: "Camera" }));
+    await expect(
+      await within(document.body).findByRole("menu"),
+    ).toBeInTheDocument();
+  },
+};
+
 const effects: BackgroundEffectGridItem[] = [
   { id: "none", kind: "none" },
   { id: "blur", kind: "blur" },
@@ -383,7 +409,7 @@ export const BackgroundEffectsSettling: Story = {
       checked: true,
     });
     await expect(chosen).toHaveAttribute("aria-busy", "true");
-    const marks = chosen.querySelectorAll("svg");
+    const marks = chosen.querySelectorAll(":scope > span[aria-hidden] svg");
     await expect(marks).toHaveLength(1);
     await expect(getComputedStyle(marks[0]).animationName).not.toBe("none");
     const section = menu.getByRole("group", { name: "Background effects" });
@@ -482,9 +508,7 @@ export const AddedBackgroundsCanBeRemoved: Story = {
 
     const wrapper = other.parentElement!;
     await userEvent.hover(wrapper);
-    const cross = wrapper.querySelector<HTMLElement>(
-      "[aria-hidden]:last-child",
-    )!;
+    const cross = wrapper.querySelector<HTMLElement>(":scope > [aria-hidden]")!;
     const probe = document.createElement("span");
     probe.style.color = "var(--cpd-color-icon-critical-primary)";
     cross.append(probe);
@@ -535,9 +559,11 @@ export const RemovingWithLiveSelection: Story = {
     });
     await userEvent.hover(tile);
     const cross = tile.parentElement!.querySelector<HTMLElement>(
-      "[aria-hidden]:last-child",
+      ":scope > [aria-hidden]",
     )!;
-    await expect(cross).toBeVisible();
+    // The menu slides in over 180ms from transparent. On a fast machine the
+    // hover lands before its first frame, so wait it out.
+    await waitFor(async () => expect(cross).toBeVisible());
     await userEvent.click(cross);
 
     await waitFor(async () =>
@@ -907,7 +933,10 @@ export const SelectionSettling: Story = {
       await menu.findByRole("menuitemradio", { name: "Microphone 2" }),
     );
 
-    await expect(await menu.findByLabelText("Activating…")).toBeVisible();
+    // The menu slides in over 180ms from transparent. On a fast machine the
+    // hover lands before its first frame, so wait it out.
+    const spinner = await menu.findByLabelText("Activating…");
+    await waitFor(async () => expect(spinner).toBeVisible());
     for (const item of menu.getAllByRole("menuitemradio"))
       await expect(item).toHaveAttribute("aria-disabled", "true");
   },

@@ -26,21 +26,21 @@ import {
   combineLatest,
 } from "rxjs";
 
-import { type ObservableScope } from "../../reactive/ObservableScope";
-import { generateItems } from "../../reactive/observable";
 import { E2eeType, type EncryptionSystem } from "../../encryption";
-import { type Behavior } from "../../reactive/Behavior";
 import {
   type EncryptionError,
   type LocalMemberMedia,
   type MediaSource,
   type MemberMedia,
 } from "../../media-api";
+import { type Behavior } from "../../reactive/Behavior";
+import { generateItems } from "../../reactive/observable";
+import { type ObservableScope } from "../../reactive/ObservableScope";
+import { shallowEquals as arrayShallowEquals } from "../../utils/array";
 import {
   createLivekitMediaTrack,
   createLocalLivekitMediaTrack,
 } from "./LivekitMediaTrack";
-import { shallowEquals as arrayShallowEquals } from "../../utils/array";
 
 /** Where a member's media comes from: its participant on a room, null while it has none. */
 export type ParticipantSource<P extends Participant = Participant> = {

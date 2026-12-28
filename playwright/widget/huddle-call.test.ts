@@ -87,7 +87,7 @@ widgetTest("Create and join a group call", async ({ addUser, browserName }) => {
       );
 
       // No one should be waiting for media
-      await expect(frame.getByText("Waiting for media...")).not.toBeVisible({
+      await expect(frame.getByText("Waiting for media…")).not.toBeVisible({
         // Use a bigger timeout here
         timeout: 10000,
       });

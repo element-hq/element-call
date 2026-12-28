@@ -13,10 +13,9 @@ import {
   MembershipManagerEvent,
   type Transport,
 } from "matrix-js-sdk/lib/matrixrtc";
-import { type IMembershipManager } from "matrix-js-sdk/lib/matrixrtc/IMembershipManager";
 import { type CallMembershipIdentityParts } from "matrix-js-sdk/lib/matrixrtc/EncryptionManager";
+import { type IMembershipManager } from "matrix-js-sdk/lib/matrixrtc/IMembershipManager";
 import { deepCompare } from "matrix-js-sdk/lib/utils";
-import { v4 as uuidv4 } from "uuid";
 import {
   combineLatest,
   distinctUntilChanged,
@@ -27,12 +26,8 @@ import {
   Observable,
   scan,
 } from "rxjs";
+import { v4 as uuidv4 } from "uuid";
 
-import { defaultSessionTimings, MatrixRTCMode } from "./config";
-import { E2eeType } from "./encryption";
-import { type ObservableScope } from "./reactive/ObservableScope";
-import { generateItems } from "./reactive/observable";
-import { mapScoped } from "./utils/mapScoped";
 import {
   type ParticipationSlot,
   type DataMessage,
@@ -44,14 +39,14 @@ import {
   type RTCSlotOptions,
 } from "./api";
 import {
-  type MediaBackend,
-  type MediaBackendContext,
-  type MediaKey,
-} from "./media-backend/api";
-import { createLivekitBackend } from "./media-backend/livekit/LivekitBackend";
-import { findRemotePublishLivekitTransport } from "./media-backend/livekit/RemotePublishTransport";
+  describeCombinedConnectionQuality,
+  combinedConnectionQuality,
+} from "./combinedConnectionQuality";
+import { defaultSessionTimings, MatrixRTCMode } from "./config";
+import { E2eeType } from "./encryption";
 import { createHomeserverConnected$ } from "./matrixrtc/HomeserverConnected";
 import { joinJsSdkSession } from "./matrixrtc/joinJsSdkSession";
+import { createKeyRotationSuppressed$ } from "./matrixrtc/JsRtcSessionBehaviors";
 import {
   createLocalMembership$,
   type PreparedTransport,
@@ -61,9 +56,17 @@ import {
   createLocalRTCMember,
   createRemoteRTCMember,
 } from "./matrixrtc/Members";
-import { createKeyRotationSuppressed$ } from "./matrixrtc/JsRtcSessionBehaviors";
-import { type TransportRegistry } from "./matrixrtc/Transports";
+import {
+  type MediaBackend,
+  type MediaBackendContext,
+  MediaConnectionState,
+  type MediaKey,
+} from "./media-backend/api";
+import { createLivekitBackend } from "./media-backend/livekit/LivekitBackend";
+import { findRemotePublishLivekitTransport } from "./media-backend/livekit/RemotePublishTransport";
 import { participationState } from "./participationState";
+import { generateItems } from "./reactive/observable";
+import { type ObservableScope } from "./reactive/ObservableScope";
 
 /** What is needed for our own participation. */
 export interface ParticipationDeps {
@@ -91,15 +94,8 @@ export interface ParticipationDeps {
   >;
   slot: ParticipationSlot;
   jsSdkSession: JsSdkRTCSession;
-  transports: TransportRegistry;
   slotOptions: RTCSlotOptions;
   logger: Logger;
-}
-
-/** The participation, plus what the slot reads from it without exposing it. */
-export interface ParticipationInternals {
-  participation: RTCParticipation;
-  connections$: MediaBackend["connections$"];
 }
 
 /**
@@ -113,12 +109,11 @@ export function createRTCParticipation(
     client,
     slot,
     jsSdkSession,
-    transports,
     slotOptions: { encryptionSystem },
     logger: parentLogger,
   }: ParticipationDeps,
   options: RTCParticipationOptions,
-): ParticipationInternals {
+): RTCParticipation {
   const { matrixRTCMode } = options;
   const { roomId, members$ } = slot;
   // The full `{application}#{id}`, which the auth service and the other
@@ -151,6 +146,7 @@ export function createRTCParticipation(
     timings,
     logger,
   });
+  if (options.receiveVideo === false) backend.setReceiveVideo(false);
 
   // If the backend is LiveKit, we check it for transports as well, as a
   // fallback: another member's SFU may let us publish (MSC4195). LiveKit only,
@@ -229,13 +225,13 @@ export function createRTCParticipation(
         "RTCParticipation remoteMembers",
         function* (members) {
           for (const member of members)
-            if (!member.local) yield { keys: [member] as const, data: member };
+            if (!member.local)
+              yield { keys: [member] as const, data: undefined };
         },
-        (memberScope, member$) =>
-          createRemoteRTCMember(
-            member$.value,
-            backend.mediaFor(memberScope, member$.value),
-          ),
+        (memberScope, _data$, member) => {
+          const { media, connection$ } = backend.mediaFor(memberScope, member);
+          return createRemoteRTCMember(memberScope, member, media, connection$);
+        },
       ),
     ),
   );
@@ -255,9 +251,17 @@ export function createRTCParticipation(
     ),
   );
   const localMember$ = scope.behavior<LocalRTCMember | null>(
-    mapScoped(scope, ownMember$, (_memberScope, member) =>
-      createLocalRTCMember(member, backend.local),
-    ).pipe(map((member) => member ?? null)),
+    ownMember$.pipe(
+      map(
+        (member) =>
+          member &&
+          createLocalRTCMember(
+            member,
+            backend.local,
+            backend.local.mediaConnection$,
+          ),
+      ),
+    ),
   );
 
   // A packet from an identity that is not a member is dropped, so a host only
@@ -289,16 +293,35 @@ export function createRTCParticipation(
   const state$ = scope.behavior<ParticipationState>(
     combineLatest([
       localMembership.state$,
-      backend.local.connectionState$,
+      backend.local.mediaConnection$,
     ]).pipe(
       scan(
-        (previous, [membership, media]) =>
-          participationState(previous, membership, media),
+        (previous, [membership, connection]) =>
+          participationState(
+            previous,
+            membership,
+            connection?.state ?? MediaConnectionState.Uninitialized,
+          ),
         { kind: "waitingForTransport" } as ParticipationState,
       ),
       distinctUntilChanged(deepCompare),
     ),
   );
+
+  const allConnectionsQuality$ = scope.behavior(
+    backend.connections$.pipe(map(combinedConnectionQuality)),
+  );
+  allConnectionsQuality$
+    .pipe(scope.bind())
+    .subscribe((quality) =>
+      logger.info(
+        describeCombinedConnectionQuality(
+          quality,
+          backend.connections$.value,
+          (connection) => connection === backend.local.mediaConnection$.value,
+        ),
+      ),
+    );
 
   const leave = (): void => {
     if (state$.value.kind === "left") return;
@@ -307,22 +330,21 @@ export function createRTCParticipation(
   };
 
   return {
-    connections$: backend.connections$,
-    participation: {
-      slot,
-      leave,
-      state$,
-      localMember$,
-      remoteMembers$,
-      publish: async (request) => backend.local.publish(request),
-      unpublish: async (source) => backend.local.unpublish(source),
-      keyRotationSuppressed$: createKeyRotationSuppressed$(scope, jsSdkSession),
-      connectedTransports$: transports.connected$,
-      setAudioOutputDeviceId: async (deviceId) =>
-        backend.setAudioOutputDeviceId(deviceId),
-      sendData: async (topic, text) => backend.sendData(topic, text),
-      data$,
-    },
+    slot,
+    leave,
+    state$,
+    localMember$,
+    remoteMembers$,
+    publish: async (request) => backend.local.publish(request),
+    unpublish: async (source) => backend.local.unpublish(source),
+    keyRotationSuppressed$: createKeyRotationSuppressed$(scope, jsSdkSession),
+    mediaConnections$: backend.connections$,
+    allConnectionsQuality$,
+    setAudioOutputDeviceId: async (deviceId) =>
+      backend.setAudioOutputDeviceId(deviceId),
+    setReceiveVideo: (receive) => backend.setReceiveVideo(receive),
+    sendData: async (topic, text) => backend.sendData(topic, text),
+    data$,
   };
 }
 

@@ -5,14 +5,14 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type ReactNode, type CSSProperties } from "react";
 import classNames from "classnames";
+import { type ReactNode, type CSSProperties } from "react";
 
-import { type CallLayout, arrangeTiles } from "./CallLayout";
 import { type SpotlightPortraitLayout as SpotlightPortraitLayoutModel } from "../state/layout-types.ts";
-import styles from "./SpotlightPortraitLayout.module.css";
-import { useUpdateLayout, useVisibleTiles } from "./Grid";
 import { useBehavior } from "../useBehavior";
+import { type CallLayout, arrangeTiles } from "./CallLayout";
+import { useUpdateLayout, useVisibleTiles } from "./Grid";
+import styles from "./SpotlightPortraitLayout.module.css";
 
 interface GridCSSProperties extends CSSProperties {
   "--grid-gap": string;

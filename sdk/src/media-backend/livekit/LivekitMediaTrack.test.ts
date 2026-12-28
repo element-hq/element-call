@@ -20,12 +20,12 @@ import {
 } from "livekit-client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ObservableScope } from "../../reactive/ObservableScope";
 import {
   type AudioMediaTrack,
   type LocalVideoMediaTrack,
   type VideoProcessor,
 } from "../../media-api";
+import { ObservableScope } from "../../reactive/ObservableScope";
 import {
   createLivekitMediaTrack,
   createLocalLivekitMediaTrack,

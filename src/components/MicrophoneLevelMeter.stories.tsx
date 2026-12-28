@@ -5,17 +5,17 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { expect, within } from "storybook/test";
-import { type JSX } from "react";
-
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { type JSX } from "react";
+import { expect, within } from "storybook/test";
+
+import { constant } from "../state/Behavior";
+import { LEVEL_SCALE } from "../state/MicrophoneLevel";
 import {
   MicrophoneLevelMeter,
   type MicrophoneLevelMeterProps,
 } from "./MicrophoneLevelMeter";
 import styles from "./MicrophoneLevelMeter.module.css";
-import { LEVEL_SCALE } from "../state/MicrophoneLevel";
-import { constant } from "../state/Behavior";
 
 /** Roughly the menu's width. It only decides how many bars fit. */
 const STORY_WIDTH = 256;

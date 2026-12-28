@@ -7,6 +7,7 @@ minimumReleaseAgeExclude:
   - "@vector-im/compound-web"
   - matrix-js-sdk
   - matrix-widget-api
+  - "@matrix-org/matrix-sdk-crypto-wasm@19.3.1"
 allowBuilds:
   "@parcel/watcher": true
   "@sentry/cli": true
@@ -16,6 +17,8 @@ allowBuilds:
   "matrix-js-sdk@git+https://github.com/matrix-org/matrix-js-sdk.git": true
   "protobufjs": true
 overrides:
+  # Fixes https://github.com/radix-ui/primitives/issues/3141
+  "@radix-ui/react-dismissable-layer": "^v1.2.4"
   # We need compatible versions of RxJS in our dependencies and LiveKit's dependencies, but
   # LiveKit has pinned it to a very specific version which is now holding us back from updating.
   # See livekit/components-js#1101 for a request for a proper solution.
@@ -28,8 +31,8 @@ overrides:
   # - https://github.com/advisories/GHSA-7r86-cg39-jmmj
   # - https://github.com/advisories/GHSA-23c5-xmqv-rm74
   "minimatch": "^11.0.0"
-  # Security fix: https://github.com/element-hq/element-call/security/dependabot/109
-  "glob": "^10.5.0"
+  # The v8 line is deprecated.
+  "eslint": "^9.0.0"
   # Security fix: https://github.com/advisories/GHSA-6pq8-jhm2-2vcw
   "qs": ">=6.16.1"
   # Security fix: https://github.com/advisories/GHSA-2883-xcg3-v3hh

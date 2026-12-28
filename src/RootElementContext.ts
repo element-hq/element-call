@@ -41,3 +41,19 @@ export const RootElementProvider = RootElementContext.Provider;
  */
 export const useRootElement = (): HTMLElement =>
   use(RootElementContext) ?? document.body;
+
+const PortalElementContext = createContext<HTMLElement | null>(null);
+
+/**
+ * Supplies the container that Compound floats Element Call's menus and tooltips
+ * into when that is outside the root: the component build's `CallPortalRoot`.
+ */
+export const PortalElementProvider = PortalElementContext.Provider;
+
+/**
+ * The container that Element Call's menus and tooltips float into, if it is
+ * not the root's own document body. It gets the root's theme and platform, so
+ * that what floats out of the root looks as it would inside.
+ */
+export const usePortalElement = (): HTMLElement | null =>
+  use(PortalElementContext);

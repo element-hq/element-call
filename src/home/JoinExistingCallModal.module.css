@@ -6,5 +6,8 @@ Please see LICENSE in the repository root for full details.
 */
 
 .buttons {
+  display: flex;
+  justify-content: end;
+  gap: var(--cpd-space-4x);
   margin-bottom: 0;
 }

@@ -5,13 +5,20 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { afterEach, describe, expect, it, type Mocked, vi } from "vitest";
 import fetchMock from "fetch-mock";
 import { MatrixError } from "matrix-js-sdk";
 import { logger } from "matrix-js-sdk/lib/logger";
 import { type UnstableLivekitTransport } from "matrix-js-sdk/lib/matrixrtc";
 import { type CallMembershipIdentityParts } from "matrix-js-sdk/lib/matrixrtc/EncryptionManager";
+import { afterEach, describe, expect, it, type Mocked, vi } from "vitest";
 
+import {
+  type AuthFlow,
+  authenticateWithTransport,
+  chooseAuthFlow,
+  delegateDelayedLeave,
+  getSFUConfig,
+} from ".";
 import { NoMatrix2AuthorizationService } from "../../../errors";
 import {
   aliceDeviceId,
@@ -20,13 +27,6 @@ import {
 } from "../../../utils/test-fixtures";
 import type * as csApi from "./csApi";
 import type * as openID from "./openID";
-import {
-  type AuthFlow,
-  authenticateWithTransport,
-  chooseAuthFlow,
-  delegateDelayedLeave,
-  getSFUConfig,
-} from ".";
 
 const aliceId = `${aliceUserId}:${aliceDeviceId}`;
 const csApiJWTToken = createJWTToken(aliceId, "via CS API");

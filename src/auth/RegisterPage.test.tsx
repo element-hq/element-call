@@ -5,133 +5,195 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { afterEach, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
+import { TooltipProvider } from "@vector-im/compound-web";
+import { type MatrixClient } from "matrix-js-sdk";
 import { type FC } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { type MatrixClient } from "matrix-js-sdk";
 import { BehaviorSubject } from "rxjs";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { RegisterPage } from "./RegisterPage";
 import { ClientContextProvider } from "../ClientContext";
+import { Config } from "../config/Config";
+import { constant } from "../state/Behavior";
 import {
   type ClientManager,
   type ClientSessionState,
 } from "../state/ClientSession";
-import { constant } from "../state/Behavior";
+import { RegisterPage } from "./RegisterPage";
 
+const mocks = vi.hoisted(() => ({ resetRecaptcha: vi.fn() }));
 vi.mock("./useRecaptcha", () => ({
-  useRecaptcha: () => ({
-    execute: vi.fn().mockResolvedValue("captcha-response"),
-    reset,
+  useRecaptcha: (): object => ({
+    execute: async () => Promise.resolve("recaptcha-response"),
+    reset: mocks.resetRecaptcha,
     recaptchaId: "recaptcha",
   }),
 }));
 vi.mock("./useRegistrationTerms", () => ({
-  useRegistrationTerms: () => ({ recaptchaKey: "site-key" }),
+  useRegistrationTerms: (): object => ({ recaptchaKey: "site-key" }),
 }));
 
-const reset = vi.fn();
+const register = vi.fn<ClientManager["register"]>();
+const setSignedIn = vi.fn();
+const clientManager: ClientManager = {
+  login: vi.fn(),
+  register,
+  logout: vi.fn(),
+  client$: constant(undefined),
+};
 
-afterEach(() => vi.clearAllMocks());
-
-test("waits for the session to be restored", () => {
-  renderRegister({ state: "loading" }, mockManager());
-  expect(screen.getByRole("heading", { name: "Loading…" })).toBeVisible();
-});
-
-test("registers an account, signs in and goes home", async () => {
-  const manager = mockManager();
-  const setSignedIn = vi.fn();
-  vi.mocked(manager.register).mockResolvedValue({
-    client: {} as MatrixClient,
-    setSignedIn,
+describe("RegisterPage", () => {
+  beforeEach(() => {
+    Config.initWith({
+      default_server_config: {
+        "m.homeserver": {
+          base_url: "https://matrix.example.org",
+          server_name: "example.org",
+        },
+      },
+    });
+    register.mockReset();
+    register.mockResolvedValue({ client: {} as MatrixClient, setSignedIn });
+    setSignedIn.mockReset();
+    mocks.resetRecaptcha.mockReset();
   });
-  renderRegister({ state: "signedOut" }, manager);
+  afterAll(() => Config.initDefault());
 
-  await submit("alice", "hunter2");
+  it("waits for the session to be restored", () => {
+    renderPage({ session: { state: "loading" } });
 
-  expect(manager.register).toHaveBeenCalledWith(
-    "alice",
-    "hunter2",
-    "alice",
-    "captcha-response",
-    false,
-  );
-  expect(setSignedIn).toHaveBeenCalled();
-  expect(await screen.findByText("at /")).toBeVisible();
-});
-
-test("upgrades a passwordless user to a full account", async () => {
-  const manager = mockManager();
-  vi.mocked(manager.register).mockResolvedValue({
-    client: {} as MatrixClient,
-    setSignedIn: vi.fn(),
+    expect(screen.getByRole("heading", { name: "Loading…" })).toBeVisible();
   });
-  renderRegister(
-    {
-      state: "signedIn",
-      client: { getUserId: () => "@guest:example.org" } as MatrixClient,
-      passwordlessUser: true,
-    },
-    manager,
-  );
 
-  await submit("alice", "hunter2");
+  it("frames the username as a user ID on the default homeserver", () => {
+    renderPage();
 
-  expect(manager.register).toHaveBeenCalledWith(
-    "alice",
-    "hunter2",
-    "alice",
-    "captcha-response",
-    true,
-  );
+    expect(screen.getByText("@")).toBeVisible();
+    expect(screen.getByText(":example.org")).toBeVisible();
+  });
+
+  it("registers the account entered, signs in and goes home", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await submit(user, "hunter2", "hunter2");
+
+    expect(register).toHaveBeenCalledExactlyOnceWith(
+      "alice",
+      "hunter2",
+      "alice",
+      "recaptcha-response",
+      false,
+    );
+    expect(await screen.findByText("/")).toBeVisible();
+    expect(setSignedIn).toHaveBeenCalledOnce();
+  });
+
+  it("upgrades a passwordless user to a full account", async () => {
+    const user = userEvent.setup();
+    renderPage({
+      session: {
+        state: "signedIn",
+        client: { getUserId: () => "@guest:example.org" } as MatrixClient,
+        passwordlessUser: true,
+      },
+    });
+
+    await submit(user, "hunter2", "hunter2");
+
+    expect(register).toHaveBeenCalledExactlyOnceWith(
+      "alice",
+      "hunter2",
+      "alice",
+      "recaptcha-response",
+      true,
+    );
+  });
+
+  it("goes back to where the user came from", async () => {
+    const user = userEvent.setup();
+    renderPage({ from: "/standup" });
+
+    await submit(user, "hunter2", "hunter2");
+
+    expect(await screen.findByText("/standup")).toBeVisible();
+  });
+
+  it("keeps where the user came from when they go to log in instead", async () => {
+    const user = userEvent.setup();
+    renderPage({ from: "/standup" });
+
+    await user.click(screen.getByRole("link", { name: "Log in" }));
+
+    expect(screen.getByText("/login")).toBeVisible();
+    expect(screen.getByText("returns to /standup")).toBeVisible();
+  });
+
+  it("registers nobody and says why when the passwords differ", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    await submit(user, "hunter2", "hunter3");
+
+    expect(register).not.toHaveBeenCalled();
+    expect(screen.getByText("Passwords must match")).toBeVisible();
+  });
+
+  it("shows why registering failed and resets the captcha", async () => {
+    register.mockRejectedValue(new Error("Username is taken"));
+    const user = userEvent.setup();
+    renderPage();
+
+    await submit(user, "hunter2", "hunter2");
+
+    expect(await screen.findByText("Username is taken")).toBeVisible();
+    expect(mocks.resetRecaptcha).toHaveBeenCalledOnce();
+    expect(screen.getByText("/register")).toBeVisible();
+    expect(screen.getByRole("button", { name: "Register" })).toHaveAttribute(
+      "aria-disabled",
+      "false",
+    );
+  });
 });
 
-test("shows why registering failed and resets the captcha", async () => {
-  const manager = mockManager();
-  vi.mocked(manager.register).mockRejectedValue(new Error("Name taken"));
-  renderRegister({ state: "signedOut" }, manager);
-
-  await submit("alice", "hunter2");
-
-  expect(await screen.findByText("Name taken")).toBeVisible();
-  expect(reset).toHaveBeenCalled();
-  expect(screen.getByText("at /register")).toBeVisible();
-});
-
-async function submit(username: string, password: string): Promise<void> {
-  const user = userEvent.setup();
-  await user.type(screen.getByTestId("register_username"), username);
-  await user.type(screen.getByTestId("register_password"), password);
-  await user.type(screen.getByTestId("register_confirm_password"), password);
-  await user.click(screen.getByTestId("register_register"));
+async function submit(
+  user: UserEvent,
+  password: string,
+  confirmation: string,
+): Promise<void> {
+  await user.type(screen.getByRole("textbox", { name: "Username" }), "alice");
+  await user.type(screen.getByLabelText("Password"), password);
+  await user.type(screen.getByLabelText("Confirm password"), confirmation);
+  await user.click(screen.getByRole("button", { name: "Register" }));
 }
 
-function mockManager(): ClientManager {
-  return {
-    login: vi.fn(),
-    register: vi.fn(),
-    logout: vi.fn(),
-    client$: constant(undefined),
-  };
-}
-
-const WhereAmI: FC = () => <span>at {useLocation().pathname}</span>;
-
-function renderRegister(
-  state: ClientSessionState,
-  manager: ClientManager,
-): void {
+function renderPage({
+  from,
+  session = { state: "signedOut" },
+}: { from?: string; session?: ClientSessionState } = {}): void {
+  const state = from === undefined ? undefined : { from };
   render(
-    <MemoryRouter initialEntries={["/register"]}>
-      <ClientContextProvider
-        value={{ state$: new BehaviorSubject<ClientSessionState>(state) }}
-      >
-        <RegisterPage clientManager={manager} />
-        <WhereAmI />
-      </ClientContextProvider>
-    </MemoryRouter>,
+    <TooltipProvider>
+      <MemoryRouter initialEntries={[{ pathname: "/register", state }]}>
+        <ClientContextProvider
+          value={{ state$: new BehaviorSubject<ClientSessionState>(session) }}
+        >
+          <RegisterPage clientManager={clientManager} />
+        </ClientContextProvider>
+        <CurrentPath />
+      </MemoryRouter>
+    </TooltipProvider>,
   );
 }
+
+const CurrentPath: FC = () => {
+  const { pathname, state } = useLocation();
+  return (
+    <>
+      <output>{pathname}</output>
+      {state?.from && <output>returns to {state.from}</output>}
+    </>
+  );
+};

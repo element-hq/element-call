@@ -6,14 +6,14 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { EventEmitter } from "events";
 import { ClientEvent, type MatrixClient, SyncState } from "matrix-js-sdk";
 import { MembershipManagerEvent, Status } from "matrix-js-sdk/lib/matrixrtc";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 
 import { ObservableScope } from "../reactive/ObservableScope";
-import { createHomeserverConnected$ } from "./HomeserverConnected";
 import { testScope, withTestScheduler } from "../utils/test";
+import { createHomeserverConnected$ } from "./HomeserverConnected";
 
 /**
  * Minimal stub of a Matrix client sufficient for our tests:

@@ -14,14 +14,14 @@ import {
   type MatrixClient,
   MemoryStore,
 } from "matrix-js-sdk";
-import { type ISyncStateData, type SyncState } from "matrix-js-sdk/lib/sync";
 import { logger } from "matrix-js-sdk/lib/logger";
+import { type ISyncStateData, type SyncState } from "matrix-js-sdk/lib/sync";
 
+import { Config } from "../config/Config";
 // This import pulls in many MBs of SDK code and crypto WASM which should only
 // be included in full SPA builds, which is why `initClient` gets its own module.
 import IndexedDBWorker from "../IndexedDBWorker?worker";
 import { getUrlParams } from "../UrlParams";
-import { Config } from "../config/Config";
 import { fallbackICEServerAllowed } from "./matrix";
 
 const SYNC_STORE_NAME = "element-call-sync";

@@ -5,15 +5,15 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { afterEach, expect, test, vi } from "vitest";
 import { renderHook } from "@testing-library/react";
-import { type FC, type PropsWithChildren } from "react";
 import { type MatrixClient } from "matrix-js-sdk";
+import { type FC, type PropsWithChildren } from "react";
+import { afterEach, expect, test, vi } from "vitest";
 
-import { useRegisterPasswordlessUser } from "./useRegisterPasswordlessUser";
-import { type ClientManager } from "../state/ClientSession";
 import { constant } from "../state/Behavior";
+import { type ClientManager } from "../state/ClientSession";
 import { computeUrlParams, UrlParamsProvider } from "../UrlParams";
+import { useRegisterPasswordlessUser } from "./useRegisterPasswordlessUser";
 
 vi.mock("./useRecaptcha", () => ({
   useRecaptcha: () => ({

@@ -22,13 +22,17 @@
   value with no default is never an option; a test seam is never an option
   either — mock the dependency it comes from. See `createCallViewModel$`, with
   `CallViewModelProps` and `CallViewModelOptions`.
+- A sub view model built from the call's may take the whole `CallViewModel`.
+  Type that parameter as `Pick<CallViewModel, "foo$" | "setFoo">` rather than
+  spreading the fields over several parameters: the caller passes `vm`, a test
+  passes only what is read. See `createLowBandwidthIndicatorViewModel`.
 - `foo$` is an observable. `Behavior<T>`, an observable with a current value, is
   the default for anything a view reads.
 
 ## The view model / view contract
 
 - Components take `vm: ViewModel<Snapshot>` and read state through `useBehavior`.
-  See `CallFooter`, `InCallView`, `LobbyView`, `SettingsModal`.
+  See `CallFooter`, `InCallView`, `LobbyView`.
 - A snapshot is `Actions & State`; every field becomes a `foo$` behavior, and none
   is optional.
 - An unavailable action is `undefined`, not a separate `canDoThing` flag — the
@@ -127,3 +131,11 @@ Code that builds in only one is a bug.
   points: `index.tsx` (the component) and `api.ts` (types, enums and
   `configurationForIntent`, for a host that must not load the component). `api.ts`
   may only reach types and constants — `src/UrlConfiguration.ts`, not `UrlParams`.
+  CI builds it into Element Web (`build-element-web.yaml`) and deploys that as
+  the `element-web` / `pr<N>-element-web` Netlify preview. That workflow's `env`
+  names an Element Web branch (`ELEMENT_WEB_BRANCH`) and pins a commit on it
+  (`ELEMENT_WEB_SHA`); Renovate bumps the commit to the branch's head daily.
+  matrix-js-sdk is the commit Element Web's lockfile resolves at that commit. A
+  change that needs unmerged Element Web work points `ELEMENT_WEB_BRANCH` at that
+  work's element-hq/element-web branch; once the branch is deleted the build
+  fails, and `ELEMENT_WEB_BRANCH` goes back to `develop` by hand.

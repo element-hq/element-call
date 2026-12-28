@@ -22,12 +22,12 @@ import {
   PosthogAnalytics,
   RegistrationType,
 } from "../analytics/PosthogAnalytics";
-import { Config } from "../config/Config";
-import { OpenElsewhereError } from "../RichError";
 import {
   loginWithPassword,
   registerWithPassword,
 } from "../auth/interactiveAuth";
+import { Config } from "../config/Config";
+import { OpenElsewhereError } from "../RichError";
 import { initClient } from "../utils/initClient";
 import { fallbackICEServerAllowed } from "../utils/matrix";
 import {

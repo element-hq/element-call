@@ -1,0 +1,32 @@
+/*
+Copyright 2026 Element Creations Ltd.
+
+SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+Please see LICENSE in the repository root for full details.
+*/
+
+.feedback h2 {
+  text-align: center;
+}
+
+.feedback form {
+  gap: var(--cpd-space-4x);
+}
+
+.starRating {
+  align-self: center;
+}
+
+.feedbackField {
+  padding-inline: var(--cpd-space-3x);
+}
+
+.reportIssue {
+  font: var(--cpd-font-body-sm-medium);
+  /* Negate the button's padding to make it look just like a link */
+  margin-inline: calc(-1 * var(--cpd-space-1x));
+}
+
+.feedback form button[type="submit"] {
+  margin-block-start: var(--cpd-space-6x);
+}

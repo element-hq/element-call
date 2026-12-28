@@ -5,11 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { describe, expect, test, vi } from "vitest";
-import { type WidgetApi, WidgetApiToWidgetAction } from "matrix-widget-api";
 import EventEmitter from "events";
-
+import { type WidgetApi, WidgetApiToWidgetAction } from "matrix-widget-api";
 import { type Observable } from "rxjs";
+import { describe, expect, test, vi } from "vitest";
 
 import {
   createWidgetHostBridge,

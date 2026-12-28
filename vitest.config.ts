@@ -1,9 +1,10 @@
-import { defineConfig, mergeConfig } from "vitest/config";
-import { playwright } from "@vitest/browser-playwright";
-import { vitePluginsConfig } from "./vite.config.ts";
 import { storybookTest } from "@storybook/addon-vitest/vitest-plugin";
+import { playwright } from "@vitest/browser-playwright";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { defineConfig, mergeConfig } from "vitest/config";
+
+import { vitePluginsConfig } from "./vite.config.ts";
 
 const dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -21,6 +22,10 @@ export default defineConfig((configEnv) =>
               css: { include: /.+/ },
               setupFiles: ["src/vitest.setup.ts"],
               environment: "jsdom",
+              // Node's own localStorage (on by default since Node 25) is
+              // unusable without a file to back it and shadows jsdom's.
+              // We should be able to remove this once we switch to Vitest 5.
+              execArgv: ["--no-experimental-webstorage"],
               include: [
                 "src/**/*.test.ts",
                 "src/**/*.test.tsx",

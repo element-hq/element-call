@@ -6,6 +6,16 @@ Please see LICENSE in the repository root for full details.
 */
 
 import {
+  fromLivekitProcessor,
+  type VideoProcessor,
+} from "@element-hq/matrixrtc-sdk";
+import {
+  type BackgroundProcessorWrapper,
+  type SwitchBackgroundProcessorOptions,
+} from "@livekit/track-processors";
+import { logger } from "matrix-js-sdk/lib/logger";
+import { deepCompare } from "matrix-js-sdk/lib/utils";
+import {
   combineLatest,
   distinctUntilChanged,
   first,
@@ -18,25 +28,15 @@ import {
   startWith,
   switchMap,
 } from "rxjs";
-import {
-  type BackgroundProcessorWrapper,
-  type SwitchBackgroundProcessorOptions,
-} from "@livekit/track-processors";
-import { logger } from "matrix-js-sdk/lib/logger";
-import { deepCompare } from "matrix-js-sdk/lib/utils";
-import {
-  fromLivekitProcessor,
-  type VideoProcessor,
-} from "@element-hq/matrixrtc-sdk";
 
-import { type Behavior } from "./Behavior";
-import { type ObservableScope } from "./ObservableScope";
 import {
   type BackgroundEffect,
   imagePathFor,
   parseEffect,
 } from "../tracks/backgroundEffectCatalog";
 import { type AddedBackground } from "../tracks/backgroundImages";
+import { type Behavior } from "./Behavior";
+import { type ObservableScope } from "./ObservableScope";
 
 const blurRadius = 15;
 

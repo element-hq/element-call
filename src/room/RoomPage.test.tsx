@@ -5,20 +5,20 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { afterEach, expect, onTestFinished, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
 import { type MatrixClient } from "matrix-js-sdk";
+import { MemoryRouter } from "react-router-dom";
 import { BehaviorSubject } from "rxjs";
+import { afterEach, expect, onTestFinished, test, vi } from "vitest";
 
-import { RoomPage } from "./RoomPage";
 import { ClientContextProvider } from "../ClientContext";
+import { constant } from "../state/Behavior";
 import {
   type ClientManager,
   type ClientSessionState,
 } from "../state/ClientSession";
-import { constant } from "../state/Behavior";
 import { computeUrlParams, UrlParamsProvider } from "../UrlParams";
+import { RoomPage } from "./RoomPage";
 import { useLoadGroupCall } from "./useLoadGroupCall";
 
 vi.mock("./useLoadGroupCall", () => ({

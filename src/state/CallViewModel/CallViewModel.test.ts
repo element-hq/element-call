@@ -6,7 +6,18 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { test, vi, onTestFinished, it, describe, expect } from "vitest";
+import {
+  type LocalVideoMediaTrack,
+  type RTCParticipation,
+  type VideoProcessor,
+} from "@element-hq/matrixrtc-sdk";
+import {
+  type CallMembership,
+  type IRTCNotificationContent,
+  MatrixRTCSessionEvent,
+  RTC_CALL_INTENT_AUDIO,
+} from "matrix-js-sdk/lib/matrixrtc";
+import { deepCompare } from "matrix-js-sdk/lib/utils";
 import {
   BehaviorSubject,
   combineLatest,
@@ -17,25 +28,11 @@ import {
   type Observable,
   switchMap,
 } from "rxjs";
-import {
-  type CallMembership,
-  type IRTCNotificationContent,
-  MatrixRTCSessionEvent,
-  RTC_CALL_INTENT_AUDIO,
-} from "matrix-js-sdk/lib/matrixrtc";
-import { deepCompare } from "matrix-js-sdk/lib/utils";
+import { test, vi, onTestFinished, it, describe, expect } from "vitest";
 
-import { type Layout } from "../layout-types.ts";
-import {
-  mockMatrixRoomMember,
-  mockMediaDevices,
-  mockMuteStates,
-  flushPromises,
-  mockRemoteParticipant,
-  withTestScheduler,
-  mockRtcMembership,
-  testScope,
-} from "../../utils/test.ts";
+import { MatrixRTCMode } from "../../config/ConfigOptions.ts";
+import { computeUrlParams } from "../../UrlParams.ts";
+import { getValue } from "../../utils/observable.ts";
 import {
   alice,
   aliceId,
@@ -51,30 +48,37 @@ import {
   localRtcMemberDevice2,
 } from "../../utils/test-fixtures.ts";
 import {
+  mockMatrixRoomMember,
+  mockMediaDevices,
+  mockMuteStates,
+  flushPromises,
+  mockRemoteParticipant,
+  withTestScheduler,
+  mockRtcMembership,
+  testScope,
+} from "../../utils/test.ts";
+import { initializeWidget } from "../../widget.ts";
+import { type BackgroundEffectsState } from "../BackgroundEffects";
+import { type Behavior, constant } from "../Behavior.ts";
+import { type Layout } from "../layout-types.ts";
+import { type MediaViewModel } from "../media/MediaViewModel.ts";
+import { type RemoteScreenShareViewModel } from "../media/RemoteScreenShareViewModel.ts";
+import { type UserMediaViewModel } from "../media/UserMediaViewModel.ts";
+import {
   MediaDevices,
   type SelectedAudioOutputDevice,
 } from "../MediaDevices.ts";
-import { getValue } from "../../utils/observable.ts";
-import { type Behavior, constant } from "../Behavior.ts";
+import { type Handler, MuteState } from "../MuteStates.ts";
+import { ObservableScope } from "../ObservableScope.ts";
+import {
+  callViewModelOptionsFromParams,
+  initialPublishRequests,
+} from "./CallViewModel.ts";
 import {
   localParticipant,
   type Participant,
   withCallViewModel as withCallViewModelInMode,
 } from "./CallViewModelTestUtils.ts";
-import { MatrixRTCMode } from "../../config/ConfigOptions.ts";
-import { initializeWidget } from "../../widget.ts";
-import { computeUrlParams } from "../../UrlParams.ts";
-import {
-  callViewModelOptionsFromParams,
-  initialPublishRequests,
-} from "./CallViewModel.ts";
-import { type Handler, MuteState } from "../MuteStates.ts";
-import {
-  type LocalVideoMediaTrack,
-  type RTCParticipation,
-  type VideoProcessor,
-} from "@element-hq/matrixrtc-sdk";
-import { type BackgroundEffectsState } from "../BackgroundEffects";
 
 initializeWidget();
 
@@ -619,6 +623,45 @@ describe.each(modes)("CallViewModel (%s mode)", (mode) => {
     });
   });
 
+  test("a group call has more than two people, counting neither devices nor functional members", () => {
+    withTestScheduler(({ behavior, expectObservable }) => {
+      withCallViewModel(
+        {
+          roomMembers: [local, alice, bob],
+          functionalMembers: [bob.userId],
+          rtcMembers$: behavior("abc", {
+            a: [localRtcMember, aliceRtcMember],
+            // A second device of ours: still two people
+            b: [localRtcMember, localRtcMemberDevice2, aliceRtcMember],
+            // Bob is a bot
+            c: [localRtcMember, aliceRtcMember, bobRtcMember],
+          }),
+        },
+        (vm) => expectObservable(vm.groupCall$).toBe("n", yesNo),
+      );
+    });
+    withTestScheduler(({ behavior, expectObservable }) => {
+      withCallViewModel(
+        {
+          roomMembers: [local, alice, bob],
+          rtcMembers$: behavior("ab", {
+            a: [localRtcMember, aliceRtcMember],
+            b: [localRtcMember, aliceRtcMember, bobRtcMember],
+          }),
+        },
+        (vm) => expectObservable(vm.groupCall$).toBe("ny", yesNo),
+      );
+    });
+  });
+
+  test("our connection's rating is the participation's", () => {
+    withCallViewModel({}, (vm, _rtcSession, { rtcParticipation }) =>
+      expect(vm.allConnectionsQuality$).toBe(
+        rtcParticipation.allConnectionsQuality$,
+      ),
+    );
+  });
+
   test("landscape mobile layouts show screen shares and group call participants", () => {
     withTestScheduler(({ behavior, expectObservable }) => {
       // Starts as a one-on-one call, then Alice shares her screen, then Bob
@@ -671,7 +714,7 @@ describe.each(modes)("CallViewModel (%s mode)", (mode) => {
             },
           );
           expectObservable(
-            vm.layoutSwitchVm$.pipe(map((vm) => vm !== null)),
+            vm.layoutSwitchVm$.pipe(map((vm) => vm !== undefined)),
           ).toBe(expectedLayoutSwitchMarbles, yesNo);
         },
       );
@@ -1603,7 +1646,7 @@ describe.each(modes)("CallViewModel (%s mode)", (mode) => {
           });
 
           expectObservable(vm.ringingVm$).toBe("(ab)", {
-            a: null,
+            a: undefined,
             b: expect.objectContaining({
               type: "ringing",
               userId: alice.userId,
@@ -1649,7 +1692,7 @@ describe.each(modes)("CallViewModel (%s mode)", (mode) => {
 
           // Should ring until Alice joins
           expectObservable(vm.ringingVm$).toBe("(ab) 17ms a", {
-            a: null,
+            a: undefined,
             b: expect.objectContaining({
               type: "ringing",
               userId: alice.userId,
@@ -1702,7 +1745,7 @@ describe.each(modes)("CallViewModel (%s mode)", (mode) => {
 
           // Alice, not the bot, is the recipient, and her pickup stops the ring
           expectObservable(vm.ringingVm$).toBe("(ab) 17ms a", {
-            a: null,
+            a: undefined,
             b: expect.objectContaining({
               type: "ringing",
               userId: alice.userId,
@@ -1896,4 +1939,165 @@ describe("a camera with a video processor", () => {
     expect(participation!.unpublish).not.toHaveBeenCalled();
     expect(participation!.publish).not.toHaveBeenCalled();
   });
+});
+
+describe("low bandwidth mode", () => {
+  const withCallViewModel = withCallViewModelInMode(MatrixRTCMode.Matrix_2_0);
+  const onOff = { y: true, n: false };
+
+  test("starts off, and stops and resumes receiving video as it is turned on and off", () => {
+    withCallViewModel({}, (vm, _session, { rtcParticipation }) => {
+      expect(vm.lowBandwidth$.value).toBe(false);
+      expect(rtcParticipation.setReceiveVideo).toHaveBeenLastCalledWith(true);
+
+      vm.setLowBandwidth(true);
+      expect(vm.lowBandwidth$.value).toBe(true);
+      expect(rtcParticipation.setReceiveVideo).toHaveBeenLastCalledWith(false);
+
+      vm.setLowBandwidth(false);
+      expect(vm.lowBandwidth$.value).toBe(false);
+      expect(rtcParticipation.setReceiveVideo).toHaveBeenLastCalledWith(true);
+    });
+  });
+
+  test("has the camera's mute state follow it for as long as the call lasts", () => {
+    const follow = vi.spyOn(MuteState.prototype, "followForceMuteTemp");
+    onTestFinished(() => follow.mockRestore());
+    withCallViewModel({}, (vm) => {
+      expect(follow).toHaveBeenCalledExactlyOnceWith(
+        expect.any(ObservableScope),
+        vm.lowBandwidth$,
+      );
+    });
+  });
+
+  test("shows a camera that is still sending as off while on", () => {
+    withTestScheduler(({ schedule, expectObservable }) => {
+      withCallViewModel(
+        {
+          // Three, for the grid
+          remoteParticipants$: constant([aliceParticipant, bobParticipant]),
+          rtcMembers$: constant([localRtcMember, aliceRtcMember, bobRtcMember]),
+          videoEnabled: new Map([[aliceParticipant, constant(true)]]),
+        },
+        (vm) => {
+          schedule("-yn", {
+            y: () => vm.setLowBandwidth(true),
+            n: () => vm.setLowBandwidth(false),
+          });
+          expectObservable(
+            gridMedia$(vm.layout$, `${aliceId}:0`).pipe(
+              switchMap((media) => media?.videoEnabled$ ?? NEVER),
+              distinctUntilChanged(),
+            ),
+          ).toBe("yny", onOff);
+        },
+      );
+    });
+  });
+
+  test("shows a remote screen share as usual while on", () => {
+    withTestScheduler(({ schedule, expectObservable }) => {
+      withCallViewModel(
+        {
+          remoteParticipants$: constant([aliceParticipant]),
+          rtcMembers$: constant([localRtcMember, aliceRtcMember]),
+          sharingScreen: new Map([[aliceParticipant, constant(true)]]),
+        },
+        (vm) => {
+          schedule("-yn", {
+            y: () => vm.setLowBandwidth(true),
+            n: () => vm.setLowBandwidth(false),
+          });
+          expectObservable(
+            spotlightMedia$(vm.layout$, `${aliceId}:0:screen-share`).pipe(
+              switchMap(
+                (share) =>
+                  (share as RemoteScreenShareViewModel | undefined)
+                    ?.videoEnabled$ ?? NEVER,
+              ),
+              distinctUntilChanged(),
+            ),
+          ).toBe("y", onOff);
+        },
+      );
+    });
+  });
+
+  test("stops our screen share when turned on, and starts none while on", () => {
+    const getDisplayMedia = stubGetDisplayMedia();
+    const sharing$ = new BehaviorSubject(true);
+    withCallViewModel(
+      {
+        sharingScreen: new Map([[localParticipant, sharing$]]),
+      },
+      (vm, _session, { rtcParticipation }) => {
+        expect(vm.sharingScreen$.value).toBe(true);
+        vm.setLowBandwidth(true);
+        expect(rtcParticipation.unpublish).toHaveBeenCalledExactlyOnceWith(
+          "screenShare",
+        );
+        sharing$.next(false);
+
+        vm.toggleScreenSharing!();
+        expect(rtcParticipation.publish).not.toHaveBeenCalledWith(
+          expect.objectContaining({ source: "screenShare" }),
+        );
+
+        // Not restarted when the mode is turned off
+        vm.setLowBandwidth(false);
+        expect(rtcParticipation.publish).not.toHaveBeenCalledWith(
+          expect.objectContaining({ source: "screenShare" }),
+        );
+        expect(getDisplayMedia).not.toHaveBeenCalled();
+      },
+    );
+  });
+
+  /** Lets the view model offer screen sharing, as a desktop browser does. */
+  function stubGetDisplayMedia(): ReturnType<typeof vi.fn> {
+    const getDisplayMedia = vi.fn();
+    const original = Object.getOwnPropertyDescriptor(navigator, "mediaDevices");
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { ...navigator.mediaDevices, getDisplayMedia },
+    });
+    onTestFinished(() => {
+      if (original) Object.defineProperty(navigator, "mediaDevices", original);
+      else Reflect.deleteProperty(navigator, "mediaDevices");
+    });
+    return getDisplayMedia;
+  }
+
+  function gridMedia$(
+    layout$: Observable<Layout>,
+    id: string,
+  ): Observable<UserMediaViewModel | undefined> {
+    return layout$.pipe(
+      switchMap((layout) =>
+        "grid" in layout && layout.grid.length > 0
+          ? combineLatest(layout.grid.map((tile) => tile.media$))
+          : NEVER,
+      ),
+      map((media) =>
+        media.find(
+          (m): m is UserMediaViewModel => m.id === id && m.type === "user",
+        ),
+      ),
+    );
+  }
+
+  function spotlightMedia$(
+    layout$: Observable<Layout>,
+    id: string,
+  ): Observable<MediaViewModel | undefined> {
+    return layout$.pipe(
+      switchMap((layout) =>
+        layout.type === "spotlight-landscape"
+          ? layout.spotlight.vm.media$
+          : NEVER,
+      ),
+      map((media) => media.find((m) => m.id === id)),
+    );
+  }
 });

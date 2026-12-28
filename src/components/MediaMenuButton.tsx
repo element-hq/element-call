@@ -5,30 +5,34 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type FC, useMemo } from "react";
+import { type FC, type Ref, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 
-import { MicButton, VideoButton } from "../button";
-import { MediaMuteAndSwitchButton } from "./MediaMuteAndSwitchButton";
-import { type MediaMenuViewModel } from "./MediaMenuViewModel";
-import { SelfPreview } from "./SelfPreview";
+import { MicButton, type Unavailable, VideoButton } from "../button";
 import { useBehavior } from "../useBehavior";
+import { type MediaMenuViewModel } from "./MediaMenuViewModel";
+import { MediaMuteAndSwitchButton } from "./MediaMuteAndSwitchButton";
+import { SelfPreview } from "./SelfPreview";
 
 interface Props {
   vm: MediaMenuViewModel;
   kind: "audio" | "video";
   size: "md" | "lg";
+  /** The mute button itself. */
+  buttonRef?: Ref<HTMLButtonElement>;
 }
 
 /**
  * The microphone's or the camera's mute button: with a menu to pick the
  * device while there are devices to offer, a plain mute button otherwise.
  */
-export const MediaMenuButton: FC<Props> = ({ vm, kind, size }) => {
+export const MediaMenuButton: FC<Props> = ({ vm, kind, size, buttonRef }) => {
   const { t } = useTranslation();
   const enabled = useBehavior(vm.enabled$);
   const busy = useBehavior(vm.busy$);
   const toggle = useBehavior(vm.toggle$);
+  const unavailableReason = useBehavior(vm.unavailableReason$);
+  const openPermissionSettings = useBehavior(vm.openPermissionSettings$);
   const options = useBehavior(vm.options$);
   const selected = useBehavior(vm.selected$);
   const select = useBehavior(vm.select$);
@@ -72,15 +76,30 @@ export const MediaMenuButton: FC<Props> = ({ vm, kind, size }) => {
     }
   }, [refusal, t]);
 
+  const unavailable: Unavailable | undefined =
+    unavailableReason === "lowBandwidthMode"
+      ? {
+          reason: "described",
+          description: t("low_bandwidth_mode.camera_unavailable"),
+        }
+      : unavailableReason === "permissionDenied"
+        ? {
+            reason: "permissionDenied",
+            onUpdateSettings: openPermissionSettings,
+          }
+        : undefined;
+
   if (options.length === 0) {
     const PlainButton = kind === "audio" ? MicButton : VideoButton;
     return (
       <PlainButton
+        ref={buttonRef}
         size={size}
         enabled={enabled}
         busy={busy}
         onClick={toggle}
         disabled={busy || toggle === undefined}
+        unavailable={unavailable}
         data-testid={testId}
       />
     );
@@ -88,10 +107,12 @@ export const MediaMenuButton: FC<Props> = ({ vm, kind, size }) => {
 
   return kind === "audio" ? (
     <MediaMuteAndSwitchButton
+      size={size}
       iconsAndLabels="audio"
       enabled={enabled}
       busy={busy}
       onMuteClick={toggle}
+      unavailable={unavailable}
       data-testid={testId}
       options={options}
       selectedOption={selected}
@@ -102,10 +123,13 @@ export const MediaMenuButton: FC<Props> = ({ vm, kind, size }) => {
     />
   ) : (
     <MediaMuteAndSwitchButton
+      size={size}
       iconsAndLabels="video"
+      muteButtonRef={buttonRef}
       enabled={enabled}
       busy={busy}
       onMuteClick={toggle}
+      unavailable={unavailable}
       options={options}
       selectedOption={selected}
       onSelect={select}

@@ -5,11 +5,11 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { defineConfig } from "vite";
 import { posix } from "node:path";
+import { fileURLToPath } from "node:url";
+import { defineConfig, mergeConfig } from "vite";
 
 import { vitePluginsConfig, withoutMatrixCrypto } from "./vite.config.ts";
-import { scopeStylesToRoot } from "./component/build/scopeStylesToRoot.ts";
 
 // Config for Element Call as a React component, to be imported by an
 // application embedding it rather than served as a page of its own.
@@ -21,17 +21,23 @@ export default defineConfig(({ mode }) => {
   return {
     ...base,
     plugins: [...(base.plugins ?? []), withoutMatrixCrypto()],
-    resolve: {
-      ...base.resolve,
-      alias: {
-        ...base.resolve?.alias,
-        // react-i18next depends on the CommonJS `use-sync-external-store/shim`, whose
-        // `require("react")` cannot be bundled against an external React: rolldown leaves a
-        // `require` shim that throws in the browser. React 18+ provides `useSyncExternalStore`
-        // itself, so point the shim at React.
-        "use-sync-external-store/shim": "react",
-      },
-    },
+    // mergeConfig appends to the base's aliases, whatever form they are in
+    resolve: mergeConfig(base.resolve ?? {}, {
+      alias: [
+        // react-i18next imports the CommonJS `use-sync-external-store/shim`,
+        // whose `require("react")` can't be bundled against an external React:
+        // rolldown leaves a `require` stand-in that throws in the browser.
+        // React has `useSyncExternalStore` itself.
+        { find: /^use-sync-external-store\/shim$/, replacement: "react" },
+        // Only the bare name, not its subpaths: see component/guestJsSdk.ts
+        {
+          find: /^matrix-js-sdk$/,
+          replacement: fileURLToPath(
+            new URL("./component/guestJsSdk.ts", import.meta.url),
+          ),
+        },
+      ],
+    }),
     // A library has no public directory to serve. Without this the build copies
     // whatever is in `public` — including the developer's own config.json, which
     // is not in the repository — into the output we would publish.
@@ -55,9 +61,6 @@ export default defineConfig(({ mode }) => {
         };
       },
     },
-    // A host's document is not ours to style: everything in the stylesheet is
-    // confined to the element Element Call is mounted in
-    css: { postcss: { plugins: [scopeStylesToRoot()] } },
     build: {
       // Into the package directory, so that `component/package.json` describes
       // what sits next to it and the directory can be installed as a package
@@ -121,6 +124,10 @@ export default defineConfig(({ mode }) => {
           "react-dom/client",
           "@vector-im/compound-web",
           "@vector-im/compound-design-tokens/assets/web/icons",
+          // Not one the host has: it is installed with the component (see
+          // component/package.json). Base UI reaches React through CommonJS,
+          // which the host's bundler can resolve and this build can't.
+          "@base-ui/react/popover",
         ],
       },
     },

@@ -21,10 +21,11 @@ import {
   map,
   NEVER,
   type Observable,
-  of,
   switchMap,
 } from "rxjs";
 
+import { type EncryptionSystem } from "../../encryption";
+import { FailToStartLivekitConnection, toMatrixRTCError } from "../../errors";
 import {
   type LocalAudioMediaTrack,
   type LocalMedia,
@@ -32,24 +33,21 @@ import {
   type MediaSource,
   type PublishRequest,
 } from "../../media-api";
-import { type EncryptionSystem } from "../../encryption";
-import { FailToStartLivekitConnection, toMatrixRTCError } from "../../errors";
 import { type Behavior } from "../../reactive/Behavior";
 import {
   type Epoch,
   type ObservableScope,
 } from "../../reactive/ObservableScope";
-import { type LocalMediaBackend, MediaConnectionState } from "../api";
+import { type LocalMediaBackend } from "../api";
 import { type Connection } from "./Connection";
 import { type ConnectionMap } from "./ConnectionMap";
+import { livekitSources } from "./LivekitMediaTrack";
 import {
   createLocalLivekitMemberMedia,
   type ParticipantSource,
   participantSourcesEqual,
 } from "./LivekitMemberMedia";
-import { livekitSources } from "./LivekitMediaTrack";
 import { type DesiredMedia, Publisher } from "./Publisher";
-import { toMediaConnectionState } from "./connectionState";
 
 interface Props {
   scope: ObservableScope;
@@ -64,7 +62,11 @@ interface Props {
   logger: Logger;
 }
 
-export interface LivekitLocalMedia extends LocalMediaBackend {
+export interface LivekitLocalMedia extends Omit<
+  LocalMediaBackend,
+  // The backend derives it from `connection$`, as it does for every member
+  "mediaConnection$"
+> {
   /** The connection the local member publishes on; the data channel sends on it. */
   connection$: Behavior<Connection | null>;
   setAudioOutputDeviceId(deviceId: string): Promise<void>;
@@ -89,16 +91,6 @@ export function createLivekitLocalMedia({
   const connection$ = scope.behavior(
     connectionMap$.pipe(
       map(({ value: connections }) => connections.getPublisherConnection()),
-    ),
-  );
-
-  const connectionState$ = scope.behavior<MediaConnectionState | Error>(
-    connection$.pipe(
-      switchMap(
-        (connection) =>
-          connection?.state$.pipe(map(toMediaConnectionState)) ??
-          of(MediaConnectionState.Initialized),
-      ),
     ),
   );
 
@@ -204,7 +196,6 @@ export function createLivekitLocalMedia({
 
   return {
     connection$,
-    connectionState$,
     tracks$,
     encryptionError$,
     setPublishing: (publish) => publishing$.next(publish),

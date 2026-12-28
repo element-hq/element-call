@@ -8,8 +8,11 @@ Please see LICENSE in the repository root for full details.
 import { expect, test } from "@playwright/test";
 
 import { createJWTToken } from "./fixtures/jwt-token";
+import { legacyTransport, SpaHelpers } from "./spa-helpers";
 
 test("Should show error screen if fails to get JWT token", async ({ page }) => {
+  // Only the JWT service flow asks for an OpenID token
+  await SpaHelpers.advertiseTransport(page, legacyTransport);
   await page.goto("/");
 
   await page.getByTestId("home_callName").click();
@@ -56,11 +59,14 @@ test("Should automatically retry non fatal JWT errors", async ({
   const hasRetriedPromise = new Promise<void>((resolve) => {
     hasRetriedCallback = resolve;
   });
-  await page.route("**/openid/request_token", async (route) => {
+  await page.route("**/rtc/livekit/get_token", async (route) => {
+    if (route.request().method() !== "POST") return route.continue();
     if (firstCall) {
       firstCall = false;
       await route.fulfill({
         status: 429,
+        json: { errcode: "M_LIMIT_EXCEEDED", error: "Too Many Requests" },
+        headers: { "Access-Control-Allow-Origin": "*" },
       });
     } else {
       await route.continue();
@@ -83,6 +89,9 @@ test("Should show error screen if call creation is restricted", async ({
     browserName === "firefox",
     "The is test is not working on firefox CI environment.",
   );
+  // The JWT service names the SFU in its answer, which is what lets this test
+  // point the app at a bad one
+  await SpaHelpers.advertiseTransport(page, legacyTransport);
   await page.goto("/");
 
   // We need the socket connection to fail, but this cannot be done by using the websocket route.
@@ -114,8 +123,6 @@ test("Should show error screen if call creation is restricted", async ({
       }),
   );
 
-  await page.pause();
-
   await page.getByTestId("home_callName").click();
   await page.getByTestId("home_callName").fill("HelloCall");
   await page.getByTestId("home_displayName").click();
@@ -125,7 +132,6 @@ test("Should show error screen if call creation is restricted", async ({
   // Join the call
   await page.getByTestId("lobby_joinCall").click();
 
-  await page.pause();
   // Should fail
   await expect(page.getByText("Failed to create call")).toBeVisible();
   await expect(

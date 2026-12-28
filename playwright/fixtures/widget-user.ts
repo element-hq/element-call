@@ -7,8 +7,8 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { type Page, test, expect, type JSHandle } from "@playwright/test";
-
 import type { MatrixClient } from "matrix-js-sdk";
+
 import { HOST1, TestHelpers } from "../widget/test-helpers.ts";
 
 export type UserBaseFixture = {

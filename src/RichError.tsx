@@ -5,10 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { useTranslation } from "react-i18next";
 import { PopOutIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
-
 import type { FC, ReactNode } from "react";
+import { useTranslation } from "react-i18next";
+
 import { ErrorView } from "./ErrorView";
 
 /**

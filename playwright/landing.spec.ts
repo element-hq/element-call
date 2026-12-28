@@ -16,8 +16,10 @@ test("has title", async ({ page }) => {
 test("Landing page", async ({ page }) => {
   await page.goto("/");
 
-  // There should be a login button in the header
-  await expect(page.getByRole("link", { name: "Log In" })).toBeVisible();
+  // There should be a login button in the footer
+  await expect(
+    page.getByRole("link", { name: "Log in to your account", exact: true }),
+  ).toBeVisible();
 
   await expect(
     page.getByRole("heading", { name: "Start new call" }),

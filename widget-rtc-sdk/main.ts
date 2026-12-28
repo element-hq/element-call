@@ -12,6 +12,20 @@ Please see LICENSE in the repository root for full details.
  * nothing of Element Call's app.
  */
 
+import {
+  type Behavior,
+  createRTCSlot,
+  createSdkMatrixBackend,
+  type DelayedLeaveTimings,
+  E2eeType,
+  type LocalRTCMember,
+  MatrixRTCMode,
+  MediaConnectionState,
+  ObservableScope,
+  type RemoteRTCMember,
+  type RTCParticipation,
+  type RTCParticipationOptions,
+} from "@element-hq/matrixrtc-sdk";
 import { logger as rootLogger } from "matrix-js-sdk/lib/logger";
 import {
   createRoomWidgetClient,
@@ -20,6 +34,7 @@ import {
 } from "matrix-js-sdk/lib/matrix";
 import { MatrixCapabilities, WidgetApi } from "matrix-widget-api";
 import {
+  combineLatest,
   EMPTY,
   filter,
   fromEvent,
@@ -29,19 +44,6 @@ import {
   switchMap,
   take,
 } from "rxjs";
-import {
-  type Behavior,
-  createRTCSlot,
-  createSdkMatrixBackend,
-  type DelayedLeaveTimings,
-  E2eeType,
-  type LocalRTCMember,
-  MatrixRTCMode,
-  ObservableScope,
-  type RemoteRTCMember,
-  type RTCParticipation,
-  type RTCParticipationOptions,
-} from "@element-hq/matrixrtc-sdk";
 
 /** The data channel topic this bundle has always used, so that old and new builds talk. */
 const TOPIC = "matrixRTC";
@@ -56,6 +58,7 @@ export interface MatrixRTCSdk {
   leave: () => void;
   /** Ends everything. The sdk cannot be restarted; create a new one. */
   stop: () => void;
+  /** Whether we are joined and our media connection is up; false again while either drops. */
   connected$: Behavior<boolean>;
   /** Our own member, null until our membership has been seen in the room. */
   localMember$: Behavior<LocalRTCMember | null>;
@@ -114,6 +117,7 @@ async function loadConfig(): Promise<WidgetConfig> {
 function connectWidget(
   params: URLSearchParams,
   application: string,
+  slotId: string,
 ): { api: WidgetApi; client: MatrixClient; roomId: string } {
   const required = (name: string): string => {
     const value = params.get(name);
@@ -131,29 +135,29 @@ function connectWidget(
   api.requestCapability(MatrixCapabilities.AlwaysOnScreen);
 
   const sendRecvEvent = [
-    EventType.CallEncryptionKeysPrefix,
-    EventType.RTCDecline,
-    EventType.RTCMembership,
-    "m.rtc.member",
+    EventType.RTCMembershipStable, // Sticky membership events
   ];
   const sendRecvToDevice = [
-    EventType.CallEncryptionKeysPrefix,
-    "m.rtc.encryption_key",
+    EventType.CallEncryptionKeysPrefix, // For members that only understand the legacy key event
+    EventType.RTCEncryptionKey,
   ];
+  // The js-sdk drops the slot id from the state key of the default call slot
+  const stateKeySlot =
+    application === "m.call" && slotId === "ROOM"
+      ? application
+      : `${application}${slotId}`;
   const client = createRoomWidgetClient(
     api,
     {
       sendEvent: [
         ...sendRecvEvent,
-        EventType.CallNotify, // Sent as a deprecated fallback
         EventType.RTCNotification,
         EventType.RoomMessage, // For sendRoomMessage
       ],
       receiveEvent: sendRecvEvent,
       sendState: [
-        userId, // Legacy call membership events
-        `_${userId}_${deviceId}_${application}`, // Session membership events
-        `${userId}_${deviceId}_${application}`, // The above with no leading underscore, for room versions whose auth rules allow it
+        `_${userId}_${deviceId}_${stateKeySlot}`, // Session membership events
+        `${userId}_${deviceId}_${stateKeySlot}`, // The above with no leading underscore, for room versions whose auth rules allow it
       ].map((stateKey) => ({
         eventType: EventType.GroupCallMemberPrefix,
         stateKey,
@@ -191,7 +195,7 @@ export async function createMatrixRTCSdk(
 ): Promise<MatrixRTCSdk> {
   const logger = rootLogger.getChild("[MatrixRTCSdk]");
   const params = widgetParams();
-  const { api, client, roomId } = connectWidget(params, application);
+  const { api, client, roomId } = connectWidget(params, application, id);
   const config = await loadConfig();
   await client.startClient();
   const room = client.getRoom(roomId);
@@ -286,7 +290,19 @@ export async function createMatrixRTCSdk(
       api.transport.stop();
     },
     connected$: over(
-      (p) => p.state$.pipe(map((state) => state.kind === "connected")),
+      (p) =>
+        combineLatest([
+          p.state$,
+          p.localMember$.pipe(
+            switchMap((member) => member?.mediaConnection$ ?? of(undefined)),
+          ),
+        ]).pipe(
+          map(
+            ([state, connection]) =>
+              state.kind === "connected" &&
+              connection?.state === MediaConnectionState.Connected,
+          ),
+        ),
       false,
     ),
     localMember$: over((p) => p.localMember$, null),

@@ -5,13 +5,14 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { logger } from "matrix-js-sdk/lib/logger";
 import {
-  type Observable,
   audit,
   defer,
   filter,
   finalize,
   map,
+  Observable,
   of,
   scan,
   tap,
@@ -19,8 +20,8 @@ import {
   BehaviorSubject,
   type OperatorFunction,
   distinctUntilChanged,
+  switchMap,
 } from "rxjs";
-import { logger } from "matrix-js-sdk/lib/logger";
 
 import { type Behavior } from "./Behavior";
 import { Epoch, ObservableScope } from "./ObservableScope";
@@ -132,21 +133,21 @@ export function generateItemsWithEpoch<
 /**
  * Segments a behavior into periods during which its value matches the filter
  * (outputting a behavior with a narrowed type) and periods during which it does
- * not match (outputting null).
+ * not match (outputting undefined).
  */
 export function filterBehavior<T, S extends T>(
   predicate: (value: T) => value is S,
-): OperatorFunction<T, Behavior<S> | null> {
+): OperatorFunction<T, Behavior<S> | undefined> {
   return (input$) =>
     input$.pipe(
-      scan<T, BehaviorSubject<S> | null>((acc$, input) => {
+      scan<T, BehaviorSubject<S> | undefined>((acc$, input) => {
         if (predicate(input)) {
           const output$ = acc$ ?? new BehaviorSubject(input);
           output$.next(input);
           return output$;
         }
-        return null;
-      }, null),
+        return undefined;
+      }, undefined),
       distinctUntilChanged(),
     );
 }
@@ -261,4 +262,24 @@ function generateItemsInternal<
       ),
     );
   /* eslint-enable @typescript-eslint/no-explicit-any */
+}
+
+/**
+ * Applies a given projection to each value emitted by the source Observable.
+ * The `project` function additionally receives an {@link ObservableScope}.
+ */
+export function mapScoped<A, B>(
+  project: (a: A, scope: ObservableScope) => B,
+): OperatorFunction<A, B> {
+  return (a$) =>
+    a$.pipe(
+      switchMap(
+        (a) =>
+          new Observable<B>((subscriber) => {
+            const scope = new ObservableScope();
+            subscriber.next(project(a, scope));
+            return (): void => scope.end();
+          }),
+      ),
+    );
 }

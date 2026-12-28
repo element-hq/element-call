@@ -5,20 +5,20 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { describe, expect, it, vi } from "vitest";
-import { type Transport } from "matrix-js-sdk/lib/matrixrtc";
 import { logger } from "matrix-js-sdk/lib/logger";
+import { type Transport } from "matrix-js-sdk/lib/matrixrtc";
 import { BehaviorSubject, type Observable, Subject, throwError } from "rxjs";
+import { describe, expect, it, vi } from "vitest";
 
 import { defaultSessionTimings } from "../config";
 import { MatrixRTCError } from "../errors";
+import { flushPromises, testScope } from "../utils/test";
 import { type HomeserverConnected } from "./HomeserverConnected";
 import {
   createLocalMembership$,
   type LocalMembership,
   type PreparedTransport,
 } from "./LocalMembership";
-import { flushPromises, testScope } from "../utils/test";
 
 const transport: Transport = { type: "livekit", livekit_service_url: "u" };
 

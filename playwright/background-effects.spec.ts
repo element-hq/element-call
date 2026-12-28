@@ -422,6 +422,9 @@ test.describe("a background of one's own", () => {
     ).toBeVisible();
     await expect(mine).toHaveCount(0);
     await page.keyboard.press("Escape");
+    // While it animates out the menu still counts as visible: addImage would
+    // then leave it closed instead of opening it again
+    await expect(page.getByRole("menu")).toBeHidden();
 
     await addImage(page, red);
     await expect(mine).toBeVisible();

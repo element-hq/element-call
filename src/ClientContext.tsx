@@ -5,12 +5,11 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type FC, useEffect, createContext, use, type JSX } from "react";
 import { type MatrixClient } from "matrix-js-sdk";
+import { type FC, useEffect, createContext, use, type JSX } from "react";
 
-import { ErrorPage } from "./FullScreenView";
 import { PosthogAnalytics } from "./analytics/PosthogAnalytics";
-import { useBehavior } from "./useBehavior";
+import { ErrorPage } from "./FullScreenView";
 import { constant } from "./state/Behavior";
 import {
   type ClientManager,
@@ -19,6 +18,7 @@ import {
   signedOutClientSession,
   type SuppliedClient,
 } from "./state/ClientSession";
+import { useBehavior } from "./useBehavior";
 
 declare global {
   interface Window {

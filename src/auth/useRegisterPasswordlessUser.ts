@@ -5,13 +5,13 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { useCallback } from "react";
 import { secureRandomString } from "matrix-js-sdk/lib/randomstring";
+import { useCallback } from "react";
 
-import { type ClientManager } from "../state/ClientSession";
-import { useRegistrationTerms } from "../auth/useRegistrationTerms";
 import { generateRandomName } from "../auth/generateRandomName";
 import { useRecaptcha } from "../auth/useRecaptcha";
+import { useRegistrationTerms } from "../auth/useRegistrationTerms";
+import { type ClientManager } from "../state/ClientSession";
 import { useUrlParams } from "../UrlParams";
 
 interface UseRegisterPasswordlessUserType {

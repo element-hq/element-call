@@ -5,19 +5,19 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { combineLatest, map, type Observable } from "rxjs";
 import { type LocalVideoMediaTrack } from "@element-hq/matrixrtc-sdk";
+import { combineLatest, map, of, switchMap, type Observable } from "rxjs";
 
-import { type CallViewModel } from "../state/CallViewModel/CallViewModel";
+import { platform } from "../Platform";
+import { debugTileLayout as debugTileLayoutSetting } from "../settings";
 import { type BackgroundEffectsState } from "../state/BackgroundEffects";
-import { type MediaDevices } from "../state/MediaDevices";
-import { debugTileLayout as debugTileLayoutSetting } from "../settings/settings";
 import { type Behavior, constant } from "../state/Behavior";
-import type { ObservableScope } from "../state/ObservableScope";
+import { type CallViewModel } from "../state/CallViewModel/CallViewModel";
+import { type MediaDevices } from "../state/MediaDevices";
 import { type MuteStates } from "../state/MuteStates";
+import type { ObservableScope } from "../state/ObservableScope";
 import { createStaticViewModel, type ViewModel } from "../state/ViewModel";
 import { HeaderStyle } from "../UrlParams";
-import { platform } from "../Platform";
 import { type FooterSnapshot } from "./CallFooter";
 import {
   createAudioMenuViewModel,
@@ -29,6 +29,7 @@ import {
  *
  * @param scope - ObservableScope that bounds the lifetime of derived behaviors.
  * @param callModel - The root CallViewModel; provides layout, grid mode, reactions, etc.
+ *   Its Low bandwidth mode makes the camera and screen sharing unavailable.
  * @param muteStates - Audio and video mute state + toggles.
  * @param mediaDevices - Available and selected input devices.
  * @param backgroundEffectsState$ - The background pipeline's state: whether
@@ -56,6 +57,10 @@ export function createCallFooterViewModel(
   const disableDeviceSwitcher$ = scope.behavior(
     isPip$.pipe(map((isPip) => isPip || platform !== "desktop")),
   );
+  const showModals$ =
+    showControls && headerStyle !== HeaderStyle.AppBar
+      ? callModel.showModals$
+      : constant(false);
   return {
     audioMenuVm$: constant(
       createAudioMenuViewModel(
@@ -73,6 +78,7 @@ export function createCallFooterViewModel(
         disableDeviceSwitcher$,
         backgroundEffectsState$,
         callModel.camera$,
+        callModel.lowBandwidth$,
       ),
     ),
     // candidat to move into the FooterViewModel
@@ -80,20 +86,50 @@ export function createCallFooterViewModel(
     hideControls$: constant(!showControls),
     showModals$: callModel.showModals$,
     asOverlay$: callModel.edgeToEdge$,
-    buttonSize$: scope.behavior(
-      isPip$.pipe(map<boolean, "md" | "lg">((pip) => (pip ? "md" : "lg"))),
+    buttonSize$: constant(platform === "desktop" ? "md" : "lg"),
+    background$: scope.behavior(
+      isPip$.pipe(map((isPip) => (isPip ? "transparent" : "solid"))),
     ),
 
-    openSettings$: scope.behavior(
-      combineLatest([
-        callModel.showModals$,
-        callModel.showHeader$,
-        callModel.setSettingsOpen$,
-      ]).pipe(
-        map(([showModals, showHeader, setSettingsOpen]) =>
-          showModals && headerStyle !== HeaderStyle.AppBar && showControls
-            ? (): void => setSettingsOpen(true)
+    showFeedbackModal$: scope.behavior(
+      showModals$.pipe(
+        map((show) => (show ? callModel.feedbackModal?.show : undefined)),
+      ),
+    ),
+    showRageshakeModal$: scope.behavior(
+      showModals$.pipe(
+        map((show) => (show ? callModel.rageshakeModal.show : undefined)),
+      ),
+    ),
+    showAudioControlsModal$: scope.behavior(
+      combineLatest(
+        [showModals$, disableDeviceSwitcher$],
+        (show, disableDeviceSwitcher) =>
+          show && disableDeviceSwitcher
+            ? callModel.audioControlsModal.show
             : undefined,
+      ),
+    ),
+    showVideoControlsModal$: scope.behavior(
+      combineLatest(
+        [showModals$, disableDeviceSwitcher$],
+        (show, disableDeviceSwitcher) =>
+          show && disableDeviceSwitcher
+            ? callModel.videoControlsModal.show
+            : undefined,
+      ),
+    ),
+    showPreferencesModal$: scope.behavior(
+      showModals$.pipe(
+        map((show) => (show ? callModel.preferencesModal.show : undefined)),
+      ),
+    ),
+    showDeveloperToolsModal$: scope.behavior(
+      showModals$.pipe(
+        switchMap((show) =>
+          show
+            ? callModel.developerToolsModal$.pipe(map((modal) => modal?.show))
+            : of(undefined),
         ),
       ),
     ),
@@ -103,13 +139,10 @@ export function createCallFooterViewModel(
     layoutSwitchVm$: callModel.layoutSwitchVm$,
 
     sharingScreen$: callModel.sharingScreen$,
-    toggleScreenSharing$: constant(callModel.toggleScreenSharing ?? undefined),
+    toggleScreenSharing$: constant(callModel.toggleScreenSharing),
+    screenShareUnavailable$: callModel.lowBandwidth$,
 
-    audioOutputSwitcher$: scope.behavior(
-      callModel.audioOutputSwitcher$.pipe(
-        map((switcher) => switcher ?? undefined),
-      ),
-    ),
+    audioOutputSwitcher$: callModel.audioOutputSwitcher$,
 
     hangup$: constant(callModel.hangup),
 
@@ -121,6 +154,21 @@ export function createCallFooterViewModel(
             reactions$: callModel.reactions$,
           }
         : undefined,
+    ),
+
+    lowBandwidthMode$: scope.behavior(
+      showModals$.pipe(
+        switchMap((show) =>
+          show
+            ? callModel.lowBandwidth$.pipe(
+                map((enabled) => ({
+                  enabled,
+                  setEnabled: callModel.setLowBandwidth,
+                })),
+              )
+            : of(undefined),
+        ),
+      ),
     ),
 
     debugTileLayout$: debugTileLayoutSetting.value$,
@@ -149,10 +197,15 @@ export function createLobbyFooterViewModel(
   mediaDevices: MediaDevices,
   backgroundEffectsState$: Observable<BackgroundEffectsState>,
   camera$: Behavior<LocalVideoMediaTrack | null>,
-  openSettings: (() => void) | undefined,
+  showRageshakeModal: () => void,
+  showAudioControlsModal: () => void,
+  showVideoControlsModal: () => void,
+  showPreferencesModal: () => void,
+  showDeveloperToolsModal: (() => void) | undefined,
   hangup: (() => void) | undefined,
   showLogo: boolean,
 ): ViewModel<FooterSnapshot> {
+  const disableDeviceSwitcher = platform !== "desktop";
   return createStaticViewModel({
     // we can safly skip any props that we do not need.
     // The view model will then have less keys.
@@ -162,31 +215,44 @@ export function createLobbyFooterViewModel(
     hideControls: false,
     asOverlay: false,
     showModals: true,
-    buttonSize: "lg",
-    openSettings,
+    buttonSize: platform === "desktop" ? "md" : "lg",
+    background: "solid",
+    showFeedbackModal: undefined,
+    showRageshakeModal,
+    showAudioControlsModal: disableDeviceSwitcher
+      ? showAudioControlsModal
+      : undefined,
+    showVideoControlsModal: disableDeviceSwitcher
+      ? showVideoControlsModal
+      : undefined,
+    showPreferencesModal,
+    showDeveloperToolsModal,
     hangup,
     debugTileLayout: false,
     showFooter: true,
     toggleScreenSharing: undefined,
-    layoutSwitchVm: null,
+    screenShareUnavailable: false,
+    layoutSwitchVm: undefined,
     sharingScreen: false,
     audioOutputSwitcher: undefined,
     reactionIdentifier: undefined,
     reactionData: undefined,
+    lowBandwidthMode: undefined,
     tileStoreGeneration: undefined,
     audioMenuVm: createAudioMenuViewModel(
       scope,
       muteStates,
       mediaDevices,
-      constant(false),
+      constant(disableDeviceSwitcher),
     ),
     cameraMenuVm: createCameraMenuViewModel(
       scope,
       muteStates,
       mediaDevices,
-      constant(false),
+      constant(disableDeviceSwitcher),
       backgroundEffectsState$,
       camera$,
+      constant(false),
     ),
   });
 }

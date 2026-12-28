@@ -5,6 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { constant } from "@element-hq/matrixrtc-sdk";
+import { Form, Heading, Text } from "@vector-im/compound-web";
+import { type MatrixClient } from "matrix-js-sdk";
+import { logger } from "matrix-js-sdk/lib/logger";
 import {
   useState,
   useCallback,
@@ -12,33 +16,39 @@ import {
   type FormEventHandler,
   type FC,
 } from "react";
-import { type MatrixClient } from "matrix-js-sdk";
 import { useTranslation } from "react-i18next";
-import { Heading, Text } from "@vector-im/compound-web";
-import { logger } from "matrix-js-sdk/lib/logger";
-import { Button } from "@vector-im/compound-web";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
+import { AnalyticsNotice } from "../analytics/AnalyticsNotice";
+import { AudioControlsModal } from "../AudioControlsModal";
+import { useClientSessionState } from "../ClientContext";
+import { DeveloperToolsModal } from "../DeveloperToolsModal";
+import { E2eeType } from "../e2ee/e2eeType";
+import { Header, HeaderLogo, LeftNav, RightNav } from "../Header";
+import { ErrorMessage } from "../input/ErrorMessage";
+import { useLeaveToHome } from "../LeaveToHomeContext";
+import { useModalsOutsideCall } from "../ModalsOutsideCall";
+import { PreferencesModal } from "../PreferencesModal";
+import { useProfile } from "../profile/useProfile";
+import { ProfileModal } from "../ProfileModal";
+import { RageshakeModal } from "../RageshakeModal";
+import { useOptInAnalytics } from "../settings";
+import { type ClientManager } from "../state/ClientSession";
+import { useUrlParams } from "../UrlParams";
+import { useBehavior } from "../useBehavior";
+import { UserMenu } from "../UserMenu";
 import {
   createRoom,
   getRelativeRoomUrl,
   roomAliasLocalpartFromRoomName,
   sanitiseRoomNameInput,
 } from "../utils/matrix";
-import { useGroupCallRooms } from "./useGroupCallRooms";
-import { Header, HeaderLogo, LeftNav, RightNav } from "../Header";
-import commonStyles from "./common.module.css";
-import styles from "./RegisteredView.module.css";
-import { FieldRow, InputField, ErrorMessage } from "../input/Input";
+import { VideoControlsModal } from "../VideoControlsModal";
 import { CallList } from "./CallList";
-import { UserMenuContainer } from "../UserMenuContainer";
+import commonStyles from "./common.module.css";
 import { JoinExistingCallModal } from "./JoinExistingCallModal";
-import { Form } from "../form/Form";
-import { AnalyticsNotice } from "../analytics/AnalyticsNotice";
-import { E2eeType } from "../e2ee/e2eeType";
-import { useOptInAnalytics } from "../settings/settings";
-import { useUrlParams } from "../UrlParams";
-import { type ClientManager } from "../state/ClientSession";
+import styles from "./RegisteredView.module.css";
+import { useGroupCallRooms } from "./useGroupCallRooms";
 
 interface Props {
   client: MatrixClient;
@@ -50,13 +60,29 @@ export const RegisteredView: FC<Props> = ({ client, clientManager }) => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Error>();
   const [optInAnalytics] = useOptInAnalytics();
+  const location = useLocation();
   const navigate = useNavigate();
+  const { logout } = clientManager;
+  const session = useClientSessionState();
+  const passwordlessUser =
+    session.state === "signedIn" && session.passwordlessUser;
+  const leaveToHome = useLeaveToHome();
+  const { displayName, avatarUrl } = useProfile(client);
   const { t } = useTranslation();
+
   const [joinExistingCallModalOpen, setJoinExistingCallModalOpen] =
     useState(false);
   const onDismissJoinExistingCallModal = useCallback(
     () => setJoinExistingCallModalOpen(false),
     [setJoinExistingCallModalOpen],
+  );
+
+  const modals = useModalsOutsideCall(client);
+  const audioControlsModalVm = useBehavior(
+    modals?.audioControlsModal.vm$ ?? constant(null),
+  );
+  const developerToolsModal = useBehavior(
+    modals?.developerToolsModal$ ?? constant(null),
   );
 
   const onSubmit: FormEventHandler<HTMLFormElement> = useCallback(
@@ -123,9 +149,34 @@ export const RegisteredView: FC<Props> = ({ client, clientManager }) => {
             <LeftNav>
               <HeaderLogo />
             </LeftNav>
-            <RightNav>
-              <UserMenuContainer clientManager={clientManager} />
-            </RightNav>
+            {modals && (
+              <RightNav>
+                <UserMenu
+                  isPasswordlessUser={passwordlessUser}
+                  avatarUrl={avatarUrl}
+                  userId={client.getUserId() ?? ""}
+                  displayName={displayName || client.getUserIdLocalpart() || ""}
+                  showRageshakeModal={modals.rageshakeModal.show}
+                  showAudioControlsModal={modals.audioControlsModal.show}
+                  showVideoControlsModal={modals.videoControlsModal.show}
+                  showProfileModal={modals.profileModal?.show ?? null}
+                  showPreferencesModal={modals.preferencesModal.show}
+                  showDeveloperToolsModal={developerToolsModal?.show ?? null}
+                  login={() =>
+                    void navigate("/login", {
+                      state: { from: location },
+                    })?.catch((error) =>
+                      logger.error("Failed to navigate to login", error),
+                    )
+                  }
+                  logout={() =>
+                    void logout()
+                      .then(() => leaveToHome?.())
+                      .catch((e) => logger.error("Failed to log out", e))
+                  }
+                />
+              </RightNav>
+            )}
           </Header>
         )}
         <main className={commonStyles.main}>
@@ -133,40 +184,36 @@ export const RegisteredView: FC<Props> = ({ client, clientManager }) => {
           <Heading size="lg" weight="semibold">
             {t("start_new_call")}
           </Heading>
-          <Form className={styles.form} onSubmit={onSubmit}>
-            <FieldRow className={styles.fieldRow}>
-              <InputField
-                id="callName"
-                name="callName"
-                label={t("call_name")}
-                placeholder={t("call_name")}
-                type="text"
+          <Form.Root className={styles.form} onSubmit={onSubmit}>
+            <Form.Field name="callName" className={styles.fieldRow}>
+              <Form.TextControl
+                className={styles.field}
                 required
                 autoComplete="off"
                 data-testid="home_callName"
+                aria-label={t("call_name")}
+                placeholder={t("call_name")}
               />
-
-              <Button
-                type="submit"
+              <Form.Submit
                 size="lg"
                 className={styles.button}
                 disabled={loading}
                 data-testid="home_go"
               >
                 {loading ? t("common.loading") : t("action.go")}
-              </Button>
-            </FieldRow>
+              </Form.Submit>
+            </Form.Field>
             {optInAnalytics === null && (
               <Text size="sm" className={styles.notice}>
                 <AnalyticsNotice />
               </Text>
             )}
             {error && (
-              <FieldRow className={styles.fieldRow}>
+              <Form.Field name="error">
                 <ErrorMessage error={error} />
-              </FieldRow>
+              </Form.Field>
             )}
-          </Form>
+          </Form.Root>
           {recentRooms.length > 0 && (
             <CallList rooms={recentRooms} client={client} />
           )}
@@ -177,6 +224,20 @@ export const RegisteredView: FC<Props> = ({ client, clientManager }) => {
         open={joinExistingCallModalOpen}
         onDismiss={onDismissJoinExistingCallModal}
       />
+      {modals && (
+        <>
+          <RageshakeModal vm={modals.rageshakeModal.vm} />
+          {audioControlsModalVm && (
+            <AudioControlsModal vm={audioControlsModalVm} />
+          )}
+          <VideoControlsModal vm={modals.videoControlsModal.vm} />
+          {modals.profileModal && <ProfileModal vm={modals.profileModal.vm} />}
+          <PreferencesModal vm={modals.preferencesModal.vm} />
+          {developerToolsModal && (
+            <DeveloperToolsModal vm={developerToolsModal.vm} />
+          )}
+        </>
+      )}
     </>
   );
 };

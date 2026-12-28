@@ -41,6 +41,11 @@ export interface SessionTimings {
   networkErrorRetryMs: number;
   /** How long to wait before rotating the media key when someone leaves. */
   waitForKeyRotationMs?: number;
+  /**
+   * How long to wait between sending a new media key and encrypting with it,
+   * so others have it before the media does. New joiners wait this long too.
+   */
+  useKeyDelayMs?: number;
   /** When the membership expires if the client stops renewing it. */
   membershipEventExpiryMs?: number;
   /** The session size at which the media key stops being rotated. */
@@ -56,6 +61,8 @@ export interface SessionTimings {
 export const defaultSessionTimings: SessionTimings = {
   syncDisconnectGracePeriodMs: 10_000,
   networkErrorRetryMs: 1_000,
+  // the js-sdk default is 1 s
+  useKeyDelayMs: 5_000,
   delayedLeave: { delay_ms: 18_000, restart_ms: 4_000 },
   delegatedDelayedLeave: { delay_ms: 3_600_000, restart_ms: 300_000 },
 };
@@ -81,7 +88,7 @@ export interface MediaQuality {
     max_bitrate?: number;
     /** Max framerate. Default 30. */
     max_framerate?: number;
-    /** Simulcast layers, lowest quality first. Without them LiveKit adds one layer at half resolution. */
+    /** Simulcast layers, lowest quality first. Default one layer of 540p at 15 fps and 625 kbps. */
     simulcast_layers?: Array<{
       height: number;
       bitrate: number;

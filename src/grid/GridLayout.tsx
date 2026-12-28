@@ -13,16 +13,16 @@ import {
   type ComponentType,
 } from "react";
 
+import { type FloatingTile } from "../state/FloatingTile.ts";
 import { type GridLayout as GridLayoutModel } from "../state/layout-types.ts";
-import styles from "./GridLayout.module.css";
-import { type CallLayout, arrangeTiles } from "./CallLayout";
-import { type SlotProps, useUpdateLayout, useVisibleTiles } from "./Grid";
-import { useBehavior } from "../useBehavior";
 import {
   type SpotlightTileViewModel,
   type TileViewModel,
 } from "../state/TileViewModel.ts";
-import { type FloatingTile } from "../state/FloatingTile.ts";
+import { useBehavior } from "../useBehavior";
+import { type CallLayout, arrangeTiles } from "./CallLayout";
+import { type SlotProps, useUpdateLayout, useVisibleTiles } from "./Grid";
+import styles from "./GridLayout.module.css";
 
 interface GridCSSProperties extends CSSProperties {
   "--gap": string;

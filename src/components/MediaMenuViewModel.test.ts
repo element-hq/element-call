@@ -5,26 +5,14 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { BehaviorSubject, type Observable } from "rxjs";
 import { type LocalVideoMediaTrack } from "@element-hq/matrixrtc-sdk";
+import { BehaviorSubject, type Observable } from "rxjs";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
-import {
-  flushPromises,
-  testScope,
-  mockMuteStates,
-  mockMediaDevices,
-  mockVideoTrack,
-} from "../utils/test";
-import { constant } from "../state/Behavior";
+import { backgroundEffect as backgroundEffectSetting } from "../settings";
 import { type BackgroundEffectsState } from "../state/BackgroundEffects";
+import { type Behavior, constant } from "../state/Behavior";
 import type { DeviceLabel } from "../state/MediaDevices";
-import {
-  createAudioMenuViewModel,
-  createCameraMenuViewModel,
-  type MediaMenuViewModel,
-} from "./MediaMenuViewModel";
-import { backgroundEffect as backgroundEffectSetting } from "../settings/settings";
 import { shippedBackgrounds } from "../tracks/backgroundEffectCatalog";
 import type * as BackgroundImages from "../tracks/backgroundImages";
 import {
@@ -33,6 +21,18 @@ import {
   maxAddedBackgrounds,
   UnusableImage,
 } from "../tracks/backgroundImages";
+import {
+  flushPromises,
+  testScope,
+  mockMuteStates,
+  mockMediaDevices,
+  mockVideoTrack,
+} from "../utils/test";
+import {
+  createAudioMenuViewModel,
+  createCameraMenuViewModel,
+  type MediaMenuViewModel,
+} from "./MediaMenuViewModel";
 
 const modernRouteMock = vi.hoisted(() => vi.fn(() => true));
 vi.mock("@livekit/track-processors", () => ({
@@ -97,11 +97,13 @@ function cameraMenu({
   disableSwitcher = false,
   pipeline$ = constant({ supported, processor: undefined }),
   camera$ = constant(null),
+  lowBandwidthMode$ = constant(false),
 }: {
   supported?: boolean;
   disableSwitcher?: boolean;
   pipeline$?: Observable<BackgroundEffectsState>;
   camera$?: Observable<LocalVideoMediaTrack | null>;
+  lowBandwidthMode$?: Behavior<boolean>;
 } = {}): MediaMenuViewModel {
   return createCameraMenuViewModel(
     testScope(),
@@ -110,6 +112,7 @@ function cameraMenu({
     constant(disableSwitcher),
     pipeline$,
     camera$,
+    lowBandwidthMode$,
   );
 }
 

@@ -5,13 +5,13 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { createContext, use } from "react";
-import { fromEvent, map, NEVER, type Observable } from "rxjs";
 import {
   type IWidgetApiRequest,
   type IWidgetApiRequestData,
   WidgetApiToWidgetAction,
 } from "matrix-widget-api";
+import { createContext, use } from "react";
+import { fromEvent, map, NEVER, type Observable } from "rxjs";
 
 import {
   ElementWidgetActions,

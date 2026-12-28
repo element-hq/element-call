@@ -5,32 +5,32 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { EMPTY } from "rxjs";
-import { describe, expect, it, vi } from "vitest";
 import { type MatrixClient, type Room, SyncState } from "matrix-js-sdk";
 import { EventType } from "matrix-js-sdk/lib/@types/event";
+import {
+  MatrixRTCSessionEvent,
+  type MatrixRTCSessionEventHandlerMap,
+} from "matrix-js-sdk/lib/matrixrtc";
 import { type MatrixEvent } from "matrix-js-sdk/lib/models/event";
 import {
   type RoomState,
   RoomStateEvent,
 } from "matrix-js-sdk/lib/models/room-state";
 import { RoomStickyEventsEvent } from "matrix-js-sdk/lib/models/room-sticky-events";
+import { EMPTY } from "rxjs";
+import { describe, expect, it, vi } from "vitest";
 
-import {
-  MatrixRTCSessionEvent,
-  type MatrixRTCSessionEventHandlerMap,
-} from "matrix-js-sdk/lib/matrixrtc";
-
-import { createRTCSlot } from "./RTCSlot";
-import { type SdkMatrixBackend } from "./SdkMatrixBackend";
-import { ObservableScope } from "./reactive/ObservableScope";
 import { type RTCParticipationOptions, type RTCSlotOptions } from "./api";
 import { MatrixRTCMode } from "./config";
 import { E2eeType } from "./encryption";
 import { MatrixRTCError } from "./errors";
 import { type MediaBackend, MediaConnectionState } from "./media-backend/api";
 import { constant } from "./reactive/Behavior";
+import { ObservableScope } from "./reactive/ObservableScope";
+import { createRTCSlot } from "./RTCSlot";
+import { type SdkMatrixBackend } from "./SdkMatrixBackend";
 import {
+  exampleTransport,
   mockEmitter,
   mockRtcMembership,
   MockRTCSession,
@@ -81,7 +81,7 @@ function idleBackend(): MediaBackend {
     prepareLocalTransport: async () => new Promise(() => {}),
     delegateDelayedLeave: vi.fn(),
     local: {
-      connectionState$: constant(MediaConnectionState.Initialized),
+      mediaConnection$: constant(undefined),
       setPublishing: vi.fn(),
       publishError$: constant(null),
       publish: vi.fn(),
@@ -92,6 +92,7 @@ function idleBackend(): MediaBackend {
     mediaFor: vi.fn(),
     connections$: constant([]),
     setAudioOutputDeviceId: vi.fn(),
+    setReceiveVideo: vi.fn(),
     sendData: vi.fn(),
     data$: EMPTY,
   };
@@ -259,6 +260,25 @@ describe("createRTCSlot", () => {
       expect(slot.members$.value[0]).toBe(bob);
       expect(bob.matrixEventId$.value).toBe(resent.eventId);
       expect(resent.eventId).not.toBe(first.eventId);
+    });
+
+    it("gives a member an uninitialized connection to its membership's transport", () => {
+      const { client, room, session } = setup();
+      session.memberships = [mockRtcMembership("@bob:example.org", "BOB")];
+      const slot = createRTCSlot(
+        testScope(),
+        backendOf(client, room),
+        options,
+        session.asMockedSession(),
+      );
+      const [bob] = slot.members$.value;
+      expect(bob.mediaConnection$.value).toEqual({
+        transport: exampleTransport,
+        serverName: "example.org",
+        state: MediaConnectionState.Uninitialized,
+        resolved: undefined,
+        quality: null,
+      });
     });
   });
 });

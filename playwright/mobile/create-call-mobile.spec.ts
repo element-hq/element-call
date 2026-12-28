@@ -58,9 +58,7 @@ mobileTest(
     // ========
     // ACT: The other user use the invite link to join the call as a guest
     // ========
-    const guestInviteeContext = await browser.newContext({
-      reducedMotion: "reduce",
-    });
+    const guestInviteeContext = await browser.newContext();
     const guestPage = await guestInviteeContext.newPage();
     await guestPage.goto(inviteLink + "&controlledAudioDevices=true");
 
@@ -95,21 +93,22 @@ mobileTest(
       ]);
     });
 
-    // Open settings to select earpiece
-    await guestPage.getByRole("button", { name: "Settings" }).click();
+    // Open audio controls to select earpiece
+    await guestPage.getByRole("button", { name: "More" }).click();
+    await guestPage.getByRole("menuitem", { name: "Audio controls" }).click();
     await guestPage
       .getByRole("radio", { name: "Handset", exact: true })
       .click();
 
-    // dismiss settings
+    // Dismiss audio controls
     await guestPage.locator("#root").press("Escape");
 
     await guestPage.pause();
     await expect(
-      guestPage.getByRole("heading", { name: "Handset Mode" }),
+      guestPage.getByRole("heading", { name: "Handset mode" }),
     ).toBeVisible();
     await expect(
-      guestPage.getByRole("button", { name: "Back to Speaker Mode" }),
+      guestPage.getByRole("button", { name: "Back to speaker mode" }),
     ).toBeVisible();
 
     // Should auto-mute the video when earpiece is selected

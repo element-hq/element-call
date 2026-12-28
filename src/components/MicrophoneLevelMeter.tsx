@@ -5,16 +5,15 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { useCallback, useLayoutEffect, useRef, useState, type FC } from "react";
-import { Text } from "@vector-im/compound-web";
 import { MicOnIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
+import { Text } from "@vector-im/compound-web";
+import { useCallback, useLayoutEffect, useRef, useState, type FC } from "react";
 import { useTranslation } from "react-i18next";
-
 import { distinctUntilChanged, map } from "rxjs";
 
-import styles from "./MicrophoneLevelMeter.module.css";
 import { LEVEL_SCALE, type MicrophoneState } from "../state/MicrophoneLevel";
 import { observeElementSize$ } from "../utils/elementSize";
+import styles from "./MicrophoneLevelMeter.module.css";
 import { useMicrophoneLevel } from "./useMicrophoneLevel";
 
 export interface LiveMicrophoneLevelMeterProps {

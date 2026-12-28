@@ -6,6 +6,14 @@ Please see LICENSE in the repository root for full details.
 */
 
 import {
+  ArrowLeftIcon,
+  ChevronLeftIcon,
+  CollapseIcon,
+} from "@vector-im/compound-design-tokens/assets/web/icons";
+import { Heading, IconButton, Text, Tooltip } from "@vector-im/compound-web";
+import classNames from "classnames";
+import { logger } from "matrix-js-sdk/lib/logger";
+import {
   use,
   useCallback,
   useEffect,
@@ -16,18 +24,10 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import classNames from "classnames";
-import { Heading, IconButton, Text, Tooltip } from "@vector-im/compound-web";
-import {
-  ArrowLeftIcon,
-  ChevronLeftIcon,
-  CollapseIcon,
-} from "@vector-im/compound-design-tokens/assets/web/icons";
 import { useTranslation } from "react-i18next";
-import { logger } from "matrix-js-sdk/lib/logger";
 
-import { platform } from "./Platform";
 import styles from "./AppBar.module.css";
+import { platform } from "./Platform";
 
 interface AppBarContext {
   setTitle: (value: string) => void;

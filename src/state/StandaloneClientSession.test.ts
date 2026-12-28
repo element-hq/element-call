@@ -5,20 +5,20 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { type MatrixClient, MatrixError, type User } from "matrix-js-sdk";
+import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
-import { createStandaloneClientSession$ } from "./StandaloneClientSession";
-import { type StoredSession } from "./ClientSession";
-import { initClient } from "../utils/initClient";
+import { PosthogAnalytics } from "../analytics/PosthogAnalytics";
 import {
   loginWithPassword,
   registerWithPassword,
 } from "../auth/interactiveAuth";
-import { PosthogAnalytics } from "../analytics/PosthogAnalytics";
 import { Config } from "../config/Config";
 import { OpenElsewhereError } from "../RichError";
+import { initClient } from "../utils/initClient";
 import { flushPromises, testScope } from "../utils/test";
+import { type StoredSession } from "./ClientSession";
+import { createStandaloneClientSession$ } from "./StandaloneClientSession";
 
 vi.mock("../utils/initClient", () => ({ initClient: vi.fn() }));
 vi.mock("../auth/interactiveAuth", () => ({

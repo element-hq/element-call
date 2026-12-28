@@ -5,9 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { beforeEach, describe, expect, it, vi } from "vitest";
 import { IDBFactory } from "fake-indexeddb";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { flushPromises } from "../utils/test";
 import {
   AddedBackgrounds,
   type BackgroundImageStorage,
@@ -17,7 +18,6 @@ import {
   prepareImage,
   UnusableImage,
 } from "./backgroundImages";
-import { flushPromises } from "../utils/test";
 
 describe("AddedBackgrounds", () => {
   beforeEach(() => {

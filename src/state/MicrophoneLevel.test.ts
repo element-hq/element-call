@@ -7,6 +7,7 @@ Please see LICENSE in the repository root for full details.
 
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import { restoreAudioCapture, stubAudioCapture } from "../utils/test";
 import {
   ATTACK_MS,
   LEVEL_SCALE,
@@ -15,7 +16,6 @@ import {
   segmentsForVolume,
   smoothVolume,
 } from "./MicrophoneLevel";
-import { restoreAudioCapture, stubAudioCapture } from "../utils/test";
 
 describe("segmentsForVolume", () => {
   test("shows nothing for silence", () => {

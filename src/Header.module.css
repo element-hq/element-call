@@ -37,10 +37,6 @@ Please see LICENSE in the repository root for full details.
   cursor: pointer;
 }
 
-.leftNav.hideMobile {
-  display: none;
-}
-
 .leftNav > * {
   margin-right: 12px;
 }
@@ -55,10 +51,6 @@ Please see LICENSE in the repository root for full details.
 
 .rightNav > * {
   margin-right: 24px;
-}
-
-.rightNav.hideMobile {
-  display: none;
 }
 
 .nav > :last-child {
@@ -113,9 +105,7 @@ Please see LICENSE in the repository root for full details.
 }
 
 @container element-call (min-width: 800px) {
-  .headerLogo,
-  .leftNav.hideMobile,
-  .rightNav.hideMobile {
+  .headerLogo {
     display: flex;
   }
 

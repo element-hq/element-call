@@ -5,9 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type FC, useEffect, useState } from "react";
-import { toDataURL } from "qrcode";
 import classNames from "classnames";
+import { logger } from "matrix-js-sdk/lib/logger";
+import { toDataURL } from "qrcode";
+import { type FC, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import styles from "./QrCode.module.css";
@@ -31,6 +32,7 @@ export const QrCode: FC<Props> = ({ data, className }) => {
         }
       })
       .catch((reason) => {
+        logger.error("Failed to create QR code", reason);
         if (!isCancelled) {
           setUrl(null);
         }

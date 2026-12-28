@@ -5,6 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { type LocalVideoMediaTrack } from "@element-hq/matrixrtc-sdk";
+import { supportsModernBackgroundProcessors } from "@livekit/track-processors";
+import { supportsAudioOutputSelection } from "livekit-client";
+import { logger } from "matrix-js-sdk/lib/logger";
 import {
   BehaviorSubject,
   combineLatest,
@@ -14,11 +18,14 @@ import {
   of,
   switchMap,
 } from "rxjs";
-import { supportsAudioOutputSelection } from "livekit-client";
-import { type LocalVideoMediaTrack } from "@element-hq/matrixrtc-sdk";
-import { supportsModernBackgroundProcessors } from "@livekit/track-processors";
-import { logger } from "matrix-js-sdk/lib/logger";
 
+import { backgroundEffect as backgroundEffectSetting } from "../settings";
+import { type BackgroundEffectsState } from "../state/BackgroundEffects";
+import { type Behavior, constant } from "../state/Behavior";
+import { type MediaDevices } from "../state/MediaDevices";
+import { type MuteStates } from "../state/MuteStates";
+import type { ObservableScope } from "../state/ObservableScope";
+import { createStaticViewModel, type ViewModel } from "../state/ViewModel";
 import {
   parseEffect,
   serializeEffect,
@@ -31,15 +38,8 @@ import {
   type UnusableReason,
   UnusableImage,
 } from "../tracks/backgroundImages";
-import { type BackgroundEffectsState } from "../state/BackgroundEffects";
-import { type MenuOptions } from "./MediaMuteAndSwitchButton";
-import { type MediaDevices } from "../state/MediaDevices";
-import { backgroundEffect as backgroundEffectSetting } from "../settings/settings";
-import { type Behavior, constant } from "../state/Behavior";
-import type { ObservableScope } from "../state/ObservableScope";
-import { type MuteStates } from "../state/MuteStates";
-import { createStaticViewModel, type ViewModel } from "../state/ViewModel";
 import { type BackgroundEffectGridItem } from "./BackgroundEffectGrid";
+import { type MenuOptions } from "./MediaMuteAndSwitchButton";
 
 export interface BackgroundImageRefusal {
   reason: UnusableReason | "not-kept";
@@ -57,6 +57,16 @@ export interface MediaMenuSnapshot {
   busy: boolean;
   /** Turns the device on or off. Undefined while it can't be toggled. (disable interaction state) */
   toggle: (() => void) | undefined;
+  /**
+   * Why the device can't be turned on, told to the user:
+   * - "lowBandwidthMode": the call holds the camera off. Camera only.
+   * - "permissionDenied": the app may not use the device. Pressing the button
+   *   says so and offers `openPermissionSettings`.
+   * - undefined: nothing holds it off.
+   */
+  unavailableReason: "lowBandwidthMode" | "permissionDenied" | undefined;
+  /** Takes the user to where they can allow the device. Undefined where there is no such place. */
+  openPermissionSettings: (() => void) | undefined;
   options: MenuOptions[];
   selected: string | undefined;
   select: ((id: string) => void) | undefined;
@@ -131,7 +141,13 @@ export function createAudioMenuViewModel(
 ): MediaMenuViewModel {
   const { audio } = muteStates;
   return {
-    ...createStaticViewModel(noBackgroundEffects),
+    ...createStaticViewModel({
+      ...noBackgroundEffects,
+      unavailableReason: undefined,
+      // TODO: A browser can't open its permission settings. A native host
+      // (Element X) could, through the widget API: a possible follow-up.
+      openPermissionSettings: undefined,
+    }),
     enabled$: audio.enabled$,
     busy$: audio.syncing$,
     toggle$: scope.behavior(audio.toggle$.pipe(map((t) => t ?? undefined))),
@@ -164,6 +180,8 @@ export function createAudioMenuViewModel(
  * @param backgroundEffectsState$ - The background pipeline's state: whether
  *   effects run here, and the wait for the first.
  * @param camera$ - The camera as the pipeline has it, for the preview.
+ * @param lowBandwidthMode$ - Whether the call's low bandwidth mode is on,
+ *   which holds the camera off.
  */
 export function createCameraMenuViewModel(
   scope: ObservableScope,
@@ -172,6 +190,7 @@ export function createCameraMenuViewModel(
   disableSwitcher$: Behavior<boolean>,
   backgroundEffectsState$: Observable<BackgroundEffectsState>,
   camera$: Observable<LocalVideoMediaTrack | null | undefined>,
+  lowBandwidthMode$: Behavior<boolean>,
 ): MediaMenuViewModel {
   const { video } = muteStates;
   // Also false once the pipeline has failed to build this session.
@@ -201,10 +220,17 @@ export function createCameraMenuViewModel(
       outputOptions: [],
       selectedOutput: undefined,
       selectOutput: undefined,
+      // TODO: As for the microphone, a native host could provide this.
+      openPermissionSettings: undefined,
     }),
     enabled$: video.enabled$,
     busy$: video.syncing$,
     toggle$: scope.behavior(video.toggle$.pipe(map((t) => t ?? undefined))),
+    unavailableReason$: scope.behavior(
+      lowBandwidthMode$.pipe(
+        map((on) => (on ? ("lowBandwidthMode" as const) : undefined)),
+      ),
+    ),
     options$: scope.behavior(
       options$(disableSwitcher$, mediaDevices.videoInput.available$),
     ),

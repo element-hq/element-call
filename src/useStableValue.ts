@@ -5,8 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { useState } from "react";
 import { isEqual } from "lodash-es";
+import { useState } from "react";
 
 /**
  * Returns a value whose identity only changes when its contents do.

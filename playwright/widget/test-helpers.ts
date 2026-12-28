@@ -123,9 +123,7 @@ export class TestHelpers {
     );
 
     // STEP 2: Open browser and login
-    const userContext = await browser.newContext({
-      reducedMotion: "reduce",
-    });
+    const userContext = await browser.newContext();
     const page = await userContext.newPage();
     await page.goto(host);
 
@@ -343,14 +341,14 @@ export class TestHelpers {
   ): Promise<void> {
     const iframe = page.locator('iframe[title="Element Call"]').contentFrame();
 
-    await iframe.getByRole("button", { name: "Settings" }).click();
-    await iframe.getByRole("tab", { name: "Preferences" }).click();
-
-    // await iframe.getByText("Developer mode", { exact: true }).click();
+    await iframe.getByRole("button", { name: "More" }).click();
+    await iframe.getByRole("menuitem", { name: "Preferences" }).click();
     await iframe.getByText("Developer mode", { exact: true }).check(); // Idempotent:  won't uncheck if already checked
+    await iframe.getByTestId("modal_close").click();
 
-    // Move to Developer tab now
-    await iframe.getByRole("tab", { name: "Developer" }).click();
+    // Open developer tools now
+    await iframe.getByRole("button", { name: "More" }).click();
+    await iframe.getByRole("menuitem", { name: "Developer tools" }).click();
     if (mode == "2_0") {
       await iframe.getByText("Matrix 2.0").click();
     } else {

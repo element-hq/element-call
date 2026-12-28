@@ -5,12 +5,18 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { expect, test } from "vitest";
-import { type Observable, of, Subject, switchMap } from "rxjs";
+import { type Observable, of, Subject, switchMap, BehaviorSubject } from "rxjs";
+import { expect, test, vi } from "vitest";
 
 import { withTestScheduler } from "../utils/test";
-import { filterBehavior, generateItems, pauseWhen } from "./observable";
 import { type Behavior } from "./Behavior";
+import {
+  filterBehavior,
+  generateItems,
+  mapScoped,
+  pauseWhen,
+} from "./observable";
+import { ObservableScope } from "./ObservableScope";
 
 test("pauseWhen", () => {
   withTestScheduler(({ behavior, expectObservable }) => {
@@ -77,7 +83,7 @@ test("generateItems", () => {
 
 test("filterBehavior", () => {
   withTestScheduler(({ behavior, expectObservable }) => {
-    // Filtering the input should segment it into 2 modes of non-null behavior.
+    // Filtering the input should segment it into 2 modes of defined behavior.
     const inputMarbles = "   abcxabx";
     const filteredMarbles = "a--xa-x";
 
@@ -87,18 +93,44 @@ test("filterBehavior", () => {
       c: "c",
       x: null,
     });
-    const filtered$: Observable<Behavior<string> | null> = input$.pipe(
+    const filtered$: Observable<Behavior<string> | undefined> = input$.pipe(
       filterBehavior((value) => typeof value === "string"),
     );
 
     expectObservable(filtered$).toBe(filteredMarbles, {
       a: expect.any(Object),
-      x: null,
+      x: undefined,
     });
     expectObservable(
-      filtered$.pipe(
-        switchMap((value$) => (value$ === null ? of(null) : value$)),
-      ),
-    ).toBe(inputMarbles, { a: "a", b: "b", c: "c", x: null });
+      filtered$.pipe(switchMap((value$) => value$ ?? of(undefined))),
+    ).toBe(inputMarbles, { a: "a", b: "b", c: "c", x: undefined });
   });
+});
+
+test("mapScoped", () => {
+  const scope = new ObservableScope();
+  const input$ = new BehaviorSubject("a");
+  const ended = vi.fn();
+  const output$ = scope.behavior(
+    input$.pipe(
+      mapScoped((value, scope) => {
+        scope.onEnd(() => ended(value));
+        return value.toUpperCase();
+      }),
+    ),
+  );
+
+  expect(output$.value).toBe("A");
+  expect(ended).not.toHaveBeenCalled();
+
+  input$.next("b");
+  expect(output$.value).toBe("B");
+  expect(ended).toHaveBeenCalledWith("a");
+
+  input$.next("c");
+  expect(output$.value).toBe("C");
+  expect(ended).toHaveBeenCalledWith("b");
+
+  scope.end();
+  expect(ended).toHaveBeenCalledWith("c");
 });

@@ -5,18 +5,18 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { useState, type FC } from "react";
-import { Button, Text } from "@vector-im/compound-web";
 import {
   MicOnSolidIcon,
   VideoCallSolidIcon,
 } from "@vector-im/compound-design-tokens/assets/web/icons";
+import { Button, Text } from "@vector-im/compound-web";
 import classNames from "classnames";
+import { type Transport } from "matrix-js-sdk/lib/matrixrtc";
+import { useState, type FC } from "react";
 
+import mediaViewStyles from "../src/tile/MediaView.module.css";
 import { Modal } from "./Modal";
 import styles from "./RTCConnectionStats.module.css";
-import mediaViewStyles from "../src/tile/MediaView.module.css";
-import { type Transport } from "matrix-js-sdk/lib/matrixrtc";
 
 interface Props {
   audio?: RTCInboundRtpStreamStats | RTCOutboundRtpStreamStats;

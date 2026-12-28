@@ -9,6 +9,18 @@ Please see LICENSE in the repository root for full details.
 // changed (it no longer manages the connection to the same extent), so they may
 // need extra work to adapt.
 
+import { render, waitFor, screen, act } from "@testing-library/react";
+import userEvent, {
+  PointerEventsCheckLevel,
+} from "@testing-library/user-event";
+import { TooltipProvider } from "@vector-im/compound-web";
+import { Room as LivekitRoom } from "livekit-client";
+import { type MatrixClient, JoinRule } from "matrix-js-sdk";
+import { type MatrixRTCSession } from "matrix-js-sdk/lib/matrixrtc";
+import { type RelationsContainer } from "matrix-js-sdk/lib/models/relations-container";
+import { useState } from "react";
+import { BrowserRouter } from "react-router-dom";
+import { Subject } from "rxjs";
 import {
   beforeEach,
   expect,
@@ -18,22 +30,26 @@ import {
   vi,
   vitest,
 } from "vitest";
-import { render, waitFor, screen, act } from "@testing-library/react";
-import { type MatrixClient, JoinRule } from "matrix-js-sdk";
-import { type MatrixRTCSession } from "matrix-js-sdk/lib/matrixrtc";
-import { BrowserRouter } from "react-router-dom";
-import userEvent, {
-  PointerEventsCheckLevel,
-} from "@testing-library/user-event";
-import { type RelationsContainer } from "matrix-js-sdk/lib/models/relations-container";
-import { useState } from "react";
-import { TooltipProvider } from "@vector-im/compound-web";
-import { Subject } from "rxjs";
-import { Room as LivekitRoom } from "livekit-client";
 
+import { type CallMatrixBackend } from "../CallMatrixBackend";
+import {
+  type HostBridge,
+  HostBridgeProvider,
+  type HostRequest,
+  nullHostBridge,
+} from "../HostBridge";
+import { MediaDevicesContext } from "../MediaDevicesContext";
 import { prefetchSounds } from "../soundUtils";
+import { constant } from "../state/Behavior";
+import {
+  BackgroundEffectsProvider,
+  createAppBackgroundEffects$,
+} from "../tracks/BackgroundEffectsContext";
 import { useAudioContext } from "../useAudioContext";
-import { ActiveCall } from "./InCallView";
+import {
+  ConnectionLostError,
+  MatrixRTCTransportMissingError,
+} from "../utils/errors";
 import {
   flushPromises,
   mockEmitter,
@@ -44,25 +60,9 @@ import {
   MockRTCSession,
   testScope,
 } from "../utils/test";
-import { CallView } from "./CallView";
-import { type CallMatrixBackend } from "../CallMatrixBackend";
-import {
-  type HostBridge,
-  HostBridgeProvider,
-  type HostRequest,
-  nullHostBridge,
-} from "../HostBridge";
 import { type JoinCallData } from "../widget";
-import {
-  ConnectionLostError,
-  MatrixRTCTransportMissingError,
-} from "../utils/errors";
-import {
-  BackgroundEffectsProvider,
-  createAppBackgroundEffects$,
-} from "../tracks/BackgroundEffectsContext";
-import { MediaDevicesContext } from "../MediaDevicesContext";
-import { constant } from "../state/Behavior";
+import { CallView } from "./CallView";
+import { ActiveCall } from "./InCallView";
 
 vi.mock("../soundUtils");
 vi.mock("../useAudioContext");
@@ -137,23 +137,24 @@ beforeEach(() => {
   );
 });
 
-function createCallView(
+async function createCallView(
   hostBridge: HostBridge,
   joined = true,
   options: {
     /** Wait for the host to say when to join, rather than joining at once. */
     preload?: boolean;
   } = {},
-): {
+): Promise<{
   rtcSession: MatrixRTCSession;
   getByText: ReturnType<typeof render>["getByText"];
-} {
+}> {
   const client = {
     ...mockEmitter(),
     getUser: () => null,
     getUserId: () => localRtcMember.userId,
     getDeviceId: () => localRtcMember.deviceId,
     getRoom: (rId) => (rId === roomId ? room : null),
+    doesServerSupportUnstableFeature: vi.fn().mockResolvedValue(true),
   } as Partial<MatrixClient> as MatrixClient;
   const room = mockMatrixRoom({
     relations: {
@@ -204,6 +205,8 @@ function createCallView(
       </HostBridgeProvider>
     </BrowserRouter>,
   );
+  // Let the homeserver capability check resolve, which the call waits for
+  await act(flushPromises);
   return {
     getByText,
     rtcSession: rtcSession.asMockedSession(),
@@ -212,7 +215,7 @@ function createCallView(
 
 test.skip("CallView plays a leave sound asynchronously in SPA mode", async () => {
   const user = userEvent.setup();
-  const { getByText, rtcSession } = createCallView(nullHostBridge);
+  const { getByText, rtcSession } = await createCallView(nullHostBridge);
   const leaveButton = getByText("Leave");
   await user.click(leaveButton);
   expect(playSound).toHaveBeenCalledWith("left");
@@ -242,7 +245,7 @@ test.skip("CallView plays a leave sound synchronously in widget mode", async () 
     soundDuration: {},
   });
 
-  const { getByText, rtcSession } = createCallView(hostBridge);
+  const { getByText, rtcSession } = await createCallView(hostBridge);
   const leaveButton = getByText("Leave");
   await user.click(leaveButton);
   await flushPromises();
@@ -275,7 +278,7 @@ test("Should ask the host to close when all other left and play a sound", async 
     soundDuration: {},
   });
 
-  const { getByText } = createCallView(hostBridge);
+  const { getByText } = await createCallView(hostBridge);
   const leaveButton = getByText("SimulateOtherLeft");
   await user.click(leaveButton);
   await flushPromises();
@@ -292,7 +295,7 @@ test("Waits for the host to say when to join, when preloaded", async () => {
   const join$ = new Subject<HostRequest<JoinCallData>>();
   const hostBridge: HostBridge = { ...nullHostBridge, join$ };
 
-  createCallView(hostBridge, false, { preload: true });
+  await createCallView(hostBridge, false, { preload: true });
   await flushPromises();
   // Past the lobby, but not in the call: the host has not asked yet
   expect(screen.queryByText("Leave")).toBeNull();
@@ -317,7 +320,7 @@ test("Should not ask the host to close when auto leave due to error", async () =
     close,
   };
 
-  const { getByText } = createCallView(hostBridge);
+  const { getByText } = await createCallView(hostBridge);
   const leaveButton = getByText("SimulateErrorLeft");
   await user.click(leaveButton);
   await flushPromises();
@@ -340,7 +343,7 @@ test.skip("CallView leaves the session when an error occurs", async () => {
     );
   });
   const user = userEvent.setup();
-  const { rtcSession } = createCallView(nullHostBridge);
+  const { rtcSession } = await createCallView(nullHostBridge);
   await user.click(screen.getByRole("button", { name: "Panic!" }));
   screen.getByText("Something went wrong");
   expect(leaveRTCSession).toHaveBeenCalledWith(
@@ -357,7 +360,7 @@ test.skip("CallView shows errors that occur during joining", async () => {
   onTestFinished(() => {
     enterRTCSession.mockReset();
   });
-  createCallView(nullHostBridge, false);
+  await createCallView(nullHostBridge, false);
   await user.click(screen.getByRole("button", { name: "Join call" }));
   screen.getByText("Call is not supported");
 });
@@ -379,7 +382,7 @@ test("user can reconnect after losing the connection", async () => {
     },
   );
   const user = userEvent.setup();
-  createCallView(nullHostBridge, true);
+  await createCallView(nullHostBridge, true);
   await user.click(screen.getByRole("button", { name: "LoseConnection" }));
   await screen.findByText("Connection lost");
   // Never joined, so there was no call to leave

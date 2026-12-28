@@ -10,7 +10,6 @@
     "invite": "Invită",
     "lower_hand": "Mâna inferioară",
     "no": "Nu",
-    "pick_reaction": "Alegeți reacția",
     "raise_hand": "Ridicați mâna",
     "register": "Creaţi un cont",
     "remove": "elimina",
@@ -100,7 +99,6 @@
   },
   "handset": {
     "overlay_back_button": "Înapoi la modul Difuzor",
-    "overlay_description": "Funcționează doar în timp ce se utilizează aplicația",
     "overlay_title": "Mod telefon"
   },
   "hangup_button_label": "Încheiați apelul",

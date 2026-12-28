@@ -5,18 +5,18 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { afterEach, beforeEach, describe, vi } from "vitest";
+import EventEmitter from "events";
 import {
   type MatrixEvent,
   type RoomMember,
   type RoomState,
   RoomStateEvent,
 } from "matrix-js-sdk";
-import EventEmitter from "events";
+import type { Room as MatrixRoom } from "matrix-js-sdk/lib/models/room";
+import { afterEach, beforeEach, describe, vi } from "vitest";
 import { it } from "vitest";
 
 import { ObservableScope } from "../reactive/ObservableScope";
-import type { Room as MatrixRoom } from "matrix-js-sdk/lib/models/room";
 import {
   mockRtcMembership,
   mockMatrixRoomMember,

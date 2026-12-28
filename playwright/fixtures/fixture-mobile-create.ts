@@ -30,7 +30,7 @@ export const mobileTest = test.extend<MobileCreateFixtures>({
 async function createCallAndInvite(
   browser: Browser,
 ): Promise<{ page: Page; inviteLink: string }> {
-  const creatorContext = await browser.newContext({ reducedMotion: "reduce" });
+  const creatorContext = await browser.newContext();
   const creatorPage = await creatorContext.newPage();
 
   await creatorPage.goto("/");

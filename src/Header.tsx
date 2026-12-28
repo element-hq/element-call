@@ -5,6 +5,8 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
+import { UserProfileIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
+import { Heading, Text } from "@vector-im/compound-web";
 import classNames from "classnames";
 import {
   type Ref,
@@ -14,16 +16,14 @@ import {
   useCallback,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { Heading, Text } from "@vector-im/compound-web";
-import { UserProfileIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
 
+import { Avatar, Size } from "./Avatar";
+import { DisconnectedBanner } from "./DisconnectedBanner";
 import styles from "./Header.module.css";
 import Logo from "./icons/Logo.svg?react";
-import { Avatar, Size } from "./Avatar";
+import { useLeaveToHome } from "./LeaveToHomeContext";
 import { EncryptionLock } from "./room/EncryptionLock";
 import { useRootSizeMatches } from "./useRootSize";
-import { useLeaveToHome } from "./LeaveToHomeContext";
-import { DisconnectedBanner } from "./DisconnectedBanner";
 
 interface HeaderProps extends HTMLAttributes<HTMLElement> {
   ref?: Ref<HTMLElement>;
@@ -63,23 +63,12 @@ Header.displayName = "Header";
 interface LeftNavProps extends HTMLAttributes<HTMLElement> {
   children: ReactNode;
   className?: string;
-  hideMobile?: boolean;
 }
 
-export const LeftNav: FC<LeftNavProps> = ({
-  children,
-  className,
-  hideMobile,
-  ...rest
-}) => {
+export const LeftNav: FC<LeftNavProps> = ({ children, className, ...rest }) => {
   return (
     <div
-      className={classNames(
-        styles.nav,
-        styles.leftNav,
-        { [styles.hideMobile]: hideMobile },
-        className,
-      )}
+      className={classNames(styles.nav, styles.leftNav, className)}
       {...rest}
     >
       {children}
@@ -90,23 +79,16 @@ export const LeftNav: FC<LeftNavProps> = ({
 interface RightNavProps extends HTMLAttributes<HTMLElement> {
   children?: ReactNode;
   className?: string;
-  hideMobile?: boolean;
 }
 
 export const RightNav: FC<RightNavProps> = ({
   children,
   className,
-  hideMobile,
   ...rest
 }) => {
   return (
     <div
-      className={classNames(
-        styles.nav,
-        styles.rightNav,
-        { [styles.hideMobile]: hideMobile },
-        className,
-      )}
+      className={classNames(styles.nav, styles.rightNav, className)}
       {...rest}
     >
       {children}

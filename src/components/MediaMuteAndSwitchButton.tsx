@@ -6,16 +6,11 @@ Please see LICENSE in the repository root for full details.
 */
 
 import {
-  useCallback,
-  useId,
-  useRef,
-  useState,
-  type CSSProperties,
-  type FC,
-  useEffect,
-  type ReactElement,
-  type ReactNode,
-} from "react";
+  ChevronUpIcon,
+  ChevronDownIcon,
+  InfoIcon,
+  SpinnerIcon,
+} from "@vector-im/compound-design-tokens/assets/web/icons";
 import {
   Alert,
   Button,
@@ -26,30 +21,36 @@ import {
   MenuScrollSection,
   RadioInput,
 } from "@vector-im/compound-web";
-import {
-  ChevronUpIcon,
-  ChevronDownIcon,
-  InfoIcon,
-  SpinnerIcon,
-} from "@vector-im/compound-design-tokens/assets/web/icons";
 import classNames from "classnames";
+import {
+  useCallback,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FC,
+  useEffect,
+  type ReactElement,
+  type ReactNode,
+  type Ref,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { distinctUntilChanged, map } from "rxjs";
 
-import styles from "./MediaMuteAndSwitchButton.module.css";
-import { MicButton, VideoButton } from "../button";
+import { MicButton, type Unavailable, VideoButton } from "../button";
+import { useMediaDevices } from "../MediaDevicesContext";
+import { useRootElement } from "../RootElementContext";
 import {
   type AudioOutputDeviceLabel,
   type DeviceLabel,
 } from "../state/MediaDevices";
-import { useMediaDevices } from "../MediaDevicesContext";
-import { useRootElement } from "../RootElementContext";
 import { observeElementSize$ } from "../utils/elementSize";
-import { LiveMicrophoneLevelMeter } from "./MicrophoneLevelMeter";
 import {
   BackgroundEffectGrid,
   type BackgroundEffectGridItem,
 } from "./BackgroundEffectGrid";
+import styles from "./MediaMuteAndSwitchButton.module.css";
+import { LiveMicrophoneLevelMeter } from "./MicrophoneLevelMeter";
 
 export interface MenuOptions {
   label: DeviceLabel | AudioOutputDeviceLabel;
@@ -57,10 +58,15 @@ export interface MenuOptions {
 }
 
 export interface MediaMuteAndSwitchButtonProps {
+  size?: "md" | "lg";
   /** If the Mute button is enabled */
   enabled?: boolean;
   /** Callback if the mute button is clicked */
   onMuteClick?: () => void;
+  /** The mute button itself. */
+  muteButtonRef?: Ref<HTMLButtonElement>;
+  /** Why the mute button can't turn the device on, explained instead. */
+  unavailable?: Unavailable;
   /** True while mute/unmute operation is syncing. */
   busy?: boolean;
   iconsAndLabels: "video" | "audio";
@@ -120,9 +126,12 @@ const MENU_MARGIN = 16;
 const PREVIEW_GAP = 12;
 
 export const MediaMuteAndSwitchButton: FC<MediaMuteAndSwitchButtonProps> = ({
+  size,
   enabled,
   busy,
   onMuteClick,
+  muteButtonRef,
+  unavailable,
   iconsAndLabels,
   options,
   selectedOption,
@@ -274,16 +283,19 @@ export const MediaMuteAndSwitchButton: FC<MediaMuteAndSwitchButtonProps> = ({
     />
   );
   const MuteButton = audioMeter ? MicButton : VideoButton;
-  const button = (
+  const muteButton = (
     <MuteButton
+      ref={muteButtonRef}
+      size={size}
       enabled={enabled ?? false}
       busy={isBusy}
-      onClick={(e) => {
+      onClick={(e): void => {
         onMuteClick?.();
         e.preventDefault();
         e.stopPropagation();
       }}
       disabled={isBusy || onMuteClick === undefined}
+      unavailable={unavailable}
       data-testid={audioMeter ? "incall_mute" : "incall_videomute"}
     />
   );
@@ -365,7 +377,6 @@ export const MediaMuteAndSwitchButton: FC<MediaMuteAndSwitchButtonProps> = ({
       <MenuItem
         // A radio input may not sit inside a button.
         as="div"
-        hideChevron
         disabled={disabled}
         label={labelText(label, numbered)}
         Icon={
@@ -412,7 +423,7 @@ export const MediaMuteAndSwitchButton: FC<MediaMuteAndSwitchButtonProps> = ({
       })}
     >
       {/* The mute button lives inside */}
-      {button}
+      {muteButton}
       {onAddBackgroundImage !== undefined && (
         <input
           ref={watchFileInput}
@@ -447,7 +458,7 @@ export const MediaMuteAndSwitchButton: FC<MediaMuteAndSwitchButtonProps> = ({
             })}
             Icon={menuOpen ? ChevronUpIcon : ChevronDownIcon}
             kind={"tertiary"}
-            size="lg"
+            size={size}
             aria-label={optionsButtonLabel}
           />
         }

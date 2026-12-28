@@ -5,135 +5,142 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { afterEach, expect, test, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
+import { type MatrixClient } from "matrix-js-sdk";
 import { type FC } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
-import { type MatrixClient } from "matrix-js-sdk";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { UnauthenticatedView } from "./UnauthenticatedView";
-import { type ClientManager } from "../state/ClientSession";
-import { constant } from "../state/Behavior";
-import { computeUrlParams, UrlParamsProvider } from "../UrlParams";
-import type * as matrixUtils from "../utils/matrix";
-import { createRoom, getRelativeRoomUrl } from "../utils/matrix";
 import { E2eeType } from "../e2ee/e2eeType";
+import { constant } from "../state/Behavior";
+import { type ClientManager } from "../state/ClientSession";
+import { computeUrlParams, UrlParamsProvider } from "../UrlParams";
+import type * as Matrix from "../utils/matrix";
+import { UnauthenticatedView } from "./UnauthenticatedView";
 
+const mocks = vi.hoisted(() => ({
+  createRoom: vi.fn(),
+  resetRecaptcha: vi.fn(),
+}));
+vi.mock("../utils/matrix", async (importOriginal) => ({
+  ...(await importOriginal<typeof Matrix>()),
+  createRoom: mocks.createRoom,
+}));
+vi.mock("../auth/useRegistrationTerms", () => ({
+  useRegistrationTerms: (): object => ({ recaptchaKey: "site-key" }),
+}));
 vi.mock("../auth/useRecaptcha", () => ({
-  useRecaptcha: () => ({
-    execute: vi.fn().mockResolvedValue("captcha-response"),
-    reset,
+  useRecaptcha: (): object => ({
+    execute: async () => Promise.resolve("recaptcha-response"),
+    reset: mocks.resetRecaptcha,
     recaptchaId: "recaptcha",
   }),
 }));
-vi.mock("../auth/useRegistrationTerms", () => ({
-  useRegistrationTerms: () => ({ recaptchaKey: "site-key" }),
-}));
-vi.mock("../auth/generateRandomName", () => ({
-  generateRandomName: () => "Random Name",
-}));
-vi.mock("../utils/matrix", async (importOriginal) => ({
-  ...(await importOriginal<typeof matrixUtils>()),
-  createRoom: vi.fn(),
-}));
-vi.mock("../UserMenuContainer", () => ({ UserMenuContainer: () => null }));
 
-const reset = vi.fn();
 const client = {} as MatrixClient;
-
-afterEach(() => vi.clearAllMocks());
-
-test("registers a guest, creates their call and signs them in", async () => {
-  const manager = mockManager();
-  const setSignedIn = vi.fn();
-  vi.mocked(manager.register).mockResolvedValue({ client, setSignedIn });
-  vi.mocked(createRoom).mockResolvedValue({
-    roomId: "!call:example.org",
-    alias: "#my-call:example.org",
-    password: "secret",
-  });
-  renderView(manager);
-
-  await submit("My Call", "Alice");
-
-  expect(manager.register).toHaveBeenCalledWith(
-    "Random Name",
-    expect.stringMatching(/^.{16}$/),
-    "Alice",
-    "captcha-response",
-    true,
-  );
-  expect(createRoom).toHaveBeenCalledWith(
-    client,
-    "My Call",
-    E2eeType.SHARED_KEY,
-  );
-  expect(setSignedIn).toHaveBeenCalled();
-  const url = getRelativeRoomUrl(
-    "!call:example.org",
-    { kind: E2eeType.SHARED_KEY, secret: "secret" },
-    "My Call",
-  );
-  expect(await screen.findByText(`at ${url}`)).toBeVisible();
-});
-
-test("signs in only once the user chooses to join a call that exists", async () => {
-  const manager = mockManager();
-  const setSignedIn = vi.fn();
-  vi.mocked(manager.register).mockResolvedValue({ client, setSignedIn });
-  vi.mocked(createRoom).mockRejectedValue({ errcode: "M_ROOM_IN_USE" });
-  renderView(manager);
-
-  await submit("My Call", "Alice");
-
-  const join = await screen.findByRole("button", { name: "Yes, join call" });
-  expect(setSignedIn).not.toHaveBeenCalled();
-  await userEvent.click(join);
-  expect(setSignedIn).toHaveBeenCalled();
-  expect(await screen.findByText("at /my-call")).toBeVisible();
-});
-
-test("shows why registering failed and resets the captcha", async () => {
-  const manager = mockManager();
-  vi.mocked(manager.register).mockRejectedValue(new Error("Rate limited"));
-  renderView(manager);
-
-  await submit("My Call", "Alice");
-
-  expect(await screen.findByText("Rate limited")).toBeVisible();
-  expect(reset).toHaveBeenCalled();
-  expect(createRoom).not.toHaveBeenCalled();
-});
-
-async function submit(callName: string, displayName: string): Promise<void> {
-  const user = userEvent.setup();
-  await user.type(screen.getByTestId("home_callName"), callName);
-  await user.type(screen.getByTestId("home_displayName"), displayName);
-  await user.click(screen.getByTestId("home_go"));
-}
-
-function mockManager(): ClientManager {
-  return {
-    login: vi.fn(),
-    register: vi.fn(),
-    logout: vi.fn(),
-    client$: constant(undefined),
-  };
-}
-
-const WhereAmI: FC = () => {
-  const { pathname, search, hash } = useLocation();
-  return <span>{`at ${pathname}${search}${hash}`}</span>;
+const register = vi.fn<ClientManager["register"]>();
+const setSignedIn = vi.fn();
+const clientManager: ClientManager = {
+  login: vi.fn(),
+  register,
+  logout: vi.fn(),
+  client$: constant(undefined),
 };
 
-function renderView(manager: ClientManager): void {
+describe("UnauthenticatedView", () => {
+  beforeEach(() => {
+    mocks.createRoom.mockReset();
+    mocks.resetRecaptcha.mockReset();
+    register.mockReset();
+    register.mockResolvedValue({ client, setSignedIn });
+    setSignedIn.mockReset();
+  });
+
+  it("registers a guest, creates the call, signs them in and goes to it", async () => {
+    mocks.createRoom.mockResolvedValue({
+      roomId: "!room:example.org",
+      password: "secret",
+    });
+    const user = userEvent.setup();
+    renderView();
+
+    await startCall(user);
+
+    expect(register).toHaveBeenCalledExactlyOnceWith(
+      expect.any(String),
+      expect.stringMatching(/^.{16}$/),
+      "Alice",
+      "recaptcha-response",
+      true,
+    );
+    expect(mocks.createRoom).toHaveBeenCalledExactlyOnceWith(
+      client,
+      "Standup",
+      E2eeType.SHARED_KEY,
+    );
+    expect(await screen.findByText(/^\/room\//)).toBeVisible();
+    expect(setSignedIn).toHaveBeenCalledOnce();
+  });
+
+  it("signs in only once the user chooses to join a call that exists", async () => {
+    mocks.createRoom.mockRejectedValue({ errcode: "M_ROOM_IN_USE" });
+    const user = userEvent.setup();
+    renderView();
+
+    await startCall(user);
+
+    const join = await screen.findByRole("button", { name: "Yes, join call" });
+    expect(setSignedIn).not.toHaveBeenCalled();
+    await user.click(join);
+    expect(setSignedIn).toHaveBeenCalledOnce();
+    expect(await screen.findByText("/standup")).toBeVisible();
+  });
+
+  it("registers nobody without a call name and a display name", async () => {
+    const user = userEvent.setup();
+    renderView();
+
+    await user.click(screen.getByRole("button", { name: "Go" }));
+
+    expect(register).not.toHaveBeenCalled();
+  });
+
+  it("shows why starting the call failed and resets the captcha", async () => {
+    register.mockRejectedValue(new Error("The server is on fire"));
+    const user = userEvent.setup();
+    renderView();
+
+    await startCall(user);
+
+    expect(await screen.findByText("The server is on fire")).toBeVisible();
+    expect(mocks.resetRecaptcha).toHaveBeenCalledOnce();
+    expect(mocks.createRoom).not.toHaveBeenCalled();
+    expect(setSignedIn).not.toHaveBeenCalled();
+  });
+});
+
+async function startCall(user: UserEvent): Promise<void> {
+  await user.type(
+    screen.getByRole("textbox", { name: "Name of call" }),
+    "Standup",
+  );
+  await user.type(
+    screen.getByRole("textbox", { name: "Display name" }),
+    "Alice",
+  );
+  await user.click(screen.getByRole("button", { name: "Go" }));
+}
+
+function renderView(): void {
   render(
-    <MemoryRouter initialEntries={["/"]}>
+    <MemoryRouter>
       <UrlParamsProvider value={computeUrlParams()}>
-        <UnauthenticatedView clientManager={manager} />
-        <WhereAmI />
+        <UnauthenticatedView clientManager={clientManager} />
+        <CurrentPath />
       </UrlParamsProvider>
     </MemoryRouter>,
   );
 }
+
+const CurrentPath: FC = () => <output>{useLocation().pathname}</output>;

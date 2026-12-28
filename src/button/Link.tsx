@@ -5,10 +5,10 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type ComponentProps, type FC, type MouseEvent } from "react";
 import { Link as CpdLink } from "@vector-im/compound-web";
-import { type LinkProps, useHref, useLinkClickHandler } from "react-router-dom";
 import classNames from "classnames";
+import { type ComponentProps, type FC, type MouseEvent } from "react";
+import { type LinkProps, useHref, useLinkClickHandler } from "react-router-dom";
 
 import styles from "./Link.module.css";
 

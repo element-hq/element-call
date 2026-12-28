@@ -12,6 +12,8 @@ import {
   useTransition,
 } from "@react-spring/web";
 import { type EventTypes, type Handler, useScroll } from "@use-gesture/react";
+import classNames from "classnames";
+import { logger } from "matrix-js-sdk/lib/logger";
 import {
   type CSSProperties,
   type ComponentProps,
@@ -32,15 +34,13 @@ import {
   useSyncExternalStore,
 } from "react";
 import useMeasure from "react-use-measure";
-import classNames from "classnames";
-import { logger } from "matrix-js-sdk/lib/logger";
 
-import styles from "./Grid.module.css";
-import { useMergedRefs } from "../useMergedRefs";
-import { TileWrapper } from "./TileWrapper";
-import { usePrefersReducedMotion } from "../usePrefersReducedMotion";
-import { useInitial } from "../useInitial";
 import { type DragCallback } from "../state/layout-types";
+import { useInitial } from "../useInitial";
+import { useMergedRefs } from "../useMergedRefs";
+import { usePrefersReducedMotion } from "../usePrefersReducedMotion";
+import styles from "./Grid.module.css";
+import { TileWrapper } from "./TileWrapper";
 
 const MAX_ANIMATED_TILES = 50; // Capped for performance reasons
 

@@ -6,6 +6,28 @@ Please see LICENSE in the repository root for full details.
 */
 
 import {
+  createRTCSlot,
+  type EncryptionSystem,
+  MembershipManagerError as RTCMembershipManagerError,
+  type RTCSlot,
+  withEmitter,
+} from "@element-hq/matrixrtc-sdk";
+import {
+  Room as LivekitRoom,
+  isE2EESupported as isE2EESupportedBrowser,
+} from "livekit-client";
+import {
+  type MatrixClient,
+  JoinRule,
+  type Room,
+  UNSTABLE_MSC4354_STICKY_EVENTS,
+} from "matrix-js-sdk";
+import { logger } from "matrix-js-sdk/lib/logger";
+import {
+  type MatrixRTCSession,
+  type Statistics,
+} from "matrix-js-sdk/lib/matrixrtc";
+import {
   type FC,
   type ReactNode,
   useCallback,
@@ -13,68 +35,51 @@ import {
   useMemo,
   useState,
 } from "react";
-import { type MatrixClient, JoinRule, type Room } from "matrix-js-sdk";
-import {
-  Room as LivekitRoom,
-  isE2EESupported as isE2EESupportedBrowser,
-} from "livekit-client";
-import { logger } from "matrix-js-sdk/lib/logger";
-import {
-  type MatrixRTCSession,
-  type Statistics,
-} from "matrix-js-sdk/lib/matrixrtc";
 import { type Observable } from "rxjs";
-import {
-  createRTCSlot,
-  type EncryptionSystem,
-  MembershipManagerError as RTCMembershipManagerError,
-  type RTCSlot,
-  withEmitter,
-} from "@element-hq/matrixrtc-sdk";
 
-import { type JoinCallData } from "../widget";
-import { LobbyView } from "./LobbyView";
-import { type MatrixInfo } from "./VideoPreview";
-import { CallEndedView } from "./CallEndedView";
 import { PosthogAnalytics } from "../analytics/PosthogAnalytics";
-import { useProfile } from "../profile/useProfile";
-import { findDeviceByName } from "../utils/media";
-import { ActiveCall } from "./InCallView";
-import { type MuteStates } from "../state/MuteStates";
-import { useMediaDevices } from "../MediaDevicesContext";
+import { useAppBarTitle } from "../AppBar.tsx";
+import { type CallMatrixBackend } from "../CallMatrixBackend.ts";
+import { E2eeType } from "../e2ee/e2eeType";
 import {
   saveKeyForRoom,
   useRoomEncryptionSystem,
 } from "../e2ee/sharedKeyManagement";
-import { useRoomAvatar } from "./useRoomAvatar";
-import { useRoomName } from "./useRoomName";
-import { useJoinRule } from "./useJoinRule";
-import { InviteModal } from "./InviteModal";
+import { useHostBridge } from "../HostBridge.ts";
+import { useLeaveToHome } from "../LeaveToHomeContext.ts";
+import { useMediaDevices } from "../MediaDevicesContext";
+import { useProfile } from "../profile/useProfile";
+import { useRootElement } from "../RootElementContext.ts";
+import { type CallNotificationWrapper } from "../state/CallViewModel/CallNotificationLifecycle.ts";
+import { muteAllAudio$ } from "../state/MuteAllAudioModel.ts";
+import { type MuteStates } from "../state/MuteStates";
+import { ObservableScope } from "../state/ObservableScope.ts";
+import { useMuteStates } from "../state/useMuteStates.ts";
 import { HeaderStyle, type UrlParams, useUrlParams } from "../UrlParams";
-import { E2eeType } from "../e2ee/e2eeType";
 import { useAudioContext } from "../useAudioContext";
-import {
-  callEventAudioSounds,
-  type CallEventSounds,
-} from "./CallEventAudioRenderer";
+import { useBehavior } from "../useBehavior.ts";
 import { useLatest } from "../useLatest";
+import { useLocalMedia } from "../useLocalMedia.ts";
 import {
   E2EENotSupportedError,
   ElementCallError,
   UnknownCallError,
 } from "../utils/errors.ts";
+import { findDeviceByName } from "../utils/media";
+import { type JoinCallData } from "../widget";
+import { CallEndedView } from "./CallEndedView";
+import {
+  callEventAudioSounds,
+  type CallEventSounds,
+} from "./CallEventAudioRenderer";
 import { GroupCallErrorBoundary } from "./GroupCallErrorBoundary.tsx";
-import { muteAllAudio$ } from "../state/MuteAllAudioModel.ts";
-import { useAppBarTitle } from "../AppBar.tsx";
-import { useBehavior } from "../useBehavior.ts";
-import { useRootElement } from "../RootElementContext.ts";
-import { useHostBridge } from "../HostBridge.ts";
-import { useMuteStates } from "../state/useMuteStates.ts";
-import { useLeaveToHome } from "../LeaveToHomeContext.ts";
-import { useLocalMedia } from "../useLocalMedia.ts";
-import { ObservableScope } from "../state/ObservableScope.ts";
-import { type CallNotificationWrapper } from "../state/CallViewModel/CallNotificationLifecycle.ts";
-import { type CallMatrixBackend } from "../CallMatrixBackend.ts";
+import { ActiveCall } from "./InCallView";
+import { InviteModal } from "./InviteModal";
+import { LobbyView } from "./LobbyView";
+import { useJoinRule } from "./useJoinRule";
+import { useRoomAvatar } from "./useRoomAvatar";
+import { useRoomName } from "./useRoomName";
+import { type MatrixInfo } from "./VideoPreview";
 
 /**
  * If there already are this many participants in the call, we automatically mute
@@ -166,7 +171,35 @@ export const CallView: FC<Props> = ({
     return (): void => scope.end();
   }, [backend, e2eeSystem, externalRtcSession]);
 
-  if (muteStates === null || slot === null) return null;
+  // Known before the call renders, so a join without a lobby picks the right
+  // Matrix RTC mode
+  const [stickyEventsSupported, setStickyEventsSupported] = useState<
+    boolean | null
+  >(null);
+  useEffect(() => {
+    let cancelled = false;
+    void backend
+      .doesServerSupportUnstableFeature(UNSTABLE_MSC4354_STICKY_EVENTS)
+      .catch((e) => {
+        // This will also fail in embedded mode if the HS does not
+        // set `Access-Control-Allow-Origin: *`:
+        // The page is loaded from a file url (origin=null) + widget api does not handle this
+        // -> a raw http request will be used -> CORS errors due to origin=null
+        // The conclusion is: matrix 2.0 mode will always fall back in widget mode on mobile.
+        // This is acceptable as we plan to not extend the widget api for full 2.0 mode support.
+        logger.warn("Failed to check if sticky events are supported", e);
+        return false;
+      })
+      .then((supported) => {
+        if (!cancelled) setStickyEventsSupported(supported);
+      });
+    return (): void => {
+      cancelled = true;
+    };
+  }, [backend]);
+
+  if (muteStates === null || slot === null || stickyEventsSupported === null)
+    return null;
 
   return (
     <LoadedCallView
@@ -180,6 +213,7 @@ export const CallView: FC<Props> = ({
       joined={joined}
       setJoined={setJoined}
       muteStates={muteStates}
+      stickyEventsSupported={stickyEventsSupported}
     />
   );
 };
@@ -207,11 +241,12 @@ interface LoadedProps extends Omit<Props, "rtcSession" | "backend"> {
     | "uploadContent"
     | "doesServerSupportUnstableFeature"
     | "getCrypto"
+    | "isKeyBackupKeyStored"
     // `on`/`off`, to listen for `MatrixEventEvent.Decrypted` (reactions once
     // decrypted)
     | "on"
     | "off"
-  >;
+  > & { secretStorage: Pick<MatrixClient["secretStorage"], "hasKey"> };
   // Narrower than `Props.room`: the `slot` already follows
   // `RoomStateEvent.Events` for its status, `RoomStateEvent.Members` for its
   // own members, and the timeline its session reads the memberships from
@@ -251,6 +286,8 @@ interface LoadedProps extends Omit<Props, "rtcSession" | "backend"> {
   joined: boolean;
   setJoined: (value: boolean) => void;
   muteStates: MuteStates;
+  /** Whether the homeserver supports sticky events (MSC4354), which Matrix 2.0 needs. */
+  stickyEventsSupported: boolean;
 }
 
 /**
@@ -283,6 +320,7 @@ const LoadedCallView: FC<LoadedProps> = ({
   joined,
   setJoined,
   muteStates,
+  stickyEventsSupported,
 }) => {
   // Used to thread through any errors that occur outside the error boundary
   const [externalError, setExternalError] = useState<ElementCallError | null>(
@@ -621,6 +659,7 @@ const LoadedCallView: FC<LoadedProps> = ({
           media={media}
           muteStates={muteStates}
           e2eeSystem={e2eeSystem}
+          stickyEventsSupported={stickyEventsSupported}
           //otelGroupCallMembership={otelGroupCallMembership}
           onShareClick={onShareClick}
         />

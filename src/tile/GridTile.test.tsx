@@ -5,27 +5,27 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { test, expect, vi } from "vitest";
 import { act, render, screen } from "@testing-library/react";
-import { axe } from "vitest-axe";
 import { RTC_CALL_INTENT_AUDIO } from "matrix-js-sdk/lib/matrixrtc";
 import { BehaviorSubject } from "rxjs";
+import { test, expect, vi } from "vitest";
+import { axe } from "vitest-axe";
 
-import { GridTile } from "./GridTile";
+import { ReactionsSenderProvider } from "../reactions/useReactionsSender";
+import { constant } from "../state/Behavior";
+import type { CallViewModel } from "../state/CallViewModel/CallViewModel";
+import {
+  createRingingMedia,
+  type RingingMediaViewModel,
+} from "../state/media/RingingMediaViewModel";
+import { GridTileViewModel } from "../state/TileViewModel";
 import {
   mockRtcMembership,
   mockRemoteMedia,
   mockLocalMedia,
   mockMediaDevices,
 } from "../utils/test";
-import { GridTileViewModel } from "../state/TileViewModel";
-import { ReactionsSenderProvider } from "../reactions/useReactionsSender";
-import type { CallViewModel } from "../state/CallViewModel/CallViewModel";
-import { constant } from "../state/Behavior";
-import {
-  createRingingMedia,
-  type RingingMediaViewModel,
-} from "../state/media/RingingMediaViewModel";
+import { GridTile } from "./GridTile";
 
 global.IntersectionObserver = class MockIntersectionObserver {
   public observe(): void {}

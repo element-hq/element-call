@@ -9,8 +9,8 @@ import { act, renderHook } from "@testing-library/react";
 import { createElement, type FC, type PropsWithChildren } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { useRootSizeMatches } from "./useRootSize";
 import { RootElementProvider } from "./RootElementContext";
+import { useRootSizeMatches } from "./useRootSize";
 
 /** A ResizeObserver the test fires itself. jsdom does not ship one. */
 class MockResizeObserver {

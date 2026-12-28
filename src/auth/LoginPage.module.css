@@ -52,13 +52,6 @@ Please see LICENSE in the repository root for full details.
   margin-top: 32px;
 }
 
-.formContainer button {
-  height: 48px;
-  width: 100%;
-  font-size: var(--font-size-body);
-  font-weight: 600;
-}
-
 .authLinks {
   display: flex;
   flex-direction: column;

@@ -5,9 +5,9 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { expect, test } from "vitest";
 import { act, renderHook } from "@testing-library/react";
 import { RoomEvent, type RoomState } from "matrix-js-sdk";
+import { expect, test } from "vitest";
 
 import { mockMatrixRoom } from "../utils/test";
 import { useRoomAvatar } from "./useRoomAvatar";

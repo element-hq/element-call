@@ -88,19 +88,22 @@ async function joinCallFromInviteLink(
   }
 
   await page.getByTestId("lobby_joinCall").click();
-  await page.getByRole("radio", { name: "Spotlight" }).check();
+  await page.getByRole("button", { name: "Adjust view" }).click();
+  await page.getByRole("menuitemradio", { name: "Spotlight" }).click();
 }
 
 async function setRtcModeFromSettings(
   page: Page,
   mode: RtcMode,
 ): Promise<void> {
-  await page.getByRole("button", { name: "Settings" }).click();
-  await page.getByRole("tab", { name: "Preferences" }).click();
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Preferences" }).click();
   await page.getByText("Developer mode", { exact: true }).check(); // Idempotent:  won't uncheck if already checked
+  await page.getByTestId("modal_close").click();
 
-  // Move to Developer tab now
-  await page.getByRole("tab", { name: "Developer" }).click();
+  // Open developer tools now
+  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("menuitem", { name: "Developer tools" }).click();
   if (mode == "2_0") {
     await page.getByText("Matrix 2.0").click();
   } else {
@@ -112,21 +115,52 @@ async function setRtcModeFromSettings(
 }
 
 /**
- * Makes the delayed-leave delegation support probes fail so that the client
+ * Makes the delayed-leave delegation support probe fail so that the client
  * manages its delayed leave event itself instead of delegating it to the
  * backend.
  *
  * Must be installed before the page joins a call.
  */
 async function disableLeaveDelegation(page: Page): Promise<void> {
-  // Covers both the transport probe (<livekit_service_url>/delegate_delayed_leave)
-  // and the homeserver probe (MSC4195, .../rtc/livekit/delegate_delayed_leave).
+  // Only the JWT service flow probes for delegation
+  // (<livekit_service_url>/delegate_delayed_leave). Through the homeserver
+  // the client takes it for granted and schedules the long, delegated leave
+  // before it ever asks.
+  await advertiseTransport(page, legacyTransport);
   await page.route("**/delegate_delayed_leave", async (route) =>
     route.fulfill({
       status: 404,
       headers: { "Access-Control-Allow-Origin": "*" },
     }),
   );
+}
+
+export interface Transport {
+  type: "livekit" | "m.livekit";
+  url?: string;
+  livekit_service_url?: string;
+}
+
+export const legacyTransport: Transport = {
+  type: "livekit",
+  livekit_service_url: "https://matrix-rtc.m.localhost/livekit/jwt",
+};
+
+/**
+ * Replaces the transports the homeserver advertises to this page. The real
+ * response is fetched first so its CORS headers carry over.
+ *
+ * Must be installed before the page loads the app.
+ */
+async function advertiseTransport(
+  page: Page,
+  transport: Transport,
+): Promise<void> {
+  await page.route("**/org.matrix.msc4143/rtc/transports", async (route) => {
+    if (route.request().method() !== "GET") return route.continue();
+    const response = await route.fetch();
+    await route.fulfill({ response, json: { rtc_transports: [transport] } });
+  });
 }
 
 /**
@@ -136,7 +170,7 @@ async function expectVideoTilesCount(page: Page, count: number): Promise<void> {
   await expect(page.getByTestId("videoTile")).toHaveCount(count);
 
   // No one should be waiting for media
-  await expect(page.getByText("Waiting for media...")).not.toBeVisible({
+  await expect(page.getByText("Waiting for media…")).not.toBeVisible({
     timeout: 10000,
   });
 
@@ -152,5 +186,6 @@ export const SpaHelpers = {
   getCallInviteLink,
   joinCallFromInviteLink,
   disableLeaveDelegation,
+  advertiseTransport,
   expectVideoTilesCount,
 };

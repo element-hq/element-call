@@ -17,7 +17,9 @@ import { type Transport } from "matrix-js-sdk/lib/matrixrtc";
 import { type CallMembershipIdentityParts } from "matrix-js-sdk/lib/matrixrtc/EncryptionManager";
 import { type Observable } from "rxjs";
 
-import { type ResolvedTransport, type RTCMember } from "../api";
+import { type BackendConnection, type RTCMember } from "../api";
+import { type SessionTimings } from "../config";
+import { type EncryptionSystem } from "../encryption";
 import {
   type LocalAudioMediaTrack,
   type LocalMedia,
@@ -27,13 +29,13 @@ import {
   type MemberMedia,
   type PublishRequest,
 } from "../media-api";
-import { type SessionTimings } from "../config";
-import { type EncryptionSystem } from "../encryption";
 import { type Behavior } from "../reactive/Behavior";
 import { type ObservableScope } from "../reactive/ObservableScope";
 
 export enum MediaConnectionState {
-  /** No connection attempt yet, or no connection at all. */
+  /** The backend holds no connection for the transport. */
+  Uninitialized = "uninitialized",
+  /** The connection exists and has not attempted anything yet. */
   Initialized = "initialized",
   /** Fetching whatever the connection needs first; the SFU token for LiveKit. */
   Preparing = "preparing",
@@ -93,19 +95,6 @@ export interface TransportCapabilities {
   canDelegateDelayedLeave: boolean;
 }
 
-/** One connection a backend holds, for diagnostics. */
-export interface BackendConnection {
-  /** The transport as it appears in memberships; what the registry keys on. */
-  transport: Transport;
-  state: MediaConnectionState | Error;
-  /**
-   * What the backend fetched to connect; undefined until it has, and again
-   * after the connection stops. One object per fetch, so that a change of
-   * state does not read as a change of this.
-   */
-  resolved: ResolvedTransport | undefined;
-}
-
 export interface DataPacket {
   /** The backend identity of the sender. */
   senderId: string;
@@ -143,12 +132,23 @@ export interface MediaBackend {
    * arrived for it on its transport, and its key errors. Built in `scope`,
    * which the caller ends with the member or the participation, whichever
    * goes first. This is also how the backend learns which remote transports
-   * exist: it follows the member's `transport$` for as long as `scope` lives,
-   * and connects to every transport some member is on.
+   * exist: it follows the `transport` of the slot member's `mediaConnection$`
+   * for as long as `scope` lives, and connects to every transport some member
+   * is on.
    */
-  mediaFor(scope: ObservableScope, member: RTCMember): MemberMedia;
+  mediaFor(
+    scope: ObservableScope,
+    member: RTCMember,
+  ): {
+    media: MemberMedia;
+    /**
+     * The connection that carries the member, the same entry as in
+     * `connections$`; undefined while the backend holds none for its transport.
+     */
+    connection$: Behavior<BackendConnection | undefined>;
+  };
 
-  /** Every connection the backend holds. For debugging and devtool purposes.*/
+  /** Every connection the backend holds, whatever its state. */
   readonly connections$: Behavior<BackendConnection[]>;
 
   /**
@@ -158,6 +158,15 @@ export interface MediaBackend {
    * exists keeps the device it was created with.
    */
   setAudioOutputDeviceId(deviceId: string): Promise<void>;
+
+  /**
+   * Which remote video is subscribed, on every connection, existing or
+   * created later, including after a reconnection:
+   * - true (until first set): every remote video, in full.
+   * - false: no remote camera; screen shares capped at their lowest layer.
+   * Audio is always subscribed.
+   */
+  setReceiveVideo(receive: boolean): void;
 
   /**
    * A text channel beside the media: sent on the local transport, received on every one.
@@ -171,10 +180,11 @@ export interface MediaBackend {
 /** `tracks$` is null until the connection carries a local participant. */
 export interface LocalMediaBackend extends LocalMemberMedia {
   /**
-   * State of the connection the local member publishes on. `Initialized`
-   * while there is none; an `Error` is the connection's failure.
+   * The connection the local member publishes on, the same entry as in
+   * `connections$`; undefined while there is none. An `Error` as its `state`
+   * is the connection's failure, and fails the participation.
    */
-  readonly connectionState$: Behavior<MediaConnectionState | Error>;
+  readonly mediaConnection$: Behavior<BackendConnection | undefined>;
 
   /**
    * Whether the local tracks reach the transport. The session sets it to
