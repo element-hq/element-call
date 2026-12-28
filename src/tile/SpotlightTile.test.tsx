@@ -201,6 +201,7 @@ test("SpotlightTile shows a spinner on the local media while reconnecting", () =
       showRingingStatus
       focusable={true}
     />,
+    { wrapper: TooltipProvider },
   );
   expect(screen.queryByRole("img", { name: "Reconnecting…" })).toBe(null);
   act(() => reconnectingReason$.next("livekit"));
@@ -236,6 +237,7 @@ test("SpotlightTile shows a spinner on remote media until it arrives", () => {
       showRingingStatus
       focusable={true}
     />,
+    { wrapper: TooltipProvider },
   );
   expect(screen.getByRole("img", { name: "Reconnecting…" })).toBeVisible();
   act(() => tracks$.next([]));

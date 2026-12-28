@@ -54,6 +54,10 @@ import { useReactiveState } from "../useReactiveState";
 import { MediaView } from "./MediaView";
 import { RingingStatus } from "./RingingStatus";
 import styles from "./SpotlightTile.module.css";
+import {
+  useLocalInterruptionTooltip,
+  useRemoteInterruptionTooltip,
+} from "./useInterruptionText";
 
 interface SpotlightItemBaseProps {
   ref?: Ref<HTMLDivElement>;
@@ -92,10 +96,15 @@ const SpotlightLocalUserMediaItem: FC<SpotlightLocalUserMediaItemProps> = ({
 }) => {
   const mirror = useBehavior(vm.mirror$);
   const reconnectingReason = useBehavior(vm.reconnectingReason$);
+  const interruptionTooltip = useLocalInterruptionTooltip(
+    reconnectingReason,
+    props.transport,
+  );
   return (
     <MediaView
       mirror={mirror}
       interrupted={reconnectingReason !== null}
+      interruptionTooltip={interruptionTooltip}
       {...props}
     />
   );
@@ -112,8 +121,18 @@ const SpotlightRemoteUserMediaItem: FC<SpotlightRemoteUserMediaItemProps> = ({
   ...props
 }) => {
   const interruption = useBehavior(vm.interruption$);
+  const interruptionTooltip = useRemoteInterruptionTooltip(interruption, {
+    displayName: props.displayName,
+    rtcBackendIdentity: vm.rtcBackendIdentity,
+    transport: props.transport,
+  });
   return (
-    <MediaView interrupted={interruption !== null} mirror={false} {...props} />
+    <MediaView
+      interrupted={interruption !== null}
+      interruptionTooltip={interruptionTooltip}
+      mirror={false}
+      {...props}
+    />
   );
 };
 

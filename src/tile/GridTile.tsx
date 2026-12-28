@@ -52,6 +52,10 @@ import { useMergedRefs } from "../useMergedRefs";
 import styles from "./GridTile.module.css";
 import { MediaView } from "./MediaView";
 import { RingingStatus } from "./RingingStatus";
+import {
+  useLocalInterruptionTooltip,
+  useRemoteInterruptionTooltip,
+} from "./useInterruptionText";
 
 interface TileProps {
   ref?: Ref<HTMLDivElement>;
@@ -103,6 +107,7 @@ interface UserMediaTileProps extends TileProps {
   mirror: boolean;
   playbackMuted: boolean;
   interrupted: boolean;
+  interruptionTooltip: string | undefined;
   primaryButton?: ReactNode;
   transport: Transport | undefined;
 }
@@ -280,6 +285,10 @@ const LocalUserMediaTile: FC<LocalUserMediaTileProps> = ({
   const switchCamera = useBehavior(vm.switchCamera$);
   const transport = useBehavior(vm.transport$);
   const reconnectingReason = useBehavior(vm.reconnectingReason$);
+  const interruptionTooltip = useLocalInterruptionTooltip(
+    reconnectingReason,
+    transport,
+  );
 
   const latestAlwaysShow = useLatest(alwaysShow);
   const onSelectAlwaysShow = useCallback(
@@ -320,6 +329,7 @@ const LocalUserMediaTile: FC<LocalUserMediaTileProps> = ({
       playbackMuted={false}
       mirror={mirror}
       interrupted={reconnectingReason !== null}
+      interruptionTooltip={interruptionTooltip}
       primaryButton={
         switchCamera === null ? undefined : (
           <button
@@ -358,6 +368,11 @@ const RemoteUserMediaTile: FC<RemoteUserMediaTileProps> = ({
   const playbackVolume = useBehavior(vm.playbackVolume$);
   const transport = useBehavior(vm.transport$);
   const interruption = useBehavior(vm.interruption$);
+  const interruptionTooltip = useRemoteInterruptionTooltip(interruption, {
+    displayName: props.displayName,
+    rtcBackendIdentity: vm.rtcBackendIdentity,
+    transport,
+  });
 
   const onSelectMute = useCallback(
     (e: Event) => {
@@ -374,6 +389,7 @@ const RemoteUserMediaTile: FC<RemoteUserMediaTileProps> = ({
       ref={ref}
       vm={vm}
       interrupted={interruption !== null}
+      interruptionTooltip={interruptionTooltip}
       playbackMuted={playbackMuted}
       mirror={false}
       menuStart={

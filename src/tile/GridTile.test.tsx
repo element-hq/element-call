@@ -6,6 +6,7 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { act, render, screen } from "@testing-library/react";
+import { TooltipProvider } from "@vector-im/compound-web";
 import { RTC_CALL_INTENT_AUDIO } from "matrix-js-sdk/lib/matrixrtc";
 import { BehaviorSubject } from "rxjs";
 import { test, expect, vi } from "vitest";
@@ -135,6 +136,7 @@ test("GridTile shows a spinner on the local tile while reconnecting", () => {
         focusable
       />
     </ReactionsSenderProvider>,
+    { wrapper: TooltipProvider },
   );
   expect(screen.queryByRole("img", { name: "Reconnecting…" })).toBe(null);
   act(() => reconnectingReason$.next("sync"));
@@ -165,6 +167,7 @@ test("GridTile shows a spinner on a remote tile until its media arrives", () => 
         focusable
       />
     </ReactionsSenderProvider>,
+    { wrapper: TooltipProvider },
   );
   expect(screen.getByRole("img", { name: "Reconnecting…" })).toBeVisible();
   act(() => tracks$.next([]));
