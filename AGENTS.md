@@ -14,6 +14,9 @@ host's page. It is the MatrixRTC reference implementation.
   name what you rejected — never add a new one silently.
 - Nothing reads the page. No `window.location`, `document.body`, `window.inner*`,
   `@media`, global `i18next` or the `widget` global — take it from a provider.
+- An end-to-end test goes on the interactive scenarios (`playwright/scenarios/`)
+  unless its subject needs the real backend, and development iterations and
+  checks run there, not on the Docker setup. See the `e2e-test` skill.
 - The change works standalone, as a widget and as a component. Say what you checked.
 - Every gate below is green before you push.
 
