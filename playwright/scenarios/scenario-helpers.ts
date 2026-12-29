@@ -99,7 +99,7 @@ async function logged(
  */
 async function expectVideoTilesCount(page: Page, count: number): Promise<void> {
   await expect(page.getByTestId("videoTile")).toHaveCount(count);
-  await expect(page.getByText("Waiting for media…")).not.toBeVisible();
+  await expect(page.getByTestId("interruption_spinner")).not.toBeVisible();
   await expect(page.locator("video").filter({ visible: true })).toHaveCount(
     count,
   );
