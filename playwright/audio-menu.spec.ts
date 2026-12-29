@@ -74,9 +74,7 @@ test.describe("the quick audio menu", () => {
       guest.getByRole("dialog", { name: "Reconnecting…" }),
     ).not.toBeVisible();
     await SpaHelpers.expectVideoTilesCount(guest, 2);
-    await expect(
-      guest.getByRole("img", { name: "Reconnecting…" }),
-    ).not.toBeVisible();
+    await expect(guest.getByTestId("interruption_spinner")).not.toBeVisible();
 
     await hostContext.close();
     await guestContext.close();

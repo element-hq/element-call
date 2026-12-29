@@ -65,19 +65,20 @@ interface Props extends ComponentProps<typeof animated.div> {
   currentReaction?: ReactionOption;
   raisedHandOnClick?: () => void;
   /**
-   * Whether this media is waiting for a connection, a first one or one that
-   * dropped:
+   * Whether this media is not flowing, whatever the cause:
    * - true: a spinner leads the name tag in place of `nameTagLeadingIcon`.
    *   A tile with no name tag shows the spinner over its dimmed avatar, or
    *   alone in place of its video.
    * - false: the tile shows its media as usual.
    */
-  reconnecting?: boolean;
+  interrupted?: boolean;
+  /** The spinner's accessible name; "Reconnecting…" when left out. */
+  interruptionLabel?: string;
   /**
    * What the spinner says about itself when hovered or focused. Without it
    * the spinner has no tooltip.
    */
-  reconnectingTooltip?: string;
+  interruptionTooltip?: string;
   audioStreamStats?: RTCInboundRtpStreamStats | RTCOutboundRtpStreamStats;
   videoStreamStats?: RTCInboundRtpStreamStats | RTCOutboundRtpStreamStats;
   rtcBackendIdentity?: string;
@@ -117,8 +118,9 @@ export const MediaView: FC<Props> = ({
   raisedHandTime,
   currentReaction,
   raisedHandOnClick,
-  reconnecting = false,
-  reconnectingTooltip,
+  interrupted = false,
+  interruptionLabel,
+  interruptionTooltip,
   audioStreamStats,
   videoStreamStats,
   rtcBackendIdentity,
@@ -163,21 +165,22 @@ export const MediaView: FC<Props> = ({
 
   const nameTagShown = showNameTags && targetWidth >= 100;
   const videoShown = video !== undefined && videoEnabled;
-  const reconnectingOverMedia = reconnecting && !nameTagShown;
-  const reconnectingSpinner = (size: number): ReactNode => {
+  const interruptionOverMedia = interrupted && !nameTagShown;
+  const interruptionSpinner = (size: number): ReactNode => {
     const spinner = (
       <InlineSpinner
         size={size}
-        className={styles.reconnectingSpinner}
+        className={styles.interruptionSpinner}
         role="img"
-        aria-label={t("common.reconnecting")}
+        aria-label={interruptionLabel ?? t("common.reconnecting")}
+        data-testid="interruption_spinner"
       />
     );
-    return reconnectingTooltip === undefined ? (
+    return interruptionTooltip === undefined ? (
       spinner
     ) : (
       <Tooltip
-        description={reconnectingTooltip}
+        description={interruptionTooltip}
         placement="bottom"
         isTriggerInteractive={false}
         nonInteractiveTriggerTabIndex={focusable ? undefined : -1}
@@ -233,7 +236,7 @@ export const MediaView: FC<Props> = ({
           name={displayName}
           size={avatarSize}
           src={mxcAvatarUrl}
-          data-style={reconnectingOverMedia ? "translucent" : avatarStyle}
+          data-style={interruptionOverMedia ? "translucent" : avatarStyle}
           className={styles.avatar}
           style={{ display: videoShown ? "none" : "initial" }}
         />
@@ -253,17 +256,17 @@ export const MediaView: FC<Props> = ({
             onResize={onResize}
           />
         )}
-        {reconnectingOverMedia && videoShown && (
+        {interruptionOverMedia && videoShown && (
           <div
-            className={styles.reconnectingCover}
-            data-testid="reconnecting_cover"
+            className={styles.interruptionCover}
+            data-testid="interruption_cover"
           />
         )}
       </div>
       <div className={styles.fg}>
-        {reconnectingOverMedia && (
-          <div className={styles.reconnecting}>
-            {reconnectingSpinner(
+        {interruptionOverMedia && (
+          <div className={styles.interruption}>
+            {interruptionSpinner(
               videoShown ? 20 : Math.min(32, Math.max(20, avatarSize / 4)),
             )}
           </div>
@@ -311,7 +314,7 @@ export const MediaView: FC<Props> = ({
           )*/}
         {nameTagShown ? (
           <div className={styles.nameTag}>
-            {reconnecting ? reconnectingSpinner(20) : nameTagLeadingIcon}
+            {interrupted ? interruptionSpinner(20) : nameTagLeadingIcon}
             <Text
               as="span"
               size="sm"

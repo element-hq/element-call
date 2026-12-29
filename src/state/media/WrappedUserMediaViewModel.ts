@@ -89,7 +89,7 @@ export function createWrappedUserMedia(
   {
     member,
     mediaDevices,
-    reconnecting$,
+    reconnectingReason$,
     pretendToBeDisconnected$,
     videoPaused$,
     ...inputs
@@ -99,7 +99,7 @@ export function createWrappedUserMedia(
     ? createLocalUserMedia(scope, {
         member,
         mediaDevices,
-        reconnecting$,
+        reconnectingReason$,
         ...inputs,
       })
     : createRemoteUserMedia(scope, {

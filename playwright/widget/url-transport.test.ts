@@ -63,9 +63,7 @@ widgetTest(
       await expect(frame.getByTestId("videoTile")).toHaveCount(2, {
         timeout: 10000,
       });
-      await expect(
-        frame.getByRole("img", { name: "Reconnecting…" }),
-      ).not.toBeVisible({
+      await expect(frame.getByTestId("interruption_spinner")).not.toBeVisible({
         timeout: 10000,
       });
       await TestHelpers.expectVisibleVideoCount(frame, 2);

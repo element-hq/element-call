@@ -54,6 +54,11 @@ import { useReactiveState } from "../useReactiveState";
 import { MediaView } from "./MediaView";
 import { RingingStatus } from "./RingingStatus";
 import styles from "./SpotlightTile.module.css";
+import {
+  useLocalInterruptionTooltip,
+  useRemoteInterruptionLabel,
+  useRemoteInterruptionTooltip,
+} from "./useInterruptionText";
 
 interface SpotlightItemBaseProps {
   ref?: Ref<HTMLDivElement>;
@@ -91,8 +96,19 @@ const SpotlightLocalUserMediaItem: FC<SpotlightLocalUserMediaItemProps> = ({
   ...props
 }) => {
   const mirror = useBehavior(vm.mirror$);
-  const reconnecting = useBehavior(vm.reconnecting$);
-  return <MediaView mirror={mirror} reconnecting={reconnecting} {...props} />;
+  const reconnectingReason = useBehavior(vm.reconnectingReason$);
+  const interruptionTooltip = useLocalInterruptionTooltip(
+    reconnectingReason,
+    props.transport,
+  );
+  return (
+    <MediaView
+      mirror={mirror}
+      interrupted={reconnectingReason !== null}
+      interruptionTooltip={interruptionTooltip}
+      {...props}
+    />
+  );
 };
 
 SpotlightLocalUserMediaItem.displayName = "SpotlightLocalUserMediaItem";
@@ -105,8 +121,22 @@ const SpotlightRemoteUserMediaItem: FC<SpotlightRemoteUserMediaItemProps> = ({
   vm,
   ...props
 }) => {
-  const reconnecting = useBehavior(vm.reconnecting$);
-  return <MediaView reconnecting={reconnecting} mirror={false} {...props} />;
+  const interruption = useBehavior(vm.interruption$);
+  const interruptionLabel = useRemoteInterruptionLabel(interruption);
+  const interruptionTooltip = useRemoteInterruptionTooltip(interruption, {
+    displayName: props.displayName,
+    rtcBackendIdentity: vm.rtcBackendIdentity,
+    transport: props.transport,
+  });
+  return (
+    <MediaView
+      interrupted={interruption !== null}
+      interruptionLabel={interruptionLabel}
+      interruptionTooltip={interruptionTooltip}
+      mirror={false}
+      {...props}
+    />
+  );
 };
 
 interface SpotlightUserMediaItemProps extends SpotlightMemberMediaItemBaseProps {

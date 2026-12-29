@@ -342,6 +342,13 @@
     "expand": "Expand",
     "mute_for_me": "Mute for me",
     "muted_for_me": "Muted for me",
+    "reconnecting_homeserver": "Lost connection to the homeserver. Reconnecting…",
+    "reconnecting_media_server": "Lost connection to the media server. Reconnecting…",
+    "remote_media_connecting_label": "Connecting…",
+    "remote_media_failed": "Could not connect to {{name}}'s media server.",
+    "remote_media_failed_label": "Connection failed",
+    "remote_media_not_arrived": "Waiting for {{name}}'s audio and video…",
+    "remote_media_reconnecting": "Reconnecting to {{name}}'s media server…",
     "screen_share_volume": "Screen share volume",
     "volume": "Volume"
   }

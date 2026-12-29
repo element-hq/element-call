@@ -62,11 +62,11 @@ modePairs.forEach(([rtcMode1, rtcMode2]) => {
         });
 
         // No one should be waiting for media
-        await expect(
-          frame.getByRole("img", { name: "Reconnecting…" }),
-        ).not.toBeVisible({
-          timeout: 10000,
-        });
+        await expect(frame.getByTestId("interruption_spinner")).not.toBeVisible(
+          {
+            timeout: 10000,
+          },
+        );
 
         // There should be 2 video elements, visible and autoplaying
         const videoElements = await frame.locator("video").all();

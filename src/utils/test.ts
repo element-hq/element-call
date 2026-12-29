@@ -73,6 +73,7 @@ import {
   vitest,
 } from "vitest";
 
+import { type CallReconnectingReason } from "../analytics/PosthogEvents";
 import { Config } from "../config/Config";
 import {
   DEFAULT_CONFIG,
@@ -382,7 +383,7 @@ export function mockLocalMedia(
   roomMember: Partial<RoomMember>,
   tracks: MockTracks,
   mediaDevices: MediaDevices,
-  reconnecting$: Behavior<boolean> = constant(false),
+  reconnectingReason$: Behavior<CallReconnectingReason | null> = constant(null),
 ): LocalUserMediaViewModel {
   const member = mockMatrixRoomMember(rtcMember, roomMember);
   return createLocalUserMedia(testScope(), {
@@ -397,7 +398,7 @@ export function mockLocalMedia(
     encryptionSystem: { kind: E2eeType.PER_PARTICIPANT },
     transport$: constant(exampleTransport),
     mediaDevices,
-    reconnecting$,
+    reconnectingReason$,
     displayName$: constant(member.rawDisplayName ?? "nodisplayname"),
     mxcAvatarUrl$: constant(member.getMxcAvatarUrl()),
     handRaised$: constant(null),

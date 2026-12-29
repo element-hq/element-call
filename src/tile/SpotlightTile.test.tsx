@@ -13,6 +13,7 @@ import { BehaviorSubject } from "rxjs";
 import { test, expect, vi } from "vitest";
 import { axe } from "vitest-axe";
 
+import { type CallReconnectingReason } from "../analytics/PosthogEvents";
 import { constant } from "../state/Behavior";
 import {
   createRingingMedia,
@@ -172,13 +173,14 @@ test("Screen share volume UI is hidden when screen share has no audio", async ()
 });
 
 test("SpotlightTile shows a spinner on the local media while reconnecting", () => {
-  const reconnecting$ = new BehaviorSubject(false);
+  const reconnectingReason$ =
+    new BehaviorSubject<CallReconnectingReason | null>(null);
   const vm = mockLocalMedia(
     mockRtcMembership("@alice:example.org", "AAAA"),
     { rawDisplayName: "Alice" },
     [],
     mockMediaDevices({}),
-    reconnecting$,
+    reconnectingReason$,
   );
 
   render(
@@ -199,12 +201,13 @@ test("SpotlightTile shows a spinner on the local media while reconnecting", () =
       showRingingStatus
       focusable={true}
     />,
+    { wrapper: TooltipProvider },
   );
   expect(screen.queryByRole("img", { name: "Reconnecting…" })).toBe(null);
-  act(() => reconnecting$.next(true));
+  act(() => reconnectingReason$.next("livekit"));
   expect(screen.getByRole("img", { name: "Reconnecting…" })).toBeVisible();
   expect(screen.queryByTestId("name_tag")).toBe(null);
-  act(() => reconnecting$.next(false));
+  act(() => reconnectingReason$.next(null));
   expect(screen.queryByRole("img", { name: "Reconnecting…" })).toBe(null);
 });
 
@@ -234,10 +237,11 @@ test("SpotlightTile shows a spinner on remote media until it arrives", () => {
       showRingingStatus
       focusable={true}
     />,
+    { wrapper: TooltipProvider },
   );
-  expect(screen.getByRole("img", { name: "Reconnecting…" })).toBeVisible();
+  expect(screen.getByRole("img", { name: "Connecting…" })).toBeVisible();
   act(() => tracks$.next([]));
-  expect(screen.queryByRole("img", { name: "Reconnecting…" })).toBe(null);
+  expect(screen.queryByTestId("interruption_spinner")).toBe(null);
 });
 
 test("SpotlightTile displays ringing media", async () => {

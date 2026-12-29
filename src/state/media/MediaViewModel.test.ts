@@ -200,23 +200,23 @@ test("no camera switch where the facing mode is unknown", () => {
   expect(vm.switchCamera$.value).toBeNull();
 });
 
-test("remote media is reconnecting while its media has not arrived", () => {
+test("remote media is interrupted while its media has not arrived", () => {
   const vm = mockRemoteMedia(rtcMembership, {}, null);
-  expect(vm.reconnecting$.value).toBe(true);
+  expect(vm.interruption$.value).toEqual({ kind: "not-arrived" });
 });
 
-test("remote media is not reconnecting once its media is there", () => {
+test("remote media is not interrupted once its media is there", () => {
   const vm = mockRemoteMedia(rtcMembership, {}, []);
-  expect(vm.reconnecting$.value).toBe(false);
+  expect(vm.interruption$.value).toBeNull();
 });
 
-test("remote media stops reconnecting once its tracks arrive, however few", () => {
+test("remote media stops being interrupted once its tracks arrive, however few", () => {
   const tracks$ = new BehaviorSubject<MockTracks>(null);
   const vm = mockRemoteMedia(rtcMembership, {}, tracks$);
-  expect(vm.reconnecting$.value).toBe(true);
+  expect(vm.interruption$.value).toEqual({ kind: "not-arrived" });
   expect(vm.encryptionStatus$.value).toBe(EncryptionStatus.Connecting);
   tracks$.next([]);
-  expect(vm.reconnecting$.value).toBe(false);
+  expect(vm.interruption$.value).toBeNull();
 });
 
 test("local media never reports an encryption problem", () => {
@@ -224,16 +224,17 @@ test("local media never reports an encryption problem", () => {
   expect(vm.encryptionStatus$.value).toBe(EncryptionStatus.Okay);
 });
 
-test("remote media is not reconnecting when user does not intend to publish anywhere", () => {
+test("remote media is not interrupted when user does not intend to publish anywhere", () => {
   const vm = mockRemoteMedia(rtcMembership, {}, null, {});
-  expect(vm.reconnecting$.value).toBe(false);
+  expect(vm.interruption$.value).toBeNull();
 });
 
-test("remote media is reconnecting while the connection it arrives over is down", () => {
+test("remote media is interrupted while the connection it arrives over is down", () => {
   withTestScheduler(({ behavior, expectObservable }) => {
     // The connection drops on frame 1, comes back, then fails on frame 4
-    const connectionInputMarbles = " cr-ce";
-    const expectedReconnectingMarbles = "ny-ny";
+    const connectionInputMarbles = "  cr-ce";
+    const expectedInterruptionMarbles = "nr-nf";
+    const unreachable = new Error("unreachable");
     const connection = (
       state: BackendConnection["state"],
     ): BackendConnection => ({
@@ -249,12 +250,13 @@ test("remote media is reconnecting while the connection it arrives over is down"
       mediaConnection$: behavior(connectionInputMarbles, {
         c: connection(MediaConnectionState.Connected),
         r: connection(MediaConnectionState.Reconnecting),
-        e: connection(new Error("unreachable")),
+        e: connection(unreachable),
       }),
     });
-    expectObservable(vm.reconnecting$).toBe(expectedReconnectingMarbles, {
-      y: true,
-      n: false,
+    expectObservable(vm.interruption$).toBe(expectedInterruptionMarbles, {
+      n: null,
+      r: { kind: "reconnecting" },
+      f: { kind: "failed", error: unreachable },
     });
   });
 });

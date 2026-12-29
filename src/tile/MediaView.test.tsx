@@ -69,7 +69,7 @@ describe("MediaView", () => {
     });
   });
 
-  describe("reconnecting", () => {
+  describe("interrupted", () => {
     test("defaults to false", () => {
       render(<MediaView {...baseProps} />);
       expect(screen.queryByRole("img", { name: "Reconnecting…" })).toBe(null);
@@ -79,7 +79,7 @@ describe("MediaView", () => {
       const { container } = render(
         <MediaView
           {...baseProps}
-          reconnecting
+          interrupted
           nameTagLeadingIcon={<span data-testid="leading_icon" />}
         />,
       );
@@ -91,11 +91,11 @@ describe("MediaView", () => {
 
     test("shows the spinner in place of the video when the name tag is hidden", async () => {
       const { container } = render(
-        <MediaView {...baseProps} reconnecting showNameTags={false} />,
+        <MediaView {...baseProps} interrupted showNameTags={false} />,
       );
       const spinner = screen.getByRole("img", { name: "Reconnecting…" });
       expect(spinner).toBeVisible();
-      expect(screen.getByTestId("reconnecting_cover")).toBeInTheDocument();
+      expect(screen.getByTestId("interruption_cover")).toBeInTheDocument();
       expect(screen.queryByTestId("name_tag")).toBe(null);
       expect(await axe(container)).toHaveNoViolations();
     });
@@ -104,13 +104,13 @@ describe("MediaView", () => {
       render(
         <MediaView
           {...baseProps}
-          reconnecting
+          interrupted
           showNameTags={false}
           video={undefined}
         />,
       );
       expect(screen.getByRole("img", { name: "Reconnecting…" })).toBeVisible();
-      expect(screen.queryByTestId("reconnecting_cover")).toBe(null);
+      expect(screen.queryByTestId("interruption_cover")).toBe(null);
       expect(
         screen.getByRole("img", { name: "@alice:example.com" }),
       ).toHaveAttribute("data-style", "translucent");
@@ -127,8 +127,8 @@ describe("MediaView", () => {
           <TooltipProvider>
             <MediaView
               {...baseProps}
-              reconnecting
-              reconnectingTooltip="Bob lost their connection"
+              interrupted
+              interruptionTooltip="Bob lost their connection"
               showNameTags={showNameTags}
             />
           </TooltipProvider>,
@@ -141,11 +141,25 @@ describe("MediaView", () => {
       },
     );
 
+    test("names the spinner as it is told to", () => {
+      render(
+        <MediaView
+          {...baseProps}
+          interrupted
+          interruptionLabel="Connection failed"
+        />,
+      );
+      expect(
+        screen.getByRole("img", { name: "Connection failed" }),
+      ).toBeVisible();
+      expect(screen.queryByRole("img", { name: "Reconnecting…" })).toBe(null);
+    });
+
     test("has no tooltip unless given one", async () => {
       const user = userEvent.setup();
       render(
         <TooltipProvider>
-          <MediaView {...baseProps} reconnecting />
+          <MediaView {...baseProps} interrupted />
         </TooltipProvider>,
       );
       await user.hover(screen.getByRole("img", { name: "Reconnecting…" }));
@@ -153,14 +167,14 @@ describe("MediaView", () => {
     });
 
     test("leaves the avatar as it is when the spinner is in the name tag", () => {
-      render(<MediaView {...baseProps} reconnecting video={undefined} />);
+      render(<MediaView {...baseProps} interrupted video={undefined} />);
       expect(
         screen.getByRole("img", { name: "@alice:example.com" }),
       ).toHaveAttribute("data-style", "solid");
     });
 
     test("shows the spinner alone when the tile is too narrow for a name tag", () => {
-      render(<MediaView {...baseProps} reconnecting targetWidth={88} />);
+      render(<MediaView {...baseProps} interrupted targetWidth={88} />);
       expect(screen.getByRole("img", { name: "Reconnecting…" })).toBeVisible();
       expect(screen.queryByTestId("name_tag")).toBe(null);
     });

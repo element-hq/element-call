@@ -6,11 +6,13 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { act, render, screen } from "@testing-library/react";
+import { TooltipProvider } from "@vector-im/compound-web";
 import { RTC_CALL_INTENT_AUDIO } from "matrix-js-sdk/lib/matrixrtc";
 import { BehaviorSubject } from "rxjs";
 import { test, expect, vi } from "vitest";
 import { axe } from "vitest-axe";
 
+import { type CallReconnectingReason } from "../analytics/PosthogEvents";
 import { ReactionsSenderProvider } from "../reactions/useReactionsSender";
 import { constant } from "../state/Behavior";
 import type { CallViewModel } from "../state/CallViewModel/CallViewModel";
@@ -110,13 +112,14 @@ test("GridTile displays local media", async () => {
 });
 
 test("GridTile shows a spinner on the local tile while reconnecting", () => {
-  const reconnecting$ = new BehaviorSubject(false);
+  const reconnectingReason$ =
+    new BehaviorSubject<CallReconnectingReason | null>(null);
   const vm = mockLocalMedia(
     mockRtcMembership("@alice:example.org", "AAAA"),
     { rawDisplayName: "Alice" },
     [],
     mockMediaDevices({}),
-    reconnecting$,
+    reconnectingReason$,
   );
 
   render(
@@ -133,13 +136,12 @@ test("GridTile shows a spinner on the local tile while reconnecting", () => {
         focusable
       />
     </ReactionsSenderProvider>,
+    { wrapper: TooltipProvider },
   );
   expect(screen.queryByRole("img", { name: "Reconnecting…" })).toBe(null);
-  act(() => reconnecting$.next(true));
-  expect(
-    screen.getByRole("img", { name: "Reconnecting…" }).nextElementSibling,
-  ).toBe(screen.getByTestId("name_tag"));
-  act(() => reconnecting$.next(false));
+  act(() => reconnectingReason$.next("sync"));
+  expect(screen.getByRole("img", { name: "Reconnecting…" })).toBeVisible();
+  act(() => reconnectingReason$.next(null));
   expect(screen.queryByRole("img", { name: "Reconnecting…" })).toBe(null);
 });
 
@@ -165,12 +167,11 @@ test("GridTile shows a spinner on a remote tile until its media arrives", () => 
         focusable
       />
     </ReactionsSenderProvider>,
+    { wrapper: TooltipProvider },
   );
-  expect(
-    screen.getByRole("img", { name: "Reconnecting…" }).nextElementSibling,
-  ).toBe(screen.getByTestId("name_tag"));
+  expect(screen.getByRole("img", { name: "Connecting…" })).toBeVisible();
   act(() => tracks$.next([]));
-  expect(screen.queryByRole("img", { name: "Reconnecting…" })).toBe(null);
+  expect(screen.queryByTestId("interruption_spinner")).toBe(null);
 });
 
 test("GridTile displays ringing media", async () => {
