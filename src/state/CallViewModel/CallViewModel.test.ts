@@ -341,6 +341,34 @@ describe.each(modes)("CallViewModel (%s mode)", (mode) => {
     });
   });
 
+  test("the local media is reconnecting while our connection is down", () => {
+    withTestScheduler(({ behavior, expectObservable }) => {
+      // The connection drops on frame 1 and comes back on frame 3
+      const connectionInputMarbles = " cs-c";
+      const expectedReconnectingMarbles = "ny-n";
+
+      withCallViewModel(
+        {
+          rtcMembers$: constant([localRtcMember]),
+          connected$: behavior(connectionInputMarbles, { c: true, s: false }),
+        },
+        (vm) => {
+          expectObservable(
+            vm.layout$.pipe(
+              switchMap((l) => (l.type === "grid" ? l.grid[0].media$ : NEVER)),
+              switchMap((media) =>
+                media.type === "user" && media.local
+                  ? media.reconnecting$
+                  : NEVER,
+              ),
+              distinctUntilChanged(),
+            ),
+          ).toBe(expectedReconnectingMarbles, yesNo);
+        },
+      );
+    });
+  });
+
   test("remote screen sharing activates spotlight layout", () => {
     withTestScheduler(({ behavior, schedule, expectObservable }) => {
       // Start with no screen shares, then have Alice and Bob share their screens,

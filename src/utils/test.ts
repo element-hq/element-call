@@ -382,6 +382,7 @@ export function mockLocalMedia(
   roomMember: Partial<RoomMember>,
   tracks: MockTracks,
   mediaDevices: MediaDevices,
+  reconnecting$: Behavior<boolean> = constant(false),
 ): LocalUserMediaViewModel {
   const member = mockMatrixRoomMember(rtcMember, roomMember);
   return createLocalUserMedia(testScope(), {
@@ -396,6 +397,7 @@ export function mockLocalMedia(
     encryptionSystem: { kind: E2eeType.PER_PARTICIPANT },
     transport$: constant(exampleTransport),
     mediaDevices,
+    reconnecting$,
     displayName$: constant(member.rawDisplayName ?? "nodisplayname"),
     mxcAvatarUrl$: constant(member.getMxcAvatarUrl()),
     handRaised$: constant(null),
@@ -411,7 +413,13 @@ export function mockRemoteMedia(
   {
     transport,
     videoPaused$ = constant(false),
-  }: { transport?: Transport; videoPaused$?: Behavior<boolean> } = {
+    mediaConnection$,
+  }: {
+    transport?: Transport;
+    videoPaused$?: Behavior<boolean>;
+    /** The connection the member's media arrives over; none when left out. */
+    mediaConnection$?: Behavior<BackendConnection | undefined>;
+  } = {
     transport: exampleTransport,
   },
 ): RemoteUserMediaViewModel {
@@ -425,6 +433,7 @@ export function mockRemoteMedia(
       roomMember,
       tracks$:
         tracks === null || Array.isArray(tracks) ? constant(tracks) : tracks,
+      mediaConnection$,
     }),
     encryptionSystem: { kind: E2eeType.PER_PARTICIPANT },
     transport$: constant(transport),

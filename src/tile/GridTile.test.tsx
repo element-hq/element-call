@@ -24,6 +24,7 @@ import {
   mockRemoteMedia,
   mockLocalMedia,
   mockMediaDevices,
+  type MockTracks,
 } from "../utils/test";
 import { GridTile } from "./GridTile";
 
@@ -106,6 +107,70 @@ test("GridTile displays local media", async () => {
   expect(await axe(container)).toHaveNoViolations();
   // Name should be visible
   screen.getByText("Alice");
+});
+
+test("GridTile shows a spinner on the local tile while reconnecting", () => {
+  const reconnecting$ = new BehaviorSubject(false);
+  const vm = mockLocalMedia(
+    mockRtcMembership("@alice:example.org", "AAAA"),
+    { rawDisplayName: "Alice" },
+    [],
+    mockMediaDevices({}),
+    reconnecting$,
+  );
+
+  render(
+    <ReactionsSenderProvider vm={callVm} room={fakeRoom} client={fakeClient}>
+      <GridTile
+        vm={new GridTileViewModel(constant(vm))}
+        onOpenProfile={() => {}}
+        targetWidth={300}
+        targetHeight={200}
+        showSpeakingIndicators
+        showNameTags
+        showRingingStatus
+        showOutline
+        focusable
+      />
+    </ReactionsSenderProvider>,
+  );
+  expect(screen.queryByRole("img", { name: "Reconnecting…" })).toBe(null);
+  act(() => reconnecting$.next(true));
+  expect(
+    screen.getByRole("img", { name: "Reconnecting…" }).nextElementSibling,
+  ).toBe(screen.getByTestId("name_tag"));
+  act(() => reconnecting$.next(false));
+  expect(screen.queryByRole("img", { name: "Reconnecting…" })).toBe(null);
+});
+
+test("GridTile shows a spinner on a remote tile until its media arrives", () => {
+  const tracks$ = new BehaviorSubject<MockTracks>(null);
+  const vm = mockRemoteMedia(
+    mockRtcMembership("@bob:example.org", "BBBB"),
+    { rawDisplayName: "Bob" },
+    tracks$,
+  );
+
+  render(
+    <ReactionsSenderProvider vm={callVm} room={fakeRoom} client={fakeClient}>
+      <GridTile
+        vm={new GridTileViewModel(constant(vm))}
+        onOpenProfile={() => {}}
+        targetWidth={300}
+        targetHeight={200}
+        showSpeakingIndicators
+        showNameTags
+        showRingingStatus
+        showOutline
+        focusable
+      />
+    </ReactionsSenderProvider>,
+  );
+  expect(
+    screen.getByRole("img", { name: "Reconnecting…" }).nextElementSibling,
+  ).toBe(screen.getByTestId("name_tag"));
+  act(() => tracks$.next([]));
+  expect(screen.queryByRole("img", { name: "Reconnecting…" })).toBe(null);
 });
 
 test("GridTile displays ringing media", async () => {

@@ -55,6 +55,13 @@ test("can only interact with header and footer while reconnecting", async ({
   await expect(
     page.getByRole("dialog", { name: "Reconnecting…" }),
   ).toBeVisible();
+  // The toast takes the tiles out of the accessibility tree
+  await expect(
+    page.getByTestId("videoTile").getByRole("img", {
+      name: "Reconnecting…",
+      includeHidden: true,
+    }),
+  ).toBeVisible();
 
   // Tab order should jump directly from header to footer, skipping media tiles
   await page.getByRole("switch", { name: "Mute microphone" }).focus();

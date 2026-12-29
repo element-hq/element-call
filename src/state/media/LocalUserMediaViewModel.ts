@@ -38,6 +38,8 @@ export interface LocalUserMediaViewModel extends BaseUserMediaViewModel {
   alwaysShow$: Behavior<boolean>;
   setAlwaysShow: (value: boolean) => void;
   switchCamera$: Behavior<(() => void) | null>;
+  /** Whether our own connection to the call is down and being restored. */
+  reconnecting$: Behavior<boolean>;
 }
 
 export interface LocalUserMediaInputs extends Omit<
@@ -46,11 +48,12 @@ export interface LocalUserMediaInputs extends Omit<
 > {
   member: Pick<LocalRTCMember, "local" | "tracks$" | "encryptionError$">;
   mediaDevices: MediaDevices;
+  reconnecting$: Behavior<boolean>;
 }
 
 export function createLocalUserMedia(
   scope: ObservableScope,
-  { mediaDevices, ...inputs }: LocalUserMediaInputs,
+  { mediaDevices, reconnecting$, ...inputs }: LocalUserMediaInputs,
 ): LocalUserMediaViewModel {
   const baseUserMedia = createBaseUserMedia(scope, inputs);
   // Our own camera track, which carries the controls a remote one lacks
@@ -95,5 +98,6 @@ export function createLocalUserMedia(
             ),
           ),
     ),
+    reconnecting$,
   };
 }

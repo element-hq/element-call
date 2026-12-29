@@ -206,7 +206,9 @@ export function createServiceInterruptionsViewModel$({
  * Determines whether media on a certain {@link BackendConnection} is subject to
  * a service interruption.
  */
-function mediaInterrupted(connection: BackendConnection | undefined): boolean {
+export function mediaInterrupted(
+  connection: BackendConnection | undefined,
+): boolean {
   if (connection === undefined) return false;
   return (
     connection.state === MediaConnectionState.Reconnecting ||

@@ -25,6 +25,7 @@ import {
   mockLocalMedia,
   mockRemoteMedia,
   mockRemoteScreenShare,
+  type MockTracks,
 } from "../utils/test";
 import { SpotlightTile } from "./SpotlightTile";
 
@@ -168,6 +169,75 @@ test("Screen share volume UI is hidden when screen share has no audio", async ()
   expect(
     screen.queryByRole("button", { name: /volume/i }),
   ).not.toBeInTheDocument();
+});
+
+test("SpotlightTile shows a spinner on the local media while reconnecting", () => {
+  const reconnecting$ = new BehaviorSubject(false);
+  const vm = mockLocalMedia(
+    mockRtcMembership("@alice:example.org", "AAAA"),
+    { rawDisplayName: "Alice" },
+    [],
+    mockMediaDevices({}),
+    reconnecting$,
+  );
+
+  render(
+    <SpotlightTile
+      vm={
+        new SpotlightTileViewModel(
+          constant([vm]),
+          constant(false),
+          constant("solid"),
+        )
+      }
+      targetWidth={88}
+      targetHeight={132}
+      expanded={false}
+      onToggleExpanded={undefined}
+      showIndicators
+      showNameTags={false}
+      showRingingStatus
+      focusable={true}
+    />,
+  );
+  expect(screen.queryByRole("img", { name: "Reconnecting…" })).toBe(null);
+  act(() => reconnecting$.next(true));
+  expect(screen.getByRole("img", { name: "Reconnecting…" })).toBeVisible();
+  expect(screen.queryByTestId("name_tag")).toBe(null);
+  act(() => reconnecting$.next(false));
+  expect(screen.queryByRole("img", { name: "Reconnecting…" })).toBe(null);
+});
+
+test("SpotlightTile shows a spinner on remote media until it arrives", () => {
+  const tracks$ = new BehaviorSubject<MockTracks>(null);
+  const vm = mockRemoteMedia(
+    mockRtcMembership("@bob:example.org", "BBBB"),
+    { rawDisplayName: "Bob" },
+    tracks$,
+  );
+
+  render(
+    <SpotlightTile
+      vm={
+        new SpotlightTileViewModel(
+          constant([vm]),
+          constant(false),
+          constant("solid"),
+        )
+      }
+      targetWidth={328}
+      targetHeight={560}
+      expanded={false}
+      onToggleExpanded={undefined}
+      showIndicators
+      showNameTags={false}
+      showRingingStatus
+      focusable={true}
+    />,
+  );
+  expect(screen.getByRole("img", { name: "Reconnecting…" })).toBeVisible();
+  act(() => tracks$.next([]));
+  expect(screen.queryByRole("img", { name: "Reconnecting…" })).toBe(null);
 });
 
 test("SpotlightTile displays ringing media", async () => {

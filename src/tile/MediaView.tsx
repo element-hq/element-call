@@ -64,9 +64,9 @@ interface Props extends ComponentProps<typeof animated.div> {
   raisedHandTime?: Date;
   currentReaction?: ReactionOption;
   raisedHandOnClick?: () => void;
-  waitingForMedia?: boolean;
   /**
-   * Whether this media is waiting for its connection to come back:
+   * Whether this media is waiting for a connection, a first one or one that
+   * dropped:
    * - true: a spinner leads the name tag in place of `nameTagLeadingIcon`.
    *   A tile with no name tag shows the spinner over its dimmed avatar, or
    *   alone in place of its video.
@@ -117,7 +117,6 @@ export const MediaView: FC<Props> = ({
   raisedHandTime,
   currentReaction,
   raisedHandOnClick,
-  waitingForMedia,
   reconnecting = false,
   reconnectingTooltip,
   audioStreamStats,
@@ -284,12 +283,6 @@ export const MediaView: FC<Props> = ({
             />
           )}
         </div>
-        {waitingForMedia && (
-          <div className={styles.status}>
-            {t("video_tile.waiting_for_media")}
-            {showConnectionStats ? " " + rtcBackendIdentity : ""}
-          </div>
-        )}
         {showConnectionStats && (
           <>
             <RTCConnectionStats

@@ -833,6 +833,7 @@ export function createCallViewModel$(
               ),
             ),
             mediaDevices,
+            reconnecting$,
             pretendToBeDisconnected$: reconnecting$,
             videoPaused$: lowBandwidth$,
             displayName$: member.displayName$,
