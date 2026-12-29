@@ -338,19 +338,20 @@ describe("a real slot on the scenario backend", () => {
     vi.unstubAllGlobals();
   });
 
-  it("reconnects when the media connection drops", async () => {
+  it("drops the media connection and gets it back, under a participation that stays connected", async () => {
     const participation = await join();
     backend.dropMediaConnection(2000);
-    expect(participation.state$.value).toEqual({
-      kind: "reconnecting",
-      reason: "media",
-    });
+    // A media drop is the connection's to report, not the participation's
+    expect(participation.state$.value).toEqual({ kind: "connected" });
     expect(backend.mediaBackend.snapshot().local.connectionState).toBe(
       MediaConnectionState.Reconnecting,
     );
 
     await vi.advanceTimersByTimeAsync(2000);
     expect(participation.state$.value).toEqual({ kind: "connected" });
+    expect(backend.mediaBackend.snapshot().local.connectionState).toBe(
+      MediaConnectionState.Connected,
+    );
   });
 
   it("sends our delayed leave when it times out, and the call joins again", async () => {

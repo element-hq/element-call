@@ -408,16 +408,26 @@ export function createMockLivekitMediaBackend({
       }, ms);
       timers.add(timer);
     };
-    const updateConnections = (): void =>
-      connections$.next(
-        [...created.transports.values()].map((transport) => {
+    // One homeserver operates every SFU of a scenario: the local user's
+    const serverName = context.ownMembershipIdentity.userId.replace(
+      /^[^:]*:/,
+      "",
+    );
+    const localConnection$ = new BehaviorSubject<BackendConnection | undefined>(
+      undefined,
+    );
+    const updateConnections = (): void => {
+      const connections = [...created.transports.values()].map(
+        (transport): BackendConnection => {
           const local = transport === created.localTransport;
           const state = local
             ? created.connectionState$.value
             : MediaConnectionState.Connected;
           return {
             transport,
+            serverName,
             state,
+            quality: null,
             resolved:
               state === MediaConnectionState.Connected
                 ? {
@@ -429,8 +439,15 @@ export function createMockLivekitMediaBackend({
                   }
                 : undefined,
           };
-        }),
+        },
       );
+      connections$.next(connections);
+      localConnection$.next(
+        connections.find(
+          ({ transport }) => transport === created.localTransport,
+        ),
+      );
+    };
     created.connectionState$.pipe(scope.bind()).subscribe(updateConnections);
 
     scope.onEnd(() => {
@@ -527,7 +544,7 @@ export function createMockLivekitMediaBackend({
         return Promise.resolve();
       },
       local: {
-        connectionState$: created.connectionState$,
+        mediaConnection$: localConnection$,
         tracks$: created.tracks$ as unknown as Behavior<SdkTrack[] | null>,
         encryptionError$: new Subject(),
         publishError$,
@@ -575,20 +592,44 @@ export function createMockLivekitMediaBackend({
           member.displayName$.value,
         );
         remote.backendIdentity = member.backendIdentities[0] ?? remote.identity;
-        member.transport$.pipe(memberScope.bind()).subscribe((metadata) => {
-          if (metadata === undefined) return;
-          const key = sfuOf(metadata.raw);
-          if (created.transports.has(key)) return;
-          created.transports.set(key, metadata.raw);
-          updateConnections();
-          changed();
-        });
+        // The entry of `connections$` for the SFU the member is on
+        const connection$ = new BehaviorSubject<BackendConnection | undefined>(
+          undefined,
+        );
+        let sfu: string | undefined;
+        const pick = (): void => {
+          const next = connections$.value.find(
+            ({ transport }) => sfuOf(transport) === sfu,
+          );
+          if (next !== connection$.value) connection$.next(next);
+        };
+        member.mediaConnection$
+          .pipe(memberScope.bind())
+          .subscribe((connection) => {
+            sfu = connection && sfuOf(connection.transport);
+            if (connection === undefined || created.transports.has(sfu!))
+              return pick();
+            created.transports.set(sfu!, connection.transport);
+            updateConnections();
+            changed();
+          });
+        connections$.pipe(memberScope.bind()).subscribe(pick);
         return {
-          tracks$: remote.tracks$ as unknown as Behavior<SdkTrack[] | null>,
-          encryptionError$: remote.encryptionError$,
+          media: {
+            tracks$: remote.tracks$ as unknown as Behavior<SdkTrack[] | null>,
+            encryptionError$: remote.encryptionError$,
+          },
+          connection$,
         };
       },
       connections$,
+      setReceiveVideo(receive): void {
+        log.add(
+          "app",
+          "media",
+          receive ? "Receives every remote video" : "Receives no remote camera",
+        );
+      },
       async setAudioOutputDeviceId(deviceId) {
         log.add("app", "media", "Changed the audio output", { deviceId });
         return Promise.resolve();
