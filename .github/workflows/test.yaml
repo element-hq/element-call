@@ -104,7 +104,6 @@ jobs:
           # to start but its own web server
           - part: scenarios
             args: --config playwright-scenarios.config.ts
-            backend: false
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
         with:
@@ -136,7 +135,9 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: pnpm playwright install --with-deps
       - name: Run backend components
-        if: ${{ matrix.backend != false }}
+        # By name, not by a flag only that part sets: a key the other parts
+        # leave out is null, which an expression holds equal to false
+        if: ${{ matrix.part != 'scenarios' }}
         run: |
           # Make sure the directory for the embedded build exists as Docker might
           # create it with wrong access rights otherwise.
