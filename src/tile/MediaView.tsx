@@ -8,7 +8,7 @@ Please see LICENSE in the repository root for full details.
 import { type VideoMediaTrack } from "@element-hq/matrixrtc-sdk";
 import { animated } from "@react-spring/web";
 import { ErrorSolidIcon } from "@vector-im/compound-design-tokens/assets/web/icons";
-import { Text, Tooltip } from "@vector-im/compound-web";
+import { InlineSpinner, Text, Tooltip } from "@vector-im/compound-web";
 import classNames from "classnames";
 import { type Transport } from "matrix-js-sdk/lib/matrixrtc";
 import {
@@ -65,6 +65,19 @@ interface Props extends ComponentProps<typeof animated.div> {
   currentReaction?: ReactionOption;
   raisedHandOnClick?: () => void;
   waitingForMedia?: boolean;
+  /**
+   * Whether this media is waiting for its connection to come back:
+   * - true: a spinner leads the name tag in place of `nameTagLeadingIcon`.
+   *   A tile with no name tag shows the spinner over its dimmed avatar, or
+   *   alone in place of its video.
+   * - false: the tile shows its media as usual.
+   */
+  reconnecting?: boolean;
+  /**
+   * What the spinner says about itself when hovered or focused. Without it
+   * the spinner has no tooltip.
+   */
+  reconnectingTooltip?: string;
   audioStreamStats?: RTCInboundRtpStreamStats | RTCOutboundRtpStreamStats;
   videoStreamStats?: RTCInboundRtpStreamStats | RTCOutboundRtpStreamStats;
   rtcBackendIdentity?: string;
@@ -105,6 +118,8 @@ export const MediaView: FC<Props> = ({
   currentReaction,
   raisedHandOnClick,
   waitingForMedia,
+  reconnecting = false,
+  reconnectingTooltip,
   audioStreamStats,
   videoStreamStats,
   rtcBackendIdentity,
@@ -146,6 +161,32 @@ export const MediaView: FC<Props> = ({
     video.attach(el);
     return (): void => video.detach(el);
   }, [video]);
+
+  const nameTagShown = showNameTags && targetWidth >= 100;
+  const videoShown = video !== undefined && videoEnabled;
+  const reconnectingOverMedia = reconnecting && !nameTagShown;
+  const reconnectingSpinner = (size: number): ReactNode => {
+    const spinner = (
+      <InlineSpinner
+        size={size}
+        className={styles.reconnectingSpinner}
+        role="img"
+        aria-label={t("common.reconnecting")}
+      />
+    );
+    return reconnectingTooltip === undefined ? (
+      spinner
+    ) : (
+      <Tooltip
+        description={reconnectingTooltip}
+        placement="bottom"
+        isTriggerInteractive={false}
+        nonInteractiveTriggerTabIndex={focusable ? undefined : -1}
+      >
+        {spinner}
+      </Tooltip>
+    );
+  };
 
   const warnings = unencryptedWarning && (
     <Tooltip
@@ -193,9 +234,9 @@ export const MediaView: FC<Props> = ({
           name={displayName}
           size={avatarSize}
           src={mxcAvatarUrl}
-          data-style={avatarStyle}
+          data-style={reconnectingOverMedia ? "translucent" : avatarStyle}
           className={styles.avatar}
-          style={{ display: video && videoEnabled ? "none" : "initial" }}
+          style={{ display: videoShown ? "none" : "initial" }}
         />
         {video !== undefined && (
           // A live camera has no captions to offer
@@ -213,8 +254,21 @@ export const MediaView: FC<Props> = ({
             onResize={onResize}
           />
         )}
+        {reconnectingOverMedia && videoShown && (
+          <div
+            className={styles.reconnectingCover}
+            data-testid="reconnecting_cover"
+          />
+        )}
       </div>
       <div className={styles.fg}>
+        {reconnectingOverMedia && (
+          <div className={styles.reconnecting}>
+            {reconnectingSpinner(
+              videoShown ? 20 : Math.min(32, Math.max(20, avatarSize / 4)),
+            )}
+          </div>
+        )}
         <div className={styles.reactions}>
           <RaisedHandIndicator
             raisedHandTime={raisedHandTime}
@@ -262,9 +316,9 @@ export const MediaView: FC<Props> = ({
               </Text>
             </div>
           )*/}
-        {showNameTags && targetWidth >= 100 ? (
+        {nameTagShown ? (
           <div className={styles.nameTag}>
-            {nameTagLeadingIcon}
+            {reconnecting ? reconnectingSpinner(20) : nameTagLeadingIcon}
             <Text
               as="span"
               size="sm"
