@@ -135,17 +135,36 @@ jobs:
           # Make sure the directory for the embedded build exists as Docker might
           # create it with wrong access rights otherwise.
           mkdir -p embedded/web/dist
-          docker compose -f docker-compose-dev.yml -f docker-compose-playwright.yml pull
-          docker compose -f docker-compose-dev.yml -f docker-compose-playwright.yml up -d
+          compose="docker compose -f docker-compose-dev.yml -f docker-compose-playwright.yml"
+          $compose pull
+          # On some runners nginx fails to start with "failed to bind host port
+          # for 0.0.0.0:443: address already in use". A second attempt starts
+          # only what is not running yet; the listing shows who held the port.
+          for attempt in 1 2 3; do
+            if $compose up -d; then
+              break
+            fi
+            echo "::warning::Starting the backend failed (attempt $attempt of 3)"
+            sudo ss -ltnup || true
+            docker version || true
+            $compose ps -a || true
+            if [ "$attempt" -eq 3 ]; then
+              exit 1
+            fi
+            sleep 5
+          done
           docker ps
       - name: Run Playwright tests
+        id: playwright
         env:
           USE_DOCKER: 1
           ARGS: ${{ matrix.args }}
         # Unquoted on purpose: the part's arguments are several words
         run: pnpm exec playwright test $ARGS
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
-        if: ${{ !cancelled() }}
+        # Without a test run there is no report, and a second error would bury
+        # the one that stopped the job.
+        if: ${{ !cancelled() && steps.playwright.conclusion != 'skipped' }}
         with:
           name: blob-report-${{ matrix.part }}
           path: blob-report
