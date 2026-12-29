@@ -805,6 +805,22 @@ describe("receiving video", () => {
     expect(publications.screenShare.quality).toBe(VideoQuality.LOW);
   });
 
+  it("asks again on Reconnected for video whose subscription never arrived", () => {
+    setupTest();
+    new Connection(connectionOpts(), logger);
+    const { publications } = remoteParticipantWithTracks(undefined);
+    receiveVideo$.next(false);
+    receiveVideo$.next(true);
+    publications.camera.setSubscribed.mockClear();
+
+    fakeLivekitRoom.emit(RoomEvent.Reconnected);
+
+    expect(publications.camera.setSubscribed).toHaveBeenCalledExactlyOnceWith(
+      true,
+    );
+    expect(publications.microphone.setSubscribed).not.toHaveBeenCalled();
+  });
+
   it("stops following the choice once its scope ends", () => {
     setupTest();
     new Connection(connectionOpts(), logger);
@@ -883,12 +899,15 @@ function mockPublication(
     kind,
     source,
     subscribed,
+    // Whether the SFU delivers the track, which asking for it does not change
+    isSubscribed: subscribed !== false,
     quality: undefined as VideoQuality | undefined,
     get isDesired(): boolean {
       return this.subscribed !== false;
     },
     setSubscribed: vi.fn((value: boolean) => {
       publication.subscribed = value;
+      if (!value) publication.isSubscribed = false;
     }),
     // As LiveKit, which ignores it on a publication not subscribed
     setVideoQuality: vi.fn((value: VideoQuality) => {

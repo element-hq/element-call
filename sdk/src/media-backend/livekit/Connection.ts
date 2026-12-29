@@ -276,6 +276,16 @@ export class Connection {
     )
       .pipe(this.scope.bind())
       .subscribe((publications) => publications.forEach(reconcile));
+
+    // LiveKit drops a subscription asked for between two attempts to resume,
+    // and still reports it as desired
+    fromEvent(room, RoomEvent.Reconnected)
+      .pipe(map(allPublications), this.scope.bind())
+      .subscribe((publications) =>
+        publications
+          .filter((p) => p.isDesired && !p.isSubscribed)
+          .forEach((p) => p.setSubscribed(true)),
+      );
   }
 
   /**
