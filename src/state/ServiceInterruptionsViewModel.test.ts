@@ -19,7 +19,7 @@ import {
 } from "../analytics/PosthogAnalytics";
 import { exampleTransport, testScope, withTestScheduler } from "../utils/test";
 import {
-  createServiceInterruptionsViewModel$,
+  createServiceInterruptionsViewModel,
   type Service,
 } from "./ServiceInterruptionsViewModel";
 
@@ -45,37 +45,37 @@ afterEach(() => {
 
 test("no service interruptions while connections are still initialising", () => {
   expect(
-    createServiceInterruptionsViewModel$({
+    createServiceInterruptionsViewModel({
       scope: testScope(),
       roomId: "!room:example.org",
       participationState$: constant({ kind: "waitingForTransport" }),
       localConnection$: constant(undefined),
       remoteMembers$: constant([]),
-    }).value,
+    }).vm$.value,
   ).toEqual(undefined);
 });
 
 test("no service interruptions when everything is connected", () => {
   expect(
-    createServiceInterruptionsViewModel$({
+    createServiceInterruptionsViewModel({
       scope: testScope(),
       roomId: "!room:example.org",
       participationState$: constant({ kind: "connected" }),
       localConnection$: constant(connectionA),
       remoteMembers$: constant([{ mediaConnection$: constant(connectionB) }]),
-    }).value,
+    }).vm$.value,
   ).toEqual(undefined);
 });
 
 test("service interruptions when homeserver connection is down", () => {
   expect(
-    createServiceInterruptionsViewModel$({
+    createServiceInterruptionsViewModel({
       scope: testScope(),
       roomId: "!room:example.org",
       participationState$: constant({ kind: "reconnecting", reason: "sync" }),
       localConnection$: constant(connectionA),
       remoteMembers$: constant([{ mediaConnection$: constant(connectionB) }]),
-    }).value!.unavailable$.value,
+    }).vm$.value!.unavailable$.value,
   ).toEqual([
     { name: "encryption-keys" },
     { name: "reactions" },
@@ -85,7 +85,7 @@ test("service interruptions when homeserver connection is down", () => {
 
 test("service interruptions when local media connection is down", () => {
   expect(
-    createServiceInterruptionsViewModel$({
+    createServiceInterruptionsViewModel({
       scope: testScope(),
       roomId: "!room:example.org",
       participationState$: constant({ kind: "connected" }),
@@ -94,7 +94,7 @@ test("service interruptions when local media connection is down", () => {
         state: MediaConnectionState.Reconnecting,
       }),
       remoteMembers$: constant([{ mediaConnection$: constant(connectionB) }]),
-    }).value!.unavailable$.value,
+    }).vm$.value!.unavailable$.value,
   ).toEqual([
     { name: "screen-sharing" },
     { name: "local-media", severity: "critical" },
@@ -103,7 +103,7 @@ test("service interruptions when local media connection is down", () => {
 
 test("service interruptions when remote media connection is down", () => {
   expect(
-    createServiceInterruptionsViewModel$({
+    createServiceInterruptionsViewModel({
       scope: testScope(),
       roomId: "!room:example.org",
       participationState$: constant({ kind: "connected" }),
@@ -116,13 +116,13 @@ test("service interruptions when remote media connection is down", () => {
           }),
         },
       ]),
-    }).value!.unavailable$.value,
+    }).vm$.value!.unavailable$.value,
   ).toEqual([{ name: "remote-media", count: 1 }]);
 });
 
 test("service interruptions when everything is down at once", () => {
   expect(
-    createServiceInterruptionsViewModel$({
+    createServiceInterruptionsViewModel({
       scope: testScope(),
       roomId: "!room:example.org",
       participationState$: constant({ kind: "reconnecting", reason: "sync" }),
@@ -138,7 +138,7 @@ test("service interruptions when everything is down at once", () => {
           }),
         },
       ]),
-    }).value!.unavailable$.value,
+    }).vm$.value!.unavailable$.value,
   ).toEqual([
     { name: "encryption-keys" },
     { name: "reactions" },
@@ -148,7 +148,7 @@ test("service interruptions when everything is down at once", () => {
   ]);
 });
 
-test("service interruptions always stay visible for at least a few seconds", () => {
+test("service interruptions and announced and stay visible for at least a few seconds", () => {
   withTestScheduler(({ scope, behavior, expectObservable }) => {
     const participationConnectedMarbles = "n-y";
     const localMediaConnectedMarbles = "   yn-y";
@@ -156,8 +156,10 @@ test("service interruptions always stay visible for at least a few seconds", () 
       "                                    y-n-y 4995ms --n 6000ms y-n 3000ms yn 3000ms y";
     const serviceInterruptionsShownMarbles =
       "                                    y---- 4995ms n-y 6000ms n-y 3000ms -- 3000ms n";
+    const announcementMarbles =
+      "                                    ----- 4995ms --x 6000ms --x 3000ms -- 3000ms -";
 
-    const vm$ = createServiceInterruptionsViewModel$({
+    const { vm$, announcements$ } = createServiceInterruptionsViewModel({
       scope,
       roomId: "!room:example.org",
       participationState$: behavior(participationConnectedMarbles, {
@@ -182,6 +184,9 @@ test("service interruptions always stay visible for at least a few seconds", () 
       y: expect.any(Object),
       n: undefined,
     });
+    expectObservable(announcements$).toBe(announcementMarbles, {
+      x: "service_interruptions",
+    });
   });
 });
 
@@ -204,7 +209,7 @@ test("service interruptions are reported to PostHog", () => {
       (event) => analyticsEvents$.next(event),
     );
 
-    createServiceInterruptionsViewModel$({
+    createServiceInterruptionsViewModel({
       scope,
       roomId: "!room:example.org",
       participationState$: constant({ kind: "connected" }),

@@ -257,6 +257,7 @@
   "screen_sharing_unavailable": "Screen sharing unavailable",
   "screenshare_button_label": "Share screen",
   "service_interruptions": {
+    "announcement": "Some services are unavailable.",
     "description": "Some services are temporarily unavailable:",
     "encryption_keys": "Encryption keys",
     "local_media": "Your audio and video",

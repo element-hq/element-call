@@ -570,7 +570,9 @@ export interface CallViewModel {
 
   /** Connected once, and currently not: to the homeserver, the session or the media transport. */
   reconnecting$: Behavior<boolean>;
-  announcements$: Observable<"low_bandwidth_mode" | "poor_connection">;
+  announcements$: Observable<
+    "low_bandwidth_mode" | "poor_connection" | "service_interruptions"
+  >;
   lowBandwidthIndicatorVm$: Behavior<
     LowBandwidthIndicatorViewModel | undefined
   >;

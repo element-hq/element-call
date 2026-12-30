@@ -414,6 +414,8 @@ export const InCallView: FC<InCallViewProps> = ({
           announce(t("low_bandwidth_mode.turned_on"));
         case "poor_connection":
           announce(t("poor_connection.announcement"));
+        case "service_interruptions":
+          announce(t("service_interruptions.announcement"));
       }
     });
     return () => subscription.unsubscribe();
