@@ -119,8 +119,9 @@ jobs:
           name: build-output-element-web-with-ec-component
           path: apps/web/webapp
           if-no-files-found: error
-          # We'll only use this in a deploy job, then we're done with it
-          retention-days: 1
+          # A PR's is only used by its deploy job. Later deploys of main carry
+          # over main's bundles, see deploy-to-netlify.yaml.
+          retention-days: ${{ github.event_name == 'push' && 14 || 1 }}
 
   deploy_element_web_with_ec_component:
     # PRs are deployed by pr-deploy.yaml, which keeps the secrets away from PR code
