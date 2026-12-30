@@ -44,14 +44,13 @@ export interface RemoteUserMediaInputs extends Omit<
   "member"
 > {
   member: MediaMember & Pick<RemoteRTCMember, "mediaConnection$">;
-  pretendToBeDisconnected$: Behavior<boolean>;
   /** Whether the call has stopped receiving video, while the sender may still be sending it. */
   videoPaused$: Behavior<boolean>;
 }
 
 export function createRemoteUserMedia(
   scope: ObservableScope,
-  { pretendToBeDisconnected$, videoPaused$, ...inputs }: RemoteUserMediaInputs,
+  { videoPaused$, ...inputs }: RemoteUserMediaInputs,
 ): RemoteUserMediaViewModel {
   const baseUserMedia = createBaseUserMedia(scope, inputs);
 
@@ -91,7 +90,6 @@ export function createRemoteUserMedia(
   return {
     ...baseUserMedia,
     ...createVolumeControls(scope, {
-      pretendToBeDisconnected$,
       sink$: scope.behavior(
         trackBySource$(scope, inputs.member.tracks$, "microphone").pipe(
           map((track) => (volume: number) => track?.setVolume(volume)),
@@ -99,17 +97,10 @@ export function createRemoteUserMedia(
       ),
     }),
     local: false,
-    speaking$: scope.behavior(
-      pretendToBeDisconnected$.pipe(
-        switchMap((disconnected) =>
-          disconnected ? of(false) : baseUserMedia.speaking$,
-        ),
-      ),
-    ),
     videoEnabled$: scope.behavior(
-      combineLatest([pretendToBeDisconnected$, videoPaused$]).pipe(
-        switchMap(([disconnected, paused]) =>
-          disconnected || paused ? of(false) : baseUserMedia.videoEnabled$,
+      videoPaused$.pipe(
+        switchMap((paused) =>
+          paused ? of(false) : baseUserMedia.videoEnabled$,
         ),
       ),
     ),

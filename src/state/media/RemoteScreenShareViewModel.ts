@@ -24,22 +24,16 @@ export interface RemoteScreenShareViewModel
   extends BaseScreenShareViewModel, VolumeControls {
   local: false;
   /**
-   * Whether this screen share's video should be displayed.
-   */
-  videoEnabled$: Behavior<boolean>;
-  /**
    * Whether this screen share should be considered to have an audio track.
    */
   audioEnabled$: Behavior<boolean>;
 }
 
-export interface RemoteScreenShareInputs extends BaseScreenShareInputs {
-  pretendToBeDisconnected$: Behavior<boolean>;
-}
+export interface RemoteScreenShareInputs extends BaseScreenShareInputs {}
 
 export function createRemoteScreenShare(
   scope: ObservableScope,
-  { pretendToBeDisconnected$, ...inputs }: RemoteScreenShareInputs,
+  inputs: RemoteScreenShareInputs,
 ): RemoteScreenShareViewModel {
   const audio$ = trackBySource$(
     scope,
@@ -49,7 +43,6 @@ export function createRemoteScreenShare(
   return {
     ...createBaseScreenShare(scope, inputs),
     ...createVolumeControls(scope, {
-      pretendToBeDisconnected$,
       sink$: scope.behavior(
         audio$.pipe(
           map((track) => (volume: number) => track?.setVolume(volume)),
@@ -57,9 +50,6 @@ export function createRemoteScreenShare(
       ),
     }),
     local: false,
-    videoEnabled$: scope.behavior(
-      pretendToBeDisconnected$.pipe(map((disconnected) => !disconnected)),
-    ),
     audioEnabled$: scope.behavior(
       audio$.pipe(map((track) => track !== undefined)),
     ),

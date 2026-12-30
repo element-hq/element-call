@@ -439,7 +439,6 @@ export function mockRemoteMedia(
     }),
     encryptionSystem: { kind: E2eeType.PER_PARTICIPANT },
     transport$: constant(transport),
-    pretendToBeDisconnected$: constant(false),
     videoPaused$,
     displayName$: constant(member.rawDisplayName ?? "nodisplayname"),
     mxcAvatarUrl$: constant(member.getMxcAvatarUrl()),
@@ -464,7 +463,6 @@ export function mockRemoteScreenShare(
     }),
     encryptionSystem: { kind: E2eeType.PER_PARTICIPANT },
     transport$: constant(exampleTransport),
-    pretendToBeDisconnected$: constant(false),
     displayName$: constant(member.rawDisplayName ?? "nodisplayname"),
     mxcAvatarUrl$: constant(member.getMxcAvatarUrl()),
   });

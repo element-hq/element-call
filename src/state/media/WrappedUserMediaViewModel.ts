@@ -90,7 +90,6 @@ export function createWrappedUserMedia(
     member,
     mediaDevices,
     reconnectingReason$,
-    pretendToBeDisconnected$,
     videoPaused$,
     ...inputs
   }: WrappedUserMediaInputs,
@@ -104,7 +103,6 @@ export function createWrappedUserMedia(
       })
     : createRemoteUserMedia(scope, {
         member,
-        pretendToBeDisconnected$,
         videoPaused$,
         ...inputs,
       });
@@ -125,12 +123,7 @@ export function createWrappedUserMedia(
           const id = `${inputs.id}:${key}`;
           return member.local
             ? createLocalScreenShare(scope, { ...inputs, id, member })
-            : createRemoteScreenShare(scope, {
-                ...inputs,
-                id,
-                member,
-                pretendToBeDisconnected$,
-              });
+            : createRemoteScreenShare(scope, { ...inputs, id, member });
         },
       ),
     ),

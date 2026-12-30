@@ -13,7 +13,6 @@ export {
   finalizeValue,
   generateItems,
   generateItemsWithEpoch,
-  pauseWhen,
 } from "@element-hq/matrixrtc-sdk";
 
 /**

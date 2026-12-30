@@ -62,7 +62,6 @@ import { type BackgroundEffectsState } from "../BackgroundEffects";
 import { type Behavior, constant } from "../Behavior.ts";
 import { type Layout } from "../layout-types.ts";
 import { type MediaViewModel } from "../media/MediaViewModel.ts";
-import { type RemoteScreenShareViewModel } from "../media/RemoteScreenShareViewModel.ts";
 import { type UserMediaViewModel } from "../media/UserMediaViewModel.ts";
 import {
   MediaDevices,
@@ -2026,11 +2025,7 @@ describe("low bandwidth mode", () => {
           });
           expectObservable(
             spotlightMedia$(vm.layout$, `${aliceId}:0:screen-share`).pipe(
-              switchMap(
-                (share) =>
-                  (share as RemoteScreenShareViewModel | undefined)
-                    ?.videoEnabled$ ?? NEVER,
-              ),
+              map((share) => share !== undefined),
               distinctUntilChanged(),
             ),
           ).toBe("y", onOff);

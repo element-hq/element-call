@@ -17,7 +17,6 @@ import {
   type LocalVideoMediaTrack,
   type RTCParticipation,
   type ObservableScope,
-  pauseWhen,
   type PublishRequest,
   type RemoteRTCMember,
   trackBySource$,
@@ -805,9 +804,6 @@ export function createCallViewModel$(
     scope,
     rtcParticipation,
   );
-  const reconnecting$ = scope.behavior(
-    reconnectingReason$.pipe(map((reason) => reason !== null)),
-  );
 
   const groupCall$ = scope.behavior(
     combineLatest(
@@ -821,10 +817,6 @@ export function createCallViewModel$(
     ),
   );
 
-  const handsRaised$ = scope.behavior(
-    handsRaisedSubject$.pipe(pauseWhen(reconnecting$)),
-  );
-
   const reactions$ = scope.behavior(
     reactionsSubject$.pipe(
       map((v) =>
@@ -835,7 +827,6 @@ export function createCallViewModel$(
           ]),
         ),
       ),
-      pauseWhen(reconnecting$),
     ),
   );
 
@@ -882,12 +873,11 @@ export function createCallViewModel$(
             ),
             mediaDevices,
             reconnectingReason$,
-            pretendToBeDisconnected$: reconnecting$,
             videoPaused$: lowBandwidth$,
             displayName$: member.displayName$,
             mxcAvatarUrl$: member.avatarUrl$,
             handRaised$: scope.behavior(
-              handsRaised$.pipe(map((v) => v[mediaId]?.time)),
+              handsRaisedSubject$.pipe(map((v) => v[mediaId]?.time)),
             ),
             reaction$: scope.behavior(reactions$.pipe(map((v) => v[mediaId]))),
           });
@@ -1692,7 +1682,7 @@ export function createCallViewModel$(
     map((v) => v.newSounds),
   );
 
-  const newHandRaised$ = handsRaised$.pipe(
+  const newHandRaised$ = handsRaisedSubject$.pipe(
     map((v) => Object.keys(v).length),
     scan(
       (acc, newValue) => ({
@@ -1914,7 +1904,7 @@ export function createCallViewModel$(
     setLowBandwidth,
     localMember$: rtcParticipation.localMember$,
     remoteMembers$: rtcParticipation.remoteMembers$,
-    handsRaised$: handsRaised$,
+    handsRaised$: handsRaisedSubject$,
     reactions$: reactions$,
     reactionsUnavailable$,
     joinSoundEffect$: joinSoundEffect$,

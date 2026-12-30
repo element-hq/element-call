@@ -77,7 +77,6 @@ export const memberDisplaynames$ = (
       memberships$,
       // Additionally handle display name changes (implicitly reacting to them)
       roomMembers$,
-      // TODO: do we need: pauseWhen(this.pretendToBeDisconnected$),
     ]).pipe(
       map(([memberships, roomMembers]) => {
         const displaynameMap = new Map<string, string>();

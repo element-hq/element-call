@@ -14,22 +14,8 @@ import {
   filterBehavior,
   generateItems,
   mapScoped,
-  pauseWhen,
 } from "./observable";
 import { ObservableScope } from "./ObservableScope";
-
-test("pauseWhen", () => {
-  withTestScheduler(({ behavior, expectObservable }) => {
-    const inputMarbles = " abcdefgh-i-jk-";
-    const pauseMarbles = " n-y--n-yn-y--n";
-    const outputMarbles = "abc--fgh-i---k";
-    expectObservable(
-      behavior(inputMarbles).pipe(
-        pauseWhen(behavior(pauseMarbles, { y: true, n: false })),
-      ),
-    ).toBe(outputMarbles);
-  });
-});
 
 test("generateItems", () => {
   const scope1$ = new Subject<string>();

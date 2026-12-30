@@ -179,17 +179,6 @@ const SpotlightScreenShareItem: FC<SpotlightScreenShareItemProps> = (props) => {
   return <MediaView videoFit="contain" mirror={false} {...props} />;
 };
 
-interface SpotlightRemoteScreenShareItemProps extends SpotlightMemberMediaItemBaseProps {
-  vm: RemoteScreenShareViewModel;
-}
-
-const SpotlightRemoteScreenShareItem: FC<
-  SpotlightRemoteScreenShareItemProps
-> = ({ vm, ...props }) => {
-  const videoEnabled = useBehavior(vm.videoEnabled$);
-  return <SpotlightScreenShareItem videoEnabled={videoEnabled} {...props} />;
-};
-
 interface SpotlightMemberMediaItemProps extends SpotlightItemBaseProps {
   vm: MemberMediaViewModel;
 }
@@ -210,12 +199,10 @@ const SpotlightMemberMediaItem: FC<SpotlightMemberMediaItemProps> = ({
     ...props,
   };
 
-  if (vm.type === "user")
-    return <SpotlightUserMediaItem vm={vm} {...baseProps} />;
-  return vm.local ? (
-    <SpotlightScreenShareItem videoEnabled {...baseProps} />
+  return vm.type === "user" ? (
+    <SpotlightUserMediaItem vm={vm} {...baseProps} />
   ) : (
-    <SpotlightRemoteScreenShareItem vm={vm} {...baseProps} />
+    <SpotlightScreenShareItem videoEnabled {...baseProps} />
   );
 };
 
