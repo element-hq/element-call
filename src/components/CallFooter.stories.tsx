@@ -225,6 +225,7 @@ export const Default: Story = {
     lowBandwidthMode: { enabled: false, setEnabled: fn() },
     lowBandwidthIndicatorVm: undefined,
     poorConnectionHintVm: undefined,
+    serviceInterruptionsVm: undefined,
     debugTileLayout: false,
     tileStoreGeneration: undefined,
   },

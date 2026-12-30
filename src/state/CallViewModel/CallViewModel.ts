@@ -160,7 +160,11 @@ import {
   createRageshakeModalViewModel,
   type RageshakeModalViewModel,
 } from "../RageshakeModalViewModel.ts";
-import { mediaInterrupted } from "../ServiceInterruptionsViewModel.ts";
+import {
+  createServiceInterruptionsViewModel,
+  mediaInterrupted,
+  type ServiceInterruptionsViewModel,
+} from "../ServiceInterruptionsViewModel.ts";
 import { spotlightExpandedLayout } from "../SpotlightExpandedLayout";
 import { TileStore } from "../TileStore";
 import { type GridTileViewModel } from "../TileViewModel.ts";
@@ -568,8 +572,6 @@ export interface CallViewModel {
     | undefined
   >;
 
-  /** Connected once, and currently not: to the homeserver, the session or the media transport. */
-  reconnecting$: Behavior<boolean>;
   announcements$: Observable<
     "low_bandwidth_mode" | "poor_connection" | "service_interruptions"
   >;
@@ -577,6 +579,7 @@ export interface CallViewModel {
     LowBandwidthIndicatorViewModel | undefined
   >;
   poorConnectionHintVm$: Behavior<PoorConnectionHintViewModel | undefined>;
+  serviceInterruptionsVm$: Behavior<ServiceInterruptionsViewModel | undefined>;
 }
 
 /**
@@ -1856,6 +1859,14 @@ export function createCallViewModel$(
     ),
   );
 
+  const serviceInterruptions = createServiceInterruptionsViewModel({
+    scope,
+    roomId: matrixRoom.roomId,
+    participationState$: rtcParticipation.state$,
+    localConnection$,
+    remoteMembers$: rtcParticipation.remoteMembers$,
+  });
+
   const announcements$ = merge(
     lowBandwidthIndicator$.pipe(
       switchMap(
@@ -1868,6 +1879,7 @@ export function createCallViewModel$(
         (poorConnectionHint) => poorConnectionHint?.announcements$ ?? NEVER,
       ),
     ),
+    serviceInterruptions.announcements$,
   );
 
   return {
@@ -1959,7 +1971,6 @@ export function createCallViewModel$(
     edgeToEdge$,
     earpieceMode$: earpieceMode$,
     audioOutputSwitcher$: audioOutputSwitcher$,
-    reconnecting$,
     announcements$,
     lowBandwidthIndicatorVm$: scope.behavior(
       lowBandwidthIndicator$.pipe(
@@ -1976,6 +1987,7 @@ export function createCallViewModel$(
         ),
       ),
     ),
+    serviceInterruptionsVm$: serviceInterruptions.vm$,
   };
 }
 

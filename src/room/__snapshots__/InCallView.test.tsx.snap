@@ -116,10 +116,6 @@ exports[`InCallView > rendering > renders 1`] = `
       style="position: absolute; border: 0px; width: 1px; height: 1px; padding: 0px; margin: -1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); white-space: nowrap; overflow-wrap: normal;"
     />
     <div
-      class="_bg_2f5303 _animate_2f5303"
-      data-state="closed"
-    />
-    <div
       aria-hidden="true"
       class="_overlay_eb6724"
       data-show="false"

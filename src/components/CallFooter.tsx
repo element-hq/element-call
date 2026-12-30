@@ -38,8 +38,10 @@ import {
 import LogoMark from "../icons/LogoMark.svg?react";
 import LogoType from "../icons/LogoType.svg?react";
 import { LayoutSwitch } from "../room/LayoutSwitch";
+import { ServiceInterruptions } from "../ServiceInterruptions";
 import { type Behavior } from "../state/Behavior";
 import { type LayoutSwitchViewModel } from "../state/LayoutSwitchViewModel";
+import { type ServiceInterruptionsViewModel } from "../state/ServiceInterruptionsViewModel";
 import { type ViewModel } from "../state/ViewModel";
 import { useBehavior } from "../useBehavior";
 import styles from "./CallFooter.module.css";
@@ -127,6 +129,7 @@ export interface FooterState {
 
   lowBandwidthIndicatorVm: LowBandwidthIndicatorViewModel | undefined;
   poorConnectionHintVm: PoorConnectionHintViewModel | undefined;
+  serviceInterruptionsVm: ServiceInterruptionsViewModel | undefined;
 
   // debug stuff
   debugTileLayout: boolean;
@@ -180,6 +183,7 @@ export const CallFooter: FC<FooterProps> = ({
   const showLogo = useBehavior(vm.showLogo$);
   const lowBandwidthIndicatorVm = useBehavior(vm.lowBandwidthIndicatorVm$);
   const poorConnectionHintVm = useBehavior(vm.poorConnectionHintVm$);
+  const serviceInterruptionsVm = useBehavior(vm.serviceInterruptionsVm$);
 
   const buttons: JSX.Element[] = [];
   const overflowItems: JSX.Element[] = [];
@@ -407,6 +411,9 @@ export const CallFooter: FC<FooterProps> = ({
             vm={poorConnectionHintVm}
             focusAfterTurnOn={lowBandwidthFocusRef}
           />
+        )}
+        {serviceInterruptionsVm && (
+          <ServiceInterruptions vm={serviceInterruptionsVm} />
         )}
       </div>
       <div className={styles.logoContainer}>

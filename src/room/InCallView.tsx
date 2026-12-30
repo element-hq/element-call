@@ -68,7 +68,6 @@ import { makeSpotlightPortraitLayout } from "../grid/SpotlightPortraitLayout";
 import { Header, LeftNav, RightNav, RoomHeaderInfo } from "../Header";
 import { useHostBridge } from "../HostBridge.ts";
 import { useMediaDevices } from "../MediaDevicesContext.ts";
-import overlayStyles from "../Overlay.module.css";
 import { PreferencesModal } from "../PreferencesModal.tsx";
 import { ProfileModal } from "../ProfileModal.tsx";
 import { useRageshakeRequestModal } from "../rageshake/submit.ts";
@@ -435,7 +434,6 @@ export const InCallView: FC<InCallViewProps> = ({
   const remoteMembers = useBehavior(vm.remoteMembers$);
   const participantCount = useBehavior(vm.participantCount$);
   const lowBandwidth = useBehavior(vm.lowBandwidth$);
-  const reconnecting = useBehavior(vm.reconnecting$);
   const screenShareError = useBehavior(vm.screenShareError$);
   const layout = useBehavior(vm.layout$);
   const edgeToEdge = useBehavior(vm.edgeToEdge$);
@@ -563,37 +561,16 @@ export const InCallView: FC<InCallViewProps> = ({
     </Toast>
   );
 
-  // The reconnecting toast cannot be dismissed
-  const onDismissReconnectingToast = useCallback(() => {}, []);
-  // We need to use a non-modal toast to avoid trapping focus within the toast.
-  // However, a non-modal toast will not render any background overlay on its
-  // own, so we must render one manually.
-  const reconnectingToast = (
-    <>
-      <div
-        className={classNames(overlayStyles.bg, overlayStyles.animate)}
-        data-state={reconnecting ? "open" : "closed"}
-      />
-      <Toast
-        onDismiss={onDismissReconnectingToast}
-        open={reconnecting}
-        modal={false}
-      >
-        {t("common.reconnecting")}
-      </Toast>
-    </>
-  );
-
   const earpieceOverlay = (
     <EarpieceOverlay
-      show={earpieceMode && !reconnecting}
+      show={earpieceMode}
       onBackToVideoPressed={audioOutputSwitcher?.switch}
     />
   );
 
-  // If the reconnecting toast or earpiece overlay obscures the media tiles, we
-  // need to remove them from the accessibility tree and block focus.
-  const contentObscured = reconnecting || earpieceMode;
+  // If the earpiece overlay obscures the media tiles, we need to remove them
+  // from the accessibility tree and block focus.
+  const contentObscured = earpieceMode;
 
   const showProfileModal = vm.profileModal?.show;
   const Tile = useMemo(
@@ -833,7 +810,6 @@ export const InCallView: FC<InCallViewProps> = ({
       <ReactionsAudioRenderer vm={vm} muted={muteAllAudio} />
       <RingingAudioRenderer vm={ringingVm} muted={muteAllAudio} />
       {liveRegion}
-      {reconnectingToast}
       {screenShareToast}
       {earpieceOverlay}
       <ReactionsOverlay vm={vm} />

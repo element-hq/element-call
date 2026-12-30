@@ -179,6 +179,7 @@ export function createCallFooterViewModel(
 
     lowBandwidthIndicatorVm$: callModel.lowBandwidthIndicatorVm$,
     poorConnectionHintVm$: callModel.poorConnectionHintVm$,
+    serviceInterruptionsVm$: callModel.serviceInterruptionsVm$,
 
     debugTileLayout$: debugTileLayoutSetting.value$,
     tileStoreGeneration$: callModel.tileStoreGeneration$,
@@ -268,5 +269,6 @@ export function createLobbyFooterViewModel(
     ),
     lowBandwidthIndicatorVm: undefined,
     poorConnectionHintVm: undefined,
+    serviceInterruptionsVm: undefined,
   });
 }
