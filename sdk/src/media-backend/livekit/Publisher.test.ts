@@ -177,6 +177,22 @@ describe("Publisher", () => {
       },
     );
 
+    it("says which sources its start failed to publish", async () => {
+      const refusal = new Error("NotAllowedError");
+      vi.mocked(participant.createTracks).mockRejectedValue(refusal);
+      const failed: unknown[] = [];
+      publisher.startFailed$.subscribe((failure) => failed.push(failure));
+      want(microphone, camera);
+
+      publisher.start();
+      await flushPromises();
+
+      expect(failed).toEqual([
+        { source: "microphone", error: refusal },
+        { source: "camera", error: refusal },
+      ]);
+    });
+
     it("starts again at most once", async () => {
       want(microphone);
 

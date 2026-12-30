@@ -207,6 +207,35 @@ describe("createLivekitLocalMedia", () => {
     expect(next.participant.setMicrophoneEnabled).toHaveBeenCalled();
   });
 
+  it("rejects a publish made before the start, where the start's shared capture is refused", async () => {
+    const { media, connectionMap$ } = setup();
+    const rejection = media.publish({ source: "camera" });
+    const { connection, participant } = fakeConnection();
+    vi.mocked(participant.enableCameraAndMicrophone).mockRejectedValueOnce(
+      new Error("NotAllowedError"),
+    );
+
+    connectionMap$.next(mapOf(connection));
+    media.setPublishing(true);
+
+    await expect(rejection).rejects.toBeInstanceOf(MatrixRTCError);
+    await expect(rejection).rejects.toThrow("NotAllowedError");
+  });
+
+  it("rejects a publish made before the start, where the start's own capture of it is refused", async () => {
+    const { media, connectionMap$ } = setup(undefined, []);
+    const rejection = media.publish({ source: "camera" });
+    const { connection, participant } = fakeConnection();
+    vi.mocked(participant.setCameraEnabled).mockRejectedValueOnce(
+      new Error("NotAllowedError"),
+    );
+
+    connectionMap$.next(mapOf(connection));
+    media.setPublishing(true);
+
+    await expect(rejection).rejects.toThrow("NotAllowedError");
+  });
+
   it("publishes again on a new connection and stops the old tracks", async () => {
     const { media, connectionMap$ } = setup();
     const first = fakeConnection();

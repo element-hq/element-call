@@ -14,6 +14,7 @@ import {
   type Track,
 } from "livekit-client";
 import { type Logger } from "matrix-js-sdk/lib/logger";
+import { Subject } from "rxjs";
 
 import {
   type HandedOverTrack,
@@ -55,6 +56,11 @@ export class Publisher {
   public shouldPublish = false;
   /** Whether the initial requests have been published; `publish` is immediate from then on. */
   public started = false;
+  /** Each source `start` failed to publish, with the error it failed with. */
+  public readonly startFailed$ = new Subject<{
+    source: PublishRequest["source"];
+    error: unknown;
+  }>();
   private readonly room: LivekitRoom;
 
   /** A lobby's tracks, taken over at `start`; each leaves the map as it is published. */
@@ -122,7 +128,10 @@ export class Publisher {
     const captureBoth = toCapture.has("microphone") && toCapture.has("camera");
     if (captureBoth) {
       this.takeCaptureDefaults(requests);
-      void this.room.localParticipant.enableCameraAndMicrophone();
+      this.room.localParticipant.enableCameraAndMicrophone().catch((e) => {
+        this.failStart("microphone", e);
+        this.failStart("camera", e);
+      });
     }
     for (const request of requests)
       if (
@@ -130,9 +139,12 @@ export class Publisher {
         this.hasCaptured(request.source) ||
         !captureBoth
       )
-        this.publish(request).catch((e) => {
-          this.logger.error(`Failed to publish the ${request.source}`, e);
-        });
+        this.publish(request).catch((e) => this.failStart(request.source, e));
+  }
+
+  private failStart(source: PublishRequest["source"], error: unknown): void {
+    this.logger.error(`Failed to publish the ${source}`, error);
+    this.startFailed$.next({ source, error });
   }
 
   /**

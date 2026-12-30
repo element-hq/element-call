@@ -131,6 +131,8 @@ function options$(
 /**
  * The microphone's mute button and menu, with the speaker choice.
  *
+ * @param mediaDevices - The devices to offer, and whether the app may use
+ *   the microphone.
  * @param disableSwitcher$ - True to leave out the menu.
  */
 export function createAudioMenuViewModel(
@@ -143,11 +145,15 @@ export function createAudioMenuViewModel(
   return {
     ...createStaticViewModel({
       ...noBackgroundEffects,
-      unavailableReason: undefined,
       // TODO: A browser can't open its permission settings. A native host
       // (Element X) could, through the widget API: a possible follow-up.
       openPermissionSettings: undefined,
     }),
+    unavailableReason$: scope.behavior(
+      mediaDevices.permissions.microphone.denied$.pipe(
+        map((denied) => (denied ? ("permissionDenied" as const) : undefined)),
+      ),
+    ),
     enabled$: audio.enabled$,
     busy$: audio.syncing$,
     toggle$: scope.behavior(audio.toggle$.pipe(map((t) => t ?? undefined))),
@@ -176,6 +182,8 @@ export function createAudioMenuViewModel(
  * The camera's mute button and menu, with the background effects and a
  * preview of the camera.
  *
+ * @param mediaDevices - The devices to offer, and whether the app may use
+ *   the camera.
  * @param disableSwitcher$ - True to leave out the menu.
  * @param backgroundEffectsState$ - The background pipeline's state: whether
  *   effects run here, and the wait for the first.
@@ -226,9 +234,19 @@ export function createCameraMenuViewModel(
     enabled$: video.enabled$,
     busy$: video.syncing$,
     toggle$: scope.behavior(video.toggle$.pipe(map((t) => t ?? undefined))),
+    // Denied first: lifting low bandwidth mode would not turn the camera on
     unavailableReason$: scope.behavior(
-      lowBandwidthMode$.pipe(
-        map((on) => (on ? ("lowBandwidthMode" as const) : undefined)),
+      combineLatest([
+        mediaDevices.permissions.camera.denied$,
+        lowBandwidthMode$,
+      ]).pipe(
+        map(([denied, lowBandwidth]) =>
+          denied
+            ? ("permissionDenied" as const)
+            : lowBandwidth
+              ? ("lowBandwidthMode" as const)
+              : undefined,
+        ),
       ),
     ),
     options$: scope.behavior(

@@ -17,8 +17,14 @@ import { BehaviorSubject, of } from "rxjs";
 import { describe, expect, it, vi } from "vitest";
 
 import { nullHostBridge } from "../HostBridge";
-import { flushPromises, mockMediaDevices, testScope } from "../utils/test";
+import {
+  flushPromises,
+  mockDevicePermission,
+  mockMediaDevices,
+  testScope,
+} from "../utils/test";
 import { type BackgroundEffectsState } from "./BackgroundEffects";
+import { type DevicePermission } from "./DevicePermissions";
 import { createLobbyMediaViewModel } from "./LobbyMediaViewModel";
 import { type MediaDevices } from "./MediaDevices";
 import { MuteStates } from "./MuteStates";
@@ -81,6 +87,56 @@ describe("LobbyMediaViewModel", () => {
     expect(muteStates.audio.enabled$.value).toBe(false);
     expect(muteStates.video.enabled$.value).toBe(false);
   });
+
+  it("leaves a denied camera out, so the microphone still opens", async () => {
+    const { media, muteStates } = setup(undefined, {
+      camera: { ...mockDevicePermission(), denied$: constant(true) },
+    });
+    await flushPromises();
+
+    expect(media.capture).toHaveBeenCalledExactlyOnceWith([
+      expect.objectContaining({ source: "microphone" }),
+    ]);
+    expect(muteStates.audio.enabled$.value).toBe(true);
+    expect(muteStates.video.enabled$.value).toBe(false);
+  });
+
+  it("switches off and closes a camera that is denied while open", async () => {
+    const denied$ = new BehaviorSubject(false);
+    const { media, vm, muteStates } = setup(undefined, {
+      camera: { ...mockDevicePermission(), denied$ },
+    });
+    await flushPromises();
+    expect(vm.videoTrack$.value).not.toBeNull();
+
+    denied$.next(true);
+    await flushPromises();
+    expect(muteStates.video.enabled$.value).toBe(false);
+    // The switch going off is a debounced pass of its own
+    await flushPromises();
+    expect(media.release).toHaveBeenCalledWith("camera");
+    expect(vm.videoTrack$.value).toBeNull();
+    expect(muteStates.audio.enabled$.value).toBe(true);
+  });
+
+  it("opens nothing until the browser has said what it blocks", async () => {
+    const denied$ = new BehaviorSubject(false);
+    const known$ = new BehaviorSubject(false);
+    const { media, muteStates } = setup(undefined, {
+      camera: { denied$, known$ },
+    });
+    await flushPromises();
+    expect(media.capture).not.toHaveBeenCalled();
+
+    denied$.next(true);
+    known$.next(true);
+    await flushPromises();
+    expect(media.capture).toHaveBeenCalledExactlyOnceWith([
+      expect.objectContaining({ source: "microphone" }),
+    ]);
+    expect(muteStates.audio.enabled$.value).toBe(true);
+    expect(muteStates.video.enabled$.value).toBe(false);
+  });
 });
 
 const processor = { name: "blur" } as VideoProcessor;
@@ -91,6 +147,7 @@ function setup(
   ) => Promise<(LocalAudioMediaTrack | LocalVideoMediaTrack)[]> = async (
     requests,
   ) => Promise.resolve(requests.map(fakeTrack)),
+  { camera = mockDevicePermission() }: { camera?: DevicePermission } = {},
 ): {
   media: LocalMedia;
   vm: ReturnType<typeof createLobbyMediaViewModel>;
@@ -123,6 +180,10 @@ function setup(
   const mediaDevices = mockMediaDevices({
     audioInput: device("mic"),
     videoInput: device("cam"),
+    permissions: {
+      microphone: mockDevicePermission(),
+      camera,
+    },
   } as Partial<MediaDevices>);
   const muteStates = new MuteStates(
     scope,

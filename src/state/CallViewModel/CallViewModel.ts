@@ -201,18 +201,26 @@ export function publishRequest(
       };
 }
 
-/** What the participation publishes at the join: the sources whose mute switch is on. */
+/**
+ * What the participation publishes at the join: the sources whose mute switch
+ * is on and whose device is not denied.
+ */
 export function initialPublishRequests(
   muteStates: MuteStates,
   mediaDevices: MediaDevices,
   capture: CaptureSettings,
   effects?: BackgroundEffectsState,
 ): PublishRequest[] {
+  const { microphone, camera } = mediaDevices.permissions;
   const requests: PublishRequest[] = [];
-  if (muteStates.audio.enabled$.value)
+  if (muteStates.audio.enabled$.value && !microphone.denied$.value)
     requests.push(publishRequest("microphone", mediaDevices, capture));
   // Left out while the processor is prepared; the call publishes it after
-  if (muteStates.video.enabled$.value && effects?.wait !== "preparing")
+  if (
+    muteStates.video.enabled$.value &&
+    !camera.denied$.value &&
+    effects?.wait !== "preparing"
+  )
     requests.push(
       publishRequest("camera", mediaDevices, capture, effects?.processor),
     );
@@ -656,6 +664,7 @@ export function createCallViewModel$(
     muteStates.audio,
     microphone$,
     supply("microphone"),
+    mediaDevices.permissions.microphone,
     "microphone",
     logger,
   );
@@ -664,6 +673,7 @@ export function createCallViewModel$(
     muteStates.video,
     camera$,
     supply("camera"),
+    mediaDevices.permissions.camera,
     "camera",
     logger,
   );

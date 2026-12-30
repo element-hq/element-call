@@ -19,6 +19,7 @@ import {
   filter,
   firstValueFrom,
   map,
+  merge,
   NEVER,
   type Observable,
   switchMap,
@@ -174,7 +175,12 @@ export function createLivekitLocalMedia({
       // Before the start, the publisher publishes everything desired itself
       const publication =
         (publisher?.started ? await publisher.publish(request) : undefined) ??
-        (await firstValueFrom(publication$(participant$, request.source)));
+        (await firstValueFrom(
+          merge(
+            publication$(participant$, request.source),
+            startFailure$(publisher$, request.source),
+          ),
+        ));
       return await firstValueFrom(trackWithId$(tracks$, publication.trackSid));
     } catch (e) {
       desired.delete(request.source);
@@ -241,6 +247,20 @@ function publication$(
           ),
     ),
     filter((publication) => publication !== undefined),
+  );
+}
+
+/** Errors once a publisher's start has failed to publish the source. */
+function startFailure$(
+  publisher$: Observable<Publisher | null>,
+  source: MediaSource,
+): Observable<never> {
+  return publisher$.pipe(
+    switchMap((publisher) => publisher?.startFailed$ ?? NEVER),
+    filter((failure) => failure.source === source),
+    map(({ error }) => {
+      throw error;
+    }),
   );
 }
 
