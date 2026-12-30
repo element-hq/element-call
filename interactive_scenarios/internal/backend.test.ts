@@ -60,6 +60,17 @@ describe("a real slot on the scenario backend", () => {
     },
   );
 
+  it("keeps the earlier membership of a sticky member that joins again under another id", async () => {
+    backend.joinCall(alice, { mode: "sticky" });
+    backend.vanish(alice);
+    backend.joinCall(alice, { mode: "sticky", memberId: "rejoined" });
+    await settle();
+    expect(slot.members$.value.map((member) => member.userId)).toEqual([
+      alice.userId,
+      alice.userId,
+    ]);
+  });
+
   it("ignores a membership of someone who is not in the room", async () => {
     backend.sendRTCMembership(alice);
     await settle();
@@ -381,6 +392,15 @@ describe("a real slot on the scenario backend", () => {
     expect(entries.at(-1)).toMatchObject({
       origin: "remote",
       summary: "Alice published camera",
+    });
+  });
+
+  it("logs an upload, so that a test can tell there was none", async () => {
+    const { content_uri: uri } = await backend.uploadContent(new Blob());
+    expect(backend.log.entries$.value.at(-1)).toMatchObject({
+      origin: "app",
+      kind: "upload",
+      summary: `Uploaded content as ${uri}`,
     });
   });
 });

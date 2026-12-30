@@ -47,6 +47,9 @@ is built by the `build-embedded` setup project and mounted in `docker-compose-pl
   with none of Element Call on it. The smoke test is what the implementation is
   built against.
 - `playwright/mobile/` — Pixel 7, `mobile` project only.
+- `playwright/scenarios/` — the call view on the interactive scenarios' mocked
+  backend, with `playwright-scenarios.config.ts`: no homeserver, no SFU, and
+  workers in parallel. See [below](#interactive-scenarios) for what belongs there.
 
 Test what a user observes: the peer sees the change, it survives a reconnect, it is
 right after a reload. Reuse `playwright/spa-helpers.ts`,
@@ -58,6 +61,7 @@ To mark new release announcements as viewed, add them in `backend/ew.test*.confi
 pnpm test                   # unit + storybook
 pnpm backend                # Synapse + LiveKit, required for e2e
 pnpm test:playwright        # or :open
+pnpm test:playwright:scenarios  # playwright/scenarios/, no backend needed
 pnpm dev:component          # component harness, port 3001
 pnpm dev:sdk                # SDK harness, port 3002
 pnpm dev:widget-rtc-sdk     # widget RTC SDK example widget, port 3003
@@ -68,6 +72,20 @@ pnpm scenarios              # interactive scenarios, port 3004, no backend neede
 
 `interactive_scenarios/` plays a call view on a mocked backend: a Matrix room and
 an SFU in memory, driven by scripts and by hand from its devtools. Use it to look
-at a state that is hard to stage with real clients. It is a review tool, not a
-test layer: what it shows still needs its unit test, story and e2e spec. Its own
-docs start at [`interactive_scenarios/README.md`](../../interactive_scenarios/README.md).
+at a state that is hard to stage with real clients. Its own docs start at
+[`interactive_scenarios/README.md`](../../interactive_scenarios/README.md).
+
+It is also where an e2e spec runs when everything it asserts comes from code a
+scenario leaves real: the call view, its view models, the MatrixRTC SDK, the
+devices and the effects pipeline. Such a spec goes in `playwright/scenarios/`
+and opens a scenario with `ScenarioHelpers` from
+`playwright/scenarios/scenario-helpers.ts`. A spec stays on the real backend
+when its subject is what a scenario replaces or leaves out:
+
+- the app's shell: home page, sign-in, invite links, the screen after a call;
+- the transport: JWT service, SFU connection, what goes over the wire;
+- media as a second client receives it;
+- a host: Element Web, the component harness, the SDK harness. A scenario does
+  not render `<ElementCall>`: a test that guards against a regression in the
+  embedded environment, its layout and stylesheets included, stays in
+  `playwright/component/`.

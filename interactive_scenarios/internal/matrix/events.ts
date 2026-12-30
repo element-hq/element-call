@@ -44,8 +44,8 @@ export function legacyMembershipContent(
 export function stickyMembershipContent(
   { userId, deviceId }: Person,
   transport: Transport,
+  memberId = stickyMemberId({ userId, deviceId }),
 ): IContent {
-  const memberId = stickyMemberId({ userId, deviceId });
   return {
     slot_id: CALL_SLOT_ID,
     member: {

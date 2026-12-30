@@ -24,6 +24,27 @@ Pick a call view and a scenario. Press <kbd>Ctrl</kbd> + <kbd>D</kbd> for the
 devtools: the scenario's custom actions, a timeline of everything that
 happened on the backend, its current state, and manual controls for all of it.
 
+## End-to-end tests on a scenario
+
+The specs in [`playwright/scenarios/`](../playwright/scenarios) play the call
+view on a scenario in place of a homeserver and an SFU:
+
+```sh
+pnpm test:playwright:scenarios
+```
+
+A spec opens a scenario by its id and drives the world around the call through
+`window.scenario`, which the runner sets while a scenario plays: the backend,
+`person()` and `play(actionId)` for the scenario's custom actions.
+`ScenarioHelpers` wraps them for Playwright.
+
+- `#<scenario-id>/element-call?lobby` starts in the lobby, as the standalone
+  app does.
+- `an-empty-call` is a scenario for tests only, with nobody else in the call
+  and nothing scripted. It is not in the list; it is reached by its id.
+- `window.scenarioSetup`, set before the page loads, runs on the backend
+  before the call view mounts.
+
 ## What is in this folder
 
 | Path                                                                     | For    | What it is                                               |
@@ -34,5 +55,6 @@ happened on the backend, its current state, and manual controls for all of it.
 | [`internal/scenarioArchitecture.md`](./internal/scenarioArchitecture.md) | Both   | What is mocked, what is real, how to extend the backend  |
 | `scenarios/`                                                             | Agents | One file per scenario, each with a `build-from` header   |
 | `internal/`                                                              | Agents | The mocked backend and what scenarios are written with   |
+| `internal/testHandle.ts`, `internal/anEmptyCall.ts`                      | Both   | What the end-to-end tests drive a scenario with          |
 | `index.tsx`, `ScenarioRunner.tsx`, `devtools/`                           | Both   | The app                                                  |
 | `callViews.ts`                                                           | Both   | The call views a scenario can be played on               |

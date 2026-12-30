@@ -7,15 +7,15 @@ Please see LICENSE in the repository root for full details.
 
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-import { SpaHelpers } from "./spa-helpers.ts";
-import { installFakeDevices } from "./utils/fake-devices.ts";
+import { installFakeDevices } from "../utils/fake-devices.ts";
+import { AN_EMPTY_CALL, ScenarioHelpers } from "./scenario-helpers.ts";
 
 test.describe("the quick audio menu", () => {
   test("lists speakers and microphones with a live level meter", async ({
     page,
   }) => {
     await installFakeDevices(page, { microphones: 3, speakers: 3 });
-    await joinACall(page, "Menu user", "Audio menu");
+    await joinACall(page);
     await openAudioMenu(page);
 
     await expect(page.getByRole("group", { name: "Speaker" })).toBeVisible();
@@ -27,16 +27,16 @@ test.describe("the quick audio menu", () => {
           .getByRole("group", { name: "Speaker" })
           .getByRole("menuitemradio", { name: `Fake Speaker ${n}` }),
       ).toBeVisible();
-
     await expect(
       page.getByRole("menuitemradio", { checked: true }),
     ).toHaveCount(2);
+
     const meter = page.getByRole("meter", { name: "Microphone level" });
     await expect(meter).toBeVisible();
     await expect(meter).toHaveAttribute("aria-valuenow", /\d+/);
     await expect(meter).toHaveAttribute("aria-valuetext", /\d+ of \d+/);
 
-    // Both browsers here can route audio; the platform that can't is a unit check.
+    // This browser can route audio; the platform that can't is a unit check.
     await expect(
       page
         .getByRole("group", { name: "Speaker" })
@@ -45,81 +45,11 @@ test.describe("the quick audio menu", () => {
     ).toHaveAttribute("aria-disabled", "false");
   });
 
-  test("moves the microphone and the speaker without disturbing the call", async ({
-    browser,
-  }) => {
-    // Two browsers and a real call.
-    test.slow();
-    const hostContext = await browser.newContext();
-    const host = await hostContext.newPage();
-    await installFakeDevices(host, { microphones: 3, speakers: 3 });
-    await joinACall(host, "Host", "Device switch");
-
-    const inviteLink = await SpaHelpers.getCallInviteLink(host);
-    const guestContext = await browser.newContext();
-    const guest = await guestContext.newPage();
-    await SpaHelpers.joinCallFromInviteLink(guest, inviteLink, "Guest");
-    await SpaHelpers.expectVideoTilesCount(guest, 2);
-
-    await openAudioMenu(host);
-    await selectDevice(host, "Microphone", "Fake Microphone 2");
-    await openAudioMenu(host);
-    await selectDevice(host, "Speaker", "Fake Speaker 2");
-
-    // Not a rejoin: neither side drops, and the guest still has both tiles.
-    await expect(
-      host.getByRole("dialog", { name: "Reconnecting…" }),
-    ).not.toBeVisible();
-    await expect(
-      guest.getByRole("dialog", { name: "Reconnecting…" }),
-    ).not.toBeVisible();
-    await SpaHelpers.expectVideoTilesCount(guest, 2);
-    await expect(guest.getByTestId("interruption_spinner")).not.toBeVisible();
-
-    await hostContext.close();
-    await guestContext.close();
-  });
-
-  test("keeps the meter moving while muted, and sends nothing", async ({
-    browser,
-  }) => {
-    // Two browsers and a real call.
-    test.slow();
-    const hostContext = await browser.newContext();
-    const host = await hostContext.newPage();
-    await installFakeDevices(host);
-    await joinACall(host, "Muted host", "Muted meter");
-
-    const inviteLink = await SpaHelpers.getCallInviteLink(host);
-    const guestContext = await browser.newContext();
-    const guest = await guestContext.newPage();
-    await SpaHelpers.joinCallFromInviteLink(guest, inviteLink, "Listener");
-    await SpaHelpers.expectVideoTilesCount(guest, 2);
-
-    const mute = host.getByTestId("incall_mute");
-    await mute.click();
-    await expect(mute).toHaveAttribute("aria-checked", "false");
-    await openAudioMenu(host);
-
-    const meter = host.getByRole("meter", { name: "Microphone level" });
-    await expect(meter).toBeVisible();
-    // By test id: the modal menu hides the rest of the call from the a11y tree.
-    await expect(mute).toHaveAttribute("aria-checked", "false");
-    await expect(mute).toBeVisible();
-    // And the guest is shown the mute.
-    await expect(
-      guest.getByTestId("videoTile").filter({ hasText: "Muted host" }),
-    ).toBeVisible();
-
-    await hostContext.close();
-    await guestContext.close();
-  });
-
   test("keeps the meter at the foot of the list while it scrolls", async ({
     page,
   }) => {
     await installFakeDevices(page, { microphones: 20, speakers: 4 });
-    await joinACall(page, "Scroller", "Long device list");
+    await joinACall(page);
     await openAudioMenu(page);
 
     const meter = page.getByRole("meter", { name: "Microphone level" });
@@ -127,7 +57,7 @@ test.describe("the quick audio menu", () => {
 
     // Scrolled so the microphones start at the top: only there does a pinned
     // meter differ from one that is simply last.
-    const list = page.locator("[role='menu'] div[role='none']").first();
+    const list = page.getByTestId("device-list");
     await list.evaluate((element) => {
       const group = element.querySelector("[role='group'][aria-label*='icro']");
       element.scrollTop +=
@@ -144,14 +74,9 @@ test.describe("the quick audio menu", () => {
 
   test("shows the focus ring only when the keyboard moved the focus", async ({
     page,
-    browserName,
   }) => {
-    test.skip(
-      browserName === "firefox",
-      "Headless Firefox does not deliver synthetic key presses reliably; see reconnect.spec.ts",
-    );
     await installFakeDevices(page);
-    await joinACall(page, "Keyboard user", "Focus ring");
+    await joinACall(page);
     await openAudioMenu(page);
 
     const first = page.getByRole("menuitemradio").first();
@@ -166,17 +91,84 @@ test.describe("the quick audio menu", () => {
     await first.hover();
     await expect.poll(async () => outlineWidth(focused)).toBe(0);
   });
+
+  test("moves the microphone and the speaker without disturbing the call", async ({
+    page,
+  }) => {
+    await installFakeDevices(page, { microphones: 3, speakers: 3 });
+    await joinACall(page);
+    await ScenarioHelpers.joinCall(page, "Guest");
+    await ScenarioHelpers.expectVideoTilesCount(page, 2);
+    const before = (await ScenarioHelpers.logged(page)).length;
+
+    await openAudioMenu(page);
+    await selectDevice(page, "Microphone", "Fake Microphone 2");
+    await openAudioMenu(page);
+    await selectDevice(page, "Speaker", "Fake Speaker 2");
+
+    const since = async (): Promise<string[]> =>
+      (await ScenarioHelpers.logged(page))
+        .slice(before)
+        .map(({ summary }) => summary);
+    await expect
+      .poll(since)
+      .toEqual(
+        expect.arrayContaining([
+          "Local microphone switched device",
+          "Changed the audio output",
+        ]),
+      );
+    // Not a rejoin: the call asked for no new connection and published
+    // nothing anew. Whether a real SFU keeps the connection while the track
+    // is swapped is not what a scenario can tell.
+    expect(
+      (await since()).filter((summary) =>
+        /Asked the SFU|Left the SFU|Published|Unpublished|Local connection is/.test(
+          summary,
+        ),
+      ),
+    ).toEqual([]);
+    await expect(
+      page.getByRole("dialog", { name: "Reconnecting…" }),
+    ).not.toBeVisible();
+    await ScenarioHelpers.expectVideoTilesCount(page, 2);
+  });
+
+  test("keeps the meter moving while muted, and sends nothing", async ({
+    page,
+  }) => {
+    await installFakeDevices(page);
+    await joinACall(page);
+    await ScenarioHelpers.joinCall(page, "Listener");
+    await ScenarioHelpers.expectVideoTilesCount(page, 2);
+
+    const mute = page.getByTestId("incall_mute");
+    await mute.click();
+    await expect(mute).toHaveAttribute("aria-checked", "false");
+
+    await openAudioMenu(page);
+    const meter = page.getByRole("meter", { name: "Microphone level" });
+    await expect(meter).toBeVisible();
+
+    // By test id: the modal menu hides the rest of the call from the a11y tree.
+    await expect(mute).toHaveAttribute("aria-checked", "false");
+    await expect(mute).toBeVisible();
+    // And the SFU has the microphone muted.
+    expect(
+      await page.evaluate(
+        () =>
+          window
+            .scenario!.backend.mediaBackend.snapshot()
+            .local.tracks?.find(({ source }) => source === "microphone")?.muted,
+      ),
+    ).toBe(true);
+  });
 });
 
-/** Creates a call and joins it, leaving the page in the call. */
-async function joinACall(
-  page: Page,
-  userName: string,
-  callName: string,
-): Promise<void> {
-  await page.goto("/");
-  await SpaHelpers.createCall(page, userName, callName, true);
-  await expect(page.getByTestId("name_tag")).toContainText(userName);
+/** Leaves the page alone in a call. */
+async function joinACall(page: Page): Promise<void> {
+  await ScenarioHelpers.open(page, AN_EMPTY_CALL);
+  await expect(page.getByTestId("name_tag")).toContainText("You");
   // The media controls stay disabled until devices have enumerated.
   await expect(page.getByTestId("incall_mute")).toBeEnabled({
     timeout: 10_000,
@@ -210,7 +202,6 @@ async function expectPinnedInside(
   const meterBox = (await meter.boundingBox())!;
   const listBox = (await list.boundingBox())!;
   const frame = (await meter.page().getByRole("menu").boundingBox())!;
-
   expect(meterBox.y + meterBox.height).toBeLessThanOrEqual(
     listBox.y + listBox.height + 1,
   );

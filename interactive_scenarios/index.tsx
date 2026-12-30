@@ -16,6 +16,8 @@ import {
 import { callViews } from "./callViews";
 import { useDevtoolsLayout } from "./devtools/useDevtoolsLayout";
 import styles from "./index.module.css";
+import { anEmptyCall } from "./internal/anEmptyCall";
+import { type Scenario } from "./internal/scenario";
 import { ScenarioRunner } from "./ScenarioRunner";
 import { scenarios } from "./scenarios";
 
@@ -31,7 +33,9 @@ export const InteractiveScenarios: FC = (): ReactNode => {
     selection?.callViewId ?? callViews[0].id,
   );
 
-  const scenario = scenarios.find((s) => s.id === selection?.scenarioId);
+  const scenario = [...scenarios, anEmptyCall].find(
+    (s) => s.id === selection?.scenarioId,
+  );
   const callView = callViews.find((v) => v.id === selection?.callViewId);
   const close = useCallback(() => select(null), [select]);
   // Shared with the devtools through storage: the runner reads it as it mounts
@@ -43,6 +47,7 @@ export const InteractiveScenarios: FC = (): ReactNode => {
         key={`${scenario.id}/${callView.id}`}
         scenario={scenario}
         callView={callView}
+        params={selection?.params}
         onClose={close}
       />
     );
@@ -159,6 +164,8 @@ export const InteractiveScenarios: FC = (): ReactNode => {
 interface Selection {
   scenarioId: string;
   callViewId: string;
+  /** Flags after a `?` in the hash, over the scenario's own `params`. */
+  params?: Scenario["params"];
 }
 
 /** What is playing, kept in the URL hash so that a reload plays it again. */
@@ -177,6 +184,13 @@ function useSelection(): [Selection | null, (next: Selection | null) => void] {
 }
 
 function readSelection(): Selection | null {
-  const [scenarioId, callViewId] = window.location.hash.slice(1).split("/");
-  return scenarioId && callViewId ? { scenarioId, callViewId } : null;
+  const [path, query] = window.location.hash.slice(1).split("?");
+  const [scenarioId, callViewId] = path.split("/");
+  if (!scenarioId || !callViewId) return null;
+  const flags = new URLSearchParams(query);
+  return {
+    scenarioId,
+    callViewId,
+    params: flags.has("lobby") ? { skipLobby: false } : undefined,
+  };
 }

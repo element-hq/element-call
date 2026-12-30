@@ -349,10 +349,11 @@ export function createMemoryMatrix({
         setRoomMember({ ...members.get(userId)!, avatarUrl: url }, "app");
         return Promise.resolve({});
       },
-      uploadContent: async () =>
-        Promise.resolve({
-          content_uri: `mxc://${serverName}/upload${nextId++}`,
-        }),
+      uploadContent: async () => {
+        const uri = `mxc://${serverName}/upload${nextId++}`;
+        log.add("app", "upload", `Uploaded content as ${uri}`);
+        return Promise.resolve({ content_uri: uri });
+      },
 
       get name() {
         return name;
