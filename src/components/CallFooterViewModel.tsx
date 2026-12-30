@@ -155,6 +155,7 @@ export function createCallFooterViewModel(
           }
         : undefined,
     ),
+    reactionsUnavailable$: callModel.reactionsUnavailable$,
 
     lowBandwidthMode$: scope.behavior(
       showModals$.pipe(
@@ -238,6 +239,7 @@ export function createLobbyFooterViewModel(
     audioOutputSwitcher: undefined,
     reactionIdentifier: undefined,
     reactionData: undefined,
+    reactionsUnavailable: false,
     lowBandwidthMode: undefined,
     tileStoreGeneration: undefined,
     audioMenuVm: createAudioMenuViewModel(

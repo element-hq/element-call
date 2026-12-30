@@ -220,6 +220,7 @@ export const Default: Story = {
     audioOutputSwitcher: undefined,
     reactionIdentifier: undefined,
     reactionData: undefined,
+    reactionsUnavailable: false,
     lowBandwidthMode: { enabled: false, setEnabled: fn() },
     debugTileLayout: false,
     tileStoreGeneration: undefined,

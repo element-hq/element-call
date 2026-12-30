@@ -1,7 +1,3 @@
-.raisedButton > svg {
-  color: var(--cpd-color-icon-on-solid-primary);
-}
-
 .reactionPopupMenu {
   --reaction-button-padding: 10px;
   --reaction-button-fontsize: 20px;

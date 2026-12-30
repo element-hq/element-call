@@ -465,6 +465,10 @@ export interface CallViewModel {
   handsRaised$: Behavior<Record<string, RaisedHandInfo>>;
   /** List of reactions. Keys are: membership.membershipId (currently predefined as: `${membershipEvent.userId}:${membershipEvent.deviceId}`)*/
   reactions$: Behavior<Record<string, ReactionOption>>;
+  /**
+   * Whether reactions are temporarily unavailable.
+   */
+  reactionsUnavailable$: Behavior<boolean>;
 
   // sounds and events
   joinSoundEffect$: Observable<void>;
@@ -817,6 +821,10 @@ export function createCallViewModel$(
       ),
       pauseWhen(reconnecting$),
     ),
+  );
+
+  const reactionsUnavailable$ = scope.behavior(
+    rtcParticipation.state$.pipe(map((state) => state.kind !== "connected")),
   );
 
   /**
@@ -1825,6 +1833,7 @@ export function createCallViewModel$(
     remoteMembers$: rtcParticipation.remoteMembers$,
     handsRaised$: handsRaised$,
     reactions$: reactions$,
+    reactionsUnavailable$,
     joinSoundEffect$: joinSoundEffect$,
     leaveSoundEffect$: leaveSoundEffect$,
     newHandRaised$: newHandRaised$,

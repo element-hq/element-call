@@ -107,6 +107,10 @@ export interface FooterState {
 
   reactionIdentifier: string | undefined;
   reactionData: ReactionData | undefined;
+  /**
+   * Whether reactions are temporarily unavailable.
+   */
+  reactionsUnavailable: boolean;
 
   /** Also controls if the low bandwidth toggle is visible */
   lowBandwidthMode: LowBandwidthModeToggle | undefined;
@@ -153,6 +157,7 @@ export const CallFooter: FC<FooterProps> = ({
   const screenSharingUnavailable = useBehavior(vm.screenSharingUnavailable$);
   const reactionIdentifier = useBehavior(vm.reactionIdentifier$);
   const reactionData = useBehavior(vm.reactionData$);
+  const reactionsUnavailable = useBehavior(vm.reactionsUnavailable$);
   const lowBandwidthMode = useBehavior(vm.lowBandwidthMode$);
   const audioOutputSwitcher = useBehavior(vm.audioOutputSwitcher$);
   const hangup = useBehavior(vm.hangup$);
@@ -211,6 +216,11 @@ export const CallFooter: FC<FooterProps> = ({
         key="raise_hand"
         className={styles.raiseHand}
         identifier={reactionIdentifier}
+        unavailable={
+          reactionsUnavailable
+            ? { reason: "described", description: t("reactions_unavailable") }
+            : undefined
+        }
       />,
     );
   }

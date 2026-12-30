@@ -21,6 +21,8 @@ import {
   SettingsSolidIcon,
   GridIcon,
   SpotlightViewIcon,
+  RaisedHandSolidIcon,
+  ReactionSolidIcon,
 } from "@vector-im/compound-design-tokens/assets/web/icons";
 import {
   Button as CpdButton,
@@ -194,6 +196,34 @@ export const ShareScreenButton: FC<ShareScreenButtonProps> = ({
         kind={enabled ? "primary" : "secondary"}
         role="switch"
         aria-checked={enabled}
+        {...props}
+      />
+    </UnavailableTooltip>
+  );
+};
+
+interface ReactionsButtonProps extends ComponentPropsWithoutRef<"button"> {
+  raised: boolean;
+  open: boolean;
+  unavailable?: DescribedUnavailable;
+}
+
+export const ReactionsButton: FC<ReactionsButtonProps> = ({
+  raised,
+  open,
+  unavailable,
+  ...props
+}) => {
+  const { t } = useTranslation();
+
+  return (
+    <UnavailableTooltip label={t("common.reactions")} unavailable={unavailable}>
+      <CpdButton
+        aria-expanded={open}
+        aria-haspopup
+        kind={raised || open ? "primary" : "secondary"}
+        iconOnly
+        Icon={raised ? RaisedHandSolidIcon : ReactionSolidIcon}
         {...props}
       />
     </UnavailableTooltip>
