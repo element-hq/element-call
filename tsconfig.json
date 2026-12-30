@@ -60,7 +60,9 @@
     "./sdk/**/*.ts",
     "./widget-rtc-sdk/**/*.ts",
     "./component/**/*.ts",
-    "./component/**/*.tsx"
+    "./component/**/*.tsx",
+    "./interactive_scenarios/**/*.ts",
+    "./interactive_scenarios/**/*.tsx"
   ],
   "exclude": ["**.test.ts"]
 }

@@ -218,7 +218,7 @@ describe("createRTCSlot", () => {
       const joinOptions: RTCParticipationOptions = {
         publish: [],
         matrixRTCMode: MatrixRTCMode.Compatibility,
-        backend: idleBackend,
+        mediaBackend: idleBackend,
       };
       expect(slot.participation$.value).toBeNull();
 

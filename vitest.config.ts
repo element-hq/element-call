@@ -32,6 +32,8 @@ export default defineConfig((configEnv) =>
                 "component/**/*.test.ts",
                 "component/**/*.test.tsx",
                 "sdk/**/*.test.ts",
+                "interactive_scenarios/**/*.test.ts",
+                "interactive_scenarios/**/*.test.tsx",
               ],
             },
           },
