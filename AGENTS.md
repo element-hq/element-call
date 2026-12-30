@@ -9,7 +9,10 @@ host's page. It is the MatrixRTC reference implementation.
 - Features and UI changes need a pre-approved issue. No issue, no review.
 - Exactly one `PR-*` label per PR. CI enforces it; it drives the changelog.
 - New behaviour ships with unit tests, a story if it renders, and an e2e spec if it
-  is user-facing. All three.
+  is user-facing. One split is allowed: a
+  [view PR](.claude/skills/view/SKILL.md) carries the stories and component
+  tests, and the wiring PR that follows carries the view model's marble tests and
+  the e2e spec. Nothing else skips a layer.
 - Reuse an existing component. If you genuinely cannot, say so in the PR body and
   name what you rejected — never add a new one silently.
 - Nothing reads the page. No `window.location`, `document.body`, `window.inner*`,
@@ -68,7 +71,8 @@ any fix.
 ## A good PR
 
 - One slice, under ~400 changed lines, green on its own, linked to its issue.
-- View model + marble tests, thin view, a story per state, an e2e spec.
+- View model + marble tests, thin view, a story per state, an e2e spec. In a view
+  PR, the thin view and its stories; the rest is the wiring PR.
 - Any new shared component called out explicitly, with why nothing existing fit.
 - Template filled for real: what, why, before/after screenshots, repro steps.
 - Comments only where the code can't give the reason — see

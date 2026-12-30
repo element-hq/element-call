@@ -43,7 +43,7 @@ interface Props {
   vm: ViewModel<FooSnapshot>;
   /** Shown under the title while the call is being recorded. */
   // TODO-VIEW-PR: optional only because the PR adding it is view exclusive.
-  // Once it is wired up it is no longer optional.
+  // Once it is wired up it is a snapshot field.
   recordingLabel?: string;
 }
 ```
@@ -55,8 +55,10 @@ interface Props {
 - Never add an optional field to the snapshot instead. `foo$` would be
   undefined, and a snapshot has no optional fields.
 - List every `TODO-VIEW-PR` in the hand-off. The wiring PR removes each one by
-  making the prop required or moving it into the snapshot;
-  `grep -rn TODO-VIEW-PR src` is empty once a feature is done.
+  moving it into the snapshot: state as a field, an action as a field that is
+  `undefined` when unavailable. It stays a prop, now required, only when the
+  parent's layout owns it. `grep -rn TODO-VIEW-PR src` is empty once a feature
+  is done.
 
 A new view has no caller, so nothing in it is optional and it carries no marker.
 

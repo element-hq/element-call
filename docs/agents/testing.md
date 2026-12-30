@@ -4,6 +4,11 @@ Three layers; a user-facing feature needs all three. Unit proves the logic,
 Storybook proves the rendering, e2e proves the feature. Codecov gates 80% on the
 lines a PR touches.
 
+A [view PR](../../.claude/skills/view/SKILL.md) is the one PR that ships a
+single layer: its stories, and a component test only for what a story cannot
+assert. The view model's marble tests and the e2e spec come with the PR that
+wires the view up.
+
 ## Unit
 
 - View model tests use `withTestScheduler` + `testScope()` from `src/utils/test.ts`
