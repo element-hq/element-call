@@ -253,6 +253,7 @@
   "return_home_button": "Return to home screen",
   "room_auth_view_continue_button": "Continue",
   "room_auth_view_ssla_caption": "By selecting \"Continue\", you agree to our <2>Software and Services License Agreement (SSLA)</2>",
+  "screen_sharing_unavailable": "Screen sharing unavailable",
   "screenshare_button_label": "Share screen",
   "service_interruptions": {
     "description": "Some services are temporarily unavailable:",

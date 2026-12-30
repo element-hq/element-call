@@ -152,6 +152,7 @@ import {
   createRageshakeModalViewModel,
   type RageshakeModalViewModel,
 } from "../RageshakeModalViewModel.ts";
+import { mediaInterrupted } from "../ServiceInterruptionsViewModel.ts";
 import { spotlightExpandedLayout } from "../SpotlightExpandedLayout";
 import { TileStore } from "../TileStore";
 import { type GridTileViewModel } from "../TileViewModel.ts";
@@ -385,13 +386,20 @@ export interface CallViewModel {
   leave: () => void;
   // screen sharing
   /**
-   * Callback to toggle screen sharing. If null, screen sharing is not possible.
+   * Callback to toggle screen sharing. If undefined, screen sharing is not
+   * possible on this platform.
    */
   toggleScreenSharing: (() => void) | undefined;
   /**
    * Whether we are sharing our screen.
    */
   sharingScreen$: Behavior<boolean>;
+  /**
+   * Whether screen sharing is temporarily unavailable, and if so, why.
+   */
+  screenSharingUnavailable$: Behavior<
+    { reason: "low_bandwidth_mode" | "service_interruption" } | undefined
+  >;
   /**
    * The last error from toggling screen sharing, until dismissed.
    */
@@ -748,6 +756,12 @@ export function createCallViewModel$(
       map(([members, functional]) =>
         members.filter((m) => !functional.has(m.userId)),
       ),
+    ),
+  );
+
+  const localConnection$ = scope.behavior(
+    rtcParticipation.localMember$.pipe(
+      switchMap((member) => member?.mediaConnection$ ?? of(undefined)),
     ),
   );
 
@@ -1425,11 +1439,7 @@ export function createCallViewModel$(
     inCall: {
       roomId: matrixRoom.roomId,
       mediaConnections$: rtcParticipation.mediaConnections$,
-      localConnection$: scope.behavior(
-        rtcParticipation.localMember$.pipe(
-          switchMap((member) => member?.mediaConnection$ ?? of(undefined)),
-        ),
-      ),
+      localConnection$,
       keyRotationSuppressed$: rtcParticipation.keyRotationSuppressed$,
       participantCount$,
     },
@@ -1689,6 +1699,18 @@ export function createCallViewModel$(
     screenShare$.pipe(map((track) => track !== undefined)),
   );
 
+  const screenSharingUnavailable$ = scope.behavior(
+    combineLatest(
+      [lowBandwidth$, localConnection$.pipe(map(mediaInterrupted))],
+      (lowBandwidth, localMediaInterrupted) => {
+        if (lowBandwidth) return { reason: "low_bandwidth_mode" as const };
+        if (localMediaInterrupted)
+          return { reason: "service_interruption" as const };
+        return undefined;
+      },
+    ),
+  );
+
   const screenShareError$ = new BehaviorSubject<Error | undefined>(undefined);
   // Stopped when the mode comes on, and not restarted when it goes: a new
   // share needs the user to pick a screen again
@@ -1778,6 +1800,9 @@ export function createCallViewModel$(
     leave,
     toggleScreenSharing: toggleScreenSharing,
     sharingScreen$: sharingScreen$,
+    screenSharingUnavailable$,
+    screenShareError$,
+    dismissScreenShareError: (): void => screenShareError$.next(undefined),
     camera$,
 
     tapScreen: (): void => screenTap$.next(),
@@ -1857,8 +1882,6 @@ export function createCallViewModel$(
     reconnecting$,
     allConnectionsQuality$: rtcParticipation.allConnectionsQuality$,
     groupCall$,
-    screenShareError$,
-    dismissScreenShareError: (): void => screenShareError$.next(undefined),
   };
 }
 

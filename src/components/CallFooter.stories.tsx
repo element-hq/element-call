@@ -128,7 +128,7 @@ function CallFooterStoryWrapper({
     menu(
       "video",
       withDevices,
-      vmSnapshot.screenShareUnavailable,
+      vmSnapshot.screenSharingUnavailable?.reason === "low_bandwidth_mode",
       permissionDenied,
       openPermissionSettings,
     ),
@@ -216,7 +216,7 @@ export const Default: Story = {
     asOverlay: false,
     showModals: true,
     sharingScreen: false,
-    screenShareUnavailable: false,
+    screenSharingUnavailable: undefined,
     audioOutputSwitcher: undefined,
     reactionIdentifier: undefined,
     reactionData: undefined,
@@ -401,7 +401,7 @@ export const LowBandwidthMode: Story = {
   ...Default,
   args: {
     ...Default.args,
-    screenShareUnavailable: true,
+    screenSharingUnavailable: { reason: "low_bandwidth_mode" },
   },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);

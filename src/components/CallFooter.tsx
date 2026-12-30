@@ -95,8 +95,12 @@ export interface FooterState {
   layoutSwitchVm: LayoutSwitchViewModel | undefined;
 
   sharingScreen: boolean;
-  /** Whether starting a screen share is unavailable, and explained instead. */
-  screenShareUnavailable: boolean;
+  /**
+   * Whether screen sharing is temporarily unavailable, and if so, why.
+   */
+  screenSharingUnavailable:
+    | { reason: "low_bandwidth_mode" | "service_interruption" }
+    | undefined;
 
   /** Also controls if the audio output button is visible */
   audioOutputSwitcher: AudioOutputSwitcher | undefined;
@@ -146,7 +150,7 @@ export const CallFooter: FC<FooterProps> = ({
   const showDeveloperToolsModal = useBehavior(vm.showDeveloperToolsModal$);
   const sharingScreen = useBehavior(vm.sharingScreen$);
   const toggleScreenSharing = useBehavior(vm.toggleScreenSharing$);
-  const screenShareUnavailable = useBehavior(vm.screenShareUnavailable$);
+  const screenSharingUnavailable = useBehavior(vm.screenSharingUnavailable$);
   const reactionIdentifier = useBehavior(vm.reactionIdentifier$);
   const reactionData = useBehavior(vm.reactionData$);
   const lowBandwidthMode = useBehavior(vm.lowBandwidthMode$);
@@ -185,12 +189,13 @@ export const CallFooter: FC<FooterProps> = ({
         enabled={sharingScreen ?? false}
         onClick={toggleScreenSharing}
         unavailable={
-          screenShareUnavailable
-            ? {
-                reason: "described",
-                description: t("low_bandwidth_mode.screen_share_unavailable"),
-              }
-            : undefined
+          screenSharingUnavailable && {
+            reason: "described",
+            description:
+              screenSharingUnavailable.reason === "low_bandwidth_mode"
+                ? t("low_bandwidth_mode.screen_share_unavailable")
+                : t("screen_sharing_unavailable"),
+          }
         }
         data-testid="incall_screenshare"
       />,
