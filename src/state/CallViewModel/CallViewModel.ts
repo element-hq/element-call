@@ -59,7 +59,6 @@ import {
 } from "rxjs";
 
 import { PosthogAnalytics } from "../../analytics/PosthogAnalytics.ts";
-import { type CallReconnectingReason } from "../../analytics/PosthogEvents";
 import {
   createLowBandwidthIndicatorViewModel,
   type LowBandwidthIndicatorViewModel,
@@ -1781,29 +1780,6 @@ export function createCallViewModel$(
       logger.error("Failed to notify the host that we hung up", e);
     });
   };
-
-  // One reconnect is counted from the first link that dropped until all are
-  // back, however many drop in between
-  let reconnectStart:
-    | { time: number; reason: CallReconnectingReason }
-    | undefined = undefined;
-  combineLatest([reconnectingReason$, rtcParticipation.state$])
-    .pipe(scope.bind())
-    .subscribe(([reason, state]) => {
-      if (reason !== null) {
-        reconnectStart ??= { time: Date.now(), reason };
-      } else if (state.kind === "connected" && reconnectStart !== undefined) {
-        PosthogAnalytics.instance.eventCallReconnecting.track(
-          matrixRoom.roomId,
-          reconnectStart.reason,
-          (Date.now() - reconnectStart.time) / 1000,
-        );
-        PosthogAnalytics.instance.eventCallEnded.cacheReconnecting(
-          reconnectStart.reason,
-        );
-        reconnectStart = undefined;
-      }
-    });
 
   const showLowBandwidthIndicator$ = scope.behavior(
     layout$.pipe(

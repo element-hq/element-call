@@ -13,8 +13,8 @@ import { BehaviorSubject } from "rxjs";
 import { test, expect, vi } from "vitest";
 import { axe } from "vitest-axe";
 
-import { type CallReconnectingReason } from "../analytics/PosthogEvents";
 import { constant } from "../state/Behavior";
+import { type CallReconnectingReason } from "../state/CallViewModel/reconnectingReason";
 import {
   createRingingMedia,
   type RingingMediaViewModel,

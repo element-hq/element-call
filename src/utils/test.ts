@@ -73,7 +73,6 @@ import {
   vitest,
 } from "vitest";
 
-import { type CallReconnectingReason } from "../analytics/PosthogEvents";
 import { Config } from "../config/Config";
 import {
   DEFAULT_CONFIG,
@@ -81,6 +80,7 @@ import {
 } from "../config/ConfigOptions";
 import { E2eeType } from "../e2ee/e2eeType";
 import { nullHostBridge } from "../HostBridge";
+import { type CallReconnectingReason } from "../state/CallViewModel/reconnectingReason";
 import { type DevicePermission } from "../state/DevicePermissions";
 import {
   createLocalUserMedia,

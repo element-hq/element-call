@@ -9,8 +9,8 @@ import { type TFunction } from "i18next";
 import { type Transport } from "matrix-js-sdk/lib/matrixrtc";
 import { useTranslation } from "react-i18next";
 
-import { type CallReconnectingReason } from "../analytics/PosthogEvents";
 import { developerMode, showConnectionStats, useSetting } from "../settings";
+import { type CallReconnectingReason } from "../state/CallViewModel/reconnectingReason";
 import { type RemoteMediaInterruption } from "../state/media/RemoteUserMediaViewModel";
 
 /**

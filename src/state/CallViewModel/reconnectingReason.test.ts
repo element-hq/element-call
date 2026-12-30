@@ -14,9 +14,9 @@ import {
 import { BehaviorSubject } from "rxjs";
 import { describe, expect, it } from "vitest";
 
-import { type CallReconnectingReason } from "../../analytics/PosthogEvents";
 import { exampleTransport, testScope } from "../../utils/test";
 import {
+  type CallReconnectingReason,
   createReconnectingReason$,
   reconnectingReason,
 } from "./reconnectingReason";
