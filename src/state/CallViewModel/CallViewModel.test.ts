@@ -1770,6 +1770,32 @@ describe("callViewModelOptionsFromParams", () => {
   });
 });
 
+describe("initialPublishRequests", () => {
+  it.each([
+    { denied: "camera", published: "microphone" },
+    { denied: "microphone", published: "camera" },
+  ] as const)(
+    "leaves a denied $denied out of the join, so the $published is still published",
+    ({ denied, published }) => {
+      const muteStates = mockMuteStates();
+      vi.spyOn(muteStates.audio.enabled$, "value", "get").mockReturnValue(true);
+      vi.spyOn(muteStates.video.enabled$, "value", "get").mockReturnValue(true);
+      const mediaDevices = mockMediaDevices({});
+      vi.spyOn(
+        mediaDevices.permissions[denied].denied$,
+        "value",
+        "get",
+      ).mockReturnValue(true);
+
+      expect(
+        initialPublishRequests(muteStates, mediaDevices, {}).map(
+          ({ source }) => source,
+        ),
+      ).toEqual([published]);
+    },
+  );
+});
+
 describe("a camera with a video processor", () => {
   const withCallViewModel = withCallViewModelInMode(MatrixRTCMode.Matrix_2_0);
   const processor = { name: "effect" } as VideoProcessor;

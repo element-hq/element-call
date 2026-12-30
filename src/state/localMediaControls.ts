@@ -13,7 +13,7 @@ import {
   type VideoProcessor,
 } from "@element-hq/matrixrtc-sdk";
 import { type Logger } from "matrix-js-sdk/lib/logger";
-import { combineLatest } from "rxjs";
+import { combineLatest, filter, firstValueFrom } from "rxjs";
 
 import { type DevicePermission } from "./DevicePermissions";
 import { type MediaDevice } from "./MediaDevices";
@@ -31,7 +31,7 @@ export interface TrackSupply {
  * allowed, so a denied permission flips the switch back. A source is muted
  * and unmuted while its track exists and published when it does not.
  *
- * @param permission - A device that becomes denied is switched off.
+ * @param permission - A denied device is switched off and never asked for.
  */
 export function followMuteState(
   scope: ObservableScope,
@@ -41,7 +41,7 @@ export function followMuteState(
   >,
   track$: Behavior<LocalMediaTrack | undefined>,
   supply: TrackSupply,
-  permission: Pick<DevicePermission, "denied$">,
+  permission: DevicePermission,
   source: "microphone" | "camera",
   logger: Logger,
 ): void {
@@ -50,7 +50,16 @@ export function followMuteState(
   let desired = muteState.enabled$.value;
   muteState.setHandler(async (enabled) => {
     desired = enabled;
-    if (enabled) await supply.ready?.();
+    if (enabled) {
+      await firstValueFrom(permission.known$.pipe(filter((known) => known)));
+      await supply.ready?.();
+      // The start of a call captures both devices in one request, so asking
+      // for a denied one would fail the other too
+      if (permission.denied$.value) {
+        desired = false;
+        return false;
+      }
+    }
     const track = track$.value;
     if (track !== undefined) {
       desired = await track.setEnabled(enabled);

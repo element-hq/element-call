@@ -10,7 +10,7 @@ import { logger } from "matrix-js-sdk/lib/logger";
 import { BehaviorSubject } from "rxjs";
 import { describe, expect, it, vi } from "vitest";
 
-import { flushPromises, testScope } from "../utils/test";
+import { flushPromises, mockDevicePermission, testScope } from "../utils/test";
 import { constant } from "./Behavior";
 import { followMuteState } from "./localMediaControls";
 import {
@@ -38,6 +38,50 @@ describe("followMuteState", () => {
     expect(setEnabled).not.toHaveBeenCalled();
   });
 
+  it("does not publish a device that was denied before it could be controlled", async () => {
+    const scope = testScope();
+    const available$ = new BehaviorSubject(new Map<string, DeviceLabel>());
+    const denied$ = new BehaviorSubject(false);
+    const known$ = new BehaviorSubject(false);
+    const muteState = new MuteState(
+      scope,
+      {
+        available$,
+        selected$: constant({ id: "cam" }),
+        select(): void {},
+      } as unknown as MediaDevice<DeviceLabel, SelectedDevice>,
+      true,
+      constant(false),
+    );
+    const publish = vi.fn<() => Promise<void>>().mockResolvedValue();
+    followMuteState(
+      scope,
+      muteState,
+      constant(undefined),
+      { publish },
+      { denied$, known$ },
+      "camera",
+      logger,
+    );
+    denied$.next(true);
+
+    available$.next(new Map([["cam", { type: "name", name: "Camera" }]]));
+    await flushPromises();
+    expect(muteState.syncing$.value).toBe(true);
+
+    known$.next(true);
+    await flushPromises();
+    expect(publish).not.toHaveBeenCalled();
+    expect(muteState.enabled$.value).toBe(false);
+    expect(muteState.syncing$.value).toBe(false);
+
+    denied$.next(false);
+    muteState.toggle$.value!();
+    await flushPromises();
+    expect(publish).toHaveBeenCalledOnce();
+    expect(muteState.enabled$.value).toBe(true);
+  });
+
   it("ends the switch's loading, off, when a publish is refused late, and lets it ask again", async () => {
     const scope = testScope();
     const available$ = new BehaviorSubject(new Map<string, DeviceLabel>());
@@ -61,7 +105,7 @@ describe("followMuteState", () => {
       muteState,
       constant(undefined),
       { publish },
-      { denied$: constant(false) },
+      mockDevicePermission(),
       "camera",
       logger,
     );
@@ -107,7 +151,7 @@ function setup(): {
     },
     constant(undefined),
     { publish: async () => Promise.resolve() },
-    { denied$ },
+    { ...mockDevicePermission(), denied$ },
     "microphone",
     logger,
   );
