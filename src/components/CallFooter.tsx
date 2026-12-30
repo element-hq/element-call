@@ -16,7 +16,15 @@ import {
 } from "@vector-im/compound-design-tokens/assets/web/icons";
 import { Menu, MenuItem, ToggleMenuItem } from "@vector-im/compound-web";
 import classNames from "classnames";
-import { type FC, type JSX, type Ref, useMemo, useState } from "react";
+import {
+  type FC,
+  type JSX,
+  type Ref,
+  useMemo,
+  useState,
+  type ReactNode,
+  useRef,
+} from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -35,8 +43,12 @@ import { type LayoutSwitchViewModel } from "../state/LayoutSwitchViewModel";
 import { type ViewModel } from "../state/ViewModel";
 import { useBehavior } from "../useBehavior";
 import styles from "./CallFooter.module.css";
+import { LowBandwidthIndicator } from "./LowBandwidthIndicator";
+import { type LowBandwidthIndicatorViewModel } from "./LowBandwidthIndicatorViewModel";
 import { MediaMenuButton } from "./MediaMenuButton";
 import { type MediaMenuViewModel } from "./MediaMenuViewModel";
+import { PoorConnectionHint } from "./PoorConnectionHint";
+import { type PoorConnectionHintViewModel } from "./PoorConnectionHintViewModel";
 
 export interface AudioOutputSwitcher {
   targetOutput: string;
@@ -87,11 +99,11 @@ export interface FooterState {
   asOverlay: boolean;
   showModals: boolean;
 
+  toastStyle: "overlay" | "inline";
   buttonSize: "md" | "lg";
-  background: "transparent" | "solid";
+  buttonsBackground: "transparent" | "solid";
   showLogo: boolean;
 
-  /** Also controls if the layout switch is visible */
   layoutSwitchVm: LayoutSwitchViewModel | undefined;
 
   sharingScreen: boolean;
@@ -102,7 +114,6 @@ export interface FooterState {
     | { reason: "low_bandwidth_mode" | "service_interruption" }
     | undefined;
 
-  /** Also controls if the audio output button is visible */
   audioOutputSwitcher: AudioOutputSwitcher | undefined;
 
   reactionIdentifier: string | undefined;
@@ -112,8 +123,10 @@ export interface FooterState {
    */
   reactionsUnavailable: boolean;
 
-  /** Also controls if the low bandwidth toggle is visible */
   lowBandwidthMode: LowBandwidthModeToggle | undefined;
+
+  lowBandwidthIndicatorVm: LowBandwidthIndicatorViewModel | undefined;
+  poorConnectionHintVm: PoorConnectionHintViewModel | undefined;
 
   // debug stuff
   debugTileLayout: boolean;
@@ -123,21 +136,20 @@ export interface FooterState {
 export interface FooterProps {
   className?: string;
   ref?: Ref<HTMLDivElement>;
-  /** The camera's mute button, for focus to be moved to it. */
-  cameraButtonRef?: Ref<HTMLButtonElement>;
-  children?: JSX.Element | JSX.Element[] | false;
+  children?: ReactNode;
   vm: ViewModel<FooterSnapshot>;
 }
 
 export const CallFooter: FC<FooterProps> = ({
   className,
   ref,
-  cameraButtonRef,
   children,
   vm,
 }) => {
   const { t } = useTranslation();
   const [overflowOpen, setOverflowOpen] = useState(false);
+  const cameraButtonRef = useRef<HTMLButtonElement>(null);
+  const lowBandwidthFocusRef = useRef<HTMLButtonElement>(null);
 
   const asOverlay = useBehavior(vm.asOverlay$);
   const showFooter = useBehavior(vm.showFooter$);
@@ -162,9 +174,12 @@ export const CallFooter: FC<FooterProps> = ({
   const audioOutputSwitcher = useBehavior(vm.audioOutputSwitcher$);
   const hangup = useBehavior(vm.hangup$);
   const debugTileLayout = useBehavior(vm.debugTileLayout$);
+  const toastStyle = useBehavior(vm.toastStyle$);
   const buttonSize = useBehavior(vm.buttonSize$);
-  const background = useBehavior(vm.background$);
+  const buttonsBackground = useBehavior(vm.buttonsBackground$);
   const showLogo = useBehavior(vm.showLogo$);
+  const lowBandwidthIndicatorVm = useBehavior(vm.lowBandwidthIndicatorVm$);
+  const poorConnectionHintVm = useBehavior(vm.poorConnectionHintVm$);
 
   const buttons: JSX.Element[] = [];
   const overflowItems: JSX.Element[] = [];
@@ -372,12 +387,28 @@ export const CallFooter: FC<FooterProps> = ({
   return (
     <div
       ref={ref}
+      data-toast-style={toastStyle}
       data-testid="footer-container"
       className={classNames(className, styles.footer, {
         [styles.overlay]: asOverlay,
         [styles.hidden]: !showFooter,
       })}
     >
+      <div className={styles.toasts}>
+        {lowBandwidthIndicatorVm && (
+          <LowBandwidthIndicator
+            vm={lowBandwidthIndicatorVm}
+            focusAfterCancel={cameraButtonRef}
+            focusRef={lowBandwidthFocusRef}
+          />
+        )}
+        {poorConnectionHintVm && (
+          <PoorConnectionHint
+            vm={poorConnectionHintVm}
+            focusAfterTurnOn={lowBandwidthFocusRef}
+          />
+        )}
+      </div>
       <div className={styles.logoContainer}>
         {children}
         {(showLogo || debugTileLayout) && logoDebugContainer}
@@ -386,7 +417,7 @@ export const CallFooter: FC<FooterProps> = ({
         <div
           className={styles.buttons}
           data-size={buttonSize}
-          data-background={background}
+          data-background={buttonsBackground}
         >
           {buttons}
         </div>

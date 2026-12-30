@@ -137,14 +137,7 @@ function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
 } {
   const mediaDevices = args.mediaDevices ?? mockMediaDevices({});
   const muteState = mockMuteStates();
-  const {
-    vm,
-    footerVm,
-    lowBandwidthIndicatorVm,
-    poorConnectionHintVm,
-    matrixRoom,
-    client,
-  } = getBasicCallViewModelEnvironment(
+  const { vm, footerVm, matrixRoom, client } = getBasicCallViewModelEnvironment(
     [local, alice],
     undefined,
     mediaDevices,
@@ -156,8 +149,6 @@ function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
       muteStates={muteState}
       vm={vm}
       footerVm={footerVm}
-      lowBandwidthIndicatorVm={lowBandwidthIndicatorVm}
-      poorConnectionHintVm={poorConnectionHintVm}
       matrixInfo={matrixInfo}
       matrixRoom={matrixRoom}
       onShareClick={null}

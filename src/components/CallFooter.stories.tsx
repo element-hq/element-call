@@ -209,8 +209,9 @@ export const Default: Story = {
     showDeveloperToolsModal: fn(),
     toggleScreenSharing: fn(),
     hangup: fn(),
+    toastStyle: "overlay",
     buttonSize: "md",
-    background: "solid",
+    buttonsBackground: "solid",
     showFooter: true,
     hideControls: false,
     asOverlay: false,
@@ -222,6 +223,8 @@ export const Default: Story = {
     reactionData: undefined,
     reactionsUnavailable: false,
     lowBandwidthMode: { enabled: false, setEnabled: fn() },
+    lowBandwidthIndicatorVm: undefined,
+    poorConnectionHintVm: undefined,
     debugTileLayout: false,
     tileStoreGeneration: undefined,
   },
@@ -315,7 +318,8 @@ export const Pip: Story = {
   args: {
     ...Default.args,
     layout: undefined,
-    background: "transparent",
+    toastStyle: "inline",
+    buttonsBackground: "transparent",
   },
   play: async ({ canvasElement }) => {
     await expect(
@@ -403,6 +407,8 @@ export const LowBandwidthMode: Story = {
   args: {
     ...Default.args,
     screenSharingUnavailable: { reason: "low_bandwidth_mode" },
+    lowBandwidthMode: { enabled: true, setEnabled: fn() },
+    lowBandwidthIndicatorVm: { cancel: fn() },
   },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);

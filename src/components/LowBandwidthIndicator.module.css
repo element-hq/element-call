@@ -5,16 +5,6 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-.inline {
-  position: relative;
-  align-self: center;
-  flex-shrink: 0;
-  margin-block-start: var(--cpd-space-3x);
-  max-inline-size: calc(100% - 2 * var(--cpd-space-3x));
-  z-index: var(--call-view-header-footer-layer);
-  box-shadow: 0px 4px 24px 0px rgba(27, 29, 34, 0.1);
-}
-
 .cancel {
   appearance: none;
   background: none;

@@ -17,13 +17,13 @@ import {
   type LocalVideoMediaTrack,
   type RTCParticipation,
   type ObservableScope,
-  type CombinedConnectionQuality,
   pauseWhen,
   type PublishRequest,
   type RemoteRTCMember,
   trackBySource$,
   type VideoCaptureSettings,
   type VideoProcessor,
+  mapScoped,
 } from "@element-hq/matrixrtc-sdk";
 import {
   KnownMembership,
@@ -61,6 +61,14 @@ import {
 
 import { PosthogAnalytics } from "../../analytics/PosthogAnalytics.ts";
 import { type CallReconnectingReason } from "../../analytics/PosthogEvents";
+import {
+  createLowBandwidthIndicatorViewModel,
+  type LowBandwidthIndicatorViewModel,
+} from "../../components/LowBandwidthIndicatorViewModel.ts";
+import {
+  createPoorConnectionHintViewModel,
+  type PoorConnectionHintViewModel,
+} from "../../components/PoorConnectionHintViewModel.ts";
 import { setPipEnabled$ } from "../../controls";
 import { type HostBridge, nullHostBridge } from "../../HostBridge";
 import { isFirefox, platform } from "../../Platform";
@@ -562,10 +570,11 @@ export interface CallViewModel {
 
   /** Connected once, and currently not: to the homeserver, the session or the media transport. */
   reconnecting$: Behavior<boolean>;
-  /** How the SFUs rate our own connection, the worst of them; "pending" while any of our connections is down. */
-  allConnectionsQuality$: Behavior<CombinedConnectionQuality>;
-  /** More than two people are in the call, counting neither devices nor functional members. */
-  groupCall$: Behavior<boolean>;
+  announcements$: Observable<"low_bandwidth_mode" | "poor_connection">;
+  lowBandwidthIndicatorVm$: Behavior<
+    LowBandwidthIndicatorViewModel | undefined
+  >;
+  poorConnectionHintVm$: Behavior<PoorConnectionHintViewModel | undefined>;
 }
 
 /**
@@ -735,6 +744,8 @@ export function createCallViewModel$(
       });
 
   const lowBandwidth$ = new BehaviorSubject(false);
+  const setLowBandwidth = (enabled: boolean): void =>
+    lowBandwidth$.next(enabled);
   lowBandwidth$
     .pipe(scope.bind())
     .subscribe((enabled) => rtcParticipation.setReceiveVideo(!enabled));
@@ -1799,6 +1810,64 @@ export function createCallViewModel$(
       }
     });
 
+  const showLowBandwidthIndicator$ = scope.behavior(
+    layout$.pipe(
+      map((layout) => layout.type !== "pip" || platform === "desktop"),
+    ),
+  );
+  const lowBandwidthIndicator$ = scope.behavior(
+    showLowBandwidthIndicator$.pipe(
+      mapScoped((show, scope) =>
+        show
+          ? createLowBandwidthIndicatorViewModel({
+              scope,
+              lowBandwidth$,
+              setLowBandwidth,
+            })
+          : undefined,
+      ),
+    ),
+  );
+
+  const showPoorConnectionHint$ = scope.behavior(
+    combineLatest(
+      [layout$, edgeToEdge$],
+      (layout, edgeToEdge) =>
+        showControls &&
+        layout.type !== "pip" &&
+        !(layout.type === "spotlight-expanded" && edgeToEdge),
+    ),
+  );
+  const poorConnectionHint$ = scope.behavior(
+    showPoorConnectionHint$.pipe(
+      mapScoped((show, scope) =>
+        show
+          ? createPoorConnectionHintViewModel({
+              scope,
+              allConnectionsQuality$: rtcParticipation.allConnectionsQuality$,
+              lowBandwidth$,
+              setLowBandwidth,
+              groupCall$,
+            })
+          : undefined,
+      ),
+    ),
+  );
+
+  const announcements$ = merge(
+    lowBandwidthIndicator$.pipe(
+      switchMap(
+        (lowBandwidthIndicator) =>
+          lowBandwidthIndicator?.announcements$ ?? NEVER,
+      ),
+    ),
+    poorConnectionHint$.pipe(
+      switchMap(
+        (poorConnectionHint) => poorConnectionHint?.announcements$ ?? NEVER,
+      ),
+    ),
+  );
+
   return {
     autoLeave$: autoLeave$,
     ringingVm$: ringingMedia$,
@@ -1828,7 +1897,7 @@ export function createCallViewModel$(
     participantCount$: participantCount$,
     keyRotationSuppressed$: keyRotationSuppressed$,
     lowBandwidth$,
-    setLowBandwidth: (enabled: boolean): void => lowBandwidth$.next(enabled),
+    setLowBandwidth,
     localMember$: rtcParticipation.localMember$,
     remoteMembers$: rtcParticipation.remoteMembers$,
     handsRaised$: handsRaised$,
@@ -1889,8 +1958,22 @@ export function createCallViewModel$(
     earpieceMode$: earpieceMode$,
     audioOutputSwitcher$: audioOutputSwitcher$,
     reconnecting$,
-    allConnectionsQuality$: rtcParticipation.allConnectionsQuality$,
-    groupCall$,
+    announcements$,
+    lowBandwidthIndicatorVm$: scope.behavior(
+      lowBandwidthIndicator$.pipe(
+        switchMap(
+          (lowBandwidthIndicator) =>
+            lowBandwidthIndicator?.vm$ ?? of(undefined),
+        ),
+      ),
+    ),
+    poorConnectionHintVm$: scope.behavior(
+      poorConnectionHint$.pipe(
+        switchMap(
+          (poorConnectionHint) => poorConnectionHint?.vm$ ?? of(undefined),
+        ),
+      ),
+    ),
   };
 }
 

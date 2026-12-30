@@ -86,8 +86,13 @@ export function createCallFooterViewModel(
     hideControls$: constant(!showControls),
     showModals$: callModel.showModals$,
     asOverlay$: callModel.edgeToEdge$,
+    toastStyle$: scope.behavior(
+      callModel.layout$.pipe(
+        map((layout) => (layout.type === "pip" ? "inline" : "overlay")),
+      ),
+    ),
     buttonSize$: constant(platform === "desktop" ? "md" : "lg"),
-    background$: scope.behavior(
+    buttonsBackground$: scope.behavior(
       isPip$.pipe(map((isPip) => (isPip ? "transparent" : "solid"))),
     ),
 
@@ -172,6 +177,9 @@ export function createCallFooterViewModel(
       ),
     ),
 
+    lowBandwidthIndicatorVm$: callModel.lowBandwidthIndicatorVm$,
+    poorConnectionHintVm$: callModel.poorConnectionHintVm$,
+
     debugTileLayout$: debugTileLayoutSetting.value$,
     tileStoreGeneration$: callModel.tileStoreGeneration$,
   };
@@ -216,8 +224,9 @@ export function createLobbyFooterViewModel(
     hideControls: false,
     asOverlay: false,
     showModals: true,
+    toastStyle: "overlay",
     buttonSize: platform === "desktop" ? "md" : "lg",
-    background: "solid",
+    buttonsBackground: "solid",
     showFeedbackModal: undefined,
     showRageshakeModal,
     showAudioControlsModal: disableDeviceSwitcher
@@ -257,5 +266,7 @@ export function createLobbyFooterViewModel(
       camera$,
       constant(false),
     ),
+    lowBandwidthIndicatorVm: undefined,
+    poorConnectionHintVm: undefined,
   });
 }

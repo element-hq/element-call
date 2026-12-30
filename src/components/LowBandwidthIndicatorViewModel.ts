@@ -5,44 +5,47 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { combineLatest, map } from "rxjs";
+import { filter, map, type Observable, skip } from "rxjs";
 
-import type { platform as currentPlatform } from "../Platform";
-import { constant } from "../state/Behavior";
-import { type CallViewModel } from "../state/CallViewModel/CallViewModel";
+import { type Behavior } from "../state/Behavior";
 import { type ObservableScope } from "../state/ObservableScope";
-import { type ViewModel } from "../state/ViewModel";
-import { type LowBandwidthIndicatorSnapshot } from "./LowBandwidthIndicator";
 
 /**
- * Creates the ViewModel for the Low bandwidth mode indicator.
- *
- * @param scope - ObservableScope that bounds the lifetime of derived behaviors.
- * @param callModel - The CallViewModel, or the part of it read here: its Low
- *   bandwidth mode, which Cancel turns off, and its layout.
- * @param options - `showControls`: whether the call controls are shown, Cancel
- *   among them. `platform`: mobile's picture-in-picture window shows no
- *   controls, so it shows no indicator either.
+ * A toast indicating that low bandwidth mode is active.
  */
-export function createLowBandwidthIndicatorViewModel(
-  scope: ObservableScope,
-  vm: Pick<CallViewModel, "lowBandwidth$" | "setLowBandwidth" | "layout$">,
-  {
-    showControls,
-    platform,
-  }: { showControls: boolean; platform: typeof currentPlatform },
-): ViewModel<LowBandwidthIndicatorSnapshot> {
+export interface LowBandwidthIndicatorViewModel {
+  /**
+   * Exit low bandwidth mode.
+   */
+  cancel: () => void;
+}
+
+interface Props {
+  scope: ObservableScope;
+  lowBandwidth$: Behavior<boolean>;
+  setLowBandwidth: (enabled: boolean) => void;
+}
+
+export function createLowBandwidthIndicatorViewModel({
+  scope,
+  lowBandwidth$,
+  setLowBandwidth,
+}: Props): {
+  vm$: Behavior<LowBandwidthIndicatorViewModel | undefined>;
+  announcements$: Observable<"low_bandwidth_mode">;
+} {
   return {
-    shown$: scope.behavior(
-      combineLatest(
-        [vm.lowBandwidth$, vm.layout$],
-        (enabled, layout) =>
-          enabled && (layout.type !== "pip" || platform === "desktop"),
+    vm$: scope.behavior(
+      lowBandwidth$.pipe(
+        map((enabled) =>
+          enabled ? { cancel: () => setLowBandwidth(false) } : undefined,
+        ),
       ),
     ),
-    inline$: scope.behavior(vm.layout$.pipe(map((l) => l.type === "pip"))),
-    cancel$: constant(
-      showControls ? (): void => vm.setLowBandwidth(false) : undefined,
+    announcements$: lowBandwidth$.pipe(
+      skip(1), // Do not announce the initial state
+      filter((enabled) => enabled),
+      map(() => "low_bandwidth_mode"),
     ),
   };
 }
