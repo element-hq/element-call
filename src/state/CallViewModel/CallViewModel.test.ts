@@ -32,6 +32,7 @@ import {
 import { test, vi, onTestFinished, it, describe, expect } from "vitest";
 
 import { MatrixRTCMode } from "../../config/ConfigOptions.ts";
+import { GenericReaction } from "../../reactions/index.ts";
 import { computeUrlParams } from "../../UrlParams.ts";
 import { getValue } from "../../utils/observable.ts";
 import {
@@ -236,6 +237,25 @@ function summarizeLayout$(l$: Observable<Layout>): Observable<LayoutSummary> {
     // extra values.
     debounceTime(0),
     distinctUntilChanged(deepCompare),
+  );
+}
+
+/** The user media of the grid tile with this ID, as the grid changes. */
+function gridMedia$(
+  layout$: Observable<Layout>,
+  id: string,
+): Observable<UserMediaViewModel | undefined> {
+  return layout$.pipe(
+    switchMap((layout) =>
+      "grid" in layout && layout.grid.length > 0
+        ? combineLatest(layout.grid.map((tile) => tile.media$))
+        : NEVER,
+    ),
+    map((media) =>
+      media.find(
+        (m): m is UserMediaViewModel => m.id === id && m.type === "user",
+      ),
+    ),
   );
 }
 
@@ -2080,24 +2100,6 @@ describe("low bandwidth mode", () => {
     return getDisplayMedia;
   }
 
-  function gridMedia$(
-    layout$: Observable<Layout>,
-    id: string,
-  ): Observable<UserMediaViewModel | undefined> {
-    return layout$.pipe(
-      switchMap((layout) =>
-        "grid" in layout && layout.grid.length > 0
-          ? combineLatest(layout.grid.map((tile) => tile.media$))
-          : NEVER,
-      ),
-      map((media) =>
-        media.find(
-          (m): m is UserMediaViewModel => m.id === id && m.type === "user",
-        ),
-      ),
-    );
-  }
-
   function spotlightMedia$(
     layout$: Observable<Layout>,
     id: string,
@@ -2156,6 +2158,99 @@ describe("while a service is interrupted", () => {
             y: true,
             n: false,
           });
+        },
+      );
+    });
+  });
+
+  test("remote media keeps playing while only the homeserver is out of reach", () => {
+    const setVolume = vi.fn();
+    withTestScheduler(({ behavior, expectObservable }) => {
+      withCallViewModel(
+        {
+          // Three, for the grid
+          remoteParticipants$: constant([aliceParticipant, bobParticipant]),
+          rtcMembers$: constant([localRtcMember, aliceRtcMember, bobRtcMember]),
+          // The homeserver is out of reach from frame 1 to frame 4
+          participationState$: behavior("cr---c", participationStates),
+          videoEnabled: new Map([[aliceParticipant, constant(true)]]),
+          speaking: new Map([[aliceParticipant, behavior("n-y-n", yesNo)]]),
+          setVolume: new Map([[aliceParticipant, setVolume]]),
+        },
+        (vm) => {
+          const alice$ = gridMedia$(vm.layout$, `${aliceId}:0`);
+          expectObservable(
+            alice$.pipe(
+              switchMap((media) => media?.videoEnabled$ ?? NEVER),
+              distinctUntilChanged(),
+            ),
+          ).toBe("y", yesNo);
+          expectObservable(
+            alice$.pipe(
+              switchMap((media) => media?.speaking$ ?? NEVER),
+              distinctUntilChanged(),
+            ),
+          ).toBe("n-y-n", yesNo);
+        },
+      );
+    });
+    // Played at the volume chosen for it, which the outage leaves alone
+    expect(setVolume.mock.calls).toEqual([[1]]);
+  });
+
+  test("reactions still show while only the homeserver is out of reach", () => {
+    withTestScheduler(({ behavior, schedule, expectObservable }) => {
+      withCallViewModel(
+        {
+          remoteParticipants$: constant([aliceParticipant]),
+          rtcMembers$: constant([localRtcMember, aliceRtcMember]),
+          // Alice reacts on frame 2, with the homeserver out of reach since 1
+          participationState$: behavior("cr", participationStates),
+        },
+        (vm, _session, { reactions$ }) => {
+          schedule("--r", {
+            r: () =>
+              reactions$.next({
+                [`${aliceRtcMember.userId}:${aliceRtcMember.deviceId}`]: {
+                  expireAfter: new Date(Date.now() + 60_000),
+                  reactionOption: GenericReaction,
+                },
+              }),
+          });
+          expectObservable(
+            vm.reactions$.pipe(
+              map((reactions) => Object.keys(reactions).length),
+            ),
+          ).toBe("a-b", { a: 0, b: 1 });
+        },
+      );
+    });
+  });
+
+  test("raised hands still show while only the homeserver is out of reach", () => {
+    withTestScheduler(({ behavior, schedule, expectObservable }) => {
+      withCallViewModel(
+        {
+          remoteParticipants$: constant([aliceParticipant]),
+          rtcMembers$: constant([localRtcMember, aliceRtcMember]),
+          // Alice raises her hand on frame 2, with the homeserver out of
+          // reach since 1
+          participationState$: behavior("cr", participationStates),
+        },
+        (vm, _session, { raisedHands$ }) => {
+          schedule("--h", {
+            h: () =>
+              raisedHands$.next({
+                [`${aliceRtcMember.userId}:${aliceRtcMember.deviceId}`]: {
+                  time: new Date(),
+                  reactionEventId: "",
+                  membershipEventId: "",
+                },
+              }),
+          });
+          expectObservable(
+            vm.handsRaised$.pipe(map((hands) => Object.keys(hands).length)),
+          ).toBe("a-b", { a: 0, b: 1 });
         },
       );
     });
