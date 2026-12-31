@@ -10,13 +10,16 @@ import {
   type CombinedConnectionQuality,
 } from "@element-hq/matrixrtc-sdk";
 import { BehaviorSubject } from "rxjs";
-import { describe, expect, test, vi } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 
+import { poorConnectionHint } from "../settings";
 import { type Behavior, constant } from "../state/Behavior";
 import { testScope, withTestScheduler } from "../utils/test";
 import { createPoorConnectionHintViewModel } from "./PoorConnectionHintViewModel";
 
 describe("PoorConnectionHintViewModel", () => {
+  afterEach(() => poorConnectionHint.setValue(poorConnectionHint.defaultValue));
+
   test("shows the pill on the first Poor or Lost, with no wait of its own", () => {
     withTestScheduler(({ scope, behavior, expectObservable }) => {
       const { vm$ } = createVm({
@@ -149,9 +152,12 @@ describe("PoorConnectionHintViewModel", () => {
           allConnectionsQuality$: behavior("p", qualities),
           lowBandwidth$: behavior(lowBandwidth, yesNo),
           groupCall$: behavior(groupCall, yesNo),
-          poorConnectionHintSetting$: behavior(enabled, yesNo),
         });
         schedule("-o", { o: () => vm$.value?.setPanelOpen(true) });
+        schedule(enabled, {
+          y: () => poorConnectionHint.setValue(true),
+          n: () => poorConnectionHint.setValue(false),
+        });
         expectObservable(vm$).toBe("y-n", shownHidden);
         expectObservable(vm$.value!.panelOpen$).toBe("nyn", yesNo);
       });
@@ -208,14 +214,12 @@ function createVm({
   lowBandwidth$ = constant(false),
   setLowBandwidth = (): void => {},
   groupCall$ = constant(true),
-  poorConnectionHintSetting$ = constant(true),
 }: {
   scope: ObservableScope;
   allConnectionsQuality$: Behavior<CombinedConnectionQuality>;
   lowBandwidth$?: Behavior<boolean>;
   setLowBandwidth?: (enabled: boolean) => void;
   groupCall$?: Behavior<boolean>;
-  poorConnectionHintSetting$?: Behavior<boolean>;
 }): ReturnType<typeof createPoorConnectionHintViewModel> {
   return createPoorConnectionHintViewModel({
     scope,
@@ -223,6 +227,5 @@ function createVm({
     lowBandwidth$,
     setLowBandwidth,
     groupCall$,
-    poorConnectionHintSetting$,
   });
 }

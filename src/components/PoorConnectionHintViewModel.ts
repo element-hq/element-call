@@ -40,11 +40,6 @@ interface Props {
    * Whether more than two people are in the call.
    */
   groupCall$: Behavior<boolean>;
-  /**
-   * Option to override the poor connection hint setting for testing.
-   * @default {poorConnectionHintSetting.value$}
-   */
-  poorConnectionHintSetting$?: Behavior<boolean>;
 }
 
 /**
@@ -64,7 +59,6 @@ export function createPoorConnectionHintViewModel({
   lowBandwidth$,
   setLowBandwidth,
   groupCall$,
-  poorConnectionHintSetting$ = poorConnectionHintSetting.value$,
 }: Props): {
   vm$: Behavior<PoorConnectionHintViewModel | undefined>;
   announcements$: Observable<"poor_connection">;
@@ -72,7 +66,7 @@ export function createPoorConnectionHintViewModel({
   const panelOpen$ = new BehaviorSubject(false);
 
   const allowed$ = combineLatest(
-    [poorConnectionHintSetting$, lowBandwidth$, groupCall$],
+    [poorConnectionHintSetting.value$, lowBandwidth$, groupCall$],
     (setting, lowBandwidth, groupCall) => setting && !lowBandwidth && groupCall,
   ).pipe(distinctUntilChanged());
   const state$ = scope.behavior(
