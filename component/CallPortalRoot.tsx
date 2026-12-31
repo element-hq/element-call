@@ -82,9 +82,12 @@ function useDismissMenusFromAnotherWindow(
     const onPointerDown = (event: Event): void => {
       if (container.contains(event.target as Node | null)) return;
       if (container.querySelector('[role="menu"]') === null) return;
-      // On the document itself, so that only what listens for the whole
-      // document hears it: the call's own shortcuts listen on its root.
-      rootDocument.dispatchEvent(
+      // The menus capture keys on their document, so the key has to pass
+      // through it, and the host's own capturing listeners there hear it too.
+      // Sent to the container without bubbling, it reaches nothing else:
+      // neither the call's shortcuts on its root nor a host listening for
+      // keys that bubble up to the document.
+      container.dispatchEvent(
         new rootWindow.KeyboardEvent("keydown", { key: "Escape" }),
       );
     };

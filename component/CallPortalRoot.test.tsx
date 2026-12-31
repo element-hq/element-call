@@ -138,10 +138,31 @@ describe("with the root in another window", () => {
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
+  test("keeps the key it closes the menu with from listeners for bubbling keys", () => {
+    const other = otherWindow();
+    const onCapture = vi.fn();
+    const onBubble = vi.fn();
+    other.document.addEventListener("keydown", onCapture, true);
+    other.document.addEventListener("keydown", onBubble);
+    other.document.body.addEventListener("keydown", onBubble);
+    renderOpenMenu(other.document.body);
+
+    press(other, other.document.documentElement);
+
+    // An element for a target, as a real key press has
+    expect(onCapture).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        key: "Escape",
+        target: other.document.querySelector("[data-element-call-portal]"),
+      }),
+    );
+    expect(onBubble).not.toHaveBeenCalled();
+  });
+
   test("sends no key while no menu is open", () => {
     const other = otherWindow();
     const onKeyDown = vi.fn();
-    other.document.addEventListener("keydown", onKeyDown);
+    other.document.addEventListener("keydown", onKeyDown, true);
     render(
       <CallPortalRoot root={other.document.body}>
         <LabelledButton />
@@ -156,7 +177,7 @@ describe("with the root in another window", () => {
   test("stops listening once the root is back in this window", () => {
     const other = otherWindow();
     const onKeyDown = vi.fn();
-    other.document.addEventListener("keydown", onKeyDown);
+    other.document.addEventListener("keydown", onKeyDown, true);
     const { rerender } = render(<OpenMenu root={other.document.body} />);
 
     rerender(<OpenMenu root={undefined} />);
