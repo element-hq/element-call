@@ -12,21 +12,23 @@ import { useNavigate, useLocation } from "react-router-dom";
 
 import { PosthogAnalytics } from "../analytics/PosthogAnalytics";
 import { Link } from "../button/Link";
-import { useClient } from "../ClientContext";
 import { Config } from "../config/Config";
 import Logo from "../icons/LogoLarge.svg?react";
 import { ErrorMessage } from "../input/ErrorMessage";
 import { UsernameInput } from "../input/UsernameInput";
+import { type ClientManager } from "../state/ClientSession";
 import { usePageTitle } from "../usePageTitle";
 import styles from "./LoginPage.module.css";
-import { useInteractiveLogin } from "./useInteractiveLogin";
 
-export const LoginPage: FC = () => {
+interface Props {
+  clientManager: ClientManager;
+}
+
+export const LoginPage: FC<Props> = ({ clientManager }) => {
   const { t } = useTranslation();
   usePageTitle(t("login_title"));
 
-  const { client, setClient } = useClient();
-  const login = useInteractiveLogin(client);
+  const { login } = clientManager;
   const homeserver = Config.defaultHomeserverUrl(); // TODO: Make this configurable
   const usernameRef = useRef<HTMLInputElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
@@ -47,15 +49,8 @@ export const LoginPage: FC = () => {
         setLoading(false);
         return;
       }
-
       login(homeserver, usernameRef.current.value, passwordRef.current.value)
-        .then(async ([client, session]) => {
-          if (!setClient) {
-            return;
-          }
-
-          setClient(client, session);
-
+        .then(async () => {
           const locationState = location.state;
           // eslint-disable-next-line @typescript-eslint/ban-ts-comment
           // @ts-ignore
@@ -73,7 +68,7 @@ export const LoginPage: FC = () => {
           setLoading(false);
         });
     },
-    [login, location, navigate, homeserver, setClient],
+    [login, location, navigate, homeserver],
   );
 
   return (

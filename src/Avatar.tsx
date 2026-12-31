@@ -16,7 +16,7 @@ import {
   useEffect,
 } from "react";
 
-import { useClientState } from "./ClientContext";
+import { useClient } from "./ClientContext";
 import { useHostBridge } from "./HostBridge";
 
 export enum Size {
@@ -48,7 +48,7 @@ export interface Props {
 }
 
 export function getAvatarUrl(
-  client: MatrixClient,
+  client: Pick<MatrixClient, "mxcUrlToHttp">,
   mxcUrl: string | null,
   avatarSize = 96,
 ): string | null {
@@ -78,7 +78,7 @@ export const Avatar: FC<Props> = ({
   style,
   ...props
 }) => {
-  const clientState = useClientState();
+  const client = useClient();
   const hostBridge = useHostBridge();
 
   const sizePx = useMemo(
@@ -91,7 +91,7 @@ export const Avatar: FC<Props> = ({
 
   const [avatarUrl, setAvatarUrl] = useState<string | undefined>(undefined);
 
-  // In theory, a change in `clientState` or `sizePx` could run extra media
+  // In theory, a change in `client` or `sizePx` could run extra media
   // downloads, but in practice they should be stable long before this code runs.
   useEffect(() => {
     if (!src) {
@@ -108,12 +108,8 @@ export const Avatar: FC<Props> = ({
 
     if (hostBridge.downloadMedia) {
       blob = hostBridge.downloadMedia(src);
-    } else if (
-      clientState?.state === "valid" &&
-      clientState.authenticated?.client &&
-      sizePx
-    ) {
-      blob = getAvatarFromServer(clientState.authenticated.client, src, sizePx);
+    } else if (client && sizePx) {
+      blob = getAvatarFromServer(client, src, sizePx);
     } else {
       setAvatarUrl(undefined);
       return;
@@ -143,7 +139,7 @@ export const Avatar: FC<Props> = ({
         URL.revokeObjectURL(objectUrl);
       }
     };
-  }, [clientState, hostBridge, src, sizePx]);
+  }, [client, hostBridge, src, sizePx]);
 
   return (
     <CompoundAvatar
@@ -159,7 +155,7 @@ export const Avatar: FC<Props> = ({
 };
 
 async function getAvatarFromServer(
-  client: MatrixClient,
+  client: Pick<MatrixClient, "mxcUrlToHttp" | "getAccessToken">,
   src: string,
   sizePx: number,
 ): Promise<Blob> {

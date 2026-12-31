@@ -29,14 +29,14 @@ import { getAbsoluteRoomUrl } from "../utils/matrix";
 import styles from "./InviteModal.module.css";
 
 interface Props {
-  room: Pick<Room, "roomId" | "name">;
+  room: Pick<Room, "roomId" | "name" | "hasEncryptionStateEvent">;
   open: boolean;
   onDismiss: () => void;
 }
 
 export const InviteModal: FC<Props> = ({ room, open, onDismiss }) => {
   const { t } = useTranslation();
-  const e2eeSystem = useRoomEncryptionSystem(room.roomId);
+  const e2eeSystem = useRoomEncryptionSystem(room);
 
   const url = useMemo(
     () => getAbsoluteRoomUrl(room.roomId, e2eeSystem, room.name),

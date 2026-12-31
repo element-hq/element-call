@@ -40,7 +40,7 @@ import {
 import { type MediaDevices as ECMediaDevices } from "../state/MediaDevices";
 import {
   BackgroundEffectsProvider,
-  createAppBackgroundEffects,
+  createAppBackgroundEffects$,
 } from "../tracks/BackgroundEffectsContext";
 import { MemberAudioRenderer } from "../tracks/MemberAudioRenderer";
 import { getUrlParams } from "../UrlParams";
@@ -285,7 +285,7 @@ function renderActiveCall(slot: RTCSlot): RenderResult {
     <BrowserRouter>
       <MediaDevicesContext value={mockMediaDevices({})}>
         <BackgroundEffectsProvider
-          effects={createAppBackgroundEffects(testScope())}
+          effects={createAppBackgroundEffects$(testScope())}
         >
           <TooltipProvider>
             <ActiveCall
@@ -381,7 +381,7 @@ describe("ActiveCall", () => {
           <RootElementProvider value={root}>
             <MediaDevicesContext value={mediaDevices}>
               <BackgroundEffectsProvider
-                effects={createAppBackgroundEffects(testScope())}
+                effects={createAppBackgroundEffects$(testScope())}
               >
                 <TooltipProvider>
                   <ActiveCall

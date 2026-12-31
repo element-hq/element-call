@@ -22,23 +22,33 @@ import { useNavigate, useLocation } from "react-router-dom";
 
 import { PosthogAnalytics } from "../analytics/PosthogAnalytics";
 import { ExternalLink, Link } from "../button/Link";
-import { useClientLegacy } from "../ClientContext";
+import { useClientSessionState, useLoggedInSpaClient } from "../ClientContext";
 import { Config } from "../config/Config";
 import { LoadingPage } from "../FullScreenView";
 import Logo from "../icons/LogoLarge.svg?react";
 import { ErrorMessage } from "../input/ErrorMessage";
 import { UsernameInput } from "../input/UsernameInput";
+import { type ClientManager } from "../state/ClientSession";
 import { usePageTitle } from "../usePageTitle";
 import styles from "./LoginPage.module.css";
-import { useInteractiveRegistration } from "./useInteractiveRegistration";
 import { useRecaptcha } from "./useRecaptcha";
+import { useRegistrationTerms } from "./useRegistrationTerms";
 
-export const RegisterPage: FC = () => {
+interface Props {
+  clientManager: ClientManager;
+}
+
+export const RegisterPage: FC<Props> = ({ clientManager }) => {
   const { t } = useTranslation();
   usePageTitle(t("action.register"));
 
-  const { loading, authenticated, passwordlessUser, client, setClient } =
-    useClientLegacy();
+  const session = useClientSessionState();
+  const loading = session.state === "loading";
+  const passwordlessUser =
+    session.state === "signedIn" && session.passwordlessUser;
+  const client = useLoggedInSpaClient(clientManager);
+  const authenticated = client !== undefined;
+  const { register } = clientManager;
 
   const navigate = useNavigate();
   const location = useLocation();
@@ -47,7 +57,7 @@ export const RegisterPage: FC = () => {
   const [password, setPassword] = useState("");
   const [passwordConfirmation, setPasswordConfirmation] = useState("");
   const [passwordMismatch, setPasswordMismatch] = useState(false);
-  const { recaptchaKey, register } = useInteractiveRegistration(client);
+  const { recaptchaKey } = useRegistrationTerms();
   const { execute, reset, recaptchaId } = useRecaptcha(recaptchaKey);
 
   const onSubmitRegisterForm = useCallback(
@@ -67,7 +77,7 @@ export const RegisterPage: FC = () => {
         setRegistering(true);
 
         const recaptchaResponse = await execute();
-        const [newClient, session] = await register(
+        const { client: newClient, setSignedIn } = await register(
           username,
           password,
           username,
@@ -98,7 +108,7 @@ export const RegisterPage: FC = () => {
           }
         }
 
-        setClient?.(newClient, session);
+        setSignedIn();
         PosthogAnalytics.instance.eventSignup.cacheSignupEnd(new Date());
       };
 
@@ -120,16 +130,7 @@ export const RegisterPage: FC = () => {
           reset();
         });
     },
-    [
-      register,
-      location,
-      navigate,
-      passwordlessUser,
-      reset,
-      execute,
-      client,
-      setClient,
-    ],
+    [register, location, navigate, passwordlessUser, reset, execute, client],
   );
 
   useEffect(() => {

@@ -21,17 +21,19 @@ import { useLocation, useNavigate } from "react-router-dom";
 
 import { AnalyticsNotice } from "../analytics/AnalyticsNotice";
 import { AudioControlsModal } from "../AudioControlsModal";
-import { useClientLegacy } from "../ClientContext";
+import { useClientSessionState } from "../ClientContext";
 import { DeveloperToolsModal } from "../DeveloperToolsModal";
 import { E2eeType } from "../e2ee/e2eeType";
 import { Header, HeaderLogo, LeftNav, RightNav } from "../Header";
 import { ErrorMessage } from "../input/ErrorMessage";
+import { useLeaveToHome } from "../LeaveToHomeContext";
 import { useModalsOutsideCall } from "../ModalsOutsideCall";
 import { PreferencesModal } from "../PreferencesModal";
 import { useProfile } from "../profile/useProfile";
 import { ProfileModal } from "../ProfileModal";
 import { RageshakeModal } from "../RageshakeModal";
 import { useOptInAnalytics } from "../settings";
+import { type ClientManager } from "../state/ClientSession";
 import { useUrlParams } from "../UrlParams";
 import { useBehavior } from "../useBehavior";
 import { UserMenu } from "../UserMenu";
@@ -50,16 +52,21 @@ import { useGroupCallRooms } from "./useGroupCallRooms";
 
 interface Props {
   client: MatrixClient;
+  clientManager: ClientManager;
 }
 
-export const RegisteredView: FC<Props> = ({ client }) => {
+export const RegisteredView: FC<Props> = ({ client, clientManager }) => {
   const { header } = useUrlParams();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Error>();
   const [optInAnalytics] = useOptInAnalytics();
   const location = useLocation();
   const navigate = useNavigate();
-  const { logout, passwordlessUser } = useClientLegacy();
+  const { logout } = clientManager;
+  const session = useClientSessionState();
+  const passwordlessUser =
+    session.state === "signedIn" && session.passwordlessUser;
+  const leaveToHome = useLeaveToHome();
   const { displayName, avatarUrl } = useProfile(client);
   const { t } = useTranslation();
 
@@ -162,7 +169,11 @@ export const RegisteredView: FC<Props> = ({ client }) => {
                       logger.error("Failed to navigate to login", error),
                     )
                   }
-                  logout={() => logout?.()}
+                  logout={() =>
+                    void logout()
+                      .then(() => leaveToHome?.())
+                      .catch((e) => logger.error("Failed to log out", e))
+                  }
                 />
               </RightNav>
             )}

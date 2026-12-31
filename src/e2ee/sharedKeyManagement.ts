@@ -6,10 +6,10 @@ Please see LICENSE in the repository root for full details.
 */
 
 import { E2eeType, type EncryptionSystem } from "@element-hq/matrixrtc-sdk";
+import { type Room } from "matrix-js-sdk";
 import { logger } from "matrix-js-sdk/lib/logger";
 import { useEffect, useMemo } from "react";
 
-import { useClient } from "../ClientContext";
 import { getUrlParams, useUrlParams } from "../UrlParams";
 import {
   setLocalStorageItemReactive,
@@ -89,18 +89,17 @@ export function getKeyForRoom(roomId: string): string | null {
 
 export { type EncryptionSystem } from "@element-hq/matrixrtc-sdk";
 
-export function useRoomEncryptionSystem(roomId: string): EncryptionSystem {
-  const { client } = useClient();
+export function useRoomEncryptionSystem(
+  room: Pick<Room, "roomId" | "hasEncryptionStateEvent">,
+): EncryptionSystem {
   const { roomId: paramsRoomId, password } = useUrlParams();
 
   const [storedPassword] = useRoomSharedKey(
-    roomId,
-    keyForRoom(roomId, paramsRoomId, password) ?? undefined,
+    room.roomId,
+    keyForRoom(room.roomId, paramsRoomId, password) ?? undefined,
   );
 
-  const room = client?.getRoom(roomId);
   const e2eeSystem = useMemo<EncryptionSystem>(() => {
-    if (!room) return { kind: E2eeType.NONE };
     if (storedPassword)
       return {
         kind: E2eeType.SHARED_KEY,

@@ -15,7 +15,7 @@ import { backgroundEffect as backgroundEffectSetting } from "../settings";
 import {
   type BackgroundEffects,
   type BackgroundEffectsState,
-  createBackgroundEffects,
+  createBackgroundEffects$,
 } from "../state/BackgroundEffects";
 import { type Behavior } from "../state/Behavior";
 import { type ObservableScope } from "../state/ObservableScope";
@@ -48,13 +48,13 @@ export function useBackgroundEffectsState$(): Behavior<BackgroundEffectsState> {
  * and teardowns take their turns through the SDK, which runs one operation
  * at a time on a processor.
  */
-export function createAppBackgroundEffects(
+export function createAppBackgroundEffects$(
   scope: ObservableScope,
 ): BackgroundEffects {
   const transformer = new BackgroundEffectTransformer({
     backgroundDisabled: true,
   });
-  return createBackgroundEffects(scope, {
+  return createBackgroundEffects$(scope, {
     supported: supportsBackgroundProcessors(),
     effect$: backgroundEffectSetting.value$,
     clearEffect: () => backgroundEffectSetting.setValue("none"),

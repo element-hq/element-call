@@ -21,6 +21,7 @@ import {
 import { ClientContextProvider } from "../ClientContext";
 import { DEFAULT_CONFIG } from "../config/ConfigOptions";
 import { advancedCamera, advancedScreenShare } from "../settings";
+import { hostClientSession } from "../state/ClientSession";
 import { getUrlParams } from "../UrlParams";
 import { mockConfig } from "../utils/test";
 import { getRageshakeSubmitUrl, useSubmitRageshake } from "./submit";
@@ -75,22 +76,7 @@ function renderWithMockClient(
   } as unknown as MatrixClient);
 
   render(
-    <ClientContextProvider
-      value={{
-        state: "valid",
-        disconnected: false,
-        supportedFeatures: {
-          reactions: true,
-        },
-        setClient: vi.fn(),
-        authenticated: {
-          client,
-          isPasswordlessUser: true,
-          changePassword: vi.fn(),
-          logout: vi.fn(),
-        },
-      }}
-    >
+    <ClientContextProvider value={hostClientSession(client)}>
       <TestComponent
         sendLogs={sendLogs}
         getRageshakeSubmitUrl={getRageshakeSubmitUrl}

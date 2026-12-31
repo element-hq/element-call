@@ -18,7 +18,7 @@ import { flushPromises, testScope } from "../utils/test";
 import {
   BackgroundEffectsProvider,
   useBackgroundEffects,
-  createAppBackgroundEffects,
+  createAppBackgroundEffects$,
 } from "./BackgroundEffectsContext";
 import { type AddedBackground } from "./backgroundImages";
 
@@ -70,7 +70,7 @@ describe("BackgroundEffectsProvider", () => {
   let effects: BackgroundEffects | undefined;
   const surface = (): ReturnType<typeof createElement> =>
     createElement(BackgroundEffectsProvider, {
-      effects: (effects ??= createAppBackgroundEffects(testScope())),
+      effects: (effects ??= createAppBackgroundEffects$(testScope())),
       children: createElement(Surface),
     });
   const blur = async (on: boolean): Promise<void> => {

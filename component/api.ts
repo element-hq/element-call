@@ -27,7 +27,7 @@ Please see LICENSE in the repository root for full details.
 import type { Room } from "matrix-js-sdk";
 import type { Ref } from "react";
 
-import type { SuppliedClient } from "../src/ClientContext";
+import type { SuppliedClient } from "../src/state/ClientSession";
 import {
   BackgroundStyle,
   configurationForIntent,
@@ -91,6 +91,7 @@ type HostRoomPart = Pick<
   | "getMxcAvatarUrl"
   | "getJoinRule"
   | "relations"
+  | "hasEncryptionStateEvent"
 >;
 
 export interface ElementCallProps {

@@ -13,18 +13,18 @@ import { type FC } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ClientContextProvider, type Session } from "../ClientContext";
 import { Config } from "../config/Config";
+import { constant } from "../state/Behavior";
+import { type ClientManager } from "../state/ClientSession";
 import { LoginPage } from "./LoginPage";
 
-const login = vi.hoisted(() => vi.fn());
-vi.mock("./useInteractiveLogin", () => ({
-  useInteractiveLogin: (): typeof login => login,
-}));
-
-const client = {} as MatrixClient;
-const session = {} as Session;
-const setClient = vi.fn();
+const login = vi.fn<ClientManager["login"]>();
+const clientManager: ClientManager = {
+  login,
+  register: vi.fn(),
+  logout: vi.fn(),
+  client$: constant(undefined),
+};
 
 describe("LoginPage", () => {
   beforeEach(() => {
@@ -37,7 +37,6 @@ describe("LoginPage", () => {
       },
     });
     login.mockReset();
-    setClient.mockReset();
   });
   afterAll(() => Config.initDefault());
 
@@ -48,8 +47,8 @@ describe("LoginPage", () => {
     expect(screen.getByText(":example.org")).toBeVisible();
   });
 
-  it("logs in with the credentials entered and goes home", async () => {
-    login.mockResolvedValue([client, session]);
+  it("logs in with the session's manager and goes home", async () => {
+    login.mockResolvedValue({} as MatrixClient);
     const user = userEvent.setup();
     renderPage();
 
@@ -61,11 +60,10 @@ describe("LoginPage", () => {
       "hunter2",
     );
     expect(await screen.findByText("/")).toBeVisible();
-    expect(setClient).toHaveBeenCalledExactlyOnceWith(client, session);
   });
 
   it("goes back to where the user came from", async () => {
-    login.mockResolvedValue([client, session]);
+    login.mockResolvedValue({} as MatrixClient);
     const user = userEvent.setup();
     renderPage({ from: "/standup" });
 
@@ -94,6 +92,7 @@ describe("LoginPage", () => {
     expect(
       await screen.findByText("Invalid username or password"),
     ).toBeVisible();
+    expect(screen.getByText("/login")).toBeVisible();
     expect(screen.getByRole("button", { name: "Login" })).toHaveAttribute(
       "aria-disabled",
       "false",
@@ -111,16 +110,7 @@ function renderPage(state?: { from: string }): void {
   render(
     <TooltipProvider>
       <MemoryRouter initialEntries={[{ pathname: "/login", state }]}>
-        <ClientContextProvider
-          value={{
-            state: "valid",
-            disconnected: false,
-            supportedFeatures: { reactions: true },
-            setClient,
-          }}
-        >
-          <LoginPage />
-        </ClientContextProvider>
+        <LoginPage clientManager={clientManager} />
         <CurrentPath />
       </MemoryRouter>
     </TooltipProvider>,

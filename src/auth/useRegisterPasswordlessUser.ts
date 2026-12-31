@@ -9,9 +9,9 @@ import { secureRandomString } from "matrix-js-sdk/lib/randomstring";
 import { useCallback } from "react";
 
 import { generateRandomName } from "../auth/generateRandomName";
-import { useInteractiveRegistration } from "../auth/useInteractiveRegistration";
 import { useRecaptcha } from "../auth/useRecaptcha";
-import { useClient } from "../ClientContext";
+import { useRegistrationTerms } from "../auth/useRegistrationTerms";
+import { type ClientManager } from "../state/ClientSession";
 import { useUrlParams } from "../UrlParams";
 
 interface UseRegisterPasswordlessUserType {
@@ -20,18 +20,15 @@ interface UseRegisterPasswordlessUserType {
   recaptchaId?: string;
 }
 
-export function useRegisterPasswordlessUser(): UseRegisterPasswordlessUserType {
-  const { setClient } = useClient();
+export function useRegisterPasswordlessUser({
+  register,
+}: ClientManager): UseRegisterPasswordlessUserType {
   const { isWidget } = useUrlParams();
-  const { privacyPolicyUrl, recaptchaKey, register } =
-    useInteractiveRegistration();
+  const { privacyPolicyUrl, recaptchaKey } = useRegistrationTerms();
   const { execute, reset, recaptchaId } = useRecaptcha(recaptchaKey);
 
   const registerPasswordlessUser = useCallback(
     async (displayName: string) => {
-      if (!setClient) {
-        throw new Error("No client context");
-      }
       if (isWidget) {
         throw new Error(
           "Registration was skipped: We should never try to register password-less user in embedded mode.",
@@ -41,20 +38,20 @@ export function useRegisterPasswordlessUser(): UseRegisterPasswordlessUserType {
       try {
         const recaptchaResponse = await execute();
         const userName = generateRandomName();
-        const [client, session] = await register(
+        const { setSignedIn } = await register(
           userName,
           secureRandomString(16),
           displayName,
           recaptchaResponse,
           true,
         );
-        setClient(client, session);
+        setSignedIn();
       } catch (e) {
         reset();
         throw e;
       }
     },
-    [execute, reset, register, setClient, isWidget],
+    [execute, reset, register, isWidget],
   );
 
   return { privacyPolicyUrl, registerPasswordlessUser, recaptchaId };

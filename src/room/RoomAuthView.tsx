@@ -7,25 +7,68 @@ Please see LICENSE in the repository root for full details.
 
 import { Form, Heading, Text } from "@vector-im/compound-web";
 import { logger } from "matrix-js-sdk/lib/logger";
-import { type FC, useCallback, useState } from "react";
+import { type FC, useCallback, useEffect, useRef, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { useLocation } from "react-router-dom";
 
 import { useRegisterPasswordlessUser } from "../auth/useRegisterPasswordlessUser";
 import { ExternalLink, Link } from "../button/Link";
 import { Config } from "../config/Config";
+import { LoadingPage } from "../FullScreenView";
 import { Header, HeaderLogo, LeftNav } from "../Header";
 import { ErrorMessage } from "../input/ErrorMessage";
+import { type ClientManager } from "../state/ClientSession";
 import { useUrlParams } from "../UrlParams";
 import styles from "./RoomAuthView.module.css";
 
-export const RoomAuthView: FC = () => {
+interface Props {
+  clientManager: ClientManager;
+}
+
+/**
+ * Registers the user the URL names, if it names one, and asks for a display
+ * name otherwise or when that fails.
+ */
+export const RoomAuthView: FC<Props> = ({ clientManager }) => {
+  const { displayName: urlDisplayName } = useUrlParams();
+  const [registeringFromUrl, setRegisteringFromUrl] = useState(
+    Boolean(urlDisplayName),
+  );
+  const { registerPasswordlessUser } =
+    useRegisterPasswordlessUser(clientManager);
+
+  // `registerPasswordlessUser` changes identity once the homeserver's recaptcha
+  // key arrives, which must not register the user a second time
+  const attempted = useRef(false);
+  useEffect(() => {
+    if (!urlDisplayName || attempted.current) return;
+    attempted.current = true;
+    registerPasswordlessUser(urlDisplayName)
+      .catch((e) => {
+        logger.error("Failed to register passwordless user", e);
+      })
+      .finally(() => {
+        setRegisteringFromUrl(false);
+      });
+  }, [urlDisplayName, registerPasswordlessUser]);
+
+  // The form is mounted only now, with a registration hook of its own: the
+  // recaptcha challenge is rendered once, into an element that has to be in
+  // the document at that moment, which the form's is not while this loads.
+  return registeringFromUrl ? (
+    <LoadingPage />
+  ) : (
+    <RoomAuthForm clientManager={clientManager} />
+  );
+};
+
+const RoomAuthForm: FC<Props> = ({ clientManager }) => {
   const { header } = useUrlParams();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<Error>();
 
   const { registerPasswordlessUser, recaptchaId } =
-    useRegisterPasswordlessUser();
+    useRegisterPasswordlessUser(clientManager);
 
   const onSubmit = useCallback(
     // eslint-disable-next-line @typescript-eslint/ban-ts-comment

@@ -5,7 +5,6 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { type MatrixClient } from "matrix-js-sdk";
 import { logger } from "matrix-js-sdk/lib/logger";
 import posthog, {
   type CaptureOptions,
@@ -344,7 +343,7 @@ export class PosthogAnalytics {
   }
 
   private async getAnalyticsId(): Promise<string | null> {
-    const client: MatrixClient = window.matrixclient;
+    const client = window.matrixclient;
     if (this.config.matrixBackend === "embedded") {
       return this.config.hostAnalyticsId ?? null;
     } else {

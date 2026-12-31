@@ -58,7 +58,7 @@ interface CallTileProps {
 
 const CallTile: FC<CallTileProps> = ({ name, avatarUrl, room, client }) => {
   const { t } = useTranslation();
-  const roomEncryptionSystem = useRoomEncryptionSystem(room.roomId);
+  const roomEncryptionSystem = useRoomEncryptionSystem(room);
   const [isLeaving, setIsLeaving] = useState(false);
 
   const onRemove = useCallback(

@@ -11,19 +11,19 @@ import { TooltipProvider } from "@vector-im/compound-web";
 import { type MatrixClient } from "matrix-js-sdk";
 import { type FC } from "react";
 import { MemoryRouter, useLocation } from "react-router-dom";
+import { BehaviorSubject } from "rxjs";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ClientContextProvider, type Session } from "../ClientContext";
+import { ClientContextProvider } from "../ClientContext";
 import { Config } from "../config/Config";
+import { constant } from "../state/Behavior";
+import {
+  type ClientManager,
+  type ClientSessionState,
+} from "../state/ClientSession";
 import { RegisterPage } from "./RegisterPage";
 
-const mocks = vi.hoisted(() => ({
-  register: vi.fn(),
-  resetRecaptcha: vi.fn(),
-}));
-vi.mock("./useInteractiveRegistration", () => ({
-  useInteractiveRegistration: (): object => ({ register: mocks.register }),
-}));
+const mocks = vi.hoisted(() => ({ resetRecaptcha: vi.fn() }));
 vi.mock("./useRecaptcha", () => ({
   useRecaptcha: (): object => ({
     execute: async () => Promise.resolve("recaptcha-response"),
@@ -31,10 +31,18 @@ vi.mock("./useRecaptcha", () => ({
     recaptchaId: "recaptcha",
   }),
 }));
+vi.mock("./useRegistrationTerms", () => ({
+  useRegistrationTerms: (): object => ({ recaptchaKey: "site-key" }),
+}));
 
-const client = {} as MatrixClient;
-const session = {} as Session;
-const setClient = vi.fn();
+const register = vi.fn<ClientManager["register"]>();
+const setSignedIn = vi.fn();
+const clientManager: ClientManager = {
+  login: vi.fn(),
+  register,
+  logout: vi.fn(),
+  client$: constant(undefined),
+};
 
 describe("RegisterPage", () => {
   beforeEach(() => {
@@ -46,11 +54,18 @@ describe("RegisterPage", () => {
         },
       },
     });
-    mocks.register.mockReset();
+    register.mockReset();
+    register.mockResolvedValue({ client: {} as MatrixClient, setSignedIn });
+    setSignedIn.mockReset();
     mocks.resetRecaptcha.mockReset();
-    setClient.mockReset();
   });
   afterAll(() => Config.initDefault());
+
+  it("waits for the session to be restored", () => {
+    renderPage({ session: { state: "loading" } });
+
+    expect(screen.getByRole("heading", { name: "Loading…" })).toBeVisible();
+  });
 
   it("frames the username as a user ID on the default homeserver", () => {
     renderPage();
@@ -59,14 +74,13 @@ describe("RegisterPage", () => {
     expect(screen.getByText(":example.org")).toBeVisible();
   });
 
-  it("registers the account entered and goes home", async () => {
-    mocks.register.mockResolvedValue([client, session]);
+  it("registers the account entered, signs in and goes home", async () => {
     const user = userEvent.setup();
     renderPage();
 
-    await register(user, "hunter2", "hunter2");
+    await submit(user, "hunter2", "hunter2");
 
-    expect(mocks.register).toHaveBeenCalledExactlyOnceWith(
+    expect(register).toHaveBeenCalledExactlyOnceWith(
       "alice",
       "hunter2",
       "alice",
@@ -74,15 +88,35 @@ describe("RegisterPage", () => {
       false,
     );
     expect(await screen.findByText("/")).toBeVisible();
-    expect(setClient).toHaveBeenCalledExactlyOnceWith(client, session);
+    expect(setSignedIn).toHaveBeenCalledOnce();
+  });
+
+  it("upgrades a passwordless user to a full account", async () => {
+    const user = userEvent.setup();
+    renderPage({
+      session: {
+        state: "signedIn",
+        client: { getUserId: () => "@guest:example.org" } as MatrixClient,
+        passwordlessUser: true,
+      },
+    });
+
+    await submit(user, "hunter2", "hunter2");
+
+    expect(register).toHaveBeenCalledExactlyOnceWith(
+      "alice",
+      "hunter2",
+      "alice",
+      "recaptcha-response",
+      true,
+    );
   });
 
   it("goes back to where the user came from", async () => {
-    mocks.register.mockResolvedValue([client, session]);
     const user = userEvent.setup();
     renderPage({ from: "/standup" });
 
-    await register(user, "hunter2", "hunter2");
+    await submit(user, "hunter2", "hunter2");
 
     expect(await screen.findByText("/standup")).toBeVisible();
   });
@@ -101,21 +135,22 @@ describe("RegisterPage", () => {
     const user = userEvent.setup();
     renderPage();
 
-    await register(user, "hunter2", "hunter3");
+    await submit(user, "hunter2", "hunter3");
 
-    expect(mocks.register).not.toHaveBeenCalled();
+    expect(register).not.toHaveBeenCalled();
     expect(screen.getByText("Passwords must match")).toBeVisible();
   });
 
   it("shows why registering failed and resets the captcha", async () => {
-    mocks.register.mockRejectedValue(new Error("Username is taken"));
+    register.mockRejectedValue(new Error("Username is taken"));
     const user = userEvent.setup();
     renderPage();
 
-    await register(user, "hunter2", "hunter2");
+    await submit(user, "hunter2", "hunter2");
 
     expect(await screen.findByText("Username is taken")).toBeVisible();
     expect(mocks.resetRecaptcha).toHaveBeenCalledOnce();
+    expect(screen.getByText("/register")).toBeVisible();
     expect(screen.getByRole("button", { name: "Register" })).toHaveAttribute(
       "aria-disabled",
       "false",
@@ -123,7 +158,7 @@ describe("RegisterPage", () => {
   });
 });
 
-async function register(
+async function submit(
   user: UserEvent,
   password: string,
   confirmation: string,
@@ -134,19 +169,18 @@ async function register(
   await user.click(screen.getByRole("button", { name: "Register" }));
 }
 
-function renderPage(state?: { from: string }): void {
+function renderPage({
+  from,
+  session = { state: "signedOut" },
+}: { from?: string; session?: ClientSessionState } = {}): void {
+  const state = from === undefined ? undefined : { from };
   render(
     <TooltipProvider>
       <MemoryRouter initialEntries={[{ pathname: "/register", state }]}>
         <ClientContextProvider
-          value={{
-            state: "valid",
-            disconnected: false,
-            supportedFeatures: { reactions: true },
-            setClient,
-          }}
+          value={{ state$: new BehaviorSubject<ClientSessionState>(session) }}
         >
-          <RegisterPage />
+          <RegisterPage clientManager={clientManager} />
         </ClientContextProvider>
         <CurrentPath />
       </MemoryRouter>

@@ -40,6 +40,7 @@ describe("RegisteredView", () => {
   beforeEach(() => {
     createRoom.mockReset();
     logout.mockReset();
+    logout.mockResolvedValue(undefined);
   });
 
   it("creates a call under the name entered and goes to it", async () => {
@@ -173,19 +174,22 @@ function renderView({ isPasswordlessUser = false } = {}): void {
           <MemoryRouter>
             <ClientContextProvider
               value={{
-                state: "valid",
-                authenticated: {
+                state$: constant({
+                  state: "signedIn",
                   client,
-                  isPasswordlessUser,
-                  changePassword: vi.fn(),
-                  logout,
-                },
-                disconnected: false,
-                supportedFeatures: { reactions: true },
-                setClient: vi.fn(),
+                  passwordlessUser: isPasswordlessUser,
+                }),
               }}
             >
-              <RegisteredView client={client} />
+              <RegisteredView
+                client={client}
+                clientManager={{
+                  login: vi.fn(),
+                  register: vi.fn(),
+                  logout,
+                  client$: constant(client),
+                }}
+              />
             </ClientContextProvider>
             <CurrentPath />
           </MemoryRouter>
