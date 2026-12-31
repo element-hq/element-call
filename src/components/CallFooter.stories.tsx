@@ -141,7 +141,17 @@ function CallFooterStoryWrapper({
   });
   return (
     <MediaDevicesContext value={mediaDevices}>
-      <div className={inCallViewStyles.inRoom}>
+      {/* At the bottom of the page as in a call, so the toasts rising out of
+      the footer have the space above */}
+      <div
+        className={inCallViewStyles.inRoom}
+        style={{
+          blockSize: "100vh",
+          justifyContent: "end",
+          paddingBlockEnd: "var(--cpd-space-2x)",
+          boxSizing: "border-box",
+        }}
+      >
         <ReactionsSenderContext
           value={{
             supportsReactions: false,
@@ -188,6 +198,8 @@ const meta = {
     showDeveloperToolsModal: fnArgType,
     hangup: fnArgType,
   },
+  // Each story fills its page, so the docs show them in frames of their own
+  parameters: { docs: { story: { inline: false, height: "400px" } } },
 } satisfies Meta<typeof CallFooterStoryWrapper>;
 
 export default meta;
