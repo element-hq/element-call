@@ -411,10 +411,13 @@ export const InCallView: FC<InCallViewProps> = ({
       switch (announcement) {
         case "low_bandwidth_mode":
           announce(t("low_bandwidth_mode.turned_on"));
+          break;
         case "poor_connection":
           announce(t("poor_connection.announcement"));
+          break;
         case "service_interruptions":
           announce(t("service_interruptions.announcement"));
+          break;
       }
     });
     return () => subscription.unsubscribe();
