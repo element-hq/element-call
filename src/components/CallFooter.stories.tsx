@@ -503,3 +503,68 @@ export const NoPermissionMobile: Story = {
     viewport: { value: "mobile2", isRotated: false },
   },
 };
+
+const toasts = {
+  lowBandwidthMode: { enabled: true, setEnabled: fn() },
+  screenSharingUnavailable: { reason: "low_bandwidth_mode" as const },
+  lowBandwidthIndicatorVm: { cancel: fn() },
+  poorConnectionHintVm: {
+    panelOpen$: new BehaviorSubject(false),
+    setPanelOpen: fn(),
+    turnOnLowBandwidth: fn(),
+  },
+};
+
+/** The toasts sit above the buttons while the footer shows. */
+export const ToastsAboveTheButtons: Story = {
+  ...Default,
+  args: { ...Default.args, ...toasts, asOverlay: true, showFooter: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const buttonsTop = canvas
+      .getByRole("button", { name: "End call" })
+      .getBoundingClientRect().top;
+    for (const toast of [
+      canvas.getByTestId("low-bandwidth-indicator"),
+      canvas.getByTestId("poor-connection-hint"),
+    ]) {
+      await expect(toast).toBeVisible();
+      await expect(toast.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        buttonsTop,
+      );
+    }
+  },
+};
+
+/** When the overlaid footer hides, the toasts stay, taking the buttons' place. */
+export const ToastsWhileTheFooterIsHidden: Story = {
+  ...Default,
+  args: { ...Default.args, ...toasts, asOverlay: true, showFooter: false },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const indicator = canvas.getByTestId("low-bandwidth-indicator");
+    await expect(indicator).toBeVisible();
+    await expect(canvas.getByTestId("poor-connection-hint")).toBeVisible();
+    const endCall = canvas.getByRole("button", { name: "End call" });
+    // Read after the buttons' fade
+    await new Promise((settled) => setTimeout(settled, 400));
+    await expect(getComputedStyle(endCall.parentElement!).opacity).toBe("0");
+    // In the buttons' row, rather than above it
+    await expect(indicator.getBoundingClientRect().bottom).toBeGreaterThan(
+      endCall.getBoundingClientRect().top,
+    );
+  },
+};
+
+/** In picture-in-picture the toasts are plain lines above the buttons. */
+export const ToastsInPictureInPicture: Story = {
+  ...Pip,
+  args: { ...Pip.args, ...toasts },
+  play: async ({ canvasElement }) => {
+    await expect(
+      within(canvasElement).getByRole("button", {
+        name: "Cancel Low bandwidth mode",
+      }),
+    ).toBeVisible();
+  },
+};
