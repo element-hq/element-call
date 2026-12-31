@@ -2111,3 +2111,33 @@ describe("low bandwidth mode", () => {
     );
   }
 });
+
+describe("while a service is interrupted", () => {
+  const withCallViewModel = withCallViewModelInMode(MatrixRTCMode.Matrix_2_0);
+  const unavailability = {
+    n: "none",
+    l: "low_bandwidth_mode",
+    s: "service_interruption",
+  };
+
+  test("screen sharing is unavailable for Low bandwidth mode first, then for a media drop", () => {
+    withTestScheduler(({ behavior, schedule, expectObservable }) => {
+      withCallViewModel(
+        // Our media drops on frame 3 and comes back on frame 6
+        { connected$: behavior("c--s--c", { c: true, s: false }) },
+        (vm) => {
+          schedule("-y---n", {
+            y: () => vm.setLowBandwidth(true),
+            n: () => vm.setLowBandwidth(false),
+          });
+          expectObservable(
+            vm.screenSharingUnavailable$.pipe(
+              map((unavailable) => unavailable?.reason ?? "none"),
+              distinctUntilChanged(),
+            ),
+          ).toBe("nl---sn", unavailability);
+        },
+      );
+    });
+  });
+});
