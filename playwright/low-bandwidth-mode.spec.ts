@@ -29,7 +29,7 @@ test.describe("Low bandwidth mode", () => {
     await page.goto("/");
     await SpaHelpers.createCall(page, "Alice", "Low bandwidth");
 
-    await page.getByRole("button", { name: "More" }).click();
+    await page.getByRole("button", { name: "More", exact: true }).click();
     await expect(page.getByRole("menu")).toBeVisible();
     await expect(
       page.getByRole("menuitemcheckbox", { name: "Low bandwidth mode" }),

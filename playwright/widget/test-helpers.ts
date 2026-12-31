@@ -341,13 +341,13 @@ export class TestHelpers {
   ): Promise<void> {
     const iframe = page.locator('iframe[title="Element Call"]').contentFrame();
 
-    await iframe.getByRole("button", { name: "More" }).click();
+    await iframe.getByRole("button", { name: "More", exact: true }).click();
     await iframe.getByRole("menuitem", { name: "Preferences" }).click();
     await iframe.getByText("Developer mode", { exact: true }).check(); // Idempotent:  won't uncheck if already checked
     await iframe.getByTestId("modal_close").click();
 
     // Open developer tools now
-    await iframe.getByRole("button", { name: "More" }).click();
+    await iframe.getByRole("button", { name: "More", exact: true }).click();
     await iframe.getByRole("menuitem", { name: "Developer tools" }).click();
     if (mode == "2_0") {
       await iframe.getByText("Matrix 2.0").click();
