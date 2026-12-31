@@ -423,14 +423,19 @@ export const InCallView: FC<InCallViewProps> = ({
     return () => subscription.unsubscribe();
   }, [vm, announce, t]);
 
+  const reactionsUnavailable = useBehavior(vm.reactionsUnavailable$);
   useCallViewKeyboardShortcuts(
     toggleAudio,
     cameraUnavailable === "lowBandwidthMode"
       ? () => announce(t("low_bandwidth_mode.camera_unavailable"))
       : toggleVideo,
     setAudioEnabled,
-    (reaction) => void sendReaction(reaction),
-    () => void toggleRaisedHand(),
+    reactionsUnavailable
+      ? () => announce(t("reactions_unavailable"))
+      : (reaction) => void sendReaction(reaction),
+    reactionsUnavailable
+      ? () => announce(t("reactions_unavailable"))
+      : () => void toggleRaisedHand(),
   );
 
   const ringingVm = useBehavior(vm.ringingVm$);

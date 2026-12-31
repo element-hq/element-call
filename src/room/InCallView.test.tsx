@@ -15,6 +15,7 @@ import {
 import { act, render, type RenderResult, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TooltipProvider } from "@vector-im/compound-web";
+import { type MatrixClient } from "matrix-js-sdk";
 import { BrowserRouter } from "react-router-dom";
 import { BehaviorSubject, NEVER, Subject } from "rxjs";
 import {
@@ -133,9 +134,12 @@ interface CreateInCallViewArgs {
   withAppBar?: boolean;
   /** Stands in for the call's own announcements. */
   announcements$?: CallViewModel["announcements$"];
+  /** Stands in for whether the call's reactions are unavailable. */
+  reactionsUnavailable$?: CallViewModel["reactionsUnavailable$"];
 }
 function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
   vm: CallViewModel;
+  client: MatrixClient;
 } {
   const mediaDevices = args.mediaDevices ?? mockMediaDevices({});
   const muteState = mockMuteStates();
@@ -149,11 +153,12 @@ function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
   const inCallView = (
     <InCallView
       muteStates={muteState}
-      vm={
-        args.announcements$
-          ? { ...vm, announcements$: args.announcements$ }
-          : vm
-      }
+      vm={{
+        ...vm,
+        announcements$: args.announcements$ ?? vm.announcements$,
+        reactionsUnavailable$:
+          args.reactionsUnavailable$ ?? vm.reactionsUnavailable$,
+      }}
       footerVm={footerVm}
       matrixInfo={matrixInfo}
       matrixRoom={matrixRoom}
@@ -175,6 +180,7 @@ function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
   return {
     ...renderResult,
     vm,
+    client,
   };
 }
 
@@ -203,6 +209,40 @@ describe("InCallView", () => {
       // Said by the call, not by a tooltip that focus is not on
       expect(document.querySelector('[role="tooltip"]')).toBeNull();
     });
+  });
+
+  describe("the reaction shortcuts", () => {
+    it.each(["1", "h"])(
+      "on %s, say why reactions are unavailable rather than send one",
+      async (key) => {
+        const user = userEvent.setup();
+        const { container, client } = createInCallView({
+          reactionsUnavailable$: constant(true),
+        });
+
+        await user.keyboard(key);
+
+        const regions = [
+          ...container.querySelectorAll('[aria-live="polite"]'),
+        ].map((region) => region.textContent);
+        expect(regions).toContain("Emoji reactions unavailable");
+        expect(client.sendEvent).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(["1", "h"])(
+      "on %s, send while reactions are available",
+      async (key) => {
+        const user = userEvent.setup();
+        const { client } = createInCallView({
+          reactionsUnavailable$: constant(false),
+        });
+
+        await user.keyboard(key);
+
+        expect(client.sendEvent).toHaveBeenCalledOnce();
+      },
+    );
   });
 
   describe("the Low bandwidth mode indicator", () => {

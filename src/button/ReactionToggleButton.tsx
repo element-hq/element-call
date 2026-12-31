@@ -172,6 +172,11 @@ export function ReactionToggleButton({
     setErrorText(undefined);
   }, [showReactionsMenu]);
 
+  // A menu left open when reactions become unavailable closes with them
+  useEffect(() => {
+    if (props.unavailable) setShowReactionsMenu(false);
+  }, [props.unavailable]);
+
   const sendRelation = useCallback(
     async (reaction: ReactionOption) => {
       try {

@@ -27,10 +27,12 @@ function TestComponent({
   matrixRoom,
   client,
   vm,
+  unavailable,
 }: {
   matrixRoom: Room;
   client: MatrixClient;
   vm: CallViewModel;
+  unavailable?: boolean;
 }): ReactNode {
   return (
     <TooltipProvider>
@@ -41,6 +43,14 @@ function TestComponent({
             handsRaised$: vm.handsRaised$,
           }}
           identifier={localIdent}
+          unavailable={
+            unavailable
+              ? {
+                  reason: "described",
+                  description: "Emoji reactions unavailable",
+                }
+              : undefined
+          }
         />
       </ReactionsSenderProvider>
     </TooltipProvider>
@@ -187,4 +197,24 @@ test("Can close reaction dialog", async () => {
   await user.click(getByLabelText("Show more"));
   await user.click(getByLabelText("Show less"));
   expect(container).toMatchSnapshot();
+});
+
+test("closes an open menu when reactions become unavailable", async () => {
+  const user = userEvent.setup();
+  const { vm, matrixRoom, client } = getBasicCallViewModelEnvironment([alice]);
+  const { getByLabelText, queryByRole, rerender } = render(
+    <TestComponent vm={vm} matrixRoom={matrixRoom} client={client} />,
+  );
+  await user.click(getByLabelText("Reactions"));
+  expect(queryByRole("dialog", { name: "Reactions" })).not.toBeNull();
+
+  rerender(
+    <TestComponent
+      vm={vm}
+      matrixRoom={matrixRoom}
+      client={client}
+      unavailable
+    />,
+  );
+  expect(queryByRole("dialog", { name: "Reactions" })).toBeNull();
 });
