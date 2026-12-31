@@ -116,10 +116,6 @@ exports[`InCallView > rendering > renders 1`] = `
       style="position: absolute; border: 0px; width: 1px; height: 1px; padding: 0px; margin: -1px; overflow: hidden; clip: rect(0px, 0px, 0px, 0px); white-space: nowrap; overflow-wrap: normal;"
     />
     <div
-      class="_bg_2f5303 _animate_2f5303"
-      data-state="closed"
-    />
-    <div
       aria-hidden="true"
       class="_overlay_eb6724"
       data-show="false"
@@ -169,6 +165,9 @@ exports[`InCallView > rendering > renders 1`] = `
       class="_footer_20b7b4"
       data-testid="footer-container"
     >
+      <div
+        class="_toasts_20b7b4"
+      />
       <div
         class="_logoContainer_20b7b4"
       >
@@ -286,7 +285,7 @@ exports[`InCallView > rendering > renders 1`] = `
           aria-busy="false"
           aria-checked="false"
           aria-disabled="true"
-          aria-labelledby="_r_c_"
+          aria-labelledby="_r_9_"
           class="_button_1nw83_8 _has-icon_1nw83_60 _icon-only_1nw83_53"
           data-kind="primary"
           data-size="md"
@@ -311,7 +310,7 @@ exports[`InCallView > rendering > renders 1`] = `
           aria-busy="false"
           aria-checked="false"
           aria-disabled="true"
-          aria-labelledby="_r_i_"
+          aria-labelledby="_r_f_"
           class="_button_1nw83_8 _has-icon_1nw83_60 _icon-only_1nw83_53"
           data-kind="primary"
           data-size="md"
@@ -336,7 +335,7 @@ exports[`InCallView > rendering > renders 1`] = `
           aria-disabled="false"
           aria-expanded="false"
           aria-haspopup="true"
-          aria-labelledby="_r_n_"
+          aria-labelledby="_r_l_"
           class="_button_1nw83_8 _raiseHand_20b7b4 _has-icon_1nw83_60 _icon-only_1nw83_53"
           data-kind="secondary"
           data-size="md"
@@ -362,12 +361,12 @@ exports[`InCallView > rendering > renders 1`] = `
           aria-disabled="false"
           aria-expanded="false"
           aria-haspopup="menu"
-          aria-labelledby="_r_11_"
+          aria-labelledby="_r_v_"
           class="_button_1nw83_8 _layout_20b7b4 _has-icon_1nw83_60 _icon-only_1nw83_53"
           data-kind="secondary"
           data-size="md"
           data-state="closed"
-          id="radix-_r_v_"
+          id="radix-_r_t_"
           role="button"
           tabindex="0"
           type="button"
@@ -389,13 +388,13 @@ exports[`InCallView > rendering > renders 1`] = `
           aria-disabled="false"
           aria-expanded="false"
           aria-haspopup="menu"
-          aria-labelledby="_r_18_"
+          aria-labelledby="_r_16_"
           class="_button_1nw83_8 _has-icon_1nw83_60 _icon-only_1nw83_53"
           data-kind="secondary"
           data-size="md"
           data-state="closed"
           data-testid="incall_overflow"
-          id="radix-_r_16_"
+          id="radix-_r_14_"
           role="button"
           tabindex="0"
           type="button"
@@ -414,7 +413,7 @@ exports[`InCallView > rendering > renders 1`] = `
           </svg>
         </button>
         <button
-          aria-labelledby="_r_1d_"
+          aria-labelledby="_r_1b_"
           class="_button_1nw83_8 _has-icon_1nw83_60 _icon-only_1nw83_53 _destructive_1nw83_110"
           data-kind="primary"
           data-size="md"

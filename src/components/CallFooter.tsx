@@ -16,7 +16,15 @@ import {
 } from "@vector-im/compound-design-tokens/assets/web/icons";
 import { Menu, MenuItem, ToggleMenuItem } from "@vector-im/compound-web";
 import classNames from "classnames";
-import { type FC, type JSX, type Ref, useMemo, useState } from "react";
+import {
+  type FC,
+  type JSX,
+  type Ref,
+  useMemo,
+  useState,
+  type ReactNode,
+  useRef,
+} from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -30,13 +38,19 @@ import {
 import LogoMark from "../icons/LogoMark.svg?react";
 import LogoType from "../icons/LogoType.svg?react";
 import { LayoutSwitch } from "../room/LayoutSwitch";
+import { ServiceInterruptions } from "../ServiceInterruptions";
 import { type Behavior } from "../state/Behavior";
 import { type LayoutSwitchViewModel } from "../state/LayoutSwitchViewModel";
+import { type LowBandwidthIndicatorViewModel } from "../state/LowBandwidthIndicatorViewModel";
+import { type PoorConnectionHintViewModel } from "../state/PoorConnectionHintViewModel";
+import { type ServiceInterruptionsViewModel } from "../state/ServiceInterruptionsViewModel";
 import { type ViewModel } from "../state/ViewModel";
 import { useBehavior } from "../useBehavior";
 import styles from "./CallFooter.module.css";
+import { LowBandwidthIndicator } from "./LowBandwidthIndicator";
 import { MediaMenuButton } from "./MediaMenuButton";
 import { type MediaMenuViewModel } from "./MediaMenuViewModel";
+import { PoorConnectionHint } from "./PoorConnectionHint";
 
 export interface AudioOutputSwitcher {
   targetOutput: string;
@@ -88,24 +102,33 @@ export interface FooterState {
   showModals: boolean;
 
   buttonSize: "md" | "lg";
-  background: "transparent" | "solid";
+  buttonsBackground: "transparent" | "solid";
   showLogo: boolean;
 
-  /** Also controls if the layout switch is visible */
   layoutSwitchVm: LayoutSwitchViewModel | undefined;
 
   sharingScreen: boolean;
-  /** Whether starting a screen share is unavailable, and explained instead. */
-  screenShareUnavailable: boolean;
+  /**
+   * Whether screen sharing is temporarily unavailable, and if so, why.
+   */
+  screenSharingUnavailable:
+    | { reason: "low_bandwidth_mode" | "service_interruption" }
+    | undefined;
 
-  /** Also controls if the audio output button is visible */
   audioOutputSwitcher: AudioOutputSwitcher | undefined;
 
   reactionIdentifier: string | undefined;
   reactionData: ReactionData | undefined;
+  /**
+   * Whether reactions are temporarily unavailable.
+   */
+  reactionsUnavailable: boolean;
 
-  /** Also controls if the low bandwidth toggle is visible */
   lowBandwidthMode: LowBandwidthModeToggle | undefined;
+
+  lowBandwidthIndicatorVm: LowBandwidthIndicatorViewModel | undefined;
+  poorConnectionHintVm: PoorConnectionHintViewModel | undefined;
+  serviceInterruptionsVm: ServiceInterruptionsViewModel | undefined;
 
   // debug stuff
   debugTileLayout: boolean;
@@ -115,21 +138,20 @@ export interface FooterState {
 export interface FooterProps {
   className?: string;
   ref?: Ref<HTMLDivElement>;
-  /** The camera's mute button, for focus to be moved to it. */
-  cameraButtonRef?: Ref<HTMLButtonElement>;
-  children?: JSX.Element | JSX.Element[] | false;
+  children?: ReactNode;
   vm: ViewModel<FooterSnapshot>;
 }
 
 export const CallFooter: FC<FooterProps> = ({
   className,
   ref,
-  cameraButtonRef,
   children,
   vm,
 }) => {
   const { t } = useTranslation();
   const [overflowOpen, setOverflowOpen] = useState(false);
+  const cameraButtonRef = useRef<HTMLButtonElement>(null);
+  const lowBandwidthFocusRef = useRef<HTMLButtonElement>(null);
 
   const asOverlay = useBehavior(vm.asOverlay$);
   const showFooter = useBehavior(vm.showFooter$);
@@ -146,16 +168,20 @@ export const CallFooter: FC<FooterProps> = ({
   const showDeveloperToolsModal = useBehavior(vm.showDeveloperToolsModal$);
   const sharingScreen = useBehavior(vm.sharingScreen$);
   const toggleScreenSharing = useBehavior(vm.toggleScreenSharing$);
-  const screenShareUnavailable = useBehavior(vm.screenShareUnavailable$);
+  const screenSharingUnavailable = useBehavior(vm.screenSharingUnavailable$);
   const reactionIdentifier = useBehavior(vm.reactionIdentifier$);
   const reactionData = useBehavior(vm.reactionData$);
+  const reactionsUnavailable = useBehavior(vm.reactionsUnavailable$);
   const lowBandwidthMode = useBehavior(vm.lowBandwidthMode$);
   const audioOutputSwitcher = useBehavior(vm.audioOutputSwitcher$);
   const hangup = useBehavior(vm.hangup$);
   const debugTileLayout = useBehavior(vm.debugTileLayout$);
   const buttonSize = useBehavior(vm.buttonSize$);
-  const background = useBehavior(vm.background$);
+  const buttonsBackground = useBehavior(vm.buttonsBackground$);
   const showLogo = useBehavior(vm.showLogo$);
+  const lowBandwidthIndicatorVm = useBehavior(vm.lowBandwidthIndicatorVm$);
+  const poorConnectionHintVm = useBehavior(vm.poorConnectionHintVm$);
+  const serviceInterruptionsVm = useBehavior(vm.serviceInterruptionsVm$);
 
   const buttons: JSX.Element[] = [];
   const overflowItems: JSX.Element[] = [];
@@ -185,12 +211,13 @@ export const CallFooter: FC<FooterProps> = ({
         enabled={sharingScreen ?? false}
         onClick={toggleScreenSharing}
         unavailable={
-          screenShareUnavailable
-            ? {
-                reason: "described",
-                description: t("low_bandwidth_mode.screen_share_unavailable"),
-              }
-            : undefined
+          screenSharingUnavailable && {
+            reason: "described",
+            description:
+              screenSharingUnavailable.reason === "low_bandwidth_mode"
+                ? t("low_bandwidth_mode.screen_share_unavailable")
+                : t("screen_sharing_unavailable"),
+          }
         }
         data-testid="incall_screenshare"
       />,
@@ -206,6 +233,11 @@ export const CallFooter: FC<FooterProps> = ({
         key="raise_hand"
         className={styles.raiseHand}
         identifier={reactionIdentifier}
+        unavailable={
+          reactionsUnavailable
+            ? { reason: "described", description: t("reactions_unavailable") }
+            : undefined
+        }
       />,
     );
   }
@@ -363,6 +395,24 @@ export const CallFooter: FC<FooterProps> = ({
         [styles.hidden]: !showFooter,
       })}
     >
+      <div className={styles.toasts}>
+        {lowBandwidthIndicatorVm && (
+          <LowBandwidthIndicator
+            vm={lowBandwidthIndicatorVm}
+            focusAfterCancel={cameraButtonRef}
+            focusRef={lowBandwidthFocusRef}
+          />
+        )}
+        {poorConnectionHintVm && (
+          <PoorConnectionHint
+            vm={poorConnectionHintVm}
+            focusAfterTurnOn={lowBandwidthFocusRef}
+          />
+        )}
+        {serviceInterruptionsVm && (
+          <ServiceInterruptions vm={serviceInterruptionsVm} />
+        )}
+      </div>
       <div className={styles.logoContainer}>
         {children}
         {(showLogo || debugTileLayout) && logoDebugContainer}
@@ -371,7 +421,7 @@ export const CallFooter: FC<FooterProps> = ({
         <div
           className={styles.buttons}
           data-size={buttonSize}
-          data-background={background}
+          data-background={buttonsBackground}
         >
           {buttons}
         </div>

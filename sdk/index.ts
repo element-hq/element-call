@@ -27,7 +27,6 @@ export {
   generateItems,
   generateItemsWithEpoch,
   mapScoped,
-  pauseWhen,
 } from "./src/reactive/observable";
 export { E2eeType, type EncryptionSystem } from "./src/encryption";
 export {

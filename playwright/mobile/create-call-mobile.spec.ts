@@ -94,7 +94,7 @@ mobileTest(
     });
 
     // Open audio controls to select earpiece
-    await guestPage.getByRole("button", { name: "More" }).click();
+    await guestPage.getByRole("button", { name: "More", exact: true }).click();
     await guestPage.getByRole("menuitem", { name: "Audio controls" }).click();
     await guestPage
       .getByRole("radio", { name: "Handset", exact: true })

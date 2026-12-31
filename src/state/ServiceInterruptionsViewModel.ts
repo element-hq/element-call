@@ -21,9 +21,11 @@ import {
   map,
   merge,
   mergeMap,
+  type Observable,
   of,
   pairwise,
   scan,
+  skip,
   startWith,
   switchMap,
   timer,
@@ -74,13 +76,16 @@ interface Props {
   remoteMembers$: Behavior<Pick<RemoteRTCMember, "mediaConnection$">[]>;
 }
 
-export function createServiceInterruptionsViewModel$({
+export function createServiceInterruptionsViewModel({
   scope,
   roomId,
   participationState$,
   localConnection$,
   remoteMembers$,
-}: Props): Behavior<ServiceInterruptionsViewModel | undefined> {
+}: Props): {
+  vm$: Behavior<ServiceInterruptionsViewModel | undefined>;
+  announcements$: Observable<"service_interruptions">;
+} {
   const localMediaInterrupted$ = scope.behavior(
     localConnection$.pipe(map(mediaInterrupted)),
   );
@@ -182,7 +187,7 @@ export function createServiceInterruptionsViewModel$({
     unavailableServices$.pipe(map((unavailable) => unavailable.length > 0)),
   );
 
-  return scope.behavior(
+  const vm$ = scope.behavior(
     merge(
       // Whenever some services are unavailable, set them immediately.
       setUnavailableServices$,
@@ -200,6 +205,15 @@ export function createServiceInterruptionsViewModel$({
       map((unavailable$) => unavailable$ && { unavailable$ }),
     ),
   );
+
+  return {
+    vm$,
+    announcements$: vm$.pipe(
+      skip(1), // Do not announce the initial state
+      filter((vm) => vm !== undefined),
+      map(() => "service_interruptions"),
+    ),
+  };
 }
 
 /**

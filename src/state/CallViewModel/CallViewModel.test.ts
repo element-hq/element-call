@@ -8,6 +8,7 @@ Please see LICENSE in the repository root for full details.
 
 import {
   type LocalVideoMediaTrack,
+  type ParticipationState,
   type RTCParticipation,
   type VideoProcessor,
 } from "@element-hq/matrixrtc-sdk";
@@ -31,6 +32,7 @@ import {
 import { test, vi, onTestFinished, it, describe, expect } from "vitest";
 
 import { MatrixRTCMode } from "../../config/ConfigOptions.ts";
+import { GenericReaction } from "../../reactions/index.ts";
 import { computeUrlParams } from "../../UrlParams.ts";
 import { getValue } from "../../utils/observable.ts";
 import {
@@ -62,7 +64,6 @@ import { type BackgroundEffectsState } from "../BackgroundEffects";
 import { type Behavior, constant } from "../Behavior.ts";
 import { type Layout } from "../layout-types.ts";
 import { type MediaViewModel } from "../media/MediaViewModel.ts";
-import { type RemoteScreenShareViewModel } from "../media/RemoteScreenShareViewModel.ts";
 import { type UserMediaViewModel } from "../media/UserMediaViewModel.ts";
 import {
   MediaDevices,
@@ -236,6 +237,25 @@ function summarizeLayout$(l$: Observable<Layout>): Observable<LayoutSummary> {
     // extra values.
     debounceTime(0),
     distinctUntilChanged(deepCompare),
+  );
+}
+
+/** The user media of the grid tile with this ID, as the grid changes. */
+function gridMedia$(
+  layout$: Observable<Layout>,
+  id: string,
+): Observable<UserMediaViewModel | undefined> {
+  return layout$.pipe(
+    switchMap((layout) =>
+      "grid" in layout && layout.grid.length > 0
+        ? combineLatest(layout.grid.map((tile) => tile.media$))
+        : NEVER,
+    ),
+    map((media) =>
+      media.find(
+        (m): m is UserMediaViewModel => m.id === id && m.type === "user",
+      ),
+    ),
   );
 }
 
@@ -649,45 +669,6 @@ describe.each(modes)("CallViewModel (%s mode)", (mode) => {
         },
       );
     });
-  });
-
-  test("a group call has more than two people, counting neither devices nor functional members", () => {
-    withTestScheduler(({ behavior, expectObservable }) => {
-      withCallViewModel(
-        {
-          roomMembers: [local, alice, bob],
-          functionalMembers: [bob.userId],
-          rtcMembers$: behavior("abc", {
-            a: [localRtcMember, aliceRtcMember],
-            // A second device of ours: still two people
-            b: [localRtcMember, localRtcMemberDevice2, aliceRtcMember],
-            // Bob is a bot
-            c: [localRtcMember, aliceRtcMember, bobRtcMember],
-          }),
-        },
-        (vm) => expectObservable(vm.groupCall$).toBe("n", yesNo),
-      );
-    });
-    withTestScheduler(({ behavior, expectObservable }) => {
-      withCallViewModel(
-        {
-          roomMembers: [local, alice, bob],
-          rtcMembers$: behavior("ab", {
-            a: [localRtcMember, aliceRtcMember],
-            b: [localRtcMember, aliceRtcMember, bobRtcMember],
-          }),
-        },
-        (vm) => expectObservable(vm.groupCall$).toBe("ny", yesNo),
-      );
-    });
-  });
-
-  test("our connection's rating is the participation's", () => {
-    withCallViewModel({}, (vm, _rtcSession, { rtcParticipation }) =>
-      expect(vm.allConnectionsQuality$).toBe(
-        rtcParticipation.allConnectionsQuality$,
-      ),
-    );
   });
 
   test("landscape mobile layouts show screen shares and group call participants", () => {
@@ -2065,11 +2046,7 @@ describe("low bandwidth mode", () => {
           });
           expectObservable(
             spotlightMedia$(vm.layout$, `${aliceId}:0:screen-share`).pipe(
-              switchMap(
-                (share) =>
-                  (share as RemoteScreenShareViewModel | undefined)
-                    ?.videoEnabled$ ?? NEVER,
-              ),
+              map((share) => share !== undefined),
               distinctUntilChanged(),
             ),
           ).toBe("y", onOff);
@@ -2123,24 +2100,6 @@ describe("low bandwidth mode", () => {
     return getDisplayMedia;
   }
 
-  function gridMedia$(
-    layout$: Observable<Layout>,
-    id: string,
-  ): Observable<UserMediaViewModel | undefined> {
-    return layout$.pipe(
-      switchMap((layout) =>
-        "grid" in layout && layout.grid.length > 0
-          ? combineLatest(layout.grid.map((tile) => tile.media$))
-          : NEVER,
-      ),
-      map((media) =>
-        media.find(
-          (m): m is UserMediaViewModel => m.id === id && m.type === "user",
-        ),
-      ),
-    );
-  }
-
   function spotlightMedia$(
     layout$: Observable<Layout>,
     id: string,
@@ -2154,4 +2113,219 @@ describe("low bandwidth mode", () => {
       map((media) => media.find((m) => m.id === id)),
     );
   }
+});
+
+describe("in picture-in-picture", () => {
+  const withCallViewModel = withCallViewModelInMode(MatrixRTCMode.Matrix_2_0);
+
+  test("the toasts' announcements carry on, on a phone too", () => {
+    getPlatform.mockReturnValue("ios");
+    try {
+      withTestScheduler(({ behavior, schedule, expectObservable }) => {
+        withCallViewModel(
+          {
+            // Three, for the poor connection hint
+            remoteParticipants$: constant([aliceParticipant, bobParticipant]),
+            rtcMembers$: constant([
+              localRtcMember,
+              aliceRtcMember,
+              bobRtcMember,
+            ]),
+            // Poor from frame 2, in picture-in-picture from frame 1
+            allConnectionsQuality$: behavior("g-p", { g: "good", p: "poor" }),
+          },
+          (vm) => {
+            schedule("-e--l", {
+              e: () => window.controls.enablePip(),
+              l: () => vm.setLowBandwidth(true),
+            });
+            expectObservable(vm.announcements$).toBe("--p-l", {
+              p: "poor_connection",
+              l: "low_bandwidth_mode",
+            });
+          },
+        );
+      });
+    } finally {
+      getPlatform.mockReturnValue("desktop");
+    }
+  });
+});
+
+describe("while a service is interrupted", () => {
+  const withCallViewModel = withCallViewModelInMode(MatrixRTCMode.Matrix_2_0);
+  const unavailability = {
+    n: "none",
+    l: "low_bandwidth_mode",
+    s: "service_interruption",
+  };
+  const participationStates: Record<string, ParticipationState> = {
+    j: { kind: "connecting" },
+    c: { kind: "connected" },
+    r: { kind: "reconnecting", reason: "sync" },
+  };
+
+  test("screen sharing is unavailable for Low bandwidth mode first, then for a media drop", () => {
+    withTestScheduler(({ behavior, schedule, expectObservable }) => {
+      withCallViewModel(
+        // Our media drops on frame 3 and comes back on frame 6
+        { connected$: behavior("c--s--c", { c: true, s: false }) },
+        (vm) => {
+          schedule("-y---n", {
+            y: () => vm.setLowBandwidth(true),
+            n: () => vm.setLowBandwidth(false),
+          });
+          expectObservable(
+            vm.screenSharingUnavailable$.pipe(
+              map((unavailable) => unavailable?.reason ?? "none"),
+              distinctUntilChanged(),
+            ),
+          ).toBe("nl---sn", unavailability);
+        },
+      );
+    });
+  });
+
+  test("a running screen share can still be stopped while our media is down", () => {
+    withTestScheduler(({ behavior, expectObservable }) => {
+      withCallViewModel(
+        {
+          // Our media drops on frame 2, while we share, and is back on 6
+          connected$: behavior("c-s---c", { c: true, s: false }),
+          // We stop sharing on frame 4
+          sharingScreen: new Map([
+            [localParticipant, behavior("y---n", yesNo)],
+          ]),
+        },
+        (vm) => {
+          expectObservable(
+            vm.screenSharingUnavailable$.pipe(
+              map((unavailable) => unavailable?.reason ?? "none"),
+              distinctUntilChanged(),
+            ),
+          ).toBe("n---s-n", unavailability);
+        },
+      );
+    });
+  });
+
+  test("reactions are unavailable until joined and while the homeserver is out of reach", () => {
+    withTestScheduler(({ behavior, expectObservable }) => {
+      withCallViewModel(
+        { participationState$: behavior("jc-r-c", participationStates) },
+        (vm) => {
+          expectObservable(vm.reactionsUnavailable$).toBe("yn-y-n", {
+            y: true,
+            n: false,
+          });
+        },
+      );
+    });
+  });
+
+  test("remote media keeps playing while only the homeserver is out of reach", () => {
+    const setVolume = vi.fn();
+    withTestScheduler(({ behavior, expectObservable }) => {
+      withCallViewModel(
+        {
+          // Three, for the grid
+          remoteParticipants$: constant([aliceParticipant, bobParticipant]),
+          rtcMembers$: constant([localRtcMember, aliceRtcMember, bobRtcMember]),
+          // The homeserver is out of reach from frame 1 to frame 4
+          participationState$: behavior("cr---c", participationStates),
+          videoEnabled: new Map([[aliceParticipant, constant(true)]]),
+          speaking: new Map([[aliceParticipant, behavior("n-y-n", yesNo)]]),
+          setVolume: new Map([[aliceParticipant, setVolume]]),
+        },
+        (vm) => {
+          const alice$ = gridMedia$(vm.layout$, `${aliceId}:0`);
+          expectObservable(
+            alice$.pipe(
+              switchMap((media) => media?.videoEnabled$ ?? NEVER),
+              distinctUntilChanged(),
+            ),
+          ).toBe("y", yesNo);
+          expectObservable(
+            alice$.pipe(
+              switchMap((media) => media?.speaking$ ?? NEVER),
+              distinctUntilChanged(),
+            ),
+          ).toBe("n-y-n", yesNo);
+        },
+      );
+    });
+    // Played at the volume chosen for it, which the outage leaves alone
+    expect(setVolume.mock.calls).toEqual([[1]]);
+  });
+
+  test("reactions still show while only the homeserver is out of reach", () => {
+    withTestScheduler(({ behavior, schedule, expectObservable }) => {
+      withCallViewModel(
+        {
+          remoteParticipants$: constant([aliceParticipant]),
+          rtcMembers$: constant([localRtcMember, aliceRtcMember]),
+          // Alice reacts on frame 2, with the homeserver out of reach since 1
+          participationState$: behavior("cr", participationStates),
+        },
+        (vm, _session, { reactions$ }) => {
+          schedule("--r", {
+            r: () =>
+              reactions$.next({
+                [`${aliceRtcMember.userId}:${aliceRtcMember.deviceId}`]: {
+                  expireAfter: new Date(Date.now() + 60_000),
+                  reactionOption: GenericReaction,
+                },
+              }),
+          });
+          expectObservable(
+            vm.reactions$.pipe(
+              map((reactions) => Object.keys(reactions).length),
+            ),
+          ).toBe("a-b", { a: 0, b: 1 });
+        },
+      );
+    });
+  });
+
+  test("raised hands still show while only the homeserver is out of reach", () => {
+    withTestScheduler(({ behavior, schedule, expectObservable }) => {
+      withCallViewModel(
+        {
+          remoteParticipants$: constant([aliceParticipant]),
+          rtcMembers$: constant([localRtcMember, aliceRtcMember]),
+          // Alice raises her hand on frame 2, with the homeserver out of
+          // reach since 1
+          participationState$: behavior("cr", participationStates),
+        },
+        (vm, _session, { raisedHands$ }) => {
+          schedule("--h", {
+            h: () =>
+              raisedHands$.next({
+                [`${aliceRtcMember.userId}:${aliceRtcMember.deviceId}`]: {
+                  time: new Date(),
+                  reactionEventId: "",
+                  membershipEventId: "",
+                },
+              }),
+          });
+          expectObservable(
+            vm.handsRaised$.pipe(map((hands) => Object.keys(hands).length)),
+          ).toBe("a-b", { a: 0, b: 1 });
+        },
+      );
+    });
+  });
+
+  test("reactions stay available while only our media is down", () => {
+    withTestScheduler(({ behavior, expectObservable }) => {
+      withCallViewModel(
+        { connected$: behavior("c-s-c", { c: true, s: false }) },
+        (vm) => {
+          expectObservable(
+            vm.reactionsUnavailable$.pipe(distinctUntilChanged()),
+          ).toBe("n", { n: false });
+        },
+      );
+    });
+  });
 });

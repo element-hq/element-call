@@ -27,7 +27,6 @@ import {
   QualitySurveyEventTracker,
   CallDisconnectedEventTracker,
   CallConnectDurationTracker,
-  CallReconnectingTracker,
   ServiceInterruptionTracker,
 } from "./PosthogEvents";
 
@@ -497,6 +496,5 @@ export class PosthogAnalytics {
   public eventQualitySurvey = new QualitySurveyEventTracker();
   public eventCallDisconnected = new CallDisconnectedEventTracker();
   public eventCallConnectDuration = new CallConnectDurationTracker();
-  public eventCallReconnecting = new CallReconnectingTracker();
   public eventServiceInterruption = new ServiceInterruptionTracker();
 }

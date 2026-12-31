@@ -67,12 +67,10 @@ test.describe("the quick audio menu", () => {
     await selectDevice(host, "Speaker", "Fake Speaker 2");
 
     // Not a rejoin: neither side drops, and the guest still has both tiles.
-    await expect(
-      host.getByRole("dialog", { name: "Reconnecting…" }),
-    ).not.toBeVisible();
-    await expect(
-      guest.getByRole("dialog", { name: "Reconnecting…" }),
-    ).not.toBeVisible();
+    for (const page of [host, guest])
+      await expect(
+        page.getByRole("button", { name: "Service interruptions More info" }),
+      ).not.toBeVisible();
     await SpaHelpers.expectVideoTilesCount(guest, 2);
     await expect(guest.getByTestId("interruption_spinner")).not.toBeVisible();
 

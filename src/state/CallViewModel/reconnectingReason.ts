@@ -15,7 +15,11 @@ import {
 } from "@element-hq/matrixrtc-sdk";
 import { combineLatest, map, of, scan, switchMap } from "rxjs";
 
-import { type CallReconnectingReason } from "../../analytics/PosthogEvents";
+export type CallReconnectingReason =
+  | "sync"
+  | "membership"
+  | "probablyLeft"
+  | "livekit";
 
 /**
  * Why the call is reconnecting, or null while it is not. The participation's

@@ -16,9 +16,9 @@ import {
 import { logger } from "matrix-js-sdk/lib/logger";
 import { map, of, switchMap } from "rxjs";
 
-import { type CallReconnectingReason } from "../../analytics/PosthogEvents";
 import { platform } from "../../Platform";
 import { alwaysShowSelf } from "../../settings";
+import { type CallReconnectingReason } from "../CallViewModel/reconnectingReason";
 import { type MediaDevices } from "../MediaDevices";
 import {
   type BaseUserMediaInputs,

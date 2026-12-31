@@ -9,14 +9,12 @@ import {
   RaisedHandSolidIcon,
   ChevronDownIcon,
   ChevronUpIcon,
-  ReactionSolidIcon,
 } from "@vector-im/compound-design-tokens/assets/web/icons";
 import { Button as CpdButton, Tooltip, Alert } from "@vector-im/compound-web";
 import classNames from "classnames";
 import { logger } from "matrix-js-sdk/lib/logger";
 import {
   type ComponentPropsWithoutRef,
-  type FC,
   type ReactNode,
   useCallback,
   useEffect,
@@ -35,30 +33,8 @@ import {
 import { useReactionsSender } from "../reactions/useReactionsSender";
 import { type Behavior } from "../state/Behavior";
 import { useBehavior } from "../useBehavior";
+import { type DescribedUnavailable, ReactionsButton } from "./Button";
 import styles from "./ReactionToggleButton.module.css";
-
-interface InnerButtonProps extends ComponentPropsWithoutRef<"button"> {
-  raised: boolean;
-  open: boolean;
-}
-
-const InnerButton: FC<InnerButtonProps> = ({ raised, open, ...props }) => {
-  const { t } = useTranslation();
-
-  return (
-    <Tooltip label={t("common.reactions")}>
-      <CpdButton
-        className={classNames(raised && styles.raisedButton)}
-        aria-expanded={open}
-        aria-haspopup
-        kind={raised || open ? "primary" : "secondary"}
-        iconOnly
-        Icon={raised ? RaisedHandSolidIcon : ReactionSolidIcon}
-        {...props}
-      />
-    </Tooltip>
-  );
-};
 
 export function ReactionPopupMenu({
   sendReaction,
@@ -174,7 +150,7 @@ interface ReactionToggleButtonProps extends ComponentPropsWithoutRef<"button"> {
   reactionData: ReactionData;
   identifier: string;
   size?: "md" | "lg";
-  /** List of participants raising their hand */
+  unavailable?: DescribedUnavailable;
 }
 
 export function ReactionToggleButton({
@@ -195,6 +171,11 @@ export function ReactionToggleButton({
     // Clear whenever the reactions menu state changes.
     setErrorText(undefined);
   }, [showReactionsMenu]);
+
+  // A menu left open when reactions become unavailable closes with them
+  useEffect(() => {
+    if (props.unavailable) setShowReactionsMenu(false);
+  }, [props.unavailable]);
 
   const sendRelation = useCallback(
     async (reaction: ReactionOption) => {
@@ -232,7 +213,7 @@ export function ReactionToggleButton({
 
   return (
     <>
-      <InnerButton
+      <ReactionsButton
         disabled={busy}
         onClick={() => setShowReactionsMenu((show) => !show)}
         raised={!!isHandRaised}

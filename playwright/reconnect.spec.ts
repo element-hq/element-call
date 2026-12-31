@@ -9,13 +9,7 @@ import { expect, test } from "@playwright/test";
 
 import { SpaHelpers } from "./spa-helpers";
 
-// Skip test for Firefox, due to page.keyboard.press("Tab") not reliable on headless mode
-test.skip(
-  ({ browserName }) => browserName === "firefox",
-  'This test is not working on firefox, page.keyboard.press("Tab") not reliable in headless mode',
-);
-
-test("can only interact with header and footer while reconnecting", async ({
+test("shows what is interrupted while reconnecting, and the call stays usable", async ({
   page,
 }) => {
   await page.goto("/");
@@ -52,26 +46,28 @@ test("can only interact with header and footer while reconnecting", async ({
   });
   await page.clock.fastForward(20000);
 
+  // The footer says what is interrupted
+  const interruptions = page.getByRole("button", {
+    name: "Service interruptions More info",
+  });
+  await expect(interruptions).toBeVisible();
+  await interruptions.click();
+  const panel = page.getByRole("dialog", { name: "Service interruptions" });
+  await expect(panel).toContainText("Encryption keys");
+  await expect(panel).toContainText("Emoji reactions");
+  await expect(panel).toContainText("Your audio and video");
+  await page.keyboard.press("Escape");
+  await expect(panel).not.toBeVisible();
+
+  // The tiles stay in the accessibility tree, each saying it is reconnecting
   await expect(
-    page.getByRole("dialog", { name: "Reconnecting…" }),
-  ).toBeVisible();
-  // The toast takes the tiles out of the accessibility tree
-  await expect(
-    page.getByTestId("videoTile").getByRole("img", {
-      name: "Reconnecting…",
-      includeHidden: true,
-    }),
+    page.getByTestId("videoTile").getByRole("img", { name: "Reconnecting…" }),
   ).toBeVisible();
 
-  // Tab order should jump directly from header to footer, skipping media tiles
-  await page.getByRole("switch", { name: "Mute microphone" }).focus();
-  await expect(
-    page.getByRole("switch", { name: "Mute microphone" }),
-  ).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("button", { name: "Microphone" })).toBeFocused();
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("switch", { name: "Stop video" })).toBeFocused();
-  // Most critically, we should be able to press the hangup button
+  // Reactions wait for the homeserver, but the call can still be left
+  await expect(page.getByRole("button", { name: "Reactions" })).toHaveAttribute(
+    "aria-disabled",
+    "true",
+  );
   await page.getByRole("button", { name: "End call" }).click();
 });

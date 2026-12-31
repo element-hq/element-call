@@ -16,7 +16,9 @@ import {
   type MatrixRTCMode,
   MediaConnectionState,
   type ObservableScope,
+  type ParticipationState,
   type RemoteRTCMember,
+  type CombinedConnectionQuality,
 } from "@element-hq/matrixrtc-sdk";
 import EventEmitter from "events";
 import {
@@ -90,7 +92,13 @@ export interface CallViewModelInputs {
   functionalMembers: string[];
   /** Whether the local transport is connected. */
   connected$: Behavior<boolean>;
+  /** The participation's MatrixRTC state: its link to the homeserver. */
+  participationState$: Behavior<ParticipationState>;
+  /** The quality of the participation's media connections, combined. */
+  allConnectionsQuality$: Behavior<CombinedConnectionQuality>;
   speaking: Map<Participant, Behavior<boolean>>;
+  /** Spies on the volume each participant's microphone is played at. */
+  setVolume: Map<Participant, (volume: number) => void>;
   videoEnabled: Map<Participant, Behavior<boolean>>;
   sharingScreen: Map<Participant, Behavior<boolean>>;
   mediaDevices: MediaDevices;
@@ -116,7 +124,10 @@ export function withCallViewModel(mode: MatrixRTCMode) {
       ],
       functionalMembers = [],
       connected$ = constant(true),
+      participationState$ = constant<ParticipationState>({ kind: "connected" }),
+      allConnectionsQuality$ = constant<CombinedConnectionQuality>("pending"),
       speaking = new Map(),
+      setVolume = new Map(),
       videoEnabled = new Map(),
       sharingScreen = new Map(),
       mediaDevices = mockMediaDevices({}),
@@ -128,6 +139,7 @@ export function withCallViewModel(mode: MatrixRTCMode) {
       rtcSession: MockRTCSession,
       subjects: {
         raisedHands$: BehaviorSubject<Record<string, RaisedHandInfo>>;
+        reactions$: BehaviorSubject<Record<string, ReactionInfo>>;
         /** The participation the view model was built on, with spies for its calls. */
         rtcParticipation: RTCParticipation;
       },
@@ -184,6 +196,9 @@ export function withCallViewModel(mode: MatrixRTCMode) {
       // comes and goes
       const microphone = mockAudioTrack({
         isActive$: speaking.get(participant) ?? constant(false),
+        ...(setVolume.has(participant) && {
+          setVolume: setVolume.get(participant),
+        }),
       });
       const camera = mockVideoTrack({
         source: "camera",
@@ -285,6 +300,8 @@ export function withCallViewModel(mode: MatrixRTCMode) {
     const rtcParticipation = mockRTCParticipation(scope, {
       localMember$,
       remoteMembers$,
+      state$: participationState$,
+      allConnectionsQuality$,
     });
     const muteStates = mockMuteStates();
     const raisedHands$ = new BehaviorSubject<Record<string, RaisedHandInfo>>(
@@ -319,7 +336,7 @@ export function withCallViewModel(mode: MatrixRTCMode) {
     continuation(
       vm,
       rtcSession,
-      { raisedHands$, rtcParticipation },
+      { raisedHands$, reactions$, rtcParticipation },
       setSyncState,
     );
   };

@@ -5,7 +5,7 @@ SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
 Please see LICENSE in the repository root for full details.
 */
 
-import { combineLatest, map, merge, of, Subject, switchMap } from "rxjs";
+import { combineLatest, map, merge, Subject } from "rxjs";
 
 import { accumulate } from "../utils/observable";
 import { type Behavior } from "./Behavior";
@@ -29,7 +29,6 @@ export interface VolumeControls {
 }
 
 interface VolumeControlsInputs {
-  pretendToBeDisconnected$: Behavior<boolean>;
   /**
    * The callback to run to notify the module performing audio playback of the
    * requested volume.
@@ -43,7 +42,7 @@ interface VolumeControlsInputs {
  */
 export function createVolumeControls(
   scope: ObservableScope,
-  { pretendToBeDisconnected$, sink$ }: VolumeControlsInputs,
+  { sink$ }: VolumeControlsInputs,
 ): VolumeControls {
   const toggleMuted$ = new Subject<"toggle mute">();
   const adjustVolume$ = new Subject<number>();
@@ -77,15 +76,7 @@ export function createVolumeControls(
   );
 
   // Sync the requested volume with the audio playback module
-  combineLatest([
-    sink$,
-    // The playback volume, taking into account whether we're supposed to
-    // pretend that the audio stream is disconnected (since we don't necessarily
-    // want that to modify the UI state).
-    pretendToBeDisconnected$.pipe(
-      switchMap((disconnected) => (disconnected ? of(0) : playbackVolume$)),
-    ),
-  ])
+  combineLatest([sink$, playbackVolume$])
     .pipe(scope.bind())
     .subscribe(([sink, volume]) => sink(volume));
 

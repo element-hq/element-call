@@ -128,7 +128,7 @@ function CallFooterStoryWrapper({
     menu(
       "video",
       withDevices,
-      vmSnapshot.screenShareUnavailable,
+      vmSnapshot.screenSharingUnavailable?.reason === "low_bandwidth_mode",
       permissionDenied,
       openPermissionSettings,
     ),
@@ -141,7 +141,17 @@ function CallFooterStoryWrapper({
   });
   return (
     <MediaDevicesContext value={mediaDevices}>
-      <div className={inCallViewStyles.inRoom}>
+      {/* At the bottom of the page as in a call, so the toasts rising out of
+      the footer have the space above */}
+      <div
+        className={inCallViewStyles.inRoom}
+        style={{
+          blockSize: "100vh",
+          justifyContent: "end",
+          paddingBlockEnd: "var(--cpd-space-2x)",
+          boxSizing: "border-box",
+        }}
+      >
         <ReactionsSenderContext
           value={{
             supportsReactions: false,
@@ -188,6 +198,8 @@ const meta = {
     showDeveloperToolsModal: fnArgType,
     hangup: fnArgType,
   },
+  // Each story fills its page, so the docs show them in frames of their own
+  parameters: { docs: { story: { inline: false, height: "400px" } } },
 } satisfies Meta<typeof CallFooterStoryWrapper>;
 
 export default meta;
@@ -210,17 +222,21 @@ export const Default: Story = {
     toggleScreenSharing: fn(),
     hangup: fn(),
     buttonSize: "md",
-    background: "solid",
+    buttonsBackground: "solid",
     showFooter: true,
     hideControls: false,
     asOverlay: false,
     showModals: true,
     sharingScreen: false,
-    screenShareUnavailable: false,
+    screenSharingUnavailable: undefined,
     audioOutputSwitcher: undefined,
     reactionIdentifier: undefined,
     reactionData: undefined,
+    reactionsUnavailable: false,
     lowBandwidthMode: { enabled: false, setEnabled: fn() },
+    lowBandwidthIndicatorVm: undefined,
+    poorConnectionHintVm: undefined,
+    serviceInterruptionsVm: undefined,
     debugTileLayout: false,
     tileStoreGeneration: undefined,
   },
@@ -314,7 +330,7 @@ export const Pip: Story = {
   args: {
     ...Default.args,
     layout: undefined,
-    background: "transparent",
+    buttonsBackground: "transparent",
   },
   play: async ({ canvasElement }) => {
     await expect(
@@ -401,7 +417,9 @@ export const LowBandwidthMode: Story = {
   ...Default,
   args: {
     ...Default.args,
-    screenShareUnavailable: true,
+    screenSharingUnavailable: { reason: "low_bandwidth_mode" },
+    lowBandwidthMode: { enabled: true, setEnabled: fn() },
+    lowBandwidthIndicatorVm: { cancel: fn() },
   },
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
@@ -481,5 +499,151 @@ export const NoPermissionMobile: Story = {
   },
   globals: {
     viewport: { value: "mobile2", isRotated: false },
+  },
+};
+
+const toasts = {
+  lowBandwidthMode: { enabled: true, setEnabled: fn() },
+  screenSharingUnavailable: { reason: "low_bandwidth_mode" as const },
+  lowBandwidthIndicatorVm: { cancel: fn() },
+  poorConnectionHintVm: {
+    panelOpen$: new BehaviorSubject(false),
+    setPanelOpen: fn(),
+    turnOnLowBandwidth: fn(),
+  },
+};
+
+/** The toasts sit above the buttons while the footer shows. */
+export const ToastsAboveTheButtons: Story = {
+  ...Default,
+  args: { ...Default.args, ...toasts, asOverlay: true, showFooter: true },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const buttonsTop = canvas
+      .getByRole("button", { name: "End call" })
+      .getBoundingClientRect().top;
+    for (const toast of [
+      canvas.getByTestId("low-bandwidth-indicator"),
+      canvas.getByTestId("poor-connection-hint"),
+    ]) {
+      await expect(toast).toBeVisible();
+      await expect(toast.getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        buttonsTop,
+      );
+    }
+  },
+};
+
+/** When the overlaid footer hides, the toasts stay, taking the buttons' place. */
+export const ToastsWhileTheFooterIsHidden: Story = {
+  ...Default,
+  args: { ...Default.args, ...toasts, asOverlay: true, showFooter: false },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const indicator = canvas.getByTestId("low-bandwidth-indicator");
+    await expect(indicator).toBeVisible();
+    await expect(canvas.getByTestId("poor-connection-hint")).toBeVisible();
+    const endCall = canvas.getByRole("button", { name: "End call" });
+    // Read after the buttons' fade
+    await new Promise((settled) => setTimeout(settled, 400));
+    await expect(getComputedStyle(endCall.parentElement!).opacity).toBe("0");
+    // In the buttons' row, rather than above it
+    await expect(indicator.getBoundingClientRect().bottom).toBeGreaterThan(
+      endCall.getBoundingClientRect().top,
+    );
+  },
+};
+
+/** Opens the service interruptions toast and reads what its panel lists. */
+async function servicesListed(canvasElement: HTMLElement): Promise<string[]> {
+  await userEvent.click(
+    within(canvasElement).getByRole("button", {
+      name: "Service interruptions More info",
+    }),
+  );
+  const panel = await within(document.body).findByRole("dialog", {
+    name: "Service interruptions",
+  });
+  return within(panel)
+    .getAllByRole("listitem")
+    .map((item) => item.textContent ?? "");
+}
+
+/**
+ * The homeserver is out of reach, our media is not: reactions wait for it and
+ * the toast says what else is affected, while screen sharing carries on.
+ */
+export const HomeserverOutOfReach: Story = {
+  ...Default,
+  args: {
+    ...Default.args,
+    reactionIdentifier,
+    reactionData,
+    reactionsUnavailable: true,
+    serviceInterruptionsVm: {
+      unavailable$: constant([
+        { name: "encryption-keys" },
+        { name: "reactions" },
+        { name: "local-media", severity: "warn" },
+      ]),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const reactions = canvas.getByRole("button", { name: "Reactions" });
+    await expect(reactions).toHaveAttribute("aria-disabled", "true");
+    await expect(reactions).toHaveAccessibleDescription(
+      "Emoji reactions unavailable",
+    );
+    // Pressed, it says why rather than open the reactions menu
+    await userEvent.click(reactions);
+    await expect(
+      await within(document.body).findByRole("tooltip"),
+    ).toHaveTextContent("Emoji reactions unavailable");
+    await expect(reactions).toHaveAttribute("aria-expanded", "false");
+
+    await expect(
+      canvas.getByRole("switch", { name: "Share screen" }),
+    ).not.toHaveAttribute("aria-disabled", "true");
+    await expect(await servicesListed(canvasElement)).toEqual([
+      "Encryption keys",
+      "Emoji reactions",
+      "Your audio and video",
+    ]);
+  },
+};
+
+/**
+ * Our media server is out of reach: screen sharing waits for it and the toast
+ * says what else is affected, while reactions carry on.
+ */
+export const MediaServerOutOfReach: Story = {
+  ...Default,
+  args: {
+    ...Default.args,
+    reactionIdentifier,
+    reactionData,
+    screenSharingUnavailable: { reason: "service_interruption" },
+    serviceInterruptionsVm: {
+      unavailable$: constant([
+        { name: "screen-sharing" },
+        { name: "local-media", severity: "critical" },
+      ]),
+    },
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expectExplainsUnavailable(
+      canvas.getByRole("switch", { name: "Share screen" }),
+      "Screen sharing unavailable",
+      args.toggleScreenSharing!,
+    );
+    await expect(
+      canvas.getByRole("button", { name: "Reactions" }),
+    ).not.toHaveAttribute("aria-disabled", "true");
+    await expect(await servicesListed(canvasElement)).toEqual([
+      "Screen sharing",
+      "Your audio and video",
+    ]);
   },
 };

@@ -99,6 +99,9 @@ exports[`LobbyView > renders with AppBar android 1`] = `
       data-testid="footer-container"
     >
       <div
+        class="_toasts_20b7b4"
+      />
+      <div
         class="_logoContainer_20b7b4"
       />
       <div
@@ -310,6 +313,9 @@ exports[`LobbyView > renders with AppBar ios 1`] = `
       class="_footer_20b7b4"
       data-testid="footer-container"
     >
+      <div
+        class="_toasts_20b7b4"
+      />
       <div
         class="_logoContainer_20b7b4"
       />
@@ -568,6 +574,9 @@ exports[`LobbyView > renders with header and participant count 1`] = `
       class="_footer_20b7b4"
       data-testid="footer-container"
     >
+      <div
+        class="_toasts_20b7b4"
+      />
       <div
         class="_logoContainer_20b7b4"
       >

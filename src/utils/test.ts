@@ -73,7 +73,6 @@ import {
   vitest,
 } from "vitest";
 
-import { type CallReconnectingReason } from "../analytics/PosthogEvents";
 import { Config } from "../config/Config";
 import {
   DEFAULT_CONFIG,
@@ -81,6 +80,7 @@ import {
 } from "../config/ConfigOptions";
 import { E2eeType } from "../e2ee/e2eeType";
 import { nullHostBridge } from "../HostBridge";
+import { type CallReconnectingReason } from "../state/CallViewModel/reconnectingReason";
 import { type DevicePermission } from "../state/DevicePermissions";
 import {
   createLocalUserMedia,
@@ -439,7 +439,6 @@ export function mockRemoteMedia(
     }),
     encryptionSystem: { kind: E2eeType.PER_PARTICIPANT },
     transport$: constant(transport),
-    pretendToBeDisconnected$: constant(false),
     videoPaused$,
     displayName$: constant(member.rawDisplayName ?? "nodisplayname"),
     mxcAvatarUrl$: constant(member.getMxcAvatarUrl()),
@@ -464,7 +463,6 @@ export function mockRemoteScreenShare(
     }),
     encryptionSystem: { kind: E2eeType.PER_PARTICIPANT },
     transport$: constant(exampleTransport),
-    pretendToBeDisconnected$: constant(false),
     displayName$: constant(member.rawDisplayName ?? "nodisplayname"),
     mxcAvatarUrl$: constant(member.getMxcAvatarUrl()),
   });

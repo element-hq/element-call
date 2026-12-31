@@ -12,10 +12,10 @@ import { BehaviorSubject } from "rxjs";
 import { test, expect, vi } from "vitest";
 import { axe } from "vitest-axe";
 
-import { type CallReconnectingReason } from "../analytics/PosthogEvents";
 import { ReactionsSenderProvider } from "../reactions/useReactionsSender";
 import { constant } from "../state/Behavior";
 import type { CallViewModel } from "../state/CallViewModel/CallViewModel";
+import { type CallReconnectingReason } from "../state/CallViewModel/reconnectingReason";
 import {
   createRingingMedia,
   type RingingMediaViewModel,

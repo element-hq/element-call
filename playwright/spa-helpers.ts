@@ -96,13 +96,13 @@ async function setRtcModeFromSettings(
   page: Page,
   mode: RtcMode,
 ): Promise<void> {
-  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
   await page.getByRole("menuitem", { name: "Preferences" }).click();
   await page.getByText("Developer mode", { exact: true }).check(); // Idempotent:  won't uncheck if already checked
   await page.getByTestId("modal_close").click();
 
   // Open developer tools now
-  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
   await page.getByRole("menuitem", { name: "Developer tools" }).click();
   if (mode == "2_0") {
     await page.getByText("Matrix 2.0").click();

@@ -10,26 +10,8 @@ import { expect, test, vi } from "vitest";
 
 import { withTestScheduler } from "../utils/test";
 import { type Behavior } from "./Behavior";
-import {
-  filterBehavior,
-  generateItems,
-  mapScoped,
-  pauseWhen,
-} from "./observable";
+import { filterBehavior, generateItems, mapScoped } from "./observable";
 import { ObservableScope } from "./ObservableScope";
-
-test("pauseWhen", () => {
-  withTestScheduler(({ behavior, expectObservable }) => {
-    const inputMarbles = " abcdefgh-i-jk-";
-    const pauseMarbles = " n-y--n-yn-y--n";
-    const outputMarbles = "abc--fgh-i---k";
-    expectObservable(
-      behavior(inputMarbles).pipe(
-        pauseWhen(behavior(pauseMarbles, { y: true, n: false })),
-      ),
-    ).toBe(outputMarbles);
-  });
-});
 
 test("generateItems", () => {
   const scope1$ = new Subject<string>();

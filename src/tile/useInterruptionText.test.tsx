@@ -8,8 +8,8 @@ Please see LICENSE in the repository root for full details.
 import { renderHook } from "@testing-library/react";
 import { describe, expect, onTestFinished, test } from "vitest";
 
-import { type CallReconnectingReason } from "../analytics/PosthogEvents";
 import { developerMode, showConnectionStats } from "../settings";
+import { type CallReconnectingReason } from "../state/CallViewModel/reconnectingReason";
 import { type RemoteMediaInterruption } from "../state/media/RemoteUserMediaViewModel";
 import {
   useLocalInterruptionTooltip,

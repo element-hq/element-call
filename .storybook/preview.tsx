@@ -14,6 +14,7 @@ import { sb } from "storybook/test";
 
 import EN from "../locales/en/app.json";
 import "../src/index.css";
+import "./preview.css";
 import { Config } from "../src/config/Config";
 import { i18n } from "../src/utils/i18n";
 

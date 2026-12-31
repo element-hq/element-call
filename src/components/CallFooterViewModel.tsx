@@ -87,7 +87,7 @@ export function createCallFooterViewModel(
     showModals$: callModel.showModals$,
     asOverlay$: callModel.edgeToEdge$,
     buttonSize$: constant(platform === "desktop" ? "md" : "lg"),
-    background$: scope.behavior(
+    buttonsBackground$: scope.behavior(
       isPip$.pipe(map((isPip) => (isPip ? "transparent" : "solid"))),
     ),
 
@@ -140,7 +140,7 @@ export function createCallFooterViewModel(
 
     sharingScreen$: callModel.sharingScreen$,
     toggleScreenSharing$: constant(callModel.toggleScreenSharing),
-    screenShareUnavailable$: callModel.lowBandwidth$,
+    screenSharingUnavailable$: callModel.screenSharingUnavailable$,
 
     audioOutputSwitcher$: callModel.audioOutputSwitcher$,
 
@@ -155,6 +155,7 @@ export function createCallFooterViewModel(
           }
         : undefined,
     ),
+    reactionsUnavailable$: callModel.reactionsUnavailable$,
 
     lowBandwidthMode$: scope.behavior(
       showModals$.pipe(
@@ -167,6 +168,31 @@ export function createCallFooterViewModel(
                 })),
               )
             : of(undefined),
+        ),
+      ),
+    ),
+
+    // Picture-in-picture has no room for the toasts. Only their view is left
+    // out, so the call still announces what they say; they come back with
+    // the full call view
+    lowBandwidthIndicatorVm$: scope.behavior(
+      isPip$.pipe(
+        switchMap((isPip) =>
+          isPip ? of(undefined) : callModel.lowBandwidthIndicatorVm$,
+        ),
+      ),
+    ),
+    poorConnectionHintVm$: scope.behavior(
+      isPip$.pipe(
+        switchMap((isPip) =>
+          isPip ? of(undefined) : callModel.poorConnectionHintVm$,
+        ),
+      ),
+    ),
+    serviceInterruptionsVm$: scope.behavior(
+      isPip$.pipe(
+        switchMap((isPip) =>
+          isPip ? of(undefined) : callModel.serviceInterruptionsVm$,
         ),
       ),
     ),
@@ -216,7 +242,7 @@ export function createLobbyFooterViewModel(
     asOverlay: false,
     showModals: true,
     buttonSize: platform === "desktop" ? "md" : "lg",
-    background: "solid",
+    buttonsBackground: "solid",
     showFeedbackModal: undefined,
     showRageshakeModal,
     showAudioControlsModal: disableDeviceSwitcher
@@ -231,12 +257,13 @@ export function createLobbyFooterViewModel(
     debugTileLayout: false,
     showFooter: true,
     toggleScreenSharing: undefined,
-    screenShareUnavailable: false,
     layoutSwitchVm: undefined,
     sharingScreen: false,
+    screenSharingUnavailable: undefined,
     audioOutputSwitcher: undefined,
     reactionIdentifier: undefined,
     reactionData: undefined,
+    reactionsUnavailable: false,
     lowBandwidthMode: undefined,
     tileStoreGeneration: undefined,
     audioMenuVm: createAudioMenuViewModel(
@@ -254,5 +281,8 @@ export function createLobbyFooterViewModel(
       camera$,
       constant(false),
     ),
+    lowBandwidthIndicatorVm: undefined,
+    poorConnectionHintVm: undefined,
+    serviceInterruptionsVm: undefined,
   });
 }

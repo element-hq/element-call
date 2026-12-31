@@ -15,8 +15,9 @@ import {
 import { act, render, type RenderResult, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TooltipProvider } from "@vector-im/compound-web";
+import { type MatrixClient } from "matrix-js-sdk";
 import { BrowserRouter } from "react-router-dom";
-import { BehaviorSubject, NEVER } from "rxjs";
+import { BehaviorSubject, NEVER, Subject } from "rxjs";
 import {
   afterEach,
   beforeEach,
@@ -131,20 +132,18 @@ interface CreateInCallViewArgs {
   callViewModelOptions?: Partial<CallViewModelOptions>;
   /** If true, wraps the rendered tree in an AppBar provider */
   withAppBar?: boolean;
+  /** Stands in for the call's own announcements. */
+  announcements$?: CallViewModel["announcements$"];
+  /** Stands in for whether the call's reactions are unavailable. */
+  reactionsUnavailable$?: CallViewModel["reactionsUnavailable$"];
 }
 function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
   vm: CallViewModel;
+  client: MatrixClient;
 } {
   const mediaDevices = args.mediaDevices ?? mockMediaDevices({});
   const muteState = mockMuteStates();
-  const {
-    vm,
-    footerVm,
-    lowBandwidthIndicatorVm,
-    poorConnectionHintVm,
-    matrixRoom,
-    client,
-  } = getBasicCallViewModelEnvironment(
+  const { vm, footerVm, matrixRoom, client } = getBasicCallViewModelEnvironment(
     [local, alice],
     undefined,
     mediaDevices,
@@ -154,10 +153,13 @@ function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
   const inCallView = (
     <InCallView
       muteStates={muteState}
-      vm={vm}
+      vm={{
+        ...vm,
+        announcements$: args.announcements$ ?? vm.announcements$,
+        reactionsUnavailable$:
+          args.reactionsUnavailable$ ?? vm.reactionsUnavailable$,
+      }}
       footerVm={footerVm}
-      lowBandwidthIndicatorVm={lowBandwidthIndicatorVm}
-      poorConnectionHintVm={poorConnectionHintVm}
       matrixInfo={matrixInfo}
       matrixRoom={matrixRoom}
       onShareClick={null}
@@ -178,6 +180,7 @@ function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
   return {
     ...renderResult,
     vm,
+    client,
   };
 }
 
@@ -208,6 +211,40 @@ describe("InCallView", () => {
     });
   });
 
+  describe("the reaction shortcuts", () => {
+    it.each(["1", "h"])(
+      "on %s, say why reactions are unavailable rather than send one",
+      async (key) => {
+        const user = userEvent.setup();
+        const { container, client } = createInCallView({
+          reactionsUnavailable$: constant(true),
+        });
+
+        await user.keyboard(key);
+
+        const regions = [
+          ...container.querySelectorAll('[aria-live="polite"]'),
+        ].map((region) => region.textContent);
+        expect(regions).toContain("Emoji reactions unavailable");
+        expect(client.sendEvent).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(["1", "h"])(
+      "on %s, send while reactions are available",
+      async (key) => {
+        const user = userEvent.setup();
+        const { client } = createInCallView({
+          reactionsUnavailable$: constant(false),
+        });
+
+        await user.keyboard(key);
+
+        expect(client.sendEvent).toHaveBeenCalledOnce();
+      },
+    );
+  });
+
   describe("the Low bandwidth mode indicator", () => {
     it("shows while the mode is on, and Cancel turns the mode off", async () => {
       const user = userEvent.setup();
@@ -226,6 +263,32 @@ describe("InCallView", () => {
       expect(vm.lowBandwidth$.value).toBe(false);
       expect(cancel()).toBeNull();
     });
+  });
+
+  describe("the call's announcements", () => {
+    const texts = {
+      low_bandwidth_mode: "Low bandwidth mode on",
+      poor_connection:
+        "Your connection is poor. Low bandwidth mode can improve the call.",
+      service_interruptions: "Some services are unavailable.",
+    } as const;
+
+    it.each(Object.keys(texts) as (keyof typeof texts)[])(
+      "says %s in its own words, and nothing else",
+      (announcement) => {
+        const announcements$ = new Subject<keyof typeof texts>();
+        const { container } = createInCallView({ announcements$ });
+
+        act(() => announcements$.next(announcement));
+        const regions = [
+          ...container.querySelectorAll('[aria-live="polite"]'),
+        ].map((region) => region.textContent);
+        expect(regions).toContain(texts[announcement]);
+        for (const other of Object.values(texts))
+          if (other !== texts[announcement])
+            expect(regions).not.toContain(other);
+      },
+    );
   });
 
   describe("audioOutputSwitcher", () => {

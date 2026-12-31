@@ -18,98 +18,99 @@ import {
   type Observable,
   of,
   repeat,
-  scan,
   switchMap,
   take,
   timer,
+  skip,
 } from "rxjs";
 
-import { type Behavior, constant } from "../state/Behavior";
-import { type CallViewModel } from "../state/CallViewModel/CallViewModel";
-import { type ObservableScope } from "../state/ObservableScope";
-import { type ViewModel } from "../state/ViewModel";
-import { type PoorConnectionHintSnapshot } from "./PoorConnectionHint";
+import { poorConnectionHint as poorConnectionHintSetting } from "../settings";
+import { type Behavior } from "./Behavior";
+import { type ObservableScope } from "./ObservableScope";
 
 /** How long the hint stays up at least, once the connection turned poor. */
 export const POOR_CONNECTION_HINT_MIN_MS = 10_000;
 
+interface Props {
+  scope: ObservableScope;
+  allConnectionsQuality$: Behavior<CombinedConnectionQuality>;
+  lowBandwidth$: Behavior<boolean>;
+  setLowBandwidth: (enabled: boolean) => void;
+  /**
+   * Whether more than two people are in the call.
+   */
+  groupCall$: Behavior<boolean>;
+}
+
 /**
- * Creates the ViewModel for the Poor connection hint: a pill that offers Low
- * bandwidth mode while the SFUs rate our connection poor.
- *
- * @param scope - ObservableScope that bounds the lifetime of derived behaviors.
- * @param vm - The part of the CallViewModel read here: our connection's
- *   rating, Low bandwidth mode, whether the call is a group call, and the
- *   layout.
- * @param enabled$ - The user's setting for the hint.
- * @param options - `showControls`: whether the call controls are shown. Where
- *   the host hides them, there is no hint.
+ * Poor connection hint: a toast that suggests low bandwidth mode when the
+ * connection to certain SFUs is poor.
  */
-export function createPoorConnectionHintViewModel(
-  scope: ObservableScope,
-  vm: Pick<
-    CallViewModel,
-    | "allConnectionsQuality$"
-    | "lowBandwidth$"
-    | "setLowBandwidth"
-    | "groupCall$"
-    | "layout$"
-    | "edgeToEdge$"
-  >,
-  enabled$: Behavior<boolean>,
-  { showControls }: { showControls: boolean },
-): ViewModel<PoorConnectionHintSnapshot> {
+export interface PoorConnectionHintViewModel {
+  panelOpen$: Behavior<boolean>;
+  setPanelOpen: (open: boolean) => void;
+  /** The panel's button: turns Low bandwidth mode on. */
+  turnOnLowBandwidth: () => void;
+}
+
+export function createPoorConnectionHintViewModel({
+  scope,
+  allConnectionsQuality$,
+  lowBandwidth$,
+  setLowBandwidth,
+  groupCall$,
+}: Props): {
+  vm$: Behavior<PoorConnectionHintViewModel | undefined>;
+  announcements$: Observable<"poor_connection">;
+} {
   const panelOpen$ = new BehaviorSubject(false);
 
   const allowed$ = combineLatest(
-    [enabled$, vm.lowBandwidth$, vm.groupCall$],
-    (enabled, lowBandwidth, groupCall) =>
-      showControls && enabled && !lowBandwidth && groupCall,
+    [poorConnectionHintSetting.value$, lowBandwidth$, groupCall$],
+    (setting, lowBandwidth, groupCall) => setting && !lowBandwidth && groupCall,
   ).pipe(distinctUntilChanged());
   const state$ = scope.behavior(
     allowed$.pipe(
       switchMap((allowed) =>
         allowed
-          ? hintStates$(vm.allConnectionsQuality$, panelOpen$)
+          ? hintStates$(allConnectionsQuality$, panelOpen$)
           : of<HintState>("down"),
       ),
     ),
   );
-  const up$ = state$.pipe(
+  const show$ = state$.pipe(
     map((state) => state === "up" || state === "resumed"),
   );
-  const shown$ = scope.behavior(
-    combineLatest(
-      [up$, vm.layout$, vm.edgeToEdge$],
-      (up, layout, edgeToEdge) =>
-        up &&
-        layout.type !== "pip" &&
-        !(layout.type === "spotlight-expanded" && edgeToEdge),
-    ),
-  );
   // The panel goes with the pill, and does not come back with it
-  shown$
+  show$
     .pipe(
-      filter((shown) => !shown),
+      filter((show) => !show),
       scope.bind(),
     )
     .subscribe(() => panelOpen$.next(false));
 
   return {
-    shown$,
-    announcements$: scope.behavior(
-      state$.pipe(
-        filter((state) => state === "up"),
-        scan((count) => count + 1, 0),
+    vm$: scope.behavior(
+      show$.pipe(
+        map((shown) =>
+          shown
+            ? {
+                panelOpen$,
+                setPanelOpen: (open) => panelOpen$.next(open),
+                turnOnLowBandwidth: (): void => {
+                  setLowBandwidth(true);
+                  panelOpen$.next(false);
+                },
+              }
+            : undefined,
+        ),
       ),
-      0,
     ),
-    panelOpen$: scope.behavior(panelOpen$),
-    setPanelOpen$: constant((open: boolean): void => panelOpen$.next(open)),
-    turnOnLowBandwidth$: constant((): void => {
-      vm.setLowBandwidth(true);
-      panelOpen$.next(false);
-    }),
+    announcements$: state$.pipe(
+      skip(1), // Do not announce the initial state
+      filter((state) => state === "up"),
+      map(() => "poor_connection"),
+    ),
   };
 }
 

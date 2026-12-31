@@ -40,7 +40,7 @@ import {
   type ReactNode,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { filter, type Observable, skip, switchMap } from "rxjs";
+import { type Observable, switchMap } from "rxjs";
 
 import {
   useAppBarHidden,
@@ -52,16 +52,6 @@ import { SettingsIconButton } from "../button/Button.tsx";
 import { InviteButton } from "../button/InviteButton";
 import { CallFooter, type FooterSnapshot } from "../components/CallFooter.tsx";
 import { createCallFooterViewModel } from "../components/CallFooterViewModel.tsx";
-import {
-  LowBandwidthIndicator,
-  type LowBandwidthIndicatorSnapshot,
-} from "../components/LowBandwidthIndicator.tsx";
-import { createLowBandwidthIndicatorViewModel } from "../components/LowBandwidthIndicatorViewModel.ts";
-import {
-  PoorConnectionHint,
-  type PoorConnectionHintSnapshot,
-} from "../components/PoorConnectionHint.tsx";
-import { createPoorConnectionHintViewModel } from "../components/PoorConnectionHintViewModel.ts";
 import { Config } from "../config/Config";
 import { DeveloperToolsModal } from "../DeveloperToolsModal.tsx";
 import { E2eeType } from "../e2ee/e2eeType";
@@ -78,8 +68,6 @@ import { Header, LeftNav, RightNav, RoomHeaderInfo } from "../Header";
 import { useHostBridge } from "../HostBridge.ts";
 import { useHostWindow } from "../HostWindowContext";
 import { useMediaDevices } from "../MediaDevicesContext.ts";
-import overlayStyles from "../Overlay.module.css";
-import { platform } from "../Platform";
 import { PreferencesModal } from "../PreferencesModal.tsx";
 import { ProfileModal } from "../ProfileModal.tsx";
 import { useRageshakeRequestModal } from "../rageshake/submit.ts";
@@ -107,7 +95,6 @@ import {
   screenShareCodec,
   screenShareFramerate,
   screenShareResolution,
-  poorConnectionHint,
 } from "../settings";
 import {
   type CallNotificationWrapper,
@@ -237,10 +224,6 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
   const [footerVm, setFooterVm] = useState<ViewModel<FooterSnapshot> | null>(
     null,
   );
-  const [lowBandwidthIndicatorVm, setLowBandwidthIndicatorVm] =
-    useState<ViewModel<LowBandwidthIndicatorSnapshot> | null>(null);
-  const [poorConnectionHintVm, setPoorConnectionHintVm] =
-    useState<ViewModel<PoorConnectionHintSnapshot> | null>(null);
 
   const urlParams = useUrlParams();
   const hostBridge = useHostBridge();
@@ -352,17 +335,6 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
       { showControls: urlParams.showControls, header: urlParams.header },
     );
     setFooterVm(footerVm);
-    setLowBandwidthIndicatorVm(
-      createLowBandwidthIndicatorViewModel(scope, vm, {
-        showControls: urlParams.showControls,
-        platform,
-      }),
-    );
-    setPoorConnectionHintVm(
-      createPoorConnectionHintViewModel(scope, vm, poorConnectionHint.value$, {
-        showControls: urlParams.showControls,
-      }),
-    );
 
     return (): void => {
       scope.end();
@@ -381,8 +353,6 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
 
   if (vm === null) return null;
   if (footerVm === null) return null;
-  if (lowBandwidthIndicatorVm === null) return null;
-  if (poorConnectionHintVm === null) return null;
 
   return (
     <ReactionsSenderProvider
@@ -390,13 +360,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
       room={props.matrixRoom}
       client={props.client}
     >
-      <InCallView
-        {...props}
-        vm={vm}
-        footerVm={footerVm}
-        lowBandwidthIndicatorVm={lowBandwidthIndicatorVm}
-        poorConnectionHintVm={poorConnectionHintVm}
-      />
+      <InCallView {...props} vm={vm} footerVm={footerVm} />
     </ReactionsSenderProvider>
   );
 };
@@ -404,8 +368,6 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
 export interface InCallViewProps {
   vm: CallViewModel;
   footerVm: ViewModel<FooterSnapshot>;
-  lowBandwidthIndicatorVm: ViewModel<LowBandwidthIndicatorSnapshot>;
-  poorConnectionHintVm: ViewModel<PoorConnectionHintSnapshot>;
   matrixInfo: MatrixInfo;
   matrixRoom: Pick<MatrixRoom, "roomId">;
   muteStates: MuteStates;
@@ -415,8 +377,6 @@ export interface InCallViewProps {
 export const InCallView: FC<InCallViewProps> = ({
   vm,
   footerVm,
-  lowBandwidthIndicatorVm,
-  poorConnectionHintVm,
   matrixInfo,
   matrixRoom,
   muteStates,
@@ -455,34 +415,44 @@ export const InCallView: FC<InCallViewProps> = ({
   const setAudioEnabled = useBehavior(muteStates.audio.setEnabled$);
   const cameraMenuVm = useBehavior(footerVm.cameraMenuVm$);
   const cameraUnavailable = useBehavior(cameraMenuVm.unavailableReason$);
+
   const [liveRegion, announce] = useAnnouncement();
-  // The shortcut does what the camera button does: says why, and nothing else
-  const explainCameraUnavailable = useCallback(
-    () => announce(t("low_bandwidth_mode.camera_unavailable")),
-    [announce, t],
-  );
   useEffect(() => {
-    const subscription = vm.lowBandwidth$
-      .pipe(skip(1), filter(Boolean))
-      .subscribe(() => announce(t("low_bandwidth_mode.turned_on")));
-    return (): void => subscription.unsubscribe();
+    const subscription = vm.announcements$.subscribe((announcement) => {
+      switch (announcement) {
+        case "low_bandwidth_mode":
+          announce(t("low_bandwidth_mode.turned_on"));
+          break;
+        case "poor_connection":
+          announce(t("poor_connection.announcement"));
+          break;
+        case "service_interruptions":
+          announce(t("service_interruptions.announcement"));
+          break;
+      }
+    });
+    return () => subscription.unsubscribe();
   }, [vm, announce, t]);
 
+  const reactionsUnavailable = useBehavior(vm.reactionsUnavailable$);
   useCallViewKeyboardShortcuts(
     toggleAudio,
     cameraUnavailable === "lowBandwidthMode"
-      ? explainCameraUnavailable
+      ? () => announce(t("low_bandwidth_mode.camera_unavailable"))
       : toggleVideo,
     setAudioEnabled,
-    (reaction) => void sendReaction(reaction),
-    () => void toggleRaisedHand(),
+    reactionsUnavailable
+      ? () => announce(t("reactions_unavailable"))
+      : (reaction) => void sendReaction(reaction),
+    reactionsUnavailable
+      ? () => announce(t("reactions_unavailable"))
+      : () => void toggleRaisedHand(),
   );
 
   const ringingVm = useBehavior(vm.ringingVm$);
   const remoteMembers = useBehavior(vm.remoteMembers$);
   const participantCount = useBehavior(vm.participantCount$);
   const lowBandwidth = useBehavior(vm.lowBandwidth$);
-  const reconnecting = useBehavior(vm.reconnecting$);
   const screenShareError = useBehavior(vm.screenShareError$);
   const layout = useBehavior(vm.layout$);
   const edgeToEdge = useBehavior(vm.edgeToEdge$);
@@ -526,30 +496,19 @@ export const InCallView: FC<InCallViewProps> = ({
 
   const [headerRef, headerBounds] = useMeasure();
   const [footerRef, footerBounds] = useMeasure();
-  const [indicatorRef, indicatorBounds] = useMeasure();
-  const cameraButtonRef = useRef<HTMLButtonElement>(null);
-  const lowBandwidthFocusRef = useRef<HTMLButtonElement>(null);
-  const indicatorShown = useBehavior(lowBandwidthIndicatorVm.shown$);
-  const indicatorInline = useBehavior(lowBandwidthIndicatorVm.inline$);
-  // An inline indicator takes its row from the tile
-  const indicatorHeight =
-    indicatorShown && indicatorInline ? indicatorBounds.height : 0;
 
   const gridBounds = useMemo(
     () => ({
       width: bounds.width,
       height:
         bounds.height -
-        (edgeToEdge
-          ? 0
-          : headerBounds.height + footerBounds.height + indicatorHeight),
+        (edgeToEdge ? 0 : headerBounds.height + footerBounds.height),
     }),
     [
       bounds.width,
       bounds.height,
       headerBounds.height,
       footerBounds.height,
-      indicatorHeight,
       edgeToEdge,
     ],
   );
@@ -621,37 +580,16 @@ export const InCallView: FC<InCallViewProps> = ({
     </Toast>
   );
 
-  // The reconnecting toast cannot be dismissed
-  const onDismissReconnectingToast = useCallback(() => {}, []);
-  // We need to use a non-modal toast to avoid trapping focus within the toast.
-  // However, a non-modal toast will not render any background overlay on its
-  // own, so we must render one manually.
-  const reconnectingToast = (
-    <>
-      <div
-        className={classNames(overlayStyles.bg, overlayStyles.animate)}
-        data-state={reconnecting ? "open" : "closed"}
-      />
-      <Toast
-        onDismiss={onDismissReconnectingToast}
-        open={reconnecting}
-        modal={false}
-      >
-        {t("common.reconnecting")}
-      </Toast>
-    </>
-  );
-
   const earpieceOverlay = (
     <EarpieceOverlay
-      show={earpieceMode && !reconnecting}
+      show={earpieceMode}
       onBackToVideoPressed={audioOutputSwitcher?.switch}
     />
   );
 
-  // If the reconnecting toast or earpiece overlay obscures the media tiles, we
-  // need to remove them from the accessibility tree and block focus.
-  const contentObscured = reconnecting || earpieceMode;
+  // If the earpiece overlay obscures the media tiles, we need to remove them
+  // from the accessibility tree and block focus.
+  const contentObscured = earpieceMode;
 
   const showProfileModal = vm.profileModal?.show;
   const Tile = useMemo(
@@ -891,28 +829,10 @@ export const InCallView: FC<InCallViewProps> = ({
       <ReactionsAudioRenderer vm={vm} muted={muteAllAudio} />
       <RingingAudioRenderer vm={ringingVm} muted={muteAllAudio} />
       {liveRegion}
-      {reconnectingToast}
       {screenShareToast}
       {earpieceOverlay}
       <ReactionsOverlay vm={vm} />
-      <LowBandwidthIndicator
-        ref={indicatorRef}
-        vm={lowBandwidthIndicatorVm}
-        footerHeight={showFooter ? footerBounds.height : null}
-        focusAfterCancel={cameraButtonRef}
-        focusRef={lowBandwidthFocusRef}
-      />
-      <PoorConnectionHint
-        vm={poorConnectionHintVm}
-        footerHeight={showFooter ? footerBounds.height : null}
-        announce={announce}
-        focusAfterTurnOn={lowBandwidthFocusRef}
-      />
-      <CallFooter
-        ref={footerRef}
-        cameraButtonRef={cameraButtonRef}
-        vm={footerVm}
-      />
+      <CallFooter ref={footerRef} vm={footerVm} />
       {showModals && (
         <>
           {vm.feedbackModal && <FeedbackModal vm={vm.feedbackModal.vm} />}

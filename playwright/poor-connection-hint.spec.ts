@@ -116,6 +116,6 @@ test.describe("Poor connection hint", () => {
 });
 
 async function openPreferences(page: Page): Promise<void> {
-  await page.getByRole("button", { name: "More" }).click();
+  await page.getByRole("button", { name: "More", exact: true }).click();
   await page.getByRole("menuitem", { name: "Preferences" }).click();
 }

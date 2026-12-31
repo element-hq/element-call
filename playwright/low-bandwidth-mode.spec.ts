@@ -29,7 +29,7 @@ test.describe("Low bandwidth mode", () => {
     await page.goto("/");
     await SpaHelpers.createCall(page, "Alice", "Low bandwidth");
 
-    await page.getByRole("button", { name: "More" }).click();
+    await page.getByRole("button", { name: "More", exact: true }).click();
     await expect(page.getByRole("menu")).toBeVisible();
     await expect(
       page.getByRole("menuitemcheckbox", { name: "Low bandwidth mode" }),
@@ -103,21 +103,18 @@ test.describe("Low bandwidth mode", () => {
     await setLowBandwidthMode(alice, true);
     await expectNoInboundVideo(alice);
 
+    const interruptions = alice.getByRole("button", {
+      name: "Service interruptions More info",
+    });
     await alice.context().setOffline(true);
-    await expect(
-      alice.getByRole("dialog", { name: "Reconnecting…" }),
-    ).toBeVisible({ timeout: 30000 });
+    await expect(interruptions).toBeVisible({ timeout: 30000 });
     await alice.context().setOffline(false);
-    await expect(
-      alice.getByRole("dialog", { name: "Reconnecting…" }),
-    ).not.toBeVisible({ timeout: 30000 });
+    await expect(interruptions).not.toBeVisible({ timeout: 30000 });
     await expectNoInboundVideo(alice);
 
-    // The switch is reachable over the reconnecting backdrop
+    // The switch is reachable while reconnecting
     await alice.context().setOffline(true);
-    await expect(
-      alice.getByRole("dialog", { name: "Reconnecting…" }),
-    ).toBeVisible({ timeout: 30000 });
+    await expect(interruptions).toBeVisible({ timeout: 30000 });
     await setLowBandwidthMode(alice, false);
     await alice.context().setOffline(false);
     await expectInboundVideo(alice);

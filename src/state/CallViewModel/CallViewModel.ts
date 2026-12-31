@@ -17,13 +17,12 @@ import {
   type LocalVideoMediaTrack,
   type RTCParticipation,
   type ObservableScope,
-  type CombinedConnectionQuality,
-  pauseWhen,
   type PublishRequest,
   type RemoteRTCMember,
   trackBySource$,
   type VideoCaptureSettings,
   type VideoProcessor,
+  mapScoped,
 } from "@element-hq/matrixrtc-sdk";
 import {
   KnownMembership,
@@ -60,7 +59,6 @@ import {
 } from "rxjs";
 
 import { PosthogAnalytics } from "../../analytics/PosthogAnalytics.ts";
-import { type CallReconnectingReason } from "../../analytics/PosthogEvents";
 import { setPipEnabled$ } from "../../controls";
 import { type HostBridge, nullHostBridge } from "../../HostBridge";
 import { isFirefox, platform } from "../../Platform";
@@ -122,6 +120,10 @@ import {
   followProcessor,
   type TrackSupply,
 } from "../localMediaControls";
+import {
+  createLowBandwidthIndicatorViewModel,
+  type LowBandwidthIndicatorViewModel,
+} from "../LowBandwidthIndicatorViewModel.ts";
 import { type LocalUserMediaViewModel } from "../media/LocalUserMediaViewModel.ts";
 import { type MediaViewModel } from "../media/MediaViewModel.ts";
 import { type RemoteUserMediaViewModel } from "../media/RemoteUserMediaViewModel.ts";
@@ -141,6 +143,10 @@ import { oneOnOneDesktopLayout } from "../OneOnOneDesktopLayout";
 import { oneOnOneMobileLayout } from "../OneOnOneMobileLayout";
 import { pipLayout } from "../PipLayout";
 import {
+  createPoorConnectionHintViewModel,
+  type PoorConnectionHintViewModel,
+} from "../PoorConnectionHintViewModel.ts";
+import {
   createPreferencesModalViewModel,
   type PreferencesModalViewModel,
 } from "../PreferencesModalViewModel.ts";
@@ -152,6 +158,11 @@ import {
   createRageshakeModalViewModel,
   type RageshakeModalViewModel,
 } from "../RageshakeModalViewModel.ts";
+import {
+  createServiceInterruptionsViewModel,
+  mediaInterrupted,
+  type ServiceInterruptionsViewModel,
+} from "../ServiceInterruptionsViewModel.ts";
 import { spotlightExpandedLayout } from "../SpotlightExpandedLayout";
 import { TileStore } from "../TileStore";
 import { type GridTileViewModel } from "../TileViewModel.ts";
@@ -385,13 +396,21 @@ export interface CallViewModel {
   leave: () => void;
   // screen sharing
   /**
-   * Callback to toggle screen sharing. If null, screen sharing is not possible.
+   * Callback to toggle screen sharing. If undefined, screen sharing is not
+   * possible on this platform.
    */
   toggleScreenSharing: (() => void) | undefined;
   /**
    * Whether we are sharing our screen.
    */
   sharingScreen$: Behavior<boolean>;
+  /**
+   * Whether starting a screen share is temporarily unavailable, and if so,
+   * why. A running share can always be stopped.
+   */
+  screenSharingUnavailable$: Behavior<
+    { reason: "low_bandwidth_mode" | "service_interruption" } | undefined
+  >;
   /**
    * The last error from toggling screen sharing, until dismissed.
    */
@@ -457,6 +476,10 @@ export interface CallViewModel {
   handsRaised$: Behavior<Record<string, RaisedHandInfo>>;
   /** List of reactions. Keys are: membership.membershipId (currently predefined as: `${membershipEvent.userId}:${membershipEvent.deviceId}`)*/
   reactions$: Behavior<Record<string, ReactionOption>>;
+  /**
+   * Whether reactions are temporarily unavailable.
+   */
+  reactionsUnavailable$: Behavior<boolean>;
 
   // sounds and events
   joinSoundEffect$: Observable<void>;
@@ -548,12 +571,14 @@ export interface CallViewModel {
     | undefined
   >;
 
-  /** Connected once, and currently not: to the homeserver, the session or the media transport. */
-  reconnecting$: Behavior<boolean>;
-  /** How the SFUs rate our own connection, the worst of them; "pending" while any of our connections is down. */
-  allConnectionsQuality$: Behavior<CombinedConnectionQuality>;
-  /** More than two people are in the call, counting neither devices nor functional members. */
-  groupCall$: Behavior<boolean>;
+  announcements$: Observable<
+    "low_bandwidth_mode" | "poor_connection" | "service_interruptions"
+  >;
+  lowBandwidthIndicatorVm$: Behavior<
+    LowBandwidthIndicatorViewModel | undefined
+  >;
+  poorConnectionHintVm$: Behavior<PoorConnectionHintViewModel | undefined>;
+  serviceInterruptionsVm$: Behavior<ServiceInterruptionsViewModel | undefined>;
 }
 
 /**
@@ -723,6 +748,8 @@ export function createCallViewModel$(
       });
 
   const lowBandwidth$ = new BehaviorSubject(false);
+  const setLowBandwidth = (enabled: boolean): void =>
+    lowBandwidth$.next(enabled);
   lowBandwidth$
     .pipe(scope.bind())
     .subscribe((enabled) => rtcParticipation.setReceiveVideo(!enabled));
@@ -751,6 +778,12 @@ export function createCallViewModel$(
     ),
   );
 
+  const localConnection$ = scope.behavior(
+    rtcParticipation.localMember$.pipe(
+      switchMap((member) => member?.mediaConnection$ ?? of(undefined)),
+    ),
+  );
+
   // TODO if we are in "unknown" state we need a loading rendering (or empty screen)
   // Otherwise it looks like we already connected and only than the ringing starts which is weird.
   const { ringAttempts$, autoLeave$ } = createCallNotificationLifecycle$({
@@ -771,9 +804,6 @@ export function createCallViewModel$(
     scope,
     rtcParticipation,
   );
-  const reconnecting$ = scope.behavior(
-    reconnectingReason$.pipe(map((reason) => reason !== null)),
-  );
 
   const groupCall$ = scope.behavior(
     combineLatest(
@@ -787,10 +817,6 @@ export function createCallViewModel$(
     ),
   );
 
-  const handsRaised$ = scope.behavior(
-    handsRaisedSubject$.pipe(pauseWhen(reconnecting$)),
-  );
-
   const reactions$ = scope.behavior(
     reactionsSubject$.pipe(
       map((v) =>
@@ -801,8 +827,11 @@ export function createCallViewModel$(
           ]),
         ),
       ),
-      pauseWhen(reconnecting$),
     ),
+  );
+
+  const reactionsUnavailable$ = scope.behavior(
+    rtcParticipation.state$.pipe(map((state) => state.kind !== "connected")),
   );
 
   /**
@@ -844,12 +873,11 @@ export function createCallViewModel$(
             ),
             mediaDevices,
             reconnectingReason$,
-            pretendToBeDisconnected$: reconnecting$,
             videoPaused$: lowBandwidth$,
             displayName$: member.displayName$,
             mxcAvatarUrl$: member.avatarUrl$,
             handRaised$: scope.behavior(
-              handsRaised$.pipe(map((v) => v[mediaId]?.time)),
+              handsRaisedSubject$.pipe(map((v) => v[mediaId]?.time)),
             ),
             reaction$: scope.behavior(reactions$.pipe(map((v) => v[mediaId]))),
           });
@@ -1425,11 +1453,7 @@ export function createCallViewModel$(
     inCall: {
       roomId: matrixRoom.roomId,
       mediaConnections$: rtcParticipation.mediaConnections$,
-      localConnection$: scope.behavior(
-        rtcParticipation.localMember$.pipe(
-          switchMap((member) => member?.mediaConnection$ ?? of(undefined)),
-        ),
-      ),
+      localConnection$,
       keyRotationSuppressed$: rtcParticipation.keyRotationSuppressed$,
       participantCount$,
     },
@@ -1658,7 +1682,7 @@ export function createCallViewModel$(
     map((v) => v.newSounds),
   );
 
-  const newHandRaised$ = handsRaised$.pipe(
+  const newHandRaised$ = handsRaisedSubject$.pipe(
     map((v) => Object.keys(v).length),
     scan(
       (acc, newValue) => ({
@@ -1687,6 +1711,24 @@ export function createCallViewModel$(
    */
   const sharingScreen$ = scope.behavior(
     screenShare$.pipe(map((track) => track !== undefined)),
+  );
+
+  const screenSharingUnavailable$ = scope.behavior(
+    combineLatest(
+      [
+        lowBandwidth$,
+        localConnection$.pipe(map(mediaInterrupted)),
+        sharingScreen$,
+      ],
+      (lowBandwidth, localMediaInterrupted, sharingScreen) => {
+        if (lowBandwidth) return { reason: "low_bandwidth_mode" as const };
+        // A share can't start without our media, but one that runs can still
+        // be stopped: that needs no server
+        if (localMediaInterrupted && !sharingScreen)
+          return { reason: "service_interruption" as const };
+        return undefined;
+      },
+    ),
   );
 
   const screenShareError$ = new BehaviorSubject<Error | undefined>(undefined);
@@ -1746,28 +1788,52 @@ export function createCallViewModel$(
     });
   };
 
-  // One reconnect is counted from the first link that dropped until all are
-  // back, however many drop in between
-  let reconnectStart:
-    | { time: number; reason: CallReconnectingReason }
-    | undefined = undefined;
-  combineLatest([reconnectingReason$, rtcParticipation.state$])
-    .pipe(scope.bind())
-    .subscribe(([reason, state]) => {
-      if (reason !== null) {
-        reconnectStart ??= { time: Date.now(), reason };
-      } else if (state.kind === "connected" && reconnectStart !== undefined) {
-        PosthogAnalytics.instance.eventCallReconnecting.track(
-          matrixRoom.roomId,
-          reconnectStart.reason,
-          (Date.now() - reconnectStart.time) / 1000,
-        );
-        PosthogAnalytics.instance.eventCallEnded.cacheReconnecting(
-          reconnectStart.reason,
-        );
-        reconnectStart = undefined;
-      }
-    });
+  const lowBandwidthIndicator = createLowBandwidthIndicatorViewModel({
+    scope,
+    lowBandwidth$,
+    setLowBandwidth,
+  });
+
+  const showPoorConnectionHint$ = scope.behavior(
+    combineLatest(
+      [layout$, edgeToEdge$],
+      (layout, edgeToEdge) =>
+        showControls && !(layout.type === "spotlight-expanded" && edgeToEdge),
+    ),
+  );
+  const poorConnectionHint$ = scope.behavior(
+    showPoorConnectionHint$.pipe(
+      mapScoped((show, scope) =>
+        show
+          ? createPoorConnectionHintViewModel({
+              scope,
+              allConnectionsQuality$: rtcParticipation.allConnectionsQuality$,
+              lowBandwidth$,
+              setLowBandwidth,
+              groupCall$,
+            })
+          : undefined,
+      ),
+    ),
+  );
+
+  const serviceInterruptions = createServiceInterruptionsViewModel({
+    scope,
+    roomId: matrixRoom.roomId,
+    participationState$: rtcParticipation.state$,
+    localConnection$,
+    remoteMembers$: rtcParticipation.remoteMembers$,
+  });
+
+  const announcements$ = merge(
+    lowBandwidthIndicator.announcements$,
+    poorConnectionHint$.pipe(
+      switchMap(
+        (poorConnectionHint) => poorConnectionHint?.announcements$ ?? NEVER,
+      ),
+    ),
+    serviceInterruptions.announcements$,
+  );
 
   return {
     autoLeave$: autoLeave$,
@@ -1778,6 +1844,9 @@ export function createCallViewModel$(
     leave,
     toggleScreenSharing: toggleScreenSharing,
     sharingScreen$: sharingScreen$,
+    screenSharingUnavailable$,
+    screenShareError$,
+    dismissScreenShareError: (): void => screenShareError$.next(undefined),
     camera$,
 
     tapScreen: (): void => screenTap$.next(),
@@ -1795,11 +1864,12 @@ export function createCallViewModel$(
     participantCount$: participantCount$,
     keyRotationSuppressed$: keyRotationSuppressed$,
     lowBandwidth$,
-    setLowBandwidth: (enabled: boolean): void => lowBandwidth$.next(enabled),
+    setLowBandwidth,
     localMember$: rtcParticipation.localMember$,
     remoteMembers$: rtcParticipation.remoteMembers$,
-    handsRaised$: handsRaised$,
+    handsRaised$: handsRaisedSubject$,
     reactions$: reactions$,
+    reactionsUnavailable$,
     joinSoundEffect$: joinSoundEffect$,
     leaveSoundEffect$: leaveSoundEffect$,
     newHandRaised$: newHandRaised$,
@@ -1854,11 +1924,16 @@ export function createCallViewModel$(
     edgeToEdge$,
     earpieceMode$: earpieceMode$,
     audioOutputSwitcher$: audioOutputSwitcher$,
-    reconnecting$,
-    allConnectionsQuality$: rtcParticipation.allConnectionsQuality$,
-    groupCall$,
-    screenShareError$,
-    dismissScreenShareError: (): void => screenShareError$.next(undefined),
+    announcements$,
+    lowBandwidthIndicatorVm$: lowBandwidthIndicator.vm$,
+    poorConnectionHintVm$: scope.behavior(
+      poorConnectionHint$.pipe(
+        switchMap(
+          (poorConnectionHint) => poorConnectionHint?.vm$ ?? of(undefined),
+        ),
+      ),
+    ),
+    serviceInterruptionsVm$: serviceInterruptions.vm$,
   };
 }
 

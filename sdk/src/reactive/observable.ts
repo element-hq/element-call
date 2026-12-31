@@ -7,16 +7,12 @@ Please see LICENSE in the repository root for full details.
 
 import { logger } from "matrix-js-sdk/lib/logger";
 import {
-  audit,
   defer,
-  filter,
   finalize,
   map,
   Observable,
-  of,
   scan,
   tap,
-  withLatestFrom,
   BehaviorSubject,
   type OperatorFunction,
   distinctUntilChanged,
@@ -44,22 +40,6 @@ export function finalizeValue<T>(callback: (finalValue: T) => void) {
         }),
       );
     });
-}
-
-/**
- * RxJS operator that pauses all changes in the input value whenever a Behavior
- * is true. When the Behavior returns to being false, the most recently
- * suppressed change is emitted as the most recent value.
- */
-export function pauseWhen<T>(pause$: Behavior<boolean>) {
-  return (value$: Observable<T>): Observable<T> =>
-    value$.pipe(
-      withLatestFrom(pause$),
-      audit(([, pause]) =>
-        pause ? pause$.pipe(filter((pause) => !pause)) : of(null),
-      ),
-      map(([value]) => value),
-    );
 }
 
 interface ItemHandle<Keys extends unknown[], Data, Item> {

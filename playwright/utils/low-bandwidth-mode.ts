@@ -121,7 +121,7 @@ export async function setLowBandwidthMode(
   target: Page | FrameLocator,
   on: boolean,
 ): Promise<void> {
-  await target.getByRole("button", { name: "More" }).click();
+  await target.getByRole("button", { name: "More", exact: true }).click();
   // By its role: the indicator shows the same text
   const toggle = target.getByRole("menuitemcheckbox", {
     name: "Low bandwidth mode",
