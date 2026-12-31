@@ -16,7 +16,7 @@ import { act, render, type RenderResult, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { TooltipProvider } from "@vector-im/compound-web";
 import { BrowserRouter } from "react-router-dom";
-import { BehaviorSubject, NEVER } from "rxjs";
+import { BehaviorSubject, NEVER, Subject } from "rxjs";
 import {
   afterEach,
   beforeEach,
@@ -131,6 +131,8 @@ interface CreateInCallViewArgs {
   callViewModelOptions?: Partial<CallViewModelOptions>;
   /** If true, wraps the rendered tree in an AppBar provider */
   withAppBar?: boolean;
+  /** Stands in for the call's own announcements. */
+  announcements$?: CallViewModel["announcements$"];
 }
 function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
   vm: CallViewModel;
@@ -147,7 +149,11 @@ function createInCallView(args: CreateInCallViewArgs = {}): RenderResult & {
   const inCallView = (
     <InCallView
       muteStates={muteState}
-      vm={vm}
+      vm={
+        args.announcements$
+          ? { ...vm, announcements$: args.announcements$ }
+          : vm
+      }
       footerVm={footerVm}
       matrixInfo={matrixInfo}
       matrixRoom={matrixRoom}
@@ -217,6 +223,32 @@ describe("InCallView", () => {
       expect(vm.lowBandwidth$.value).toBe(false);
       expect(cancel()).toBeNull();
     });
+  });
+
+  describe("the call's announcements", () => {
+    const texts = {
+      low_bandwidth_mode: "Low bandwidth mode on",
+      poor_connection:
+        "Your connection is poor. Low bandwidth mode can improve the call.",
+      service_interruptions: "Some services are unavailable.",
+    } as const;
+
+    it.each(Object.keys(texts) as (keyof typeof texts)[])(
+      "says %s in its own words, and nothing else",
+      (announcement) => {
+        const announcements$ = new Subject<keyof typeof texts>();
+        const { container } = createInCallView({ announcements$ });
+
+        act(() => announcements$.next(announcement));
+        const regions = [
+          ...container.querySelectorAll('[aria-live="polite"]'),
+        ].map((region) => region.textContent);
+        expect(regions).toContain(texts[announcement]);
+        for (const other of Object.values(texts))
+          if (other !== texts[announcement])
+            expect(regions).not.toContain(other);
+      },
+    );
   });
 
   describe("audioOutputSwitcher", () => {
