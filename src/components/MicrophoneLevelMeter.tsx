@@ -11,6 +11,7 @@ import { useCallback, useLayoutEffect, useRef, useState, type FC } from "react";
 import { useTranslation } from "react-i18next";
 import { distinctUntilChanged, map } from "rxjs";
 
+import { useHostWindow } from "../HostWindowContext";
 import { LEVEL_SCALE, type MicrophoneState } from "../state/MicrophoneLevel";
 import { observeElementSize$ } from "../utils/elementSize";
 import styles from "./MicrophoneLevelMeter.module.css";
@@ -48,11 +49,12 @@ export const MicrophoneLevelMeter: FC<MicrophoneLevelMeterProps> = ({
   // first paint, and jsdom, draw a whole meter.
   const [barCount, setBarCount] = useState(LEVEL_SCALE);
   const segments = useRef<HTMLDivElement | null>(null);
+  const hostWindow = useHostWindow();
   const track = useCallback(
     (element: HTMLDivElement | null): (() => void) | undefined => {
       if (element === null) return;
       segments.current = element;
-      const subscription = observeElementSize$(element)
+      const subscription = observeElementSize$(element, hostWindow)
         .pipe(
           map(({ width }) => barsThatFit(element, width)),
           distinctUntilChanged(),
@@ -63,7 +65,7 @@ export const MicrophoneLevelMeter: FC<MicrophoneLevelMeterProps> = ({
         segments.current = null;
       };
     },
-    [],
+    [hostWindow],
   );
 
   // Drawn straight into the DOM: the level changes many times a second, and

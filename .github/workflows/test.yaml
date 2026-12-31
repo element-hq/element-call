@@ -131,28 +131,21 @@ jobs:
         if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: pnpm playwright install --with-deps
       - name: Run backend components
+        env:
+          # Some runners have a process of their own on 127.0.0.2:443
+          NGINX_HTTPS_PORT: 127.0.0.1:443
         run: |
           # Make sure the directory for the embedded build exists as Docker might
           # create it with wrong access rights otherwise.
           mkdir -p embedded/web/dist
           compose="docker compose -f docker-compose-dev.yml -f docker-compose-playwright.yml"
           $compose pull
-          # On some runners nginx fails to start with "failed to bind host port
-          # for 0.0.0.0:443: address already in use". A second attempt starts
-          # only what is not running yet; the listing shows who held the port.
-          for attempt in 1 2 3; do
-            if $compose up -d; then
-              break
-            fi
-            echo "::warning::Starting the backend failed (attempt $attempt of 3)"
+          if ! $compose up -d; then
             sudo ss -ltnup || true
             docker version || true
             $compose ps -a || true
-            if [ "$attempt" -eq 3 ]; then
-              exit 1
-            fi
-            sleep 5
-          done
+            exit 1
+          fi
           docker ps
       - name: Run Playwright tests
         id: playwright

@@ -13,10 +13,11 @@ import {
   type VideoProcessor,
 } from "@element-hq/matrixrtc-sdk";
 import { type Logger } from "matrix-js-sdk/lib/logger";
-import { combineLatest } from "rxjs";
+import { combineLatest, filter, firstValueFrom } from "rxjs";
 
+import { type DevicePermission } from "./DevicePermissions";
 import { type MediaDevice } from "./MediaDevices";
-import { type Handler } from "./MuteStates";
+import { type MuteStates } from "./MuteStates";
 
 /** How a mute switch gets a track where there is none. */
 export interface TrackSupply {
@@ -29,16 +30,18 @@ export interface TrackSupply {
  * The mute switch drives the track, which reports back what the device
  * allowed, so a denied permission flips the switch back. A source is muted
  * and unmuted while its track exists and published when it does not.
+ *
+ * @param permission - A denied device is switched off and never asked for.
  */
 export function followMuteState(
   scope: ObservableScope,
-  muteState: {
-    setHandler: (handler: Handler) => void;
-    unsetHandler: () => void;
-    enabled$: Behavior<boolean>;
-  },
+  muteState: Pick<
+    MuteStates["audio"],
+    "setHandler" | "unsetHandler" | "enabled$" | "setEnabled$"
+  >,
   track$: Behavior<LocalMediaTrack | undefined>,
   supply: TrackSupply,
+  permission: DevicePermission,
   source: "microphone" | "camera",
   logger: Logger,
 ): void {
@@ -47,7 +50,16 @@ export function followMuteState(
   let desired = muteState.enabled$.value;
   muteState.setHandler(async (enabled) => {
     desired = enabled;
-    if (enabled) await supply.ready?.();
+    if (enabled) {
+      await firstValueFrom(permission.known$.pipe(filter((known) => known)));
+      await supply.ready?.();
+      // The start of a call captures both devices in one request, so asking
+      // for a denied one would fail the other too
+      if (permission.denied$.value) {
+        desired = false;
+        return false;
+      }
+    }
     const track = track$.value;
     if (track !== undefined) {
       desired = await track.setEnabled(enabled);
@@ -64,6 +76,10 @@ export function followMuteState(
     }
   });
   scope.onEnd(() => muteState.unsetHandler());
+  // A device blocked while it is on no longer captures: its switch says so
+  permission.denied$.pipe(scope.bind()).subscribe((denied) => {
+    if (denied) muteState.setEnabled$.value?.(false);
+  });
   // A track that arrives after its switch was flipped off catches up with it
   track$.pipe(scope.bind()).subscribe((track) => {
     if (track !== undefined && !desired)

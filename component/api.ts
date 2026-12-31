@@ -171,6 +171,10 @@ export interface ElementCallProps {
    * its menus then stop closing as they should. `null` means the root is not
    * available yet, as from a callback ref that has not fired: menus and
    * tooltips wait for it rather than falling back to the body.
+   *
+   * Element Call also follows the size of this element's window. Pass it once
+   * the DOM has moved. Until then, and for `null`, it follows the window its
+   * code runs in.
    */
   portalRoot?: HTMLElement | null;
 }
