@@ -221,7 +221,6 @@ export const Default: Story = {
     showDeveloperToolsModal: fn(),
     toggleScreenSharing: fn(),
     hangup: fn(),
-    toastStyle: "overlay",
     buttonSize: "md",
     buttonsBackground: "solid",
     showFooter: true,
@@ -331,7 +330,6 @@ export const Pip: Story = {
   args: {
     ...Default.args,
     layout: undefined,
-    toastStyle: "inline",
     buttonsBackground: "transparent",
   },
   play: async ({ canvasElement }) => {

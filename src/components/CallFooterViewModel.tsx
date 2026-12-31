@@ -86,11 +86,6 @@ export function createCallFooterViewModel(
     hideControls$: constant(!showControls),
     showModals$: callModel.showModals$,
     asOverlay$: callModel.edgeToEdge$,
-    toastStyle$: scope.behavior(
-      callModel.layout$.pipe(
-        map((layout) => (layout.type === "pip" ? "inline" : "overlay")),
-      ),
-    ),
     buttonSize$: constant(platform === "desktop" ? "md" : "lg"),
     buttonsBackground$: scope.behavior(
       isPip$.pipe(map((isPip) => (isPip ? "transparent" : "solid"))),
@@ -177,8 +172,9 @@ export function createCallFooterViewModel(
       ),
     ),
 
-    // Picture-in-picture has no room for the toasts; they come back with the
-    // full call view
+    // Picture-in-picture has no room for the toasts. Only their view is left
+    // out, so the call still announces what they say; they come back with
+    // the full call view
     lowBandwidthIndicatorVm$: scope.behavior(
       isPip$.pipe(
         switchMap((isPip) =>
@@ -245,7 +241,6 @@ export function createLobbyFooterViewModel(
     hideControls: false,
     asOverlay: false,
     showModals: true,
-    toastStyle: "overlay",
     buttonSize: platform === "desktop" ? "md" : "lg",
     buttonsBackground: "solid",
     showFeedbackModal: undefined,

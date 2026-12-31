@@ -118,28 +118,6 @@ Please see LICENSE in the repository root for full details.
   align-self: end;
 }
 
-.footer[data-toast-style="inline"] {
-  grid-template-rows: auto auto;
-
-  .toasts {
-    padding-block: 0;
-    > * {
-      padding-inline: 0;
-      padding-block: 0 var(--cpd-space-4x);
-      background: none;
-      color: var(--cpd-color-text-secondary);
-
-      svg {
-        color: var(--cpd-color-icon-secondary);
-      }
-
-      button {
-        color: var(--cpd-color-text-primary);
-      }
-    }
-  }
-}
-
 .logoContainer {
   grid-area: logoContainer;
   display: flex;

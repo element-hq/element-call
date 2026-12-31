@@ -2115,6 +2115,43 @@ describe("low bandwidth mode", () => {
   }
 });
 
+describe("in picture-in-picture", () => {
+  const withCallViewModel = withCallViewModelInMode(MatrixRTCMode.Matrix_2_0);
+
+  test("the toasts' announcements carry on, on a phone too", () => {
+    getPlatform.mockReturnValue("ios");
+    try {
+      withTestScheduler(({ behavior, schedule, expectObservable }) => {
+        withCallViewModel(
+          {
+            // Three, for the poor connection hint
+            remoteParticipants$: constant([aliceParticipant, bobParticipant]),
+            rtcMembers$: constant([
+              localRtcMember,
+              aliceRtcMember,
+              bobRtcMember,
+            ]),
+            // Poor from frame 2, in picture-in-picture from frame 1
+            allConnectionsQuality$: behavior("g-p", { g: "good", p: "poor" }),
+          },
+          (vm) => {
+            schedule("-e--l", {
+              e: () => window.controls.enablePip(),
+              l: () => vm.setLowBandwidth(true),
+            });
+            expectObservable(vm.announcements$).toBe("--p-l", {
+              p: "poor_connection",
+              l: "low_bandwidth_mode",
+            });
+          },
+        );
+      });
+    } finally {
+      getPlatform.mockReturnValue("desktop");
+    }
+  });
+});
+
 describe("while a service is interrupted", () => {
   const withCallViewModel = withCallViewModelInMode(MatrixRTCMode.Matrix_2_0);
   const unavailability = {

@@ -18,6 +18,7 @@ import {
   type ObservableScope,
   type ParticipationState,
   type RemoteRTCMember,
+  type CombinedConnectionQuality,
 } from "@element-hq/matrixrtc-sdk";
 import EventEmitter from "events";
 import {
@@ -93,6 +94,8 @@ export interface CallViewModelInputs {
   connected$: Behavior<boolean>;
   /** The participation's MatrixRTC state: its link to the homeserver. */
   participationState$: Behavior<ParticipationState>;
+  /** The quality of the participation's media connections, combined. */
+  allConnectionsQuality$: Behavior<CombinedConnectionQuality>;
   speaking: Map<Participant, Behavior<boolean>>;
   /** Spies on the volume each participant's microphone is played at. */
   setVolume: Map<Participant, (volume: number) => void>;
@@ -122,6 +125,7 @@ export function withCallViewModel(mode: MatrixRTCMode) {
       functionalMembers = [],
       connected$ = constant(true),
       participationState$ = constant<ParticipationState>({ kind: "connected" }),
+      allConnectionsQuality$ = constant<CombinedConnectionQuality>("pending"),
       speaking = new Map(),
       setVolume = new Map(),
       videoEnabled = new Map(),
@@ -297,6 +301,7 @@ export function withCallViewModel(mode: MatrixRTCMode) {
       localMember$,
       remoteMembers$,
       state$: participationState$,
+      allConnectionsQuality$,
     });
     const muteStates = mockMuteStates();
     const raisedHands$ = new BehaviorSubject<Record<string, RaisedHandInfo>>(

@@ -1788,32 +1788,17 @@ export function createCallViewModel$(
     });
   };
 
-  const showLowBandwidthIndicator$ = scope.behavior(
-    layout$.pipe(
-      map((layout) => layout.type !== "pip" || platform === "desktop"),
-    ),
-  );
-  const lowBandwidthIndicator$ = scope.behavior(
-    showLowBandwidthIndicator$.pipe(
-      mapScoped((show, scope) =>
-        show
-          ? createLowBandwidthIndicatorViewModel({
-              scope,
-              lowBandwidth$,
-              setLowBandwidth,
-            })
-          : undefined,
-      ),
-    ),
-  );
+  const lowBandwidthIndicator = createLowBandwidthIndicatorViewModel({
+    scope,
+    lowBandwidth$,
+    setLowBandwidth,
+  });
 
   const showPoorConnectionHint$ = scope.behavior(
     combineLatest(
       [layout$, edgeToEdge$],
       (layout, edgeToEdge) =>
-        showControls &&
-        layout.type !== "pip" &&
-        !(layout.type === "spotlight-expanded" && edgeToEdge),
+        showControls && !(layout.type === "spotlight-expanded" && edgeToEdge),
     ),
   );
   const poorConnectionHint$ = scope.behavior(
@@ -1841,12 +1826,7 @@ export function createCallViewModel$(
   });
 
   const announcements$ = merge(
-    lowBandwidthIndicator$.pipe(
-      switchMap(
-        (lowBandwidthIndicator) =>
-          lowBandwidthIndicator?.announcements$ ?? NEVER,
-      ),
-    ),
+    lowBandwidthIndicator.announcements$,
     poorConnectionHint$.pipe(
       switchMap(
         (poorConnectionHint) => poorConnectionHint?.announcements$ ?? NEVER,
@@ -1945,14 +1925,7 @@ export function createCallViewModel$(
     earpieceMode$: earpieceMode$,
     audioOutputSwitcher$: audioOutputSwitcher$,
     announcements$,
-    lowBandwidthIndicatorVm$: scope.behavior(
-      lowBandwidthIndicator$.pipe(
-        switchMap(
-          (lowBandwidthIndicator) =>
-            lowBandwidthIndicator?.vm$ ?? of(undefined),
-        ),
-      ),
-    ),
+    lowBandwidthIndicatorVm$: lowBandwidthIndicator.vm$,
     poorConnectionHintVm$: scope.behavior(
       poorConnectionHint$.pipe(
         switchMap(

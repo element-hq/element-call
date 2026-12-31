@@ -101,7 +101,6 @@ export interface FooterState {
   asOverlay: boolean;
   showModals: boolean;
 
-  toastStyle: "overlay" | "inline";
   buttonSize: "md" | "lg";
   buttonsBackground: "transparent" | "solid";
   showLogo: boolean;
@@ -177,7 +176,6 @@ export const CallFooter: FC<FooterProps> = ({
   const audioOutputSwitcher = useBehavior(vm.audioOutputSwitcher$);
   const hangup = useBehavior(vm.hangup$);
   const debugTileLayout = useBehavior(vm.debugTileLayout$);
-  const toastStyle = useBehavior(vm.toastStyle$);
   const buttonSize = useBehavior(vm.buttonSize$);
   const buttonsBackground = useBehavior(vm.buttonsBackground$);
   const showLogo = useBehavior(vm.showLogo$);
@@ -391,7 +389,6 @@ export const CallFooter: FC<FooterProps> = ({
   return (
     <div
       ref={ref}
-      data-toast-style={toastStyle}
       data-testid="footer-container"
       className={classNames(className, styles.footer, {
         [styles.overlay]: asOverlay,

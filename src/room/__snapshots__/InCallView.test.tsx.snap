@@ -164,7 +164,6 @@ exports[`InCallView > rendering > renders 1`] = `
     <div
       class="_footer_20b7b4"
       data-testid="footer-container"
-      data-toast-style="overlay"
     >
       <div
         class="_toasts_20b7b4"
