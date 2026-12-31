@@ -8,6 +8,7 @@ Please see LICENSE in the repository root for full details.
 import { useEffect, useState } from "react";
 import { distinctUntilChanged, map } from "rxjs";
 
+import { useHostWindow } from "./HostWindowContext";
 import { useRootElement } from "./RootElementContext";
 import { useLatest } from "./useLatest";
 import { type ElementSize, observeElementSize$ } from "./utils/elementSize";
@@ -26,6 +27,7 @@ export function useRootSizeMatches(
   matches: (size: ElementSize) => boolean,
 ): boolean {
   const rootElement = useRootElement();
+  const hostWindow = useHostWindow();
   // The latest predicate, so that an inline arrow does not resubscribe on
   // every render
   const latestMatches = useLatest(matches);
@@ -37,14 +39,14 @@ export function useRootSizeMatches(
   );
 
   useEffect(() => {
-    const subscription = observeElementSize$(rootElement)
+    const subscription = observeElementSize$(rootElement, hostWindow)
       .pipe(
         map((size) => latestMatches.current(size)),
         distinctUntilChanged(),
       )
       .subscribe(setResult);
     return (): void => subscription.unsubscribe();
-  }, [rootElement, latestMatches]);
+  }, [rootElement, hostWindow, latestMatches]);
 
   return result;
 }

@@ -33,10 +33,11 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import useMeasure from "react-use-measure";
 
+import { useHostWindow } from "../HostWindowContext";
 import { type DragCallback } from "../state/layout-types";
 import { useInitial } from "../useInitial";
+import { useMeasure } from "../useMeasure";
 import { useMergedRefs } from "../useMergedRefs";
 import { usePrefersReducedMotion } from "../usePrefersReducedMotion";
 import styles from "./Grid.module.css";
@@ -244,25 +245,16 @@ export function Grid<
   const [gridRoot, gridRef2] = useState<HTMLElement | null>(null);
   const gridRef = useMergedRefs<HTMLElement>(gridRef1, gridRef2);
 
+  const hostWindow = useHostWindow();
   const windowHeight = useSyncExternalStore(
-    useCallback((onChange) => {
-      window.addEventListener("resize", onChange);
-      return (): void => window.removeEventListener("resize", onChange);
-    }, []),
-    useCallback(() => window.innerHeight, []),
-  );
-  const orientation = useSyncExternalStore(
-    useCallback((onChange) => {
-      // Support for the change event is experimental
-      // https://developer.mozilla.org/en-US/docs/Web/API/Screen/change_event#browser_compatibility
-      (screen as unknown as EventTarget).addEventListener?.("change", onChange);
-      return (): void =>
-        (screen as unknown as EventTarget).removeEventListener?.(
-          "change",
-          onChange,
-        );
-    }, []),
-    useCallback(() => window.innerHeight, []),
+    useCallback(
+      (onChange) => {
+        hostWindow.addEventListener("resize", onChange);
+        return (): void => hostWindow.removeEventListener("resize", onChange);
+      },
+      [hostWindow],
+    ),
+    useCallback(() => hostWindow.innerHeight, [hostWindow]),
   );
 
   const [layoutRoot, setLayoutRoot] = useState<HTMLElement | null>(null);
@@ -334,10 +326,10 @@ export function Grid<
     }
 
     return result;
-    // The rects may change due to the grid resizing, changing orientation, or
-    // updating to a new generation, but eslint can't statically verify this
+    // The rects may change due to the grid or its window resizing, or updating
+    // to a new generation, but eslint can't statically verify this
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gridRoot, layoutRoot, tiles, gridBounds, orientation, generation]);
+  }, [gridRoot, layoutRoot, tiles, gridBounds, windowHeight, generation]);
 
   // The height of the portion of the grid visible at any given time
   const visibleHeight = useMemo(

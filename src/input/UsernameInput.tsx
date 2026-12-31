@@ -7,9 +7,9 @@ Please see LICENSE in the repository root for full details.
 
 import { Form } from "@vector-im/compound-web";
 import { type ComponentProps, type FC } from "react";
-import useMeasure from "react-use-measure";
 
 import { Config } from "../config/Config";
+import { useMeasure } from "../useMeasure";
 import styles from "./UsernameInput.module.css";
 
 export interface UsernameInputProps extends ComponentProps<
