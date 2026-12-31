@@ -10,11 +10,7 @@ import { expect, test, vi } from "vitest";
 
 import { withTestScheduler } from "../utils/test";
 import { type Behavior } from "./Behavior";
-import {
-  filterBehavior,
-  generateItems,
-  mapScoped,
-} from "./observable";
+import { filterBehavior, generateItems, mapScoped } from "./observable";
 import { ObservableScope } from "./ObservableScope";
 
 test("generateItems", () => {
