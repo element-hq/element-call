@@ -405,7 +405,8 @@ export interface CallViewModel {
    */
   sharingScreen$: Behavior<boolean>;
   /**
-   * Whether screen sharing is temporarily unavailable, and if so, why.
+   * Whether starting a screen share is temporarily unavailable, and if so,
+   * why. A running share can always be stopped.
    */
   screenSharingUnavailable$: Behavior<
     { reason: "low_bandwidth_mode" | "service_interruption" } | undefined
@@ -1714,10 +1715,16 @@ export function createCallViewModel$(
 
   const screenSharingUnavailable$ = scope.behavior(
     combineLatest(
-      [lowBandwidth$, localConnection$.pipe(map(mediaInterrupted))],
-      (lowBandwidth, localMediaInterrupted) => {
+      [
+        lowBandwidth$,
+        localConnection$.pipe(map(mediaInterrupted)),
+        sharingScreen$,
+      ],
+      (lowBandwidth, localMediaInterrupted, sharingScreen) => {
         if (lowBandwidth) return { reason: "low_bandwidth_mode" as const };
-        if (localMediaInterrupted)
+        // A share can't start without our media, but one that runs can still
+        // be stopped: that needs no server
+        if (localMediaInterrupted && !sharingScreen)
           return { reason: "service_interruption" as const };
         return undefined;
       },

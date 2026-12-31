@@ -2149,6 +2149,29 @@ describe("while a service is interrupted", () => {
     });
   });
 
+  test("a running screen share can still be stopped while our media is down", () => {
+    withTestScheduler(({ behavior, expectObservable }) => {
+      withCallViewModel(
+        {
+          // Our media drops on frame 2, while we share, and is back on 6
+          connected$: behavior("c-s---c", { c: true, s: false }),
+          // We stop sharing on frame 4
+          sharingScreen: new Map([
+            [localParticipant, behavior("y---n", yesNo)],
+          ]),
+        },
+        (vm) => {
+          expectObservable(
+            vm.screenSharingUnavailable$.pipe(
+              map((unavailable) => unavailable?.reason ?? "none"),
+              distinctUntilChanged(),
+            ),
+          ).toBe("n---s-n", unavailability);
+        },
+      );
+    });
+  });
+
   test("reactions are unavailable until joined and while the homeserver is out of reach", () => {
     withTestScheduler(({ behavior, expectObservable }) => {
       withCallViewModel(
