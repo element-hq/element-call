@@ -8,6 +8,7 @@ Please see LICENSE in the repository root for full details.
 
 import {
   type LocalVideoMediaTrack,
+  type ParticipationState,
   type RTCParticipation,
   type VideoProcessor,
 } from "@element-hq/matrixrtc-sdk";
@@ -2119,6 +2120,11 @@ describe("while a service is interrupted", () => {
     l: "low_bandwidth_mode",
     s: "service_interruption",
   };
+  const participationStates: Record<string, ParticipationState> = {
+    j: { kind: "connecting" },
+    c: { kind: "connected" },
+    r: { kind: "reconnecting", reason: "sync" },
+  };
 
   test("screen sharing is unavailable for Low bandwidth mode first, then for a media drop", () => {
     withTestScheduler(({ behavior, schedule, expectObservable }) => {
@@ -2136,6 +2142,33 @@ describe("while a service is interrupted", () => {
               distinctUntilChanged(),
             ),
           ).toBe("nl---sn", unavailability);
+        },
+      );
+    });
+  });
+
+  test("reactions are unavailable until joined and while the homeserver is out of reach", () => {
+    withTestScheduler(({ behavior, expectObservable }) => {
+      withCallViewModel(
+        { participationState$: behavior("jc-r-c", participationStates) },
+        (vm) => {
+          expectObservable(vm.reactionsUnavailable$).toBe("yn-y-n", {
+            y: true,
+            n: false,
+          });
+        },
+      );
+    });
+  });
+
+  test("reactions stay available while only our media is down", () => {
+    withTestScheduler(({ behavior, expectObservable }) => {
+      withCallViewModel(
+        { connected$: behavior("c-s-c", { c: true, s: false }) },
+        (vm) => {
+          expectObservable(
+            vm.reactionsUnavailable$.pipe(distinctUntilChanged()),
+          ).toBe("n", { n: false });
         },
       );
     });

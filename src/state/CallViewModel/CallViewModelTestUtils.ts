@@ -16,6 +16,7 @@ import {
   type MatrixRTCMode,
   MediaConnectionState,
   type ObservableScope,
+  type ParticipationState,
   type RemoteRTCMember,
 } from "@element-hq/matrixrtc-sdk";
 import EventEmitter from "events";
@@ -90,6 +91,8 @@ export interface CallViewModelInputs {
   functionalMembers: string[];
   /** Whether the local transport is connected. */
   connected$: Behavior<boolean>;
+  /** The participation's MatrixRTC state: its link to the homeserver. */
+  participationState$: Behavior<ParticipationState>;
   speaking: Map<Participant, Behavior<boolean>>;
   videoEnabled: Map<Participant, Behavior<boolean>>;
   sharingScreen: Map<Participant, Behavior<boolean>>;
@@ -116,6 +119,7 @@ export function withCallViewModel(mode: MatrixRTCMode) {
       ],
       functionalMembers = [],
       connected$ = constant(true),
+      participationState$ = constant<ParticipationState>({ kind: "connected" }),
       speaking = new Map(),
       videoEnabled = new Map(),
       sharingScreen = new Map(),
@@ -285,6 +289,7 @@ export function withCallViewModel(mode: MatrixRTCMode) {
     const rtcParticipation = mockRTCParticipation(scope, {
       localMember$,
       remoteMembers$,
+      state$: participationState$,
     });
     const muteStates = mockMuteStates();
     const raisedHands$ = new BehaviorSubject<Record<string, RaisedHandInfo>>(
