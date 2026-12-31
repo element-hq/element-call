@@ -1,0 +1,14 @@
+/*
+Copyright 2026 Element Creations Ltd.
+
+SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+Please see LICENSE in the repository root for full details.
+*/
+
+/* Storybook renders into its own root rather than the app's #root, so it
+carries the app root's stacking context too (see src/index.css): otherwise a
+story's layered parts, such as the call footer, draw over the tooltips and
+menus portalled out of them. */
+#storybook-root {
+  isolation: isolate;
+}
