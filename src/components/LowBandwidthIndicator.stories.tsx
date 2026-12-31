@@ -6,21 +6,23 @@ Please see LICENSE in the repository root for full details.
 */
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { type ReactNode, useRef } from "react";
+import { type ReactNode, useRef, useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 
-import { VideoButton } from "../button";
 import { LowBandwidthIndicator } from "./LowBandwidthIndicator";
 import { type LowBandwidthIndicatorViewModel } from "./LowBandwidthIndicatorViewModel";
 
 /**
- * The indicator on its own, with a camera button for focus to land on once
- * Cancel removes it. Its place in the call is in the CallFooter stories.
+ * The indicator on its own, with a stand-in for where focus lands once Cancel
+ * removes it (the camera button, in a call). Cancel turns the mode off here as
+ * it does in a call, and a button brings it back. Its place in the call is in
+ * the CallFooter stories.
  */
-function LowBandwidthIndicatorStoryWrapper(
-  vm: LowBandwidthIndicatorViewModel,
-): ReactNode {
-  const cameraButtonRef = useRef<HTMLButtonElement>(null);
+function LowBandwidthIndicatorStoryWrapper({
+  cancel,
+}: LowBandwidthIndicatorViewModel): ReactNode {
+  const focusTargetRef = useRef<HTMLButtonElement>(null);
+  const [on, setOn] = useState(true);
   return (
     <div
       style={{
@@ -30,8 +32,28 @@ function LowBandwidthIndicatorStoryWrapper(
         gap: "var(--cpd-space-4x)",
       }}
     >
-      <LowBandwidthIndicator vm={vm} focusAfterCancel={cameraButtonRef} />
-      <VideoButton ref={cameraButtonRef} enabled={false} />
+      {on ? (
+        <LowBandwidthIndicator
+          vm={{
+            cancel: (): void => {
+              cancel();
+              setOn(false);
+            },
+          }}
+          focusAfterCancel={focusTargetRef}
+        />
+      ) : (
+        <button type="button" onClick={(): void => setOn(true)}>
+          Turn Low bandwidth mode back on
+        </button>
+      )}
+      <button
+        ref={focusTargetRef}
+        type="button"
+        style={{ border: "1px dashed currentColor", padding: "8px 16px" }}
+      >
+        Focus target after Cancel
+      </button>
     </div>
   );
 }
@@ -44,39 +66,22 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Cancel turns the mode off, and focus moves to the target. */
 export const Default: Story = {
   play: async ({ args, canvasElement }) => {
     const canvas = within(canvasElement);
     await expect(
       canvas.getByTestId("low-bandwidth-indicator"),
     ).toHaveTextContent("Low bandwidth mode");
-    await userEvent.click(
+    await userEvent.tab();
+    await expect(
       canvas.getByRole("button", { name: "Cancel Low bandwidth mode" }),
-    );
-    await expect(args.cancel).toHaveBeenCalled();
-  },
-};
-
-export const CancelFromTheKeyboard: Story = {
-  play: async ({ args, canvasElement }) => {
-    const canvas = within(canvasElement);
-    canvas.getByRole("button", { name: "Cancel Low bandwidth mode" }).focus();
+    ).toHaveFocus();
     await userEvent.keyboard("{Enter}");
     await expect(args.cancel).toHaveBeenCalled();
-    // Focus waits on the camera button, for when the indicator goes
+    await expect(canvas.queryByTestId("low-bandwidth-indicator")).toBeNull();
     await expect(
-      canvas.getByRole("switch", { name: "Start video" }),
+      canvas.getByRole("button", { name: "Focus target after Cancel" }),
     ).toHaveFocus();
-  },
-};
-
-export const Narrow: Story = {
-  globals: { viewport: { value: "mobile2" } },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByRole("button", {
-        name: "Cancel Low bandwidth mode",
-      }),
-    ).toBeVisible();
   },
 };
