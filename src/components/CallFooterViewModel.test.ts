@@ -61,6 +61,13 @@ function buildMinimalCallViewModel(layout: Layout): CallViewModel {
     videoControlsModal: { show: () => {} },
     preferencesModal: { show: () => {} },
     developerToolsModal$: constant(null),
+    lowBandwidthIndicatorVm$: constant({ cancel: () => {} }),
+    poorConnectionHintVm$: constant({
+      panelOpen$: constant(false),
+      setPanelOpen: () => {},
+      turnOnLowBandwidth: () => {},
+    }),
+    serviceInterruptionsVm$: constant({ unavailable$: constant([]) }),
   } as unknown as CallViewModel;
 }
 
@@ -119,6 +126,24 @@ describe("createCallFooterViewModel", () => {
       expect(camera.selectBackgroundEffect$.value !== undefined).toBe(offered);
     },
   );
+
+  it.each([
+    ["grid", true, gridLayout],
+    ["pip", false, pipLayout],
+  ] as const)("in a %s layout, shows the toasts: %s", (_, shown, layout) => {
+    const vm = createCallFooterViewModel(
+      testScope(),
+      buildMinimalCallViewModel(layout),
+      mockMuteStates(),
+      devices,
+      pipeline,
+      /* reactionIdentifier */ undefined,
+      { showControls: true, header: HeaderStyle.Standard },
+    );
+    expect(vm.lowBandwidthIndicatorVm$.value !== undefined).toBe(shown);
+    expect(vm.poorConnectionHintVm$.value !== undefined).toBe(shown);
+    expect(vm.serviceInterruptionsVm$.value !== undefined).toBe(shown);
+  });
 
   it("previews the call's camera", () => {
     const track = mockVideoTrack({});

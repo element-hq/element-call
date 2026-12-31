@@ -556,19 +556,6 @@ export const ToastsWhileTheFooterIsHidden: Story = {
   },
 };
 
-/** In picture-in-picture the toasts are plain lines above the buttons. */
-export const ToastsInPictureInPicture: Story = {
-  ...Pip,
-  args: { ...Pip.args, ...toasts },
-  play: async ({ canvasElement }) => {
-    await expect(
-      within(canvasElement).getByRole("button", {
-        name: "Cancel Low bandwidth mode",
-      }),
-    ).toBeVisible();
-  },
-};
-
 /** Opens the service interruptions toast and reads what its panel lists. */
 async function servicesListed(canvasElement: HTMLElement): Promise<string[]> {
   await userEvent.click(

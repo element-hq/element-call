@@ -177,9 +177,29 @@ export function createCallFooterViewModel(
       ),
     ),
 
-    lowBandwidthIndicatorVm$: callModel.lowBandwidthIndicatorVm$,
-    poorConnectionHintVm$: callModel.poorConnectionHintVm$,
-    serviceInterruptionsVm$: callModel.serviceInterruptionsVm$,
+    // Picture-in-picture has no room for the toasts; they come back with the
+    // full call view
+    lowBandwidthIndicatorVm$: scope.behavior(
+      isPip$.pipe(
+        switchMap((isPip) =>
+          isPip ? of(undefined) : callModel.lowBandwidthIndicatorVm$,
+        ),
+      ),
+    ),
+    poorConnectionHintVm$: scope.behavior(
+      isPip$.pipe(
+        switchMap((isPip) =>
+          isPip ? of(undefined) : callModel.poorConnectionHintVm$,
+        ),
+      ),
+    ),
+    serviceInterruptionsVm$: scope.behavior(
+      isPip$.pipe(
+        switchMap((isPip) =>
+          isPip ? of(undefined) : callModel.serviceInterruptionsVm$,
+        ),
+      ),
+    ),
 
     debugTileLayout$: debugTileLayoutSetting.value$,
     tileStoreGeneration$: callModel.tileStoreGeneration$,
