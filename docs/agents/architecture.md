@@ -59,6 +59,7 @@ and widget behaviour.
 | `useNavigate("/")`, `<Link to="/">`           | `useLeaveToHome()`, `LeaveToHomeLink`                       |
 | `document.body`                               | `useRootElement()`                                          |
 | `window.innerWidth/Height`, `useMediaQuery`   | `useRootSizeMatches()` in views, `viewSize$` in view models |
+| global `ResizeObserver`, `window` `resize`    | `useMeasure()`, or `useHostWindow()` for the window itself  |
 | global `i18next`                              | the instance in `src/utils/i18n.ts`                         |
 | config or analytics reading their environment | `Config.initWith()`, `PosthogAnalytics.configure()`         |
 
@@ -69,9 +70,10 @@ and widget behaviour.
   (`supportsReactions`, `supportsProfileChanges`); never infer it from being a
   widget.
 - Shortcuts and portals attach to the root element, so two instances don't fight.
-- Known debt, not precedent: `Grid` measures `window.innerHeight`; `ErrorView`'s
-  reload and `getAbsoluteRoomUrl` use `window.location`; recaptcha appends to
-  `document.body` on the standalone login path.
+- Known debt, not precedent: `Grid` sizes against the host window's height, not
+  the root element's; `ErrorView`'s reload and `getAbsoluteRoomUrl` use
+  `window.location`; recaptcha appends to `document.body` on the standalone
+  login path.
 
 ## Context differences are options, not checks
 
