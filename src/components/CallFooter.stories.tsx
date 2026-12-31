@@ -568,3 +568,97 @@ export const ToastsInPictureInPicture: Story = {
     ).toBeVisible();
   },
 };
+
+/** Opens the service interruptions toast and reads what its panel lists. */
+async function servicesListed(canvasElement: HTMLElement): Promise<string[]> {
+  await userEvent.click(
+    within(canvasElement).getByRole("button", {
+      name: "Service interruptions More info",
+    }),
+  );
+  const panel = await within(document.body).findByRole("dialog", {
+    name: "Service interruptions",
+  });
+  return within(panel)
+    .getAllByRole("listitem")
+    .map((item) => item.textContent ?? "");
+}
+
+/**
+ * The homeserver is out of reach, our media is not: reactions wait for it and
+ * the toast says what else is affected, while screen sharing carries on.
+ */
+export const HomeserverOutOfReach: Story = {
+  ...Default,
+  args: {
+    ...Default.args,
+    reactionIdentifier,
+    reactionData,
+    reactionsUnavailable: true,
+    serviceInterruptionsVm: {
+      unavailable$: constant([
+        { name: "encryption-keys" },
+        { name: "reactions" },
+        { name: "local-media", severity: "warn" },
+      ]),
+    },
+  },
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const reactions = canvas.getByRole("button", { name: "Reactions" });
+    await expect(reactions).toHaveAttribute("aria-disabled", "true");
+    await expect(reactions).toHaveAccessibleDescription(
+      "Emoji reactions unavailable",
+    );
+    // Pressed, it says why rather than open the reactions menu
+    await userEvent.click(reactions);
+    await expect(
+      await within(document.body).findByRole("tooltip"),
+    ).toHaveTextContent("Emoji reactions unavailable");
+    await expect(reactions).toHaveAttribute("aria-expanded", "false");
+
+    await expect(
+      canvas.getByRole("switch", { name: "Share screen" }),
+    ).not.toHaveAttribute("aria-disabled", "true");
+    await expect(await servicesListed(canvasElement)).toEqual([
+      "Encryption keys",
+      "Emoji reactions",
+      "Your audio and video",
+    ]);
+  },
+};
+
+/**
+ * Our media server is out of reach: screen sharing waits for it and the toast
+ * says what else is affected, while reactions carry on.
+ */
+export const MediaServerOutOfReach: Story = {
+  ...Default,
+  args: {
+    ...Default.args,
+    reactionIdentifier,
+    reactionData,
+    screenSharingUnavailable: { reason: "service_interruption" },
+    serviceInterruptionsVm: {
+      unavailable$: constant([
+        { name: "screen-sharing" },
+        { name: "local-media", severity: "critical" },
+      ]),
+    },
+  },
+  play: async ({ args, canvasElement }) => {
+    const canvas = within(canvasElement);
+    await expectExplainsUnavailable(
+      canvas.getByRole("switch", { name: "Share screen" }),
+      "Screen sharing unavailable",
+      args.toggleScreenSharing!,
+    );
+    await expect(
+      canvas.getByRole("button", { name: "Reactions" }),
+    ).not.toHaveAttribute("aria-disabled", "true");
+    await expect(await servicesListed(canvasElement)).toEqual([
+      "Screen sharing",
+      "Your audio and video",
+    ]);
+  },
+};
