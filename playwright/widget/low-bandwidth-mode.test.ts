@@ -76,13 +76,16 @@ widgetTest(
     ).toBeVisible();
     await expectInboundVideo(valereCall);
 
-    // Element Web's PiP keeps the indicator, and still shows the share
+    // Element Web's PiP still shows the share, but has no room for the
+    // indicator, which comes back with the full call view
     await TestHelpers.expandRoomList(valere.page);
     await TestHelpers.switchToRoomNamed(valere.page, "Elsewhere");
     await expect(valere.page.getByTestId("widget-pip-container")).toBeVisible();
     await expect(
       valereCall.locator('video[data-source="screenShare"]'),
     ).toBeVisible();
+    await expect(cancelButton(valereCall)).toHaveCount(0);
+    await TestHelpers.switchToRoomNamed(valere.page, callRoom);
     await expect(cancelButton(valereCall)).toBeVisible();
   },
 );
