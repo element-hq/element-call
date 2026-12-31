@@ -69,6 +69,11 @@ export const CallPortalRoot: FC<Props> = ({ root, children }): ReactNode => {
  * is a `Node`, against the `Node` of the window their code runs in. An element
  * of another window is never one, so they ignore every press there. They do
  * close on Escape, which is what this sends them instead.
+ *
+ * @param root - The host's element the container is in: tells which window
+ * to listen for presses in.
+ * @param container - The call's own element its menus float into: a press in
+ * it is not outside, and it is what the Escape is sent to.
  */
 function useDismissMenusFromAnotherWindow(
   root: HTMLElement | null | undefined,
