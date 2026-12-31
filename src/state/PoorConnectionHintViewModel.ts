@@ -25,8 +25,8 @@ import {
 } from "rxjs";
 
 import { poorConnectionHint as poorConnectionHintSetting } from "../settings";
-import { type Behavior } from "../state/Behavior";
-import { type ObservableScope } from "../state/ObservableScope";
+import { type Behavior } from "./Behavior";
+import { type ObservableScope } from "./ObservableScope";
 
 /** How long the hint stays up at least, once the connection turned poor. */
 export const POOR_CONNECTION_HINT_MIN_MS = 10_000;

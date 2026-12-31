@@ -13,8 +13,8 @@ import { BehaviorSubject } from "rxjs";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import { poorConnectionHint } from "../settings";
-import { type Behavior, constant } from "../state/Behavior";
 import { testScope, withTestScheduler } from "../utils/test";
+import { type Behavior, constant } from "./Behavior";
 import { createPoorConnectionHintViewModel } from "./PoorConnectionHintViewModel";
 
 describe("PoorConnectionHintViewModel", () => {

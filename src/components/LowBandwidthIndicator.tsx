@@ -10,8 +10,8 @@ import { Toast } from "@vector-im/compound-web";
 import { type ReactNode, type Ref, type RefObject } from "react";
 import { useTranslation } from "react-i18next";
 
+import { type LowBandwidthIndicatorViewModel } from "../state/LowBandwidthIndicatorViewModel";
 import styles from "./LowBandwidthIndicator.module.css";
-import { type LowBandwidthIndicatorViewModel } from "./LowBandwidthIndicatorViewModel";
 
 interface Props {
   vm: LowBandwidthIndicatorViewModel;

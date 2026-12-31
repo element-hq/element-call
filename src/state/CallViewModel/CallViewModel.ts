@@ -59,14 +59,6 @@ import {
 } from "rxjs";
 
 import { PosthogAnalytics } from "../../analytics/PosthogAnalytics.ts";
-import {
-  createLowBandwidthIndicatorViewModel,
-  type LowBandwidthIndicatorViewModel,
-} from "../../components/LowBandwidthIndicatorViewModel.ts";
-import {
-  createPoorConnectionHintViewModel,
-  type PoorConnectionHintViewModel,
-} from "../../components/PoorConnectionHintViewModel.ts";
 import { setPipEnabled$ } from "../../controls";
 import { type HostBridge, nullHostBridge } from "../../HostBridge";
 import { isFirefox, platform } from "../../Platform";
@@ -128,6 +120,10 @@ import {
   followProcessor,
   type TrackSupply,
 } from "../localMediaControls";
+import {
+  createLowBandwidthIndicatorViewModel,
+  type LowBandwidthIndicatorViewModel,
+} from "../LowBandwidthIndicatorViewModel.ts";
 import { type LocalUserMediaViewModel } from "../media/LocalUserMediaViewModel.ts";
 import { type MediaViewModel } from "../media/MediaViewModel.ts";
 import { type RemoteUserMediaViewModel } from "../media/RemoteUserMediaViewModel.ts";
@@ -146,6 +142,10 @@ import { type MuteStates } from "../MuteStates";
 import { oneOnOneDesktopLayout } from "../OneOnOneDesktopLayout";
 import { oneOnOneMobileLayout } from "../OneOnOneMobileLayout";
 import { pipLayout } from "../PipLayout";
+import {
+  createPoorConnectionHintViewModel,
+  type PoorConnectionHintViewModel,
+} from "../PoorConnectionHintViewModel.ts";
 import {
   createPreferencesModalViewModel,
   type PreferencesModalViewModel,

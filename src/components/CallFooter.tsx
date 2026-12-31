@@ -41,16 +41,16 @@ import { LayoutSwitch } from "../room/LayoutSwitch";
 import { ServiceInterruptions } from "../ServiceInterruptions";
 import { type Behavior } from "../state/Behavior";
 import { type LayoutSwitchViewModel } from "../state/LayoutSwitchViewModel";
+import { type LowBandwidthIndicatorViewModel } from "../state/LowBandwidthIndicatorViewModel";
+import { type PoorConnectionHintViewModel } from "../state/PoorConnectionHintViewModel";
 import { type ServiceInterruptionsViewModel } from "../state/ServiceInterruptionsViewModel";
 import { type ViewModel } from "../state/ViewModel";
 import { useBehavior } from "../useBehavior";
 import styles from "./CallFooter.module.css";
 import { LowBandwidthIndicator } from "./LowBandwidthIndicator";
-import { type LowBandwidthIndicatorViewModel } from "./LowBandwidthIndicatorViewModel";
 import { MediaMenuButton } from "./MediaMenuButton";
 import { type MediaMenuViewModel } from "./MediaMenuViewModel";
 import { PoorConnectionHint } from "./PoorConnectionHint";
-import { type PoorConnectionHintViewModel } from "./PoorConnectionHintViewModel";
 
 export interface AudioOutputSwitcher {
   targetOutput: string;

@@ -15,9 +15,9 @@ import { flushSync } from "react-dom";
 import { useTranslation } from "react-i18next";
 
 import { Popover } from "../Popover";
+import { type PoorConnectionHintViewModel } from "../state/PoorConnectionHintViewModel";
 import { useBehavior } from "../useBehavior";
 import styles from "./PoorConnectionHint.module.css";
-import { type PoorConnectionHintViewModel } from "./PoorConnectionHintViewModel";
 
 interface Props {
   vm: PoorConnectionHintViewModel;

@@ -7,8 +7,8 @@ Please see LICENSE in the repository root for full details.
 
 import { filter, map, type Observable, skip } from "rxjs";
 
-import { type Behavior } from "../state/Behavior";
-import { type ObservableScope } from "../state/ObservableScope";
+import { type Behavior } from "./Behavior";
+import { type ObservableScope } from "./ObservableScope";
 
 /**
  * A toast indicating that low bandwidth mode is active.

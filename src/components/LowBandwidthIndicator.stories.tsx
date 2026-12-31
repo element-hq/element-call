@@ -9,8 +9,8 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useRef, useState } from "react";
 import { expect, fn, userEvent, within } from "storybook/test";
 
+import { type LowBandwidthIndicatorViewModel } from "../state/LowBandwidthIndicatorViewModel";
 import { LowBandwidthIndicator } from "./LowBandwidthIndicator";
-import { type LowBandwidthIndicatorViewModel } from "./LowBandwidthIndicatorViewModel";
 
 /**
  * The indicator on its own, with a stand-in for where focus lands once Cancel
