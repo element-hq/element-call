@@ -262,7 +262,6 @@ export function createLobbyFooterViewModel(
     debugTileLayout: false,
     showFooter: true,
     toggleScreenSharing: undefined,
-    screenShareUnavailable: false,
     layoutSwitchVm: undefined,
     sharingScreen: false,
     screenSharingUnavailable: undefined,
