@@ -19,10 +19,10 @@ services:
       - ./backend/playwright_homeserver-othersite.yaml:/data/cfg/homeserver.yaml:Z
   element-web:
     # Pin to a SHA so that upstream cannot break our tests. Renovate handles regular updates.
-    image: ghcr.io/element-hq/element-web:develop@sha256:bea0a34a104970754e75f2a0175ca1439d809b6d9d63de1c9431b61c0550eb55
+    image: ghcr.io/element-hq/element-web:develop@sha256:c608d254ae7da6c2caf266fc8cb15b5695444184ff7fd9a5151d3a587b335043
   element-web-1:
     # Pin to a SHA so that upstream cannot break our tests. Renovate handles regular updates.
-    image: ghcr.io/element-hq/element-web:develop@sha256:bea0a34a104970754e75f2a0175ca1439d809b6d9d63de1c9431b61c0550eb55
+    image: ghcr.io/element-hq/element-web:develop@sha256:c608d254ae7da6c2caf266fc8cb15b5695444184ff7fd9a5151d3a587b335043
     volumes:
       # The other site opens the embedded package under test in place of the
       # copy its image bundles (the first site opens the dev server's app.
