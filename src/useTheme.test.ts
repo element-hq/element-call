@@ -95,7 +95,7 @@ describe("useTheme", () => {
 
     // The stylesheets find the root by this rather than by naming `body`, so
     // that they still apply when Element Call is mounted into a container
-    expect(document.body.hasAttribute("data-element-call-root")).toBe(true);
+    expect(document.body.getAttribute("data-element-call-css")).toBe("root");
   });
 
   test("records the platform on the root, for the stylesheets", () => {

@@ -159,9 +159,10 @@ export interface ElementCallProps {
    * the host document's body.
    *
    * Element Call does not render them into this element directly: each mounted
-   * call adds its own `div[data-element-call-portal]` here and floats into
-   * that. The container carries the call's theme class, and Element Call's
-   * scoped stylesheets reach it just as they reach the call's root.
+   * call adds its own `div[data-element-call-css]` here and floats into that.
+   * The container carries the call's theme class, and Element Call's scoped
+   * stylesheets reach it just as they reach the call's root,
+   * `[data-element-call-css="root"]`.
    *
    * A host that moves Element Call's DOM into another document, such as a
    * Document Picture-in-Picture window, passes that document's body here so
