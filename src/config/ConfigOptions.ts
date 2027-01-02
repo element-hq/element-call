@@ -42,7 +42,8 @@ export interface DelayedLeaveTimings {
 export interface ConfigOptions {
   /**
    * The Posthog endpoint to which analytics data will be sent.
-   * This is only used in the full package of Element Call.
+   * Used by the full package and the component; the embedded package takes it
+   * from the URL.
    */
   posthog?: {
     api_key: string;

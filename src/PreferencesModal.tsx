@@ -11,6 +11,7 @@ import { useState, type ChangeEvent, type FC } from "react";
 import { Trans, useTranslation } from "react-i18next";
 
 import { AnalyticsNotice } from "./analytics/AnalyticsNotice";
+import { PosthogAnalytics } from "./analytics/PosthogAnalytics";
 import { Modal } from "./Modal";
 import styles from "./PreferencesModal.module.css";
 import {
@@ -75,9 +76,11 @@ const PreferencesForm: FC = () => {
     </Trans>
   );
 
-  // in the embedded package the widget host is responsible for analytics consent
+  // Not offered where the host is responsible for analytics consent: in the
+  // embedded package, and wherever analytics are configured that way
   const analyticsConsentField =
-    import.meta.env.VITE_PACKAGE === "embedded" ? null : (
+    import.meta.env.VITE_PACKAGE === "embedded" ||
+    !PosthogAnalytics.instance.consentIsUsers() ? null : (
       <Form.InlineField
         name="optInAnalytics"
         control={

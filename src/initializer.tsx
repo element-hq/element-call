@@ -109,7 +109,10 @@ export function analyticsConfigFromEnvironment(): AnalyticsConfig {
     getUrlParams();
   return {
     matrixBackend: isWidget ? "embedded" : "jssdk",
+    hostOwnsIdentity: isWidget,
     hostAnalyticsId: posthogUserId,
+    consent: "setting",
+    persistence: "storage",
     ...(import.meta.env.VITE_PACKAGE === "embedded"
       ? {
           apiKey: posthogApiKey ?? undefined,

@@ -26,6 +26,25 @@ import {
   PosthogAnalytics,
 } from "./PosthogAnalytics";
 
+// How each way of running Element Call sets analytics up, credentials aside
+const standalone = {
+  matrixBackend: "jssdk",
+  hostOwnsIdentity: false,
+  consent: "setting",
+  persistence: "storage",
+} as const;
+const widget = {
+  ...standalone,
+  matrixBackend: "embedded",
+  hostOwnsIdentity: true,
+} as const;
+const component = {
+  matrixBackend: "jssdk",
+  hostOwnsIdentity: true,
+  consent: "host",
+  persistence: "memory",
+} as const;
+
 describe("PosthogAnalytics", () => {
   describe("enablement", () => {
     beforeEach(() => {
@@ -37,21 +56,18 @@ describe("PosthogAnalytics", () => {
     });
 
     it("stays off when configured without credentials", () => {
-      PosthogAnalytics.configure({ matrixBackend: "jssdk" });
+      PosthogAnalytics.configure(standalone);
       expect(PosthogAnalytics.instance.isEnabled()).toBe(false);
     });
 
     it("stays off when given only a key", () => {
-      PosthogAnalytics.configure({
-        matrixBackend: "jssdk",
-        apiKey: "api_key",
-      });
+      PosthogAnalytics.configure({ ...standalone, apiKey: "api_key" });
       expect(PosthogAnalytics.instance.isEnabled()).toBe(false);
     });
 
     it("turns on when given both a key and a host", () => {
       PosthogAnalytics.configure({
-        matrixBackend: "jssdk",
+        ...standalone,
         apiKey: "api_key",
         apiHost: "https://api.example.com.localhost",
       });
@@ -133,12 +149,16 @@ describe("PosthogAnalytics", () => {
       window.location.hash = `#?widgetId=id&parentUrl=${encodeURIComponent("https://host.example.com.localhost")}&posthogUserId=given_id`;
       expect(analyticsConfigFromEnvironment()).toMatchObject({
         matrixBackend: "embedded",
+        hostOwnsIdentity: true,
         hostAnalyticsId: "given_id",
       });
     });
 
     it("reports the jssdk backend when running standalone", () => {
-      expect(analyticsConfigFromEnvironment().matrixBackend).toBe("jssdk");
+      expect(analyticsConfigFromEnvironment()).toMatchObject({
+        matrixBackend: "jssdk",
+        hostOwnsIdentity: false,
+      });
     });
   });
 
@@ -255,7 +275,7 @@ describe("PosthogAnalytics", () => {
     beforeEach(() => {
       PosthogAnalytics.resetInstance();
       PosthogAnalytics.configure({
-        matrixBackend: "jssdk",
+        ...standalone,
         apiKey: "api_key",
         apiHost: "https://api.example.com.localhost",
       });
@@ -313,7 +333,7 @@ describe("identifying the user", () => {
     window.matrixclient = client;
     PosthogAnalytics.configure({
       ...credentials,
-      matrixBackend: "embedded",
+      ...widget,
       hostAnalyticsId: "assigned-by-host",
     });
     const identify = vi.spyOn(posthog, "identify");
@@ -330,7 +350,7 @@ describe("identifying the user", () => {
   it("keeps its own ID in account data when it owns the session", async () => {
     const client = mockClient(null);
     window.matrixclient = client;
-    PosthogAnalytics.configure({ ...credentials, matrixBackend: "jssdk" });
+    PosthogAnalytics.configure({ ...credentials, ...standalone });
 
     PosthogAnalytics.instance.startListeningToSettingsChanges();
 
@@ -341,7 +361,7 @@ describe("identifying the user", () => {
   it("reuses the ID already in account data", async () => {
     const client = mockClient("stored-earlier");
     window.matrixclient = client;
-    PosthogAnalytics.configure({ ...credentials, matrixBackend: "jssdk" });
+    PosthogAnalytics.configure({ ...credentials, ...standalone });
     const identify = vi.spyOn(posthog, "identify");
 
     PosthogAnalytics.instance.startListeningToSettingsChanges();
@@ -354,7 +374,7 @@ describe("identifying the user", () => {
 
   it("records how it reaches Matrix as a super property", async () => {
     window.matrixclient = mockClient("stored-earlier");
-    PosthogAnalytics.configure({ ...credentials, matrixBackend: "embedded" });
+    PosthogAnalytics.configure({ ...credentials, ...widget });
     const register = vi.spyOn(posthog, "register");
 
     PosthogAnalytics.instance.startListeningToSettingsChanges();
@@ -364,5 +384,107 @@ describe("identifying the user", () => {
         expect.objectContaining({ matrixBackend: "embedded" }),
       ),
     );
+  });
+
+  describe("when the host decides consent", () => {
+    let client: MatrixClient;
+    beforeEach(() => {
+      client = mockClient(null);
+      window.matrixclient = client;
+      PosthogAnalytics.configure({ ...credentials, ...component });
+    });
+
+    // Analytics instances of earlier tests are still listening to the opt-in
+    // setting and identifying their own users, so these look only for what
+    // the test itself would have sent.
+    const settle = async (): Promise<void> =>
+      await new Promise((resolve) => setTimeout(resolve));
+    const capturedEvents = (): unknown[] =>
+      vi.mocked(posthog.capture).mock.calls.map(([eventName]) => eventName);
+
+    it("reports nothing until the host assigns an ID", async () => {
+      vi.spyOn(posthog, "capture");
+
+      // The opt-in setting is on (see above), and is not what counts here
+      PosthogAnalytics.instance.startListeningToSettingsChanges();
+      PosthogAnalytics.instance.trackEvent({ eventName: "beforeAnId" });
+      await settle();
+
+      expect(PosthogAnalytics.instance.getAnonymity()).toBe(Anonymity.Disabled);
+      expect(capturedEvents()).not.toContain("beforeAnId");
+    });
+
+    it("reports events once the host has assigned an ID", async () => {
+      vi.spyOn(posthog, "capture");
+
+      PosthogAnalytics.instance.setHostAnalyticsId("assigned-by-host");
+      PosthogAnalytics.instance.trackEvent({ eventName: "withAnId" });
+
+      await vi.waitFor(() => expect(capturedEvents()).toContain("withAnId"));
+    });
+
+    it("reports under the ID the host assigns, and stores nothing", async () => {
+      const identify = vi.spyOn(posthog, "identify");
+
+      PosthogAnalytics.instance.setHostAnalyticsId("assigned-by-host");
+      await vi.waitFor(() =>
+        expect(identify).toHaveBeenCalledWith("assigned-by-host"),
+      );
+
+      expect(client.getAccountDataFromServer).not.toHaveBeenCalled();
+      expect(client.setAccountData).not.toHaveBeenCalled();
+    });
+
+    it("stops reporting when the host takes the ID away", async () => {
+      vi.spyOn(posthog, "capture");
+      const identify = vi.spyOn(posthog, "identify");
+      PosthogAnalytics.instance.setHostAnalyticsId("taken-away");
+
+      // Before the identification above has had the chance to finish
+      PosthogAnalytics.instance.setHostAnalyticsId(null);
+      PosthogAnalytics.instance.trackEvent({ eventName: "afterTheId" });
+      await settle();
+
+      expect(PosthogAnalytics.instance.getAnonymity()).toBe(Anonymity.Disabled);
+      expect(identify).not.toHaveBeenCalledWith("taken-away");
+      expect(capturedEvents()).not.toContain("afterTheId");
+    });
+
+    it("forgets one user before reporting on the next", async () => {
+      const identify = vi.spyOn(posthog, "identify");
+      PosthogAnalytics.instance.setHostAnalyticsId("first");
+      await vi.waitFor(() => expect(identify).toHaveBeenCalledWith("first"));
+      const reset = vi.spyOn(posthog, "reset");
+
+      PosthogAnalytics.instance.setHostAnalyticsId("second");
+
+      expect(reset).toHaveBeenCalled();
+      await vi.waitFor(() => expect(identify).toHaveBeenCalledWith("second"));
+    });
+
+    it("leaves the opt-in setting out of the user's hands", () => {
+      expect(PosthogAnalytics.instance.consentIsUsers()).toBe(false);
+    });
+
+    it("keeps PostHog's state out of the host's storage", () => {
+      const init = vi.spyOn(posthog, "init");
+      PosthogAnalytics.resetInstance();
+      PosthogAnalytics.configure({ ...credentials, ...component });
+
+      expect(PosthogAnalytics.instance.isEnabled()).toBe(true);
+      expect(init.mock.lastCall?.[1]).toMatchObject({ persistence: "memory" });
+    });
+  });
+
+  it("ignores an ID from the host when consent is the user's setting", async () => {
+    window.matrixclient = mockClient(null);
+    PosthogAnalytics.configure({ ...credentials, ...standalone });
+    const identify = vi.spyOn(posthog, "identify");
+
+    PosthogAnalytics.instance.setHostAnalyticsId("not-the-hosts-call");
+    await new Promise((resolve) => setTimeout(resolve));
+
+    expect(PosthogAnalytics.instance.getAnonymity()).toBe(Anonymity.Disabled);
+    expect(identify).not.toHaveBeenCalledWith("not-the-hosts-call");
   });
 });
