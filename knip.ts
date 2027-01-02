@@ -18,6 +18,7 @@ export default {
       "vite-widget-rtc-sdk-dev.config.ts",
       "vite-component.config.ts",
       "vite-component-dev.config.ts",
+      "vite-scenarios.config.ts",
     ],
   },
   entry: ["src/main.tsx", "eslint/index.js", "i18next.config.ts"],

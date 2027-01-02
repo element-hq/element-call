@@ -1,0 +1,203 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 1150" width="1100" height="1150" role="img" aria-labelledby="title desc">
+  <title id="title">Where the scenario backend sits in the Element Call stack</title>
+  <desc id="desc">The standalone app, the embeddable component and the interactive scenarios all render the same CallView, which is the whole call: lobby, call and ended screen. CallView and the MatrixRTC SDK below it are real. Under them is the backend interface, CallMatrixBackend and MediaBackend. It has interchangeable implementations: matrix-js-sdk with LiveKit today, possibly a Matrix Rust SDK one, and the in-memory scenario backend of this folder.</desc>
+  <defs>
+    <style>
+      text { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; fill: #1b1d22; }
+      .code, .code text { font-family: ui-monospace, Menlo, Consolas, monospace; }
+      .h1 { font-size: 26px; font-weight: 700; }
+      .sub { font-size: 15px; fill: #4b5563; }
+      .label { font-size: 13px; font-weight: 700; letter-spacing: 0.06em; fill: #6b7280; }
+      .h2 { font-size: 16px; font-weight: 700; }
+      .t { font-size: 14px; }
+      .s { font-size: 13px; fill: #4b5563; }
+      .b { font-weight: 700; }
+      .c { font-size: 12px; }
+      .pill { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; }
+      .real { fill: #0a6e40; }
+      .mock { fill: #92400e; }
+      .white { fill: #ffffff; }
+      .line { stroke: #6b7280; stroke-width: 1.5; fill: none; }
+    </style>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/>
+    </marker>
+  </defs>
+
+  <rect width="1100" height="1150" fill="#ffffff"/>
+
+  <text x="40" y="46" class="h1">Where the scenario backend sits</text>
+  <text x="40" y="72" class="sub">A scenario replaces the backend under the call, not the call. Everything you see on screen runs for real.</text>
+
+  <!-- Hosts -->
+  <text x="40" y="108" class="label">WHO RENDERS THE CALL VIEW</text>
+
+  <rect x="40" y="120" width="320" height="78" rx="10" fill="#f6f7f9" stroke="#a0a8b2" stroke-width="1.5"/>
+  <text x="58" y="146" class="h2">Standalone app</text>
+  <text x="58" y="166" class="c code">src/room/RoomPage.tsx</text>
+  <text x="58" y="185" class="s">gives it the matrix-js-sdk backend</text>
+
+  <rect x="390" y="120" width="320" height="78" rx="10" fill="#f6f7f9" stroke="#a0a8b2" stroke-width="1.5"/>
+  <text x="408" y="146" class="h2">Component in a host's page</text>
+  <text x="408" y="166" class="c code">component/index.tsx</text>
+  <text x="408" y="185" class="s">gives it the matrix-js-sdk backend</text>
+
+  <rect x="740" y="120" width="320" height="78" rx="10" fill="#fff7ed" stroke="#b45309" stroke-width="2"/>
+  <text x="758" y="146" class="h2 mock">Interactive scenarios</text>
+  <text x="758" y="166" class="c code">ScenarioRunner.tsx, callViews.ts</text>
+  <text x="758" y="185" class="s">gives it the scenario backend</text>
+
+  <path class="line" d="M200,198 V236" marker-end="url(#a)"/>
+  <path class="line" d="M550,198 V236" marker-end="url(#a)"/>
+  <path class="line" d="M900,198 V236" marker-end="url(#a)"/>
+  <text x="566" y="222" class="c code">&lt;CallView backend={…} /&gt;</text>
+
+  <!-- CallView -->
+  <rect x="40" y="238" width="1020" height="260" rx="12" fill="#f0faf4" stroke="#0b8a4e" stroke-width="2.5"/>
+
+  <!-- A call, in miniature: tiles and a bottom bar -->
+  <rect x="64" y="262" width="360" height="212" rx="12" fill="#101317"/>
+  <g fill="#2a3038">
+    <rect x="76" y="274" width="104" height="65" rx="8"/>
+    <rect x="192" y="274" width="104" height="65" rx="8"/>
+    <rect x="308" y="274" width="104" height="65" rx="8"/>
+    <rect x="76" y="351" width="104" height="65" rx="8"/>
+    <rect x="192" y="351" width="104" height="65" rx="8"/>
+    <rect x="308" y="351" width="104" height="65" rx="8"/>
+  </g>
+  <rect x="192" y="274" width="104" height="65" rx="8" fill="none" stroke="#0dbd8b" stroke-width="2.5"/>
+  <circle cx="128" cy="306.5" r="16" fill="#5b8def"/>
+  <circle cx="244" cy="306.5" r="16" fill="#0dbd8b"/>
+  <circle cx="360" cy="306.5" r="16" fill="#e2a03f"/>
+  <circle cx="128" cy="383.5" r="16" fill="#c96bd6"/>
+  <circle cx="244" cy="383.5" r="16" fill="#e5737a"/>
+  <circle cx="360" cy="383.5" r="16" fill="#6bc1d6"/>
+  <circle cx="190" cy="445" r="14" fill="#3a414b"/>
+  <circle cx="226" cy="445" r="14" fill="#3a414b"/>
+  <circle cx="262" cy="445" r="14" fill="#3a414b"/>
+  <circle cx="298" cy="445" r="14" fill="#e5484d"/>
+
+  <text x="456" y="286" class="code b" font-size="22">CallView</text>
+  <rect x="572" y="268" width="52" height="22" rx="11" fill="#0b8a4e"/>
+  <text x="598" y="283" class="pill white" text-anchor="middle">REAL</text>
+  <text x="456" y="308" class="c code">src/room/CallView.tsx</text>
+
+  <text x="456" y="342" class="t b">The call, from start to finish</text>
+  <text x="456" y="363" class="s">Lobby, call and ended screen, with every view model, tile and control.</text>
+  <text x="456" y="394" class="t b">Nothing about how the call got here</text>
+  <text x="456" y="415" class="s">No routing, no login, no room lookup: those are the host's. That is why the</text>
+  <text x="456" y="433" class="s">app, the component and a scenario can all render this one view.</text>
+  <text x="456" y="463" class="c code">backend: CallMatrixBackend</text>
+  <text x="456" y="481" class="c code">mediaBackend?: MediaBackendFactory<tspan class="s" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" dx="10">testing only</tspan></text>
+
+  <path class="line" d="M550,498 V522" marker-end="url(#a)"/>
+
+  <!-- SDK -->
+  <rect x="40" y="524" width="1020" height="64" rx="10" fill="#f0faf4" stroke="#0b8a4e" stroke-width="1.5"/>
+  <text x="64" y="552" class="code b" font-size="15">@element-hq/matrixrtc-sdk</text>
+  <rect x="64" y="561" width="52" height="20" rx="10" fill="#0b8a4e"/>
+  <text x="90" y="575" class="pill white" text-anchor="middle">REAL</text>
+  <text x="330" y="551" class="c code">createRTCSlot(scope, backend) · slot.join({ mediaBackend })</text>
+  <text x="330" y="572" class="s">The real js-sdk MatrixRTCSession and membership manager: memberships, delayed leave, keys.</text>
+
+  <!-- Seam -->
+  <path d="M40,618 H1060" stroke="#b45309" stroke-width="1.5" stroke-dasharray="7 5"/>
+  <path class="line" d="M390,588 V646" marker-end="url(#a)"/>
+  <path class="line" d="M910,588 V646" marker-end="url(#a)"/>
+  <rect x="440" y="606" width="420" height="24" fill="#ffffff"/>
+  <text x="650" y="623" class="label mock" text-anchor="middle">REAL ABOVE THIS LINE · SWAPPABLE BELOW</text>
+
+  <!-- CallMatrixBackend -->
+  <rect x="40" y="648" width="700" height="218" rx="10" fill="#ffffff" stroke="#1b1d22" stroke-width="1.5"/>
+  <text x="60" y="676" class="code h2">CallMatrixBackend</text>
+  <text x="60" y="696" class="c code" fill="#4b5563">src/CallMatrixBackend.ts, on top of sdk/src/SdkMatrixBackend.ts</text>
+
+  <text x="60" y="724" class="s b">↓ The call sends</text>
+  <text x="60" y="740" class="c">events into the room</text>
+  <g class="c code">
+    <text x="60" y="762">sendEvent</text>
+    <text x="60" y="780">sendStateEvent</text>
+    <text x="60" y="798">_unstable_sendStickyEvent</text>
+    <text x="60" y="816">_unstable_sendDelayedStateEvent</text>
+    <text x="60" y="834">encryptAndSendToDevice</text>
+    <text x="60" y="852">redactEvent</text>
+  </g>
+
+  <text x="304" y="724" class="s b">The call reads</text>
+  <text x="304" y="740" class="c">what the room holds</text>
+  <g class="c code">
+    <text x="304" y="762">getLiveTimeline</text>
+    <text x="304" y="780">_unstable_getStickyEvents</text>
+    <text x="304" y="798">getMembersWithMembership</text>
+    <text x="304" y="816">getSyncState</text>
+  </g>
+
+  <text x="510" y="724" class="s b">↑ The backend reports</text>
+  <text x="510" y="740" class="c">on roomEmitter and clientEmitter</text>
+  <g class="c code">
+    <text x="510" y="762">RoomEvent.Timeline</text>
+    <text x="510" y="780">RoomStickyEventsEvent.Update</text>
+    <text x="510" y="798">RoomStateEvent.Events</text>
+    <text x="510" y="816">ClientEvent.Sync</text>
+    <text x="510" y="834">ClientEvent.ToDeviceEvent</text>
+  </g>
+
+  <!-- MediaBackend -->
+  <rect x="760" y="648" width="300" height="218" rx="10" fill="#ffffff" stroke="#1b1d22" stroke-width="1.5"/>
+  <text x="780" y="676" class="code h2">MediaBackend</text>
+  <text x="780" y="696" class="c code" fill="#4b5563">sdk/src/media-backend/api.ts</text>
+  <text x="780" y="724" class="s b">Publish and receive media</text>
+  <text x="780" y="740" class="c">what an SFU does for the call</text>
+  <g class="c code">
+    <text x="780" y="762">prepareLocalTransport</text>
+    <text x="780" y="780">publish · unpublish</text>
+    <text x="780" y="798">mediaFor(scope, member)</text>
+    <text x="780" y="816">sendData(topic, text)</text>
+    <text x="780" y="834">delegateDelayedLeave</text>
+  </g>
+
+  <!-- Implementations -->
+  <path class="line" d="M390,866 V886 M910,866 V886 M200,886 H910"/>
+  <path class="line" d="M200,886 V926" marker-end="url(#a)"/>
+  <path class="line" d="M550,886 V926" marker-end="url(#a)"/>
+  <path class="line" d="M900,886 V926" marker-end="url(#a)"/>
+  <text x="216" y="912" class="label">IMPLEMENTED BY ONE OF THESE</text>
+
+  <!-- js-sdk -->
+  <rect x="40" y="928" width="320" height="196" rx="10" fill="#f6f7f9" stroke="#a0a8b2" stroke-width="1.5"/>
+  <text x="58" y="956" class="h2">matrix-js-sdk</text>
+  <text x="58" y="976" class="s">the app and the component, today</text>
+  <rect x="56" y="990" width="288" height="48" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="68" y="1010" class="c code">createCallMatrixBackend()</text>
+  <text x="68" y="1028" class="c">a MatrixClient and a Room</text>
+  <rect x="56" y="1046" width="288" height="48" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+  <text x="68" y="1066" class="c code">sdk/src/media-backend/livekit/</text>
+  <text x="68" y="1084" class="c">livekit-client</text>
+  <text x="58" y="1113" class="s">→ a homeserver and a LiveKit SFU</text>
+
+  <!-- Rust SDK -->
+  <rect x="390" y="928" width="320" height="196" rx="10" fill="#ffffff" stroke="#a0a8b2" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text x="408" y="956" class="h2">Matrix Rust SDK</text>
+  <text x="408" y="976" class="s">possible, not in this repository</text>
+  <rect x="406" y="990" width="288" height="48" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+  <text x="418" y="1010" class="c">a Rust client and room</text>
+  <text x="418" y="1028" class="c">behind the same interface</text>
+  <rect x="406" y="1046" width="288" height="48" rx="6" fill="#ffffff" stroke="#cbd5e1" stroke-dasharray="4 4"/>
+  <text x="418" y="1066" class="c">LiveKit</text>
+  <text x="418" y="1084" class="c">or another media backend</text>
+  <text x="408" y="1113" class="s">→ a homeserver and an SFU</text>
+
+  <!-- Scenario backend -->
+  <rect x="740" y="928" width="320" height="196" rx="10" fill="#fff7ed" stroke="#b45309" stroke-width="2.5"/>
+  <text x="758" y="956" class="h2 mock">Scenario backend</text>
+  <rect x="954" y="940" width="92" height="22" rx="11" fill="#b45309"/>
+  <text x="1000" y="955" class="pill white" text-anchor="middle">THIS FOLDER</text>
+  <text x="758" y="976" class="c code">createScenarioBackend()</text>
+  <rect x="756" y="990" width="288" height="48" rx="6" fill="#ffffff" stroke="#b45309"/>
+  <text x="768" y="1010" class="c code">MemoryMatrixBackend.ts</text>
+  <text x="768" y="1028" class="c">a homeserver and a room, in memory</text>
+  <rect x="756" y="1046" width="288" height="48" rx="6" fill="#ffffff" stroke="#b45309"/>
+  <text x="768" y="1066" class="c code">MockLivekitMediaBackend.ts</text>
+  <text x="768" y="1084" class="c">an SFU in memory, with drawn video</text>
+  <text x="758" y="1113" class="s">← driven by the scenario and the devtools</text>
+</svg>

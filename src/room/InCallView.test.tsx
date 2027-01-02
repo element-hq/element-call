@@ -10,6 +10,7 @@ import type * as MatrixRTCSdk from "@element-hq/matrixrtc-sdk";
 import {
   constant,
   MatrixRTCMode,
+  type MediaBackendFactory,
   type RTCSlot,
 } from "@element-hq/matrixrtc-sdk";
 import { act, render, type RenderResult, screen } from "@testing-library/react";
@@ -342,7 +343,10 @@ function fakeLocalMedia(): MatrixRTCSdk.LocalMedia {
   };
 }
 
-function renderActiveCall(slot: RTCSlot): RenderResult {
+function renderActiveCall(
+  slot: RTCSlot,
+  mediaBackend?: MediaBackendFactory,
+): RenderResult {
   const { matrixRoom } = getBasicRTCSession([local, alice]);
   return render(
     <BrowserRouter>
@@ -354,6 +358,7 @@ function renderActiveCall(slot: RTCSlot): RenderResult {
             <ActiveCall
               client={matrixRoom.client}
               slot={slot}
+              mediaBackend={mediaBackend}
               sentCallNotification$={NEVER}
               matrixRoom={matrixRoom}
               muteStates={mockMuteStates()}
@@ -402,6 +407,16 @@ describe("ActiveCall", () => {
     const { findByTestId } = renderActiveCall(mockSlot());
     // Rendering at all proves ActiveCall created all of its view models
     expect(await findByTestId("incall_leave")).toBeVisible();
+  });
+
+  it("joins with the media backend it was given", async () => {
+    const slot = mockSlot();
+    const mediaBackend: MediaBackendFactory = vi.fn();
+    const { findByTestId } = renderActiveCall(slot, mediaBackend);
+    await findByTestId("incall_leave");
+    expect(slot.join).toHaveBeenCalledWith(
+      expect.objectContaining({ mediaBackend }),
+    );
   });
 
   it("leaves the slot once gone, so that the next call can join it", async () => {

@@ -9,6 +9,7 @@ import {
   type EncryptionSystem,
   type LocalMedia,
   MatrixRTCMode,
+  type MediaBackendFactory,
 } from "@element-hq/matrixrtc-sdk";
 import {
   type RTCParticipationOptions,
@@ -206,6 +207,8 @@ export interface ActiveCallProps extends Omit<
   >;
   /** The slot to join; the call leaves it again when it ends. */
   slot: RTCSlot;
+  /** For testing only: what carries the media, in place of the SDK's own. */
+  mediaBackend?: MediaBackendFactory;
   /** The call notifications sent with our join, so the call can show it ringing. */
   sentCallNotification$: Observable<CallNotificationWrapper>;
   e2eeSystem: EncryptionSystem;
@@ -250,6 +253,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
     const capture = captureSettings();
     const rtcParticipation = props.slot.join({
       ...rtcParticipationOptions(urlParams, props.stickyEventsSupported),
+      mediaBackend: props.mediaBackend,
       // Without a lobby nothing was captured and the join captures itself
       publish:
         props.media.requests.length > 0
@@ -305,6 +309,7 @@ export const ActiveCall: FC<ActiveCallProps> = (props) => {
     };
   }, [
     props.slot,
+    props.mediaBackend,
     props.sentCallNotification$,
     props.matrixRoom,
     props.muteStates,

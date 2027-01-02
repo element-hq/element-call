@@ -1,0 +1,57 @@
+/*
+Copyright 2026 Element Creations Ltd.
+
+SPDX-License-Identifier: AGPL-3.0-only OR LicenseRef-Element-Commercial
+Please see LICENSE in the repository root for full details.
+*/
+
+.runner {
+  display: flex;
+  flex-direction: column;
+  block-size: 100%;
+  background: var(--cpd-color-bg-canvas-default);
+  color: var(--cpd-color-text-primary);
+  font: var(--cpd-font-body-md-regular);
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  gap: var(--cpd-space-4x);
+  padding: var(--cpd-space-1x) var(--cpd-space-3x);
+  border-block-end: 1px solid var(--cpd-color-border-interactive-secondary);
+}
+
+.playing {
+  flex: 1;
+  font: var(--cpd-font-body-md-semibold);
+}
+
+.on {
+  color: var(--cpd-color-text-secondary);
+  font: var(--cpd-font-body-md-regular);
+}
+
+/* The call and the devtools share this box. Docked, the devtools take their
+size out of it and the call gets the rest, so the call lays itself out for the
+space it is left, as it would in a smaller window. */
+.workspace {
+  flex: 1;
+  display: flex;
+  min-block-size: 0;
+  position: relative;
+}
+
+.workspace[data-dock="bottom"] {
+  flex-direction: column;
+}
+
+.workspace[data-dock="left"] {
+  flex-direction: row-reverse;
+}
+
+.stage {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 0;
+}

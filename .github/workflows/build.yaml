@@ -117,6 +117,25 @@ jobs:
       SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
       CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
 
+  build_interactive_scenarios:
+    # Call views on a mocked backend (interactive_scenarios/): no homeserver or
+    # SFU behind it. Deployed by pr-deploy.yaml as the
+    # pr<N>-interactive-scenarios preview.
+    permissions:
+      contents: read
+    uses: $/.github/workflows/build-element-call.yaml
+    with:
+      skip: ${{ github.event.action == 'labeled' && !contains(fromJSON('["development build", "docker build"]'), github.event.label.name) }}
+      package: interactive-scenarios
+      vite_app_version: ${{ github.event.release.tag_name || github.sha }}
+      build_mode: ${{ github.event_name == 'pull_request' && contains(github.event.pull_request.labels.*.name, 'development build') && 'development' || 'production' }}
+    secrets:
+      SENTRY_ORG: ${{ secrets.SENTRY_ORG }}
+      SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
+      SENTRY_URL: ${{ secrets.SENTRY_URL }}
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+
   build_storybook:
     name: Build Storybook
     if: >

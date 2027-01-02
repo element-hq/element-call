@@ -8,6 +8,7 @@ Please see LICENSE in the repository root for full details.
 import {
   createRTCSlot,
   type EncryptionSystem,
+  type MediaBackendFactory,
   MembershipManagerError as RTCMembershipManagerError,
   type RTCSlot,
   withEmitter,
@@ -100,6 +101,11 @@ interface Props {
    * alternative.
    */
   rtcSession?: MatrixRTCSession;
+  /**
+   * What carries the media, in place of the one the SDK creates. For testing
+   * only: never passed in production.
+   */
+  mediaBackend?: MediaBackendFactory;
   /**
    * Whether the user is signed in as a guest, and so should be offered the
    * chance to create an account when the call ends.
@@ -307,6 +313,7 @@ function isInCall(slot: RTCSlot): boolean {
 const LoadedCallView: FC<LoadedProps> = ({
   client,
   room,
+  mediaBackend,
   isPasswordlessUser,
   confineToRoom,
   preload,
@@ -651,6 +658,7 @@ const LoadedCallView: FC<LoadedProps> = ({
           client={client}
           matrixInfo={matrixInfo}
           slot={slot}
+          mediaBackend={mediaBackend}
           sentCallNotification$={sentCallNotification$}
           matrixRoom={room}
           onLeft={onLeft}

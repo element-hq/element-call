@@ -215,7 +215,7 @@ function setup(
     {
       publish: [],
       matrixRTCMode: MatrixRTCMode.Compatibility,
-      backend: backendFactory,
+      mediaBackend: backendFactory,
       ...options,
     },
   );
