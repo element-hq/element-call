@@ -82,6 +82,40 @@ jobs:
         run: |
           printf '/*\n  Access-Control-Allow-Origin: *\n' > webapp/_headers
 
+      - name: Keep the bundles of earlier Element Web builds
+        # A deploy replaces the whole site, but tabs opened before it still load
+        # chunks and stylesheets of their own build. PR previews go without.
+        if: inputs.package == 'element-web-with-ec-component' && !inputs.pr_number
+        env:
+          GH_TOKEN: ${{ secrets.ELEMENT_BOT_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          BUILDS_TO_KEEP: 10
+        run: |
+          # Not only successful runs: one that is still deploying may already have open tabs by the time this deploy lands
+          runs=$(gh run list --workflow build-element-web.yaml --branch main --event push --limit "$((BUILDS_TO_KEEP + 1))" --json databaseId --jq '.[].databaseId')
+          for run in $runs; do
+            if [ "$run" = "$GITHUB_RUN_ID" ]; then continue; fi
+            if ! gh run download "$run" --name build-output-element-web-with-ec-component --dir "earlier/$run"; then
+              echo "::warning::No Element Web build to keep from run $run"
+              continue
+            fi
+            # More than half of a build, and only of use to a debugger
+            find "earlier/$run/bundles" -name '*.map' -delete
+            for build in "earlier/$run"/bundles/*; do
+              # Builds of the same sources share a directory
+              if [ ! -e "webapp/bundles/${build##*/}" ]; then mv "$build" webapp/bundles/; fi
+            done
+            rm -r "earlier/$run"
+          done
+          ls webapp/bundles
+
+      - name: Add headers file for Element Web
+        # The directories in bundles/ are named after a hash of the build, so
+        # their files never change. Netlify has browsers revalidate by default.
+        if: inputs.package == 'element-web-with-ec-component'
+        run: |
+          printf '/bundles/*\n  Cache-Control: public, max-age=31536000, immutable\n' > webapp/_headers
+
       - name: ☁️ Deploy to Netlify
         id: netlify
         uses: nwtgck/actions-netlify@4cbaf4c08f1a7bfa537d6113472ef4424e4eb654 # v3.0
